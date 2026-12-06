@@ -82,6 +82,41 @@
   .sim-alert.good b { color: var(--cobalt); }
   .sim-note { margin: 0; padding: 10px 16px; font-size: 0.78rem; color: var(--muted); }
 
+  /* Harder example */
+  [data-sim] [hidden] { display: none !important; }
+  .hard-panel[data-active="elench"] .was { text-decoration: line-through; color: var(--muted); }
+  .hard-panel { margin: 32px 0 0; background: var(--surface); border: 1px solid var(--line-strong); }
+  .hard-panel .sim-head { border-bottom: 1px solid var(--line-strong); }
+  .sim-switch button[aria-pressed="true"][data-mode="full"] { background: var(--ink); color: var(--surface); }
+  .hard-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .hard-body > div { min-width: 0; }
+  .hard-body > div + div { border-left: 1px solid var(--line-strong); }
+  .tree { list-style: none; margin: 0; padding: 6px 0; }
+  .tree li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 7px 16px; border-top: 1px solid var(--line); font-size: 0.9rem; }
+  .tree li:first-child { border-top: 0; }
+  .tree .id { font: 600 0.72rem var(--mono); color: var(--muted); }
+  .tree .txt { min-width: 0; }
+  .tree .from { display: block; font-size: 0.74rem; color: var(--muted); }
+  .tree .l2 .txt { padding-left: 18px; border-left: 2px solid var(--line-strong); }
+  .tree .l3 .txt { padding-left: 36px; border-left: 2px solid var(--line-strong); }
+  .tree .new { display: block; font-size: 0.84rem; color: var(--cobalt); font-weight: 600; }
+  .tree .state { justify-self: end; }
+  .gets { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  .gets th, .gets td { text-align: left; padding: 9px 16px; border-top: 1px solid var(--line); vertical-align: top; }
+  .gets tr:first-child th, .gets tr:first-child td { border-top: 0; }
+  .gets th { font: 600 0.66rem var(--mono); letter-spacing: 0.06em; color: var(--muted); width: 38%; }
+  .gets .bad { color: var(--crimson); font-weight: 600; }
+  .gets .good { color: var(--cobalt); font-weight: 600; }
+  .hard-out { margin: 0; padding: 14px 16px; border-top: 1px solid var(--line-strong); font-size: 0.9rem; border-left: 4px solid; }
+  .hard-out b { display: block; font: 600 0.72rem var(--mono); letter-spacing: 0.06em; margin-bottom: 3px; }
+  .hard-out.bad { border-left-color: var(--crimson); background: var(--crimson-soft); }
+  .hard-out.bad b { color: var(--crimson); }
+  .hard-out.warn { border-left-color: var(--amber); background: var(--amber-soft); }
+  .hard-out.warn b { color: var(--amber-ink); }
+  .hard-out.good { border-left-color: var(--cobalt); background: var(--cobalt-soft); }
+  .hard-out.good b { color: var(--cobalt); }
+  .hard-note { margin: 0; padding: 12px 16px; border-top: 1px solid var(--line-strong); font-size: 0.84rem; color: var(--muted); }
+
   /* Proof */
   .proof-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 36px; border-top: 2px solid var(--ink); }
   .proof-cell { padding: 26px 24px 8px 0; min-width: 0; }
@@ -164,7 +199,8 @@
     .proof-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .proof-cell:nth-child(3) { padding-left: 0; border-left: 0; }
     .proof-cell:nth-child(n+3) { border-top: 1px solid var(--line-strong); margin-top: 18px; }
-    .matrix { grid-template-columns: 1fr; }
+    .matrix, .hard-body { grid-template-columns: 1fr; }
+    .hard-body > div + div { border-left: 0; border-top: 1px solid var(--line-strong); }
     .suite-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .suite-grid li:not(:nth-child(3n+1)) { border-left: 0; }
     .suite-grid li:nth-child(even) { border-left: 1px solid var(--line); }
@@ -183,6 +219,10 @@
     .track + .track { border-left: 0; border-top: 1px solid var(--line-strong); }
     .sim-rows li { grid-template-columns: 36px minmax(0, 1fr); }
     .sim-rows li > .state { grid-column: 2; justify-self: start; }
+    .tree li { grid-template-columns: 30px minmax(0, 1fr); }
+    .tree li > .state { grid-column: 2; justify-self: start; }
+    .tree .l2 .txt { padding-left: 10px; }
+    .tree .l3 .txt { padding-left: 20px; }
     .sim-switch { width: 100%; }
     .sim-switch button { flex: 1; padding: 9px 6px; }
   }
@@ -271,6 +311,54 @@
         <p><strong>Send the full history in each prompt.</strong> It works, but the prompt grows with the history. In our test, the full history used <span data-fill="ratio">6.2×</span> the tokens of the Elench context for the same accuracy.</p>
       </div>
     </div>
+  </div>
+</section>
+
+<section class="ann-band" aria-labelledby="hard-h">
+  <div class="frame">
+    <p class="ann-kicker">A HARDER CASE</p>
+    <h2 id="hard-h">One change, a chain of plans, and a source that says the opposite</h2>
+    <p class="ann-sub">Real agents make plans from plans. Here a procurement agent gets one supplier update. It touches a chain of three plans, and an old web page then says the opposite. Switch between the three designs.</p>
+    <figure class="hard-panel" aria-labelledby="hard-cap" data-sim data-active="rag">
+      <figcaption class="sim-head">
+        <span class="sim-title" id="hard-cap">EXAMPLE · PROCUREMENT AGENT</span>
+        <span class="sim-switch" role="group" aria-label="Memory design">
+          <button type="button" data-mode="rag" aria-pressed="true">RAG</button>
+          <button type="button" data-mode="full" aria-pressed="false">FULL HISTORY</button>
+          <button type="button" data-mode="elench" aria-pressed="false">ELENCH</button>
+        </span>
+      </figcaption>
+      <div class="hard-body">
+        <div>
+          <p class="sim-label" style="padding: 12px 16px 0;"><span>MEMORY · FACTS AND THE PLANS MADE FROM THEM</span></p>
+          <ul class="tree">
+          <li class="l1"><span class="id">F2</span><span class="txt">The launch is on 1 June.<span class="from">Mon</span></span><span class="state state-ok mono" data-sim-view="rag">SERVED</span><span class="state state-ok mono" data-sim-view="full" hidden>IN PROMPT</span><span class="state state-ok mono" data-sim-view="elench" hidden>IN</span></li>
+          <li class="l1"><span class="id">F1</span><span class="txt">Nordtech delivers in 2 weeks.<span class="from">Mon · supplier</span></span><span class="state state-drop mono" data-sim-view="rag">OLD, SERVED</span><span class="state state-warn mono" data-sim-view="full" hidden>OLD, IN PROMPT</span><span class="state state-null mono" data-sim-view="elench" hidden>REPLACED BY F4</span></li>
+          <li class="l1"><span class="id">F4</span><span class="txt">Nordtech now needs 5 weeks.<span class="from">Thu · supplier, an update</span></span><span class="state state-ok mono" data-sim-view="rag">SERVED</span><span class="state state-ok mono" data-sim-view="full" hidden>IN PROMPT</span><span class="state state-ok mono" data-sim-view="elench" hidden>IN</span></li>
+          <li class="l1"><span class="id">F5</span><span class="txt">Nordtech delivers in 2 weeks.<span class="from">Fri · an old price list on the web</span></span><span class="state state-drop mono" data-sim-view="rag">CONFLICT, SERVED</span><span class="state state-warn mono" data-sim-view="full" hidden>CONFLICT, IN PROMPT</span><span class="state state-drop mono" data-sim-view="elench" hidden>DROPPED · RECORDED</span></li>
+          <li class="l1"><span class="id">P1</span><span class="txt"><span class="was">Order from Nordtech by 18 May.</span><span class="from">plan, made from F1 and F2</span><span class="new" data-sim-view="elench" hidden>→ P5: Order from Nordtech by 27 April.</span></span><span class="state state-drop mono" data-sim-view="rag">STALE, SERVED</span><span class="state state-warn mono" data-sim-view="full" hidden>STALE, IN PROMPT</span><span class="state state-ok mono" data-sim-view="elench" hidden>REBUILT · NEW ID</span></li>
+          <li class="l2"><span class="id">P3</span><span class="txt">Reserve €40,000 for the Nordtech order.<span class="from">plan, made from P1</span></span><span class="state state-ok mono" data-sim-view="rag">SERVED</span><span class="state state-warn mono" data-sim-view="full" hidden>MODEL MUST CHECK</span><span class="state state-keep mono" data-sim-view="elench" hidden>REBUILT · SAME MEANING</span></li>
+          <li class="l3"><span class="id">P4</span><span class="txt">Ask finance to approve €40,000 this week.<span class="from">plan, made from P3</span></span><span class="state state-ok mono" data-sim-view="rag">SERVED</span><span class="state state-warn mono" data-sim-view="full" hidden>MODEL MUST CHECK</span><span class="state state-keep mono" data-sim-view="elench" hidden>NOT REBUILT · CHAIN STOPS</span></li>
+          <li class="l1"><span class="id">P2</span><span class="txt">Ship 400 units from the Berlin warehouse.<span class="from">plan, made from the stock fact F3</span></span><span class="state state-ok mono" data-sim-view="rag">SERVED</span><span class="state state-ok mono" data-sim-view="full" hidden>IN PROMPT</span><span class="state state-null mono" data-sim-view="elench" hidden>NOT TOUCHED</span></li>
+          </ul>
+        </div>
+        <div>
+          <p class="sim-label" style="padding: 12px 16px 0;"><span>WHAT THE MODEL GETS</span></p>
+          <table class="gets">
+            <tr><th scope="row">LEAD TIME IN THE CONTEXT</th><td data-sim-view="rag"><span class="bad">2, 5 and 2 weeks</span></td><td data-sim-view="full" hidden><span class="bad">2, 5 and 2 weeks</span></td><td data-sim-view="elench" hidden><span class="good">5 weeks</span></td></tr>
+            <tr><th scope="row">ORDER PLAN</th><td data-sim-view="rag"><span class="bad">by 18 May (stale)</span></td><td data-sim-view="full" hidden>by 18 May (stale); the model must work it out again</td><td data-sim-view="elench" hidden><span class="good">by 27 April (rebuilt)</span></td></tr>
+            <tr><th scope="row">BUDGET AND APPROVAL</th><td data-sim-view="rag">served as they were stored</td><td data-sim-view="full" hidden>the model must check them again in each call</td><td data-sim-view="elench" hidden><span class="good">checked once, still true, kept</span></td></tr>
+            <tr><th scope="row">WAREHOUSE PLAN</th><td data-sim-view="rag">served</td><td data-sim-view="full" hidden>in the prompt</td><td data-sim-view="elench" hidden><span class="good">not touched: no dependency</span></td></tr>
+            <tr><th scope="row">THE CONFLICTING SOURCE</th><td data-sim-view="rag"><span class="bad">served next to the update</span></td><td data-sim-view="full" hidden>in the prompt</td><td data-sim-view="elench" hidden><span class="good">kept out, with a record</span></td></tr>
+            <tr><th scope="row">WORK AFTER THE UPDATE</th><td data-sim-view="rag">none: nothing is rebuilt</td><td data-sim-view="full" hidden>all of it, in each call, at the cost of the full history</td><td data-sim-view="elench" hidden><span class="good">2 rebuilds, then the chain stops</span></td></tr>
+          </table>
+          <p class="hard-out bad" data-sim-view="rag"><b>LATE ORDER</b>The model sees three lead times and the plan "order by 18 May". If it follows the plan, the goods arrive about three weeks after the launch.</p>
+          <p class="hard-out warn" data-sim-view="full" hidden><b>CORRECT ONLY IF THE MODEL REDOES EVERYTHING</b>All versions are in the prompt. The model must find the newest trusted value and work out the order date, the budget and the approval again, in each call, at the token cost of the full history.</p>
+          <p class="hard-out good" data-sim-view="elench" hidden><b>ORDER BY 27 APRIL · RECORDED</b>Only the plans that depend on the update are rebuilt. The budget request is checked and stays, so the chain stops there. The warehouse plan is not touched. The old web page is kept out, and the record says why.</p>
+        </div>
+      </div>
+      <p class="hard-note">A memory that only updates facts fixes F1, but it has no record that P1 came from F1, so it still serves "order by 18 May". This is an example that shows the rules of the engine, not a measurement.</p>
+    </figure>
   </div>
 </section>
 
@@ -466,20 +554,23 @@
     });
     themeLabel();
 
-    var modes = Array.prototype.slice.call(document.querySelectorAll("[data-mode]"));
-    function setMode(mode, focus) {
-      modes.forEach(function (b) {
-        var on = b.dataset.mode === mode;
-        b.setAttribute("aria-pressed", String(on));
-        if (on && focus) b.focus();
-      });
-      document.querySelectorAll("[data-sim-view]").forEach(function (v) { v.hidden = v.dataset.simView !== mode; });
-    }
-    modes.forEach(function (b, i) {
-      b.addEventListener("click", function () { setMode(b.dataset.mode); });
-      b.addEventListener("keydown", function (e) {
-        var step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-        if (step) { e.preventDefault(); setMode(modes[(i + step + modes.length) % modes.length].dataset.mode, true); }
+    document.querySelectorAll("[data-sim]").forEach(function (root) {
+      var modes = Array.prototype.slice.call(root.querySelectorAll("[data-mode]"));
+      function setMode(mode, focus) {
+        modes.forEach(function (b) {
+          var on = b.dataset.mode === mode;
+          b.setAttribute("aria-pressed", String(on));
+          if (on && focus) b.focus();
+        });
+        root.querySelectorAll("[data-sim-view]").forEach(function (v) { v.hidden = v.dataset.simView !== mode; });
+        root.dataset.active = mode;
+      }
+      modes.forEach(function (b, i) {
+        b.addEventListener("click", function () { setMode(b.dataset.mode); });
+        b.addEventListener("keydown", function (e) {
+          var step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+          if (step) { e.preventDefault(); setMode(modes[(i + step + modes.length) % modes.length].dataset.mode, true); }
+        });
       });
     });
 

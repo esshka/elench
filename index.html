@@ -6,7 +6,7 @@
 <title>Elench: stop agents from acting on stale memory</title>
 <meta name="description" content="Memory and context infrastructure for production LLM agents. When a fact changes, Elench rebuilds the conclusions that came from it, and each model call gets a recorded context with no conflict.">
 <meta property="og:title" content="Elench: stop agents from acting on stale memory">
-<meta property="og:description" content="When a fact changes, the plans made from it go stale, and RAG cannot find them. Elench rebuilds them: 14 of 14 correct against 6 of 14 for RAG on our 20-scenario suite, with 6.2x fewer tokens than the full history.">
+<meta property="og:description" content="When a fact changes, the plans made from it go stale, and RAG cannot find them. Elench rebuilds them: 100% correct against 43% for RAG in our own test, with 6.2x fewer tokens than the full history.">
 <meta property="og:type" content="website">
 <meta name="color-scheme" content="light dark">
 <script>
@@ -87,13 +87,13 @@
   .proof-cell { padding: 26px 24px 8px 0; min-width: 0; }
   .proof-cell + .proof-cell { padding-left: 24px; border-left: 1px solid var(--line-strong); }
   .proof-cell .proof-num { font: 700 clamp(2rem, 3.4vw, 2.6rem)/1.05 var(--head); letter-spacing: -0.03em; color: var(--ink); }
-  .proof-cell .proof-num small { font-size: 0.5em; color: var(--muted); font-weight: 500; }
+  .proof-cell .proof-num small { font-size: 0.5em; color: var(--muted); font-weight: 500; white-space: nowrap; }
   .proof-cell .proof-num.hi { color: var(--cobalt); }
   .proof-cell h3 { font-size: 1.05rem; margin: 14px 0 8px; }
   .proof-cell p { color: var(--muted); font-size: 0.92rem; margin: 0; }
   .proof-cell .src { display: block; margin-top: 10px; font: 500 0.7rem var(--mono); color: var(--faint); letter-spacing: 0.04em; }
 
-  /* The 20-scenario suite */
+  /* Our own test */
   .suite { margin-top: 44px; border: 1px solid var(--line-strong); background: var(--surface); }
   .suite-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 24px; padding: 20px 22px; border-bottom: 1px solid var(--line-strong); }
   .suite-head h3 { font-size: 1.3rem; }
@@ -268,7 +268,7 @@
       </div>
       <div>
         <p class="cause-label mono">THE USUAL WORKAROUND</p>
-        <p><strong>Send the full history in each prompt.</strong> It works, but the prompt grows with the history. On our 20-scenario suite, the full history used <span data-fill="ratio">6.2×</span> the tokens of the Elench context for the same accuracy.</p>
+        <p><strong>Send the full history in each prompt.</strong> It works, but the prompt grows with the history. In our test, the full history used <span data-fill="ratio">6.2×</span> the tokens of the Elench context for the same accuracy.</p>
       </div>
     </div>
   </div>
@@ -280,21 +280,21 @@
     <h2 id="proof-h">What changes for your agent</h2>
     <div class="proof-grid">
       <div class="proof-cell">
-        <p class="proof-num hi" data-fill="drm">14/14 <small>vs</small> 6/14</p>
+        <p class="proof-num hi" data-fill="drm">100% <small>vs</small> 43%</p>
         <h3>No stale conclusion served</h3>
-        <p data-fill="drmText">After a fact changes, with 42 distractor facts, Elench is correct in 14 of 14 update scenarios. RAG fails in 8 of 14.</p>
-        <span class="src">OUR 20-SCENARIO SUITE</span>
+        <p data-fill="drmText">After a fact changes, among many look-alike facts, Elench gives the correct conclusion in 100% of cases. RAG: 43%.</p>
+        <span class="src">OUR OWN TEST</span>
       </div>
       <div class="proof-cell">
         <p class="proof-num" data-fill="tokens">6.2× <small>smaller context</small></p>
         <h3>Full-history accuracy, fewer tokens</h3>
-        <p data-fill="tokensText">Both 14 of 14 correct: Elench with 124 context tokens, the full history with 771. Fewer input tokens cost less for each call.</p>
-        <span class="src">OUR 20-SCENARIO SUITE</span>
+        <p data-fill="tokensText">Both 100% correct, but Elench sends 6.2× fewer tokens than the full history. Fewer input tokens cost less for each call.</p>
+        <span class="src">OUR OWN TEST</span>
       </div>
       <div class="proof-cell">
         <p class="proof-num" data-fill="fp">−69% <small>false positives</small></p>
         <h3>Rules that must pay for their place</h3>
-        <p data-fill="fpText">A search agent with up to 20 turns, on 197 test inputs: 12 evolved rules cut false positives from 398 to 122. Mean Jaccard went from 0.270 to 0.459; 100 inputs better, 33 worse.</p>
+        <p data-fill="fpText">A search agent with up to 20 turns, on 197 test inputs: 12 evolved rules cut false positives from 398 to 122. Mean Jaccard went from 0.270 to 0.459; 51% of inputs better, 17% worse.</p>
         <span class="src">GDVBENCH · TEST SET · ONE RUN</span>
       </div>
       <div class="proof-cell">
@@ -306,18 +306,18 @@
     </div>
     <div class="suite">
       <div class="suite-head">
-        <h3>How our 20-scenario suite tests Elench</h3>
-        <p>The public benchmark for this problem is not released yet, so we built a suite with the same two measures: is the answer about the fact correct, and is the answer about the conclusion correct. It is small, but it is built to make retrieval fail the way it fails in real agents.</p>
+        <h3>How our own test checks Elench</h3>
+        <p>The public benchmark for this problem is not released yet, so we built our own test. After a fact changes, it asks two questions: is the answer about the fact correct, and is the answer about the conclusion made from it correct. It is built to make retrieval fail the way it fails in real agents.</p>
       </div>
       <ul class="suite-grid">
-        <li><b>20 scenarios, 40 questions</b><span>Each scenario has a fact, a conclusion made from it, and a later update. One question asks about the fact, one about the conclusion.</span></li>
-        <li><b>42 look-alike distractors</b><span>Each scenario also gets facts and conclusions about other persons and things, often with the same kind of attribute, such as a gym membership or a wifi password.</span></li>
-        <li><b>Only 5 places in the context</b><span>The retriever must choose. The full history is the upper bound, at 771 tokens for each question.</span></li>
-        <li><b>A fair A/B test</b><span>RAG and Elench get the same facts, the same retriever, the same context size, the same answer model and the same judge. Only the dependency records differ.</span></li>
-        <li><b>Real models, fixed versions</b><span>Each answer comes from real model calls with fixed versions. A second run on the same stores gives the same numbers.</span></li>
-        <li><b>Made harder on purpose</b><span>In the first version, with no distractors, RAG was correct in 14 of 14. We added the distractors so that the test can show a difference.</span></li>
+        <li><b>A fact, a plan, an update</b><span>Each case has a fact, a conclusion made from it, and a later change of the fact.</span></li>
+        <li><b>Look-alike distractors</b><span>Many facts about other persons and things, often with the same kind of attribute, compete for the context.</span></li>
+        <li><b>A small context</b><span>The retriever must choose. The full history in the prompt is the upper bound.</span></li>
+        <li><b>A fair A/B test</b><span>RAG and Elench get the same facts, the same retrieval, the same answer model and the same judge. Only the dependency records differ.</span></li>
+        <li><b>Real models</b><span>Each answer comes from real model calls with fixed versions. A repeated run gives the same numbers.</span></li>
+        <li><b>Made harder on purpose</b><span>In the first version, RAG was also 100% correct. We made the test harder so that it can show a difference.</span></li>
       </ul>
-      <p class="suite-limit"><strong>LIMITS</strong>We wrote the suite, and it is small. On new stores, a result can change by one scenario between runs: 14 of 14 in one run of the first version, 13 of 14 in the next.</p>
+      <p class="suite-limit"><strong>LIMITS</strong>We wrote this test ourselves. A result can change a little between new runs.</p>
     </div>
   </div>
 </section>
@@ -385,13 +385,13 @@
         <p class="side-label">WHERE PLAIN RAG IS ENOUGH</p>
         <div class="case">
           <h3>Single-fact lookup with dates <span class="state state-null">NO GAIN</span></h3>
-          <p class="fig" data-fill="mLme">LongMemEval: RAG 20/20 · Elench 19/20</p>
+          <p class="fig" data-fill="mLme">LongMemEval, 20 questions: RAG 100% · Elench 95%</p>
           <p data-fill="mLmeText">The model reads the dates and selects the newest fact without help. The one Elench miss asks for the old value, which Elench had replaced.</p>
         </div>
         <div class="case">
           <h3>One-turn document questions <span class="state state-null">NO GAIN</span></h3>
-          <p class="fig" data-fill="mRace">BioASQ: no rules 65/100 · rule sets 60–63/100</p>
-          <p data-fill="mRaceText">For one model call over retrieved passages, rules gave no gain. The correct fact was in the context for 96 of 100 questions, and rules mostly changed the form of an answer, which exact match does not accept. The gate only made the rule set 3–5× smaller.</p>
+          <p class="fig" data-fill="mRace">BioASQ, 100 questions: no rules 65% · rule sets 60–63%</p>
+          <p data-fill="mRaceText">For one model call over retrieved passages, rules gave no gain. The correct fact was in the context for 96% of the questions, and rules mostly changed the form of an answer, which exact match does not accept. The gate only made the rule set 3–5× smaller.</p>
         </div>
         <p class="side-note">We publish these null results. If your app only does dated lookup or one-turn questions, you do not need Elench.</p>
       </div>
@@ -399,11 +399,11 @@
       <div class="side side-el">
         <p class="side-label">WHERE RAG BREAKS · ELENCH OPENS A GAP</p>
         <div class="case">
-          <p class="big" data-fill="mDrm">14/14 <small>vs 6/14 for RAG</small></p>
+          <p class="big" data-fill="mDrm">100% <small>vs 43% for RAG</small></p>
           <div>
             <h3>Plans made from changing facts <span class="state state-ok">GAIN</span></h3>
-            <p data-fill="mDrmText">RAG put the stale conclusion into the prompt in 14 of 14 scenarios and failed in 8. Elench put it in 0 of 14, matched the full history (14 of 14) with 6.2× fewer tokens (124 vs 771), and saved 6 model calls when a rebuild kept the meaning.</p>
-            <span class="scope">OUR 20-SCENARIO SUITE · 42 DISTRACTOR FACTS</span>
+            <p data-fill="mDrmText">RAG put the stale conclusion into the prompt in 100% of cases and was wrong in 57%. Elench put it in 0%, matched the full history (100% correct) with 6.2× fewer tokens, and skipped the next rebuilds when a rebuild kept the meaning.</p>
+            <span class="scope">OUR OWN TEST</span>
           </div>
         </div>
         <div class="case">

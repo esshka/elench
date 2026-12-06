@@ -139,6 +139,20 @@
   .boundary { margin: 28px 0 0; padding: 12px 16px; border-left: 3px solid var(--line-strong); color: var(--muted); font-size: 0.95rem; }
   .boundary strong { color: var(--ink); }
 
+  /* Comparison */
+  .cmp-wrap { margin-top: 32px; border: 1px solid var(--line-strong); background: var(--surface); overflow-x: auto; }
+  /* Separate borders: a shared border does not move with the sticky first column. */
+  .cmp { min-width: 780px; font-size: 0.88rem; border-collapse: separate; border-spacing: 0; }
+  .cmp th, .cmp td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .cmp thead th { font: 600 0.66rem var(--mono); letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; background: var(--sunk); }
+  .cmp tbody th { font-weight: 600; white-space: nowrap; }
+  .cmp tr:last-child th, .cmp tr:last-child td { border-bottom: 0; }
+  .cmp th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); border-right: 1px solid var(--line); }
+  .cmp thead th:first-child { background: var(--sunk); }
+  .cmp .el th, .cmp .el td { background: var(--cobalt-soft); }
+  .cmp .el th:first-child { border-left: 3px solid var(--cobalt); color: var(--cobalt); }
+  .cmp .note { display: block; margin-top: 4px; font-size: 0.76rem; color: var(--muted); }
+
   /* Contact */
   .ann-contact { background: var(--surface); border-bottom: 0; }
   .tracks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; margin-top: 32px; border: 1px solid var(--line-strong); }
@@ -186,6 +200,9 @@
     <a class="wordmark" href="./"><span class="wm-mark" aria-hidden="true"></span>elench</a>
     <span class="ann-chip mono">RUST ENGINE · PYTHON MODULE · MCP SERVER</span>
     <span class="ann-spacer"></span>
+    <nav class="ann-links" aria-label="More">
+      <a href="#compare">Compare</a>
+    </nav>
     <button class="icon-btn" type="button" aria-label="Use dark theme" data-theme-toggle>
       <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13"/><path d="M3.5 16.5L16.5 3.5V16.5Z"/></svg>
     </button>
@@ -370,6 +387,29 @@
         <span class="gives">→ you can see what the agent knew, and when</span>
       </li>
     </ol>
+  </div>
+</section>
+
+<section class="ann-band" id="compare" aria-labelledby="compare-h">
+  <div class="frame">
+    <p class="ann-kicker">HOW ELENCH COMPARES</p>
+    <h2 id="compare-h">Different tools solve different parts of agent memory</h2>
+    <p class="ann-sub">Many memory tools focus on capture and vector search. Elench focuses on strict consistency, derived plan rebuilds, versioned rollback and gated rule evolution.</p>
+    <div class="cmp-wrap" role="region" aria-labelledby="compare-h" tabindex="0">
+      <table class="cmp">
+        <thead><tr><th scope="col">System</th><th scope="col">Fact invalidation</th><th scope="col">Derived plan rebuild</th><th scope="col">Conflict-free context</th><th scope="col">Snapshots and rollback</th><th scope="col">Gated rule evolution</th><th scope="col">Vector search and passive capture</th></tr></thead>
+        <tbody>
+          <tr class="el"><th scope="row">Elench</th><td><span class="state state-ok">YES</span><span class="note">Replaced facts are tracked</span></td><td><span class="state state-ok">YES</span><span class="note">Dependency graph, early stop</span></td><td><span class="state state-ok">YES</span><span class="note">Solver over each context</span></td><td><span class="state state-ok">YES</span><span class="note">Immutable versions</span></td><td><span class="state state-ok">YES</span><span class="note">Measured gate for each edit</span></td><td><span class="state state-warn">PARTIAL</span><span class="note">Optional vector search with keyword search; capture by explicit calls</span></td></tr>
+          <tr><th scope="row">Zep / Graphiti</th><td><span class="state state-ok">YES</span><span class="note">Bi-temporal edges</span></td><td><span class="state state-null">NO</span></td><td><span class="state state-warn">PARTIAL</span><span class="note">Older edges end; no solver over the context</span></td><td><span class="state state-warn">PARTIAL</span><span class="note">Point-in-time history; no global rollback</span></td><td><span class="state state-null">NO</span></td><td><span class="state state-ok">YES</span></td></tr>
+          <tr><th scope="row">Supermemory</th><td><span class="state state-ok">YES</span><span class="note">Updates relation</span></td><td><span class="state state-warn">PARTIAL</span><span class="note">Infers facts; no rebuild on change in the docs</span></td><td><span class="state state-warn">PARTIAL</span><span class="note">Latest version in search; no conflict solver</span></td><td><span class="state state-warn">PARTIAL</span><span class="note">History of each memory; no global rollback</span></td><td><span class="state state-null">NO</span></td><td><span class="state state-ok">YES</span></td></tr>
+          <tr><th scope="row">Hindsight</th><td><span class="state state-warn">PARTIAL</span><span class="note">Revises observations; no explicit replacement edge</span></td><td><span class="state state-warn">PARTIAL</span><span class="note">Background refresh; no dependency graph</span></td><td><span class="state state-null">NO</span></td><td><span class="state state-null">NO</span></td><td><span class="state state-null">NO</span></td><td><span class="state state-ok">YES</span></td></tr>
+          <tr><th scope="row">Claude-Mem</th><td><span class="state state-null">NO</span><span class="note">Not in the docs</span></td><td><span class="state state-null">NO</span></td><td><span class="state state-null">NO</span></td><td><span class="state state-null">NO</span></td><td><span class="state state-null">NO</span></td><td><span class="state state-ok">YES</span><span class="note">Hooks, full-text and optional Chroma</span></td></tr>
+          <tr><th scope="row">GCC / ChronoMem</th><td><span class="state state-warn">PARTIAL</span><span class="note">Rollback only; no per-fact replacement</span></td><td><span class="state state-null">NO</span></td><td><span class="state state-null">NO</span></td><td><span class="state state-ok">YES</span><span class="note">Git commits or full snapshots</span></td><td><span class="state state-null">NO</span></td><td><span class="state state-warn">PARTIAL</span><span class="note">Vector search in ChronoMem; explicit commits in GCC</span></td></tr>
+          <tr><th scope="row">ACE / RACE</th><td><span class="state state-null">N/A</span></td><td><span class="state state-null">N/A</span></td><td><span class="state state-null">N/A</span></td><td><span class="state state-null">N/A</span></td><td><span class="state state-ok">YES</span><span class="note">Gate in RACE, not in ACE</span></td><td><span class="state state-null">N/A</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="boundary">Based on public documentation as of December 2026. These systems target different workflows. For passive notes from coding sessions with vector recall, tools such as Claude-Mem or Supermemory fit better today. Use Elench when stale derived plans, conflicts or audit rollbacks cause real errors.</p>
   </div>
 </section>
 

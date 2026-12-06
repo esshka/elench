@@ -1,0 +1,87 @@
+{
+ "arms": {
+  "no-rules": {
+   "accuracy": 0.35095238095238096,
+   "build_seconds": null,
+   "context_tokens": 5527.25,
+   "correct": 2,
+   "errors": 0,
+   "extra": {
+    "causes": {
+     "a different experiment of the paper for this gene and disease": 0,
+     "in the text, not reported": 0,
+     "no valid answer": 0,
+     "not evidence for this gene and disease": 0,
+     "not in the text": 0,
+     "the experiment of a different agent entry": 0,
+     "wrong category": 0
+    },
+    "ceiling": 1.0,
+    "completion_tokens_mean": 945.45,
+    "entries_with_no_sop_category": 0,
+    "fn": 11,
+    "fp": 31,
+    "inputs_with_a_correction": 2,
+    "inputs_with_no_cause": 0,
+    "inputs_with_no_valid_answer": 0,
+    "jaccard": 0.35095238095238096,
+    "precision": 0.3673469387755102,
+    "recall": 0.6206896551724138,
+    "runs_at_the_turn_limit": 1,
+    "seconds_mean": 9.8015,
+    "tp": 18,
+    "usage": {
+     "calls": 194,
+     "completion_tokens": 18909,
+     "cost": 0.01690309200000001,
+     "prompt_tokens": 1076373,
+     "reasoning_tokens": 0,
+     "seconds": 196.016
+    }
+   },
+   "gold_retrieved": null,
+   "jev_calls": 0,
+   "llm_calls": 194,
+   "lock_ms": null,
+   "playbook_tokens": 0,
+   "rules": 0,
+   "store_bytes": null,
+   "total": 20,
+   "turns_mean": 9.7
+  }
+ },
+ "meta": {
+  "command": "python -I benchmarks/gdv.py eval --split fresh --provider alibaba --reasoning none --no-review --run gdv-fresh-line-b --cache-dir benchmarks/runs/gdv-fresh-line-b",
+  "date": "2026-12-06",
+  "git_commit": "8f48744-dirty",
+  "jev_model": null,
+  "model": "qwen/qwen4-35b-a3b",
+  "notes": "Text only, from the PMC XML: no page image. `accuracy` is the mean Jaccard, and `correct` counts the inputs with Jaccard 1.",
+  "provider": "alibaba",
+  "run": "gdv-fresh-line-b",
+  "split": "fresh",
+  "suite": "gdvbench",
+  "thresholds": {
+   "max_tokens": 4096,
+   "max_turns": 20,
+   "reasoning": "none",
+   "search_top_k": 5
+  }
+ },
+ "per_question": {
+  "arms": {
+   "no-rules": {
+    "correct": [false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true],
+    "fn": [4, 0, 0, 0, 0, 1, 0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0],
+    "fp": [1, 0, 4, 1, 1, 5, 2, 0, 0, 4, 2, 1, 2, 4, 1, 2, 1, 0, 0, 0],
+    "gold_retrieved": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    "jaccard": [0.2857, 1.0, 0.2, 0.5, 0.5, 0.0, 0.3333, 0.0, 0.0, 0.3333, 0.3333, 0.5, 0.3333, 0.2, 0.5, 0.3333, 0.6667, 0.0, 0.0, 1.0],
+    "seconds": [16.75, 9.46, 11.0, 14.86, 5.71, 11.67, 6.86, 7.49, 8.53, 6.83, 6.15, 8.27, 5.96, 20.41, 5.01, 12.2, 7.53, 13.88, 11.27, 6.19],
+    "tokens": [7254, 3734, 5919, 8187, 1899, 8895, 3165, 4352, 2746, 2743, 2707, 5393, 3469, 12668, 5033, 6675, 4979, 6623, 6455, 7649],
+    "tp": [2, 1, 1, 1, 1, 0, 1, 0, 0, 2, 1, 1, 1, 1, 1, 1, 2, 0, 0, 1],
+    "turns": [20, 11, 8, 17, 4, 8, 4, 7, 13, 4, 4, 8, 4, 19, 4, 12, 7, 19, 14, 7]
+   }
+  },
+  "ids": ["10427098|HGNC:15710|MONDO:0005021|AD", "11134085|HGNC:1480|MONDO:0015152|AR", "11266470|HGNC:9766|MONDO:0011872|AR", "11980916|HGNC:14857|MONDO:0013325|AR", "12163563|HGNC:9035|MONDO:0018794|AR", "12642616|HGNC:9461|MONDO:0004976|AD", "15132161|HGNC:9461|MONDO:0004976|AD", "15150571|HGNC:9816|MONDO:0016419|AD", "18663139|HGNC:10249|MONDO:0005453|AD", "19246339|HGNC:9673|MONDO:0957578|AR", "19451267|HGNC:13481|MONDO:0007915|SD", "19672299|HGNC:7684|MONDO:0044970|AR", "19769958|HGNC:7576|MONDO:0800442|AD", "20126261|HGNC:14581|MONDO:0005180|AR", "20498015|HGNC:7720|MONDO:1010152|AD", "20631154|HGNC:10295|MONDO:0100437|XL", "20876309|HGNC:11386|MONDO:0013008|AR", "20972447|HGNC:19943|MONDO:0032894|AR", "2991298|HGNC:11784|MONDO:0013775|AR", "8245783|HGNC:3767|MONDO:0032913|AD"]
+ }
+}

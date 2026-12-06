@@ -1,0 +1,219 @@
+{
+ "arms": {
+  "elench": {
+   "accuracy": 0.4159259259259259,
+   "build_seconds": null,
+   "context_tokens": null,
+   "correct": 5,
+   "errors": 0,
+   "extra": {
+    "engine_cache": {
+     "hits": 541,
+     "misses": 1865
+    },
+    "outcomes": {
+     "accepted": 19,
+     "invalid": 2,
+     "no_edit": 3,
+     "not_better": 16
+    },
+    "seconds_for_one_step": 45.5875,
+    "system2_usage": {
+     "calls": 61,
+     "completion_tokens": 6600,
+     "cost": 0.017226036000000004,
+     "prompt_tokens": 359859,
+     "reasoning_tokens": 0
+    },
+    "usage": {
+     "calls": 3805,
+     "completion_tokens": 356925,
+     "cost": 0.3263040960000001,
+     "prompt_tokens": 19738874,
+     "reasoning_tokens": 0,
+     "seconds": 3806.4530000000073
+    },
+    "wall_seconds": 1824.1
+   },
+   "gold_retrieved": null,
+   "jev_calls": null,
+   "llm_calls": 3805,
+   "lock_ms": null,
+   "playbook_tokens": 1072,
+   "rules": 12,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": null
+  }
+ },
+ "meta": {
+  "command": "python -I benchmarks/gdv_arms.py train --arm elench --provider alibaba --reasoning none --max-calls 7000 --run gdv-arms",
+  "date": "2026-12-06",
+  "git_commit": "611ab95",
+  "jev_model": "jev-1.14.0",
+  "model": "qwen/qwen4-35b-a3b",
+  "notes": "Text only, from the PMC XML. `accuracy` is the mean Jaccard, and `correct` counts the inputs with Jaccard 1.",
+  "provider": "alibaba",
+  "run": "gdv-arms",
+  "split": "train",
+  "suite": "gdvbench",
+  "thresholds": {
+   "elench": {
+    "curator_tries": 2,
+    "ema_alpha": 0.2,
+    "eval_runs": 3,
+    "max_tokens": 4096,
+    "max_turns": 20,
+    "min_gain": 0.1,
+    "reasoning": "none",
+    "rollout_branches": 2,
+    "rule_routing_threshold": 0.0,
+    "ucb_beta": 0.2
+   }
+  }
+ },
+ "per_question": {
+  "arms": {
+   "elench": {
+    "correct": [false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, true, false, false, true, true, false, true, false, false, false, false, false, false, false, false, false, false, false],
+    "gold_retrieved": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    "jaccard": [0.15, 0.25, 0.6666666666666666, 0.0, 0.16666666666666666, 0.5, 0.0, 0.0, 0.0, 0.1111111111111111, 0.16666666666666666, 0.5, 1.0, 0.0, 0.3333333333333333, 0.16666666666666666, 0.6666666666666666, 0.6666666666666666, 0.6666666666666666, 0.2611111111111111, 0.6888888888888888, 0.3333333333333333, 1.0, 0.5, 0.6666666666666666, 1.0, 1.0, 0.8333333333333334, 1.0, 0.6666666666666666, 0.5111111111111111, 0.0, 0.3333333333333333, 0.4148148148148148, 0.0, 0.3333333333333333, 0.0, 0.5, 0.25, 0.3333333333333333],
+    "tokens": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   }
+  },
+  "ids": ["10934224|HGNC:1241|MONDO:1060174|AR", "11266472|HGNC:9766|MONDO:0011872|AR", "11266474|HGNC:9766|MONDO:0011872|AR", "11352937|HGNC:11871|MONDO:0005021|AR", "11696561|HGNC:15710|MONDO:0005021|AD", "11956231|HGNC:6697|MONDO:0700228|AR", "12186857|HGNC:12390|MONDO:0015286|AR", "13295487|HGNC:2707|MONDO:0700337|AR", "15479741|HGNC:9024|MONDO:0005021|AD", "16412238|HGNC:9236|MONDO:0006573|SD", "17141616|HGNC:12736|MONDO:0013779|AR", "17285135|HGNC:6919|MONDO:0859267|AR", "17420270|HGNC:23147|MONDO:0012146|AR", "17726054|HGNC:10402|MONDO:0015253|AD", "17893196|HGNC:1527|MONDO:0015924|AD", "18074021|HGNC:9948|MONDO:0016419|AD", "18440989|HGNC:1987|MONDO:0005453|AD", "18480170|HGNC:9498|MONDO:0009590|AR", "18923525|HGNC:427|MONDO:0013083|AD", "18985159|HGNC:20859|MONDO:0012873|AR", "19011629|HGNC:3816|MONDO:0032874|AD", "19098916|HGNC:17340|MONDO:0700234|AD", "19148291|HGNC:7610|MONDO:0005338|AD", "19219044|HGNC:3687|MONDO:0017923|AD", "19492087|HGNC:7502|MONDO:0044970|MT", "19506933|HGNC:11943|MONDO:0005045|AD", "19594296|HGNC:2198|MONDO:0100596|AD", "19648291|HGNC:11600|MONDO:0010560|XL", "19672299|HGNC:7715|MONDO:0044970|AR", "19763162|HGNC:28862|MONDO:0016033|AD", "19855400|HGNC:7883|MONDO:0015924|AD", "20360305|HGNC:15865|MONDO:0700232|AR", "20421426|HGNC:25247|MONDO:1010146|AR", "20512146|HGNC:25018|MONDO:0005308|AR", "20712895|HGNC:6235|MONDO:0011529|AD", "20818383|HGNC:20278|MONDO:0044970|AR", "20835237|HGNC:10671|MONDO:0014444|AR", "8627177|HGNC:11795|MONDO:0800451|SD", "9334352|HGNC:20767|MONDO:0005045|AD", "9817758|HGNC:11610|MONDO:0015152|AR"]
+ },
+ "playbooks": {
+  "elench": [
+   {
+    "lcb": 0.3639556368254758,
+    "mean": 0.5119763555555557,
+    "text": "Do not add extra evidence entries beyond those explicitly provided in the task. If the task states 'these evidence entries' and lists one combined entry, output exactly one entry matching that structure rather than decomposing it into multiple sub-entries.",
+    "token_cost": 64,
+    "trials": 8
+   },
+   {
+    "lcb": 0.3455817297244265,
+    "mean": 0.5165013333333335,
+    "text": "If two or more listed evidence entries share the same Experimental Category, merge their descriptions into a single entry under that category rather than creating separate entries for each. This avoids producing duplicate-category entries that inflate the answer beyond what the curators scored.",
+    "token_cost": 74,
+    "trials": 6
+   },
+   {
+    "lcb": 0.4236306480398053,
+    "mean": 0.5631859200000001,
+    "text": "When curators have grouped multiple experimental findings (e.g., binding assays, functional assays, growth phenotypes) under a single evidence entry and category, treat them as one combined entry. Do not decompose related experiments into separate entries with different categories—output exactly one JSON object matching the provided entry's structure and category.",
+    "token_cost": 92,
+    "trials": 9
+   },
+   {
+    "lcb": 0.33448928527998206,
+    "mean": 0.505408888888889,
+    "text": "When initial searches return 0 passages, do not repeat the same or near-identical keyword combinations. Instead, try different strategies: (1) use a single broad term (e.g., just 'saposin B' alone), (2) combine the gene/protein name with the disease name rather than the gene symbol, (3) use terms directly from the evidence entry's description such as specific phenotypes, biochemical markers, or model organism details.",
+    "token_cost": 106,
+    "trials": 6
+   },
+   {
+    "lcb": 0.33278261861331543,
+    "mean": 0.5037022222222224,
+    "text": "When searching for a gene whose standard symbol returns no results, try the paper's own shorthand or alias for the gene (e.g., 'FX' if mentioned in the evidence entry), and also try key phenotype terms from the entry combined with that alias. This often retrieves relevant passages.",
+    "token_cost": 71,
+    "trials": 6
+   },
+   {
+    "lcb": 0.38369483997816123,
+    "mean": 0.5419356444444444,
+    "text": "When the task lists multiple evidence entries each with its own Experimental Category, output exactly one JSON entry per listed entry using that category verbatim. Do not add extra entries for experiments you discover through searching that are not described in any provided entry—extra categories will lower the Jaccard score.",
+    "token_cost": 82,
+    "trials": 7
+   },
+   {
+    "lcb": 0.3150696736509515,
+    "mean": 0.6111111111111112,
+    "text": "When the task lists multiple evidence entries with different Experimental Categories (e.g., some 'Expression' and some 'Protein Interaction'), output one JSON entry per listed entry using its exact category. Do not merge entries that have different categories into a single entry—each distinct category in the curator's list should produce a separate output entry.",
+    "token_cost": 91,
+    "trials": 2
+   },
+   {
+    "lcb": 0.3616489733114948,
+    "mean": 0.519889777777778,
+    "text": "When the task provides a specific evidence entry with its category, treat that entry as the primary unit of analysis. Each distinct experimental finding described in the entry should be mapped to the exact category given. Do not split findings into separate entries with different categories unless the text clearly describes independent experiments.",
+    "token_cost": 88,
+    "trials": 7
+   },
+   {
+    "lcb": 0.2849498451675171,
+    "mean": 0.5266666666666667,
+    "text": "When the task provides an evidence entry with a specific Experimental Category (e.g., 'Model Systems Non-human model organism', 'Functional Alteration Non-patient cells'), always use that exact category string verbatim in your output. Do not reclassify based on your own interpretation of the experiments—e.g., do not assign 'Functional Alteration Non-patient cells' to experiments performed in knockout mice when the curator assigned 'Model Systems Non-human model organism'. The experimental system (whole animal vs. cell-based assay) determines the correct category, and the curator's assignment is authoritative.",
+    "token_cost": 154,
+    "trials": 3
+   },
+   {
+    "lcb": 0.42071300571436476,
+    "mean": 0.5687337244444446,
+    "text": "When the task provides an evidence entry with a specific Experimental Category (e.g., 'Protein Interaction'), always use that exact category string in your output. Do not reclassify the finding under a different category based on your own interpretation of the experiments described. The curator's category assignment is authoritative and must be reproduced verbatim.",
+    "token_cost": 92,
+    "trials": 8
+   },
+   {
+    "lcb": 0.4290214976697996,
+    "mean": 0.5614152533333335,
+    "text": "When the task provides an evidence entry with its category and description, always output at least one JSON entry matching that category and description. Never return an empty list — even if searches yield no passages, the provided entry itself is sufficient to produce a valid answer.",
+    "token_cost": 72,
+    "trials": 10
+   },
+   {
+    "lcb": 0.3878886177559392,
+    "mean": 0.5461294222222224,
+    "text": "When the task says 'these evidence entries for this paper, and no other entry' and lists exactly one entry, output exactly one JSON object. Do not add additional entries for experiments you discover through searching that are not described in the provided entry. The curator's list is exhaustive—adding extra categories will lower the score.",
+    "token_cost": 86,
+    "trials": 7
+   }
+  ]
+ },
+ "trajectory": {
+  "elench": [
+   {"outcome": "not_better", "playbook_tokens": 0, "rules": 0, "step": 1, "v_pre": 0.15, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 152, "rules": 2, "step": 2, "v_pre": 0.25, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 152, "rules": 2, "step": 3, "v_pre": 0.6666666666666666, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 152, "rules": 2, "step": 4, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 220, "rules": 3, "step": 5, "v_pre": 0.16666666666666666, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 297, "rules": 4, "step": 6, "v_pre": 0.5, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 368, "rules": 5, "step": 7, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 440, "rules": 6, "step": 8, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "invalid", "playbook_tokens": 440, "rules": 6, "step": 9, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 440, "rules": 6, "step": 10, "v_pre": 0.1111111111111111, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 521, "rules": 7, "step": 11, "v_pre": 0.16666666666666666, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 507, "rules": 6, "step": 12, "v_pre": 0.5, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 507, "rules": 6, "step": 13, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 507, "rules": 6, "step": 14, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 507, "rules": 6, "step": 15, "v_pre": 0.3333333333333333, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 507, "rules": 6, "step": 16, "v_pre": 0.16666666666666666, "val_accuracy": null},
+   {"outcome": "invalid", "playbook_tokens": 507, "rules": 6, "step": 17, "v_pre": 0.6666666666666666, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 613, "rules": 7, "step": 18, "v_pre": 0.6666666666666666, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 613, "rules": 7, "step": 19, "v_pre": 0.6666666666666666, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 613, "rules": 7, "step": 20, "v_pre": 0.2611111111111111, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 645, "rules": 8, "step": 21, "v_pre": 0.6888888888888888, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 776, "rules": 9, "step": 22, "v_pre": 0.3333333333333333, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 776, "rules": 9, "step": 23, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 776, "rules": 9, "step": 24, "v_pre": 0.5, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 913, "rules": 10, "step": 25, "v_pre": 0.6666666666666666, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 776, "rules": 9, "step": 26, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 776, "rules": 9, "step": 27, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 883, "rules": 10, "step": 28, "v_pre": 0.8333333333333334, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 687, "rules": 8, "step": 29, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 773, "rules": 9, "step": 30, "v_pre": 0.6666666666666666, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 855, "rules": 10, "step": 31, "v_pre": 0.5111111111111111, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 855, "rules": 10, "step": 32, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 947, "rules": 11, "step": 33, "v_pre": 0.3333333333333333, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 947, "rules": 11, "step": 34, "v_pre": 0.4148148148148148, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 947, "rules": 11, "step": 35, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 947, "rules": 11, "step": 36, "v_pre": 0.3333333333333333, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 947, "rules": 11, "step": 37, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 981, "rules": 11, "step": 38, "v_pre": 0.5, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 1072, "rules": 12, "step": 39, "v_pre": 0.25, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 1072, "rules": 12, "step": 40, "v_pre": 0.3333333333333333, "val_accuracy": null}
+  ]
+ }
+}

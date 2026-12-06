@@ -1,0 +1,264 @@
+//! Generations of the evidence graph and the API cache, in one `redb` file.
+
+mod cache;
+
+use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use elench_core::{ContextLock, EvidenceGraph, GraphError, GraphSnapshot};
+use redb::{Database, ReadableDatabase, ReadableTable, TableDefinition};
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+pub use cache::{CacheKey, cache_key};
+
+const GENERATIONS: TableDefinition<u64, &[u8]> = TableDefinition::new("generations");
+const META: TableDefinition<&str, u64> = TableDefinition::new("meta");
+const API_CACHE: TableDefinition<&[u8; 32], &[u8]> = TableDefinition::new("api_cache");
+const HEAD: &str = "head_generation";
+
+// The first byte of each stored generation. Increase it when the stored bytes change,
+// and add a FORMAT entry to CHANGELOG.md.
+const FORMAT_VERSION: u8 = 2;
+
+#[derive(Debug, Error)]
+pub enum StoreError {
+    #[error(transparent)]
+    Database(#[from] redb::Error),
+    #[error("generation {0} is not in the store")]
+    UnknownGeneration(u64),
+    #[error(
+        "generation {generation} has format version {found}, but this build reads version {FORMAT_VERSION}"
+    )]
+    FormatVersion { generation: u64, found: u8 },
+    #[error("generation {generation} has damaged bytes: {source}")]
+    Decode {
+        generation: u64,
+        source: postcard::Error,
+    },
+    #[error("generation {generation} does not hold a valid graph: {source}")]
+    InvalidGraph { generation: u64, source: GraphError },
+    #[error("the generation has no byte form: {0}")]
+    Encode(postcard::Error),
+}
+
+impl StoreError {
+    /// A different process, or a second `Store` of this process, has the file open.
+    #[must_use]
+    pub fn is_locked(&self) -> bool {
+        matches!(self, Self::Database(redb::Error::DatabaseAlreadyOpen))
+    }
+}
+
+/// One immutable state of the engine.
+#[derive(Clone, Debug)]
+pub struct Generation {
+    pub id: u64,
+    pub graph: EvidenceGraph,
+    /// Stored as given. The store does not compare `lock.generation` with `id`.
+    pub lock: Option<ContextLock>,
+    /// The head generation at the time of the commit.
+    pub parent: Option<u64>,
+    /// Unix time from the caller. The store has no clock.
+    pub timestamp: i64,
+}
+
+// postcard writes no field names. The order of the fields and of the enum variants, here
+// and in the `elench-core` types, is the stored format.
+#[derive(Serialize, Deserialize)]
+struct Stored {
+    graph: GraphSnapshot,
+    lock: Option<ContextLock>,
+    parent: Option<u64>,
+    timestamp: i64,
+}
+
+pub struct Store {
+    db: Database,
+    cache_hits: AtomicU64,
+    cache_misses: AtomicU64,
+}
+
+/// The results of the `cache_lookup` calls since this store was opened.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CacheStats {
+    pub hits: u64,
+    pub misses: u64,
+}
+
+impl Store {
+    /// Opens the file. If there is no file, this makes an empty store.
+    pub fn open(path: impl AsRef<Path>) -> Result<Self, StoreError> {
+        let db = lift(Database::create(path))?;
+        // A read of a table that does not exist is an error, so all tables are made here.
+        let write = lift(db.begin_write())?;
+        lift(write.open_table(GENERATIONS))?;
+        lift(write.open_table(META))?;
+        lift(write.open_table(API_CACHE))?;
+        lift(write.commit())?;
+        Ok(Self {
+            db,
+            cache_hits: AtomicU64::new(0),
+            cache_misses: AtomicU64::new(0),
+        })
+    }
+
+    /// Writes a new generation and makes it the head. A generation number is never used
+    /// again: the new number is one more than the highest stored number.
+    pub fn commit_generation(
+        &self,
+        graph: &EvidenceGraph,
+        lock: Option<&ContextLock>,
+        timestamp: i64,
+    ) -> Result<u64, StoreError> {
+        let write = lift(self.db.begin_write())?;
+        let id = {
+            let mut generations = lift(write.open_table(GENERATIONS))?;
+            let mut meta = lift(write.open_table(META))?;
+            let parent = lift(meta.get(HEAD))?.map(|head| head.value());
+            let id = lift(generations.last())?.map_or(1, |(last, _)| last.value() + 1);
+            let bytes = encode(&Stored {
+                graph: graph.snapshot(),
+                lock: lock.cloned(),
+                parent,
+                timestamp,
+            })?;
+            lift(generations.insert(id, bytes.as_slice()))?;
+            lift(meta.insert(HEAD, id))?;
+            id
+        };
+        lift(write.commit())?;
+        Ok(id)
+    }
+
+    /// `None` for a store with no generation.
+    pub fn head_generation(&self) -> Result<Option<u64>, StoreError> {
+        let read = lift(self.db.begin_read())?;
+        let meta = lift(read.open_table(META))?;
+        Ok(lift(meta.get(HEAD))?.map(|head| head.value()))
+    }
+
+    pub fn generation(&self, id: u64) -> Result<Generation, StoreError> {
+        let read = lift(self.db.begin_read())?;
+        let generations = lift(read.open_table(GENERATIONS))?;
+        let bytes = lift(generations.get(id))?.ok_or(StoreError::UnknownGeneration(id))?;
+        let stored = decode(id, bytes.value())?;
+        let graph =
+            EvidenceGraph::restore(&stored.graph).map_err(|source| StoreError::InvalidGraph {
+                generation: id,
+                source,
+            })?;
+        Ok(Generation {
+            id,
+            graph,
+            lock: stored.lock,
+            parent: stored.parent,
+            timestamp: stored.timestamp,
+        })
+    }
+
+    /// All stored generation numbers, in increasing order.
+    pub fn generation_ids(&self) -> Result<Vec<u64>, StoreError> {
+        let read = lift(self.db.begin_read())?;
+        let generations = lift(read.open_table(GENERATIONS))?;
+        lift(generations.iter())?
+            .map(|entry| lift(entry).map(|(id, _)| id.value()))
+            .collect()
+    }
+
+    /// Moves the head to an earlier generation. No generation is erased or changed: the
+    /// generations after `target` stay readable, and a rollback to them is possible.
+    pub fn rollback(&self, target: u64) -> Result<(), StoreError> {
+        let write = lift(self.db.begin_write())?;
+        {
+            let generations = lift(write.open_table(GENERATIONS))?;
+            if lift(generations.get(target))?.is_none() {
+                return Err(StoreError::UnknownGeneration(target));
+            }
+            let mut meta = lift(write.open_table(META))?;
+            lift(meta.insert(HEAD, target))?;
+        }
+        lift(write.commit())?;
+        Ok(())
+    }
+
+    pub fn cache_get(&self, key: &CacheKey) -> Result<Option<Vec<u8>>, StoreError> {
+        let read = lift(self.db.begin_read())?;
+        let cache = lift(read.open_table(API_CACHE))?;
+        Ok(lift(cache.get(key.as_bytes()))?.map(|value| value.value().to_vec()))
+    }
+
+    /// `cache_get`, and the result goes into `cache_stats`. An oracle wrapper uses it for
+    /// the one lookup of each model call, so the counts are calls that were saved or made.
+    pub fn cache_lookup(&self, key: &CacheKey) -> Result<Option<Vec<u8>>, StoreError> {
+        let found = self.cache_get(key)?;
+        let counter = if found.is_some() {
+            &self.cache_hits
+        } else {
+            &self.cache_misses
+        };
+        counter.fetch_add(1, Ordering::Relaxed);
+        Ok(found)
+    }
+
+    pub fn cache_stats(&self) -> CacheStats {
+        CacheStats {
+            hits: self.cache_hits.load(Ordering::Relaxed),
+            misses: self.cache_misses.load(Ordering::Relaxed),
+        }
+    }
+
+    /// The first value for a key stays: a second put for the same key changes nothing.
+    /// Thus a repeated run reads the same answer.
+    pub fn cache_put(&self, key: &CacheKey, value: &[u8]) -> Result<(), StoreError> {
+        self.cache_put_many(&[(*key, value.to_vec())]).map(|_| ())
+    }
+
+    /// Puts many values in one durable commit. The first value for a key stays, also for
+    /// two equal keys in one call. For each entry, the result is the value that was in
+    /// the cache before this entry: `None` means that this entry was written.
+    pub fn cache_put_many(
+        &self,
+        entries: &[(CacheKey, Vec<u8>)],
+    ) -> Result<Vec<Option<Vec<u8>>>, StoreError> {
+        let write = lift(self.db.begin_write())?;
+        let mut before = Vec::with_capacity(entries.len());
+        {
+            let mut cache = lift(write.open_table(API_CACHE))?;
+            for (key, value) in entries {
+                let stored = lift(cache.get(key.as_bytes()))?.map(|found| found.value().to_vec());
+                if stored.is_none() {
+                    lift(cache.insert(key.as_bytes(), value.as_slice()))?;
+                }
+                before.push(stored);
+            }
+        }
+        lift(write.commit())?;
+        Ok(before)
+    }
+}
+
+fn encode(stored: &Stored) -> Result<Vec<u8>, StoreError> {
+    let mut bytes = vec![FORMAT_VERSION];
+    bytes.extend(postcard::to_stdvec(stored).map_err(StoreError::Encode)?);
+    Ok(bytes)
+}
+
+fn decode(generation: u64, bytes: &[u8]) -> Result<Stored, StoreError> {
+    let damaged = |source| StoreError::Decode { generation, source };
+    let (&found, body) = bytes
+        .split_first()
+        .ok_or_else(|| damaged(postcard::Error::DeserializeUnexpectedEnd))?;
+    if found != FORMAT_VERSION {
+        return Err(StoreError::FormatVersion { generation, found });
+    }
+    postcard::from_bytes(body).map_err(damaged)
+}
+
+// redb has one error type for each operation. Each converts to `redb::Error`.
+fn lift<T, E: Into<redb::Error>>(result: Result<T, E>) -> Result<T, StoreError> {
+    result.map_err(|error| StoreError::Database(error.into()))
+}
+
+#[cfg(test)]
+mod tests;

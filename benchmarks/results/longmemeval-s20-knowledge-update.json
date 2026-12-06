@@ -1,0 +1,198 @@
+{
+ "arms": {
+  "elench-history-k10": {
+   "accuracy": 0.95,
+   "build_seconds": 164.20307075823658,
+   "context_tokens": 385.35,
+   "correct": 19,
+   "errors": 0,
+   "extra": {
+    "contradicts_edges": 0.9,
+    "dropped_conflicts": 0.0,
+    "facts": 990.4,
+    "prompt_tokens": 597.85,
+    "supersedes_edges": 3.1
+   },
+   "gold_retrieved": 20,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": 12.260810506995767,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": 8890777.6,
+   "total": 20,
+   "turns_mean": null
+  },
+  "elench-history-k5": {
+   "accuracy": 0.95,
+   "build_seconds": 164.20307075823658,
+   "context_tokens": 189.1,
+   "correct": 19,
+   "errors": 0,
+   "extra": {
+    "contradicts_edges": 0.9,
+    "dropped_conflicts": 0.0,
+    "facts": 990.4,
+    "prompt_tokens": 371.9,
+    "supersedes_edges": 3.1
+   },
+   "gold_retrieved": 20,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": 11.4806501660496,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": 8890777.6,
+   "total": 20,
+   "turns_mean": null
+  },
+  "elench-k10": {
+   "accuracy": 0.95,
+   "build_seconds": 164.20307075823658,
+   "context_tokens": 368.9,
+   "correct": 19,
+   "errors": 0,
+   "extra": {
+    "contradicts_edges": 0.9,
+    "dropped_conflicts": 0.0,
+    "facts": 990.4,
+    "prompt_tokens": 576.3,
+    "supersedes_edges": 3.1
+   },
+   "gold_retrieved": 20,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": 13.426162535324693,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": 8890777.6,
+   "total": 20,
+   "turns_mean": null
+  },
+  "elench-k5": {
+   "accuracy": 0.95,
+   "build_seconds": 164.20307075823658,
+   "context_tokens": 172.7,
+   "correct": 19,
+   "errors": 0,
+   "extra": {
+    "contradicts_edges": 0.9,
+    "dropped_conflicts": 0.0,
+    "facts": 990.4,
+    "prompt_tokens": 350.35,
+    "supersedes_edges": 3.1
+   },
+   "gold_retrieved": 20,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": 14.0674292226322,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": 8916992.0,
+   "total": 20,
+   "turns_mean": null
+  },
+  "rag-k10": {
+   "accuracy": 1.0,
+   "build_seconds": 8.337012660526671,
+   "context_tokens": 365.7,
+   "correct": 20,
+   "errors": 0,
+   "extra": {
+    "contradicts_edges": 0.0,
+    "dropped_conflicts": 0.0,
+    "facts": 990.4,
+    "prompt_tokens": 576.3,
+    "supersedes_edges": 0.0
+   },
+   "gold_retrieved": 20,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": 11.804039473645389,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": 8510668.8,
+   "total": 20,
+   "turns_mean": null
+  },
+  "rag-k5": {
+   "accuracy": 1.0,
+   "build_seconds": 8.337012660526671,
+   "context_tokens": 170.1,
+   "correct": 20,
+   "errors": 0,
+   "extra": {
+    "contradicts_edges": 0.0,
+    "dropped_conflicts": 0.0,
+    "facts": 990.4,
+    "prompt_tokens": 349.4,
+    "supersedes_edges": 0.0
+   },
+   "gold_retrieved": 20,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": 21.355589758604765,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": 8916992.0,
+   "total": 20,
+   "turns_mean": null
+  }
+ },
+ "meta": {
+  "command": "python -I benchmarks/longmemeval.py --file longmemeval_s_cleaned.json --question-types knowledge-update --skip 30 --limit 20 --modes rag,elench,elench-history --top-k 5,10 --provider alibaba --workers 6 --run s20",
+  "date": "2026-12-05",
+  "git_commit": null,
+  "jev_model": "jev-1.14.0",
+  "model": "qwen/qwen4-35b-a3b",
+  "notes": "Made from the files of the run after the run. The run did not record its commit and its number of calls. `gold_retrieved`: a fact of an answer session is in the context.",
+  "provider": "alibaba",
+  "run": "s20",
+  "split": "knowledge-update",
+  "suite": "longmemeval",
+  "thresholds": {
+   "ucb_beta": 0.3
+  }
+ },
+ "per_question": {
+  "arms": {
+   "elench-history-k10": {
+    "correct": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true],
+    "gold_retrieved": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "tokens": [356, 371, 323, 395, 335, 391, 344, 315, 359, 459, 360, 340, 482, 434, 433, 415, 425, 370, 383, 417],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   },
+   "elench-history-k5": {
+    "correct": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true],
+    "gold_retrieved": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "tokens": [175, 180, 146, 208, 179, 177, 193, 144, 194, 264, 165, 173, 220, 231, 161, 217, 166, 203, 157, 229],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   },
+   "elench-k10": {
+    "correct": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true],
+    "gold_retrieved": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "tokens": [324, 334, 323, 353, 335, 391, 344, 315, 359, 423, 360, 340, 482, 401, 433, 377, 401, 339, 356, 388],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   },
+   "elench-k5": {
+    "correct": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true],
+    "gold_retrieved": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "tokens": [143, 143, 146, 166, 179, 177, 193, 144, 194, 229, 165, 173, 220, 199, 161, 179, 142, 171, 131, 199],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   },
+   "rag-k10": {
+    "correct": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "gold_retrieved": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "tokens": [320, 325, 323, 369, 335, 391, 344, 315, 359, 427, 360, 340, 482, 390, 433, 368, 364, 343, 341, 385],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   },
+   "rag-k5": {
+    "correct": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "gold_retrieved": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "tokens": [140, 143, 146, 174, 179, 177, 193, 144, 194, 230, 165, 173, 220, 179, 161, 181, 142, 154, 123, 184],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   }
+  },
+  "ids": ["0e4e4c46", "18bc8abd", "1cea1afa", "2133c1b5", "22d2cb42", "4b24c848", "50635ada", "5831f84d", "59524333", "603deb26", "7a87bd0c", "7e974930", "8fb83627", "affe2881", "b01defab", "db467c8c", "e61a7584", "e66b632c", "eace081b", "ed4ddc30"]
+ }
+}

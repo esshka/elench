@@ -1,0 +1,217 @@
+use std::collections::btree_map::Entry;
+use std::collections::{BTreeMap, BTreeSet};
+
+use elench_core::{ContextLock, EdgeKind, EvidenceGraph, GraphError, NodeId, NodeKind};
+use elench_solver::{TokenBudget, solve};
+
+use super::{Engine, EngineError, active_rules, estimate_tokens, timestamp_of};
+use crate::oracle::{System1Oracle, System2Oracle};
+use crate::retrieval::CandidateRetriever;
+
+// The solver rounds a weight to this step. A smaller difference has no effect.
+const WEIGHT_STEP: f64 = 0.0001;
+
+/// Which bound of the value of a rule gives the weight of the rule.
+#[derive(Clone, Copy)]
+pub(super) enum RuleBound {
+    /// The careful estimate, for a context that is served.
+    Lower,
+    /// The hopeful estimate, for the runs of an evolution step. With the lower bound, a
+    /// rule with few trials has weight 0, so no run can measure its value.
+    Upper,
+}
+
+pub(super) struct LockRequest<'a> {
+    pub graph: &'a EvidenceGraph,
+    /// Routes the rules.
+    pub compact_state: &'a str,
+    /// Retrieves the facts and the derived memories.
+    pub query: &'a str,
+    pub max_tokens: Option<usize>,
+    pub now: i64,
+    pub bound: RuleBound,
+    /// Rules that are not candidates: the leave-out run of the rule bandit.
+    pub without: &'a [NodeId],
+}
+
+impl<S1, S2, R> Engine<S1, S2, R>
+where
+    S1: System1Oracle,
+    S2: System2Oracle,
+    R: CandidateRetriever,
+{
+    /// Solves the context for one state of the agent. It changes nothing.
+    ///
+    /// `compact_state` routes the rules. `query` retrieves the facts and the derived
+    /// memories. `max_tokens` is a hard limit on the token cost of the context.
+    ///
+    /// - A rule has the weight `lcb * routing probability`.
+    /// - A fact or a derived memory has the weight `relevance * trust * recency`. The
+    ///   trust of a derived memory is the lowest trust of the facts that it depends on.
+    /// - The dependencies of a candidate are candidates too, with weight 0, because the
+    ///   solver selects a derived memory only together with its dependencies.
+    pub async fn build_context_lock(
+        &self,
+        compact_state: &str,
+        query: &str,
+        max_tokens: Option<usize>,
+        now: i64,
+    ) -> Result<ContextLock, EngineError> {
+        self.solve_lock(LockRequest {
+            graph: &self.graph,
+            compact_state,
+            query,
+            max_tokens,
+            now,
+            bound: RuleBound::Lower,
+            without: &[],
+        })
+        .await
+    }
+
+    pub(super) async fn solve_lock(
+        &self,
+        request: LockRequest<'_>,
+    ) -> Result<ContextLock, EngineError> {
+        let graph = request.graph;
+        let mut weights: BTreeMap<NodeId, f64> = BTreeMap::new();
+        let mut costs: BTreeMap<NodeId, usize> = BTreeMap::new();
+
+        let mut rules = active_rules(graph);
+        let total_trials: u32 = rules.iter().map(|rule| rule.stats.trials).sum();
+        rules.retain(|rule| !request.without.contains(&rule.id));
+        let texts: Vec<String> = rules.iter().map(|rule| rule.text.clone()).collect();
+        let routing = self
+            .system1
+            .route_rules(request.compact_state, &texts)
+            .await?;
+        for (rule, probability) in rules.iter().zip(routing) {
+            let weight = if probability < self.config.rule_routing_threshold {
+                0.0
+            } else {
+                let value = match request.bound {
+                    RuleBound::Lower => rule.stats.lcb(total_trials, self.config.ucb_beta),
+                    RuleBound::Upper => rule.stats.ucb(total_trials, self.config.ucb_beta),
+                };
+                value.clamp(0.0, 1.0) * probability
+            };
+            weights.insert(rule.id, weight);
+            costs.insert(rule.id, rule.token_cost);
+        }
+
+        let found = self
+            .retriever
+            .top_k(graph, request.query, self.config.context_top_k)
+            .await?;
+        let best_score = found.first().map_or(1.0, |best| best.score);
+        let mut pending = Vec::new();
+        for scored in found {
+            let trust = trust_of(graph, scored.id)?;
+            let recency = self.recency(graph, scored.id, request.now);
+            weights.insert(scored.id, scored.score / best_score * trust * recency);
+            pending.push(scored.id);
+        }
+        while let Some(id) = pending.pop() {
+            for dependency in graph.manifest(id)? {
+                if let Entry::Vacant(entry) = weights.entry(dependency) {
+                    entry.insert(0.0);
+                    pending.push(dependency);
+                }
+            }
+        }
+
+        self.prefer_newer_in_conflicts(graph, &mut weights);
+
+        let generation = self.store.head_generation()?.unwrap_or(0);
+        let budget = request.max_tokens.map(|max_tokens| {
+            for &id in weights.keys() {
+                let text = &graph.get(id).expect("a candidate from the graph").text;
+                costs.entry(id).or_insert_with(|| estimate_tokens(text));
+            }
+            TokenBudget {
+                max_tokens,
+                costs: &costs,
+            }
+        });
+        Ok(solve(graph, generation, &weights, budget)?)
+    }
+
+    /// For two facts that contradict, the solver keeps the fact with the higher weight.
+    /// If the two weights are close, the newer fact must be that fact: the old value of
+    /// a fact is often as relevant to a query as the new value.
+    fn prefer_newer_in_conflicts(
+        &self,
+        graph: &EvidenceGraph,
+        weights: &mut BTreeMap<NodeId, f64>,
+    ) {
+        // The time of a derived memory is its build time, so only facts are compared.
+        let event_time = |id: NodeId| match graph.get(id).map(|node| &node.kind) {
+            Some(NodeKind::SourceFact { timestamp, .. }) => Some(*timestamp),
+            _ => None,
+        };
+        // Only the edges of the candidates, in a fixed order.
+        let conflicts: BTreeSet<_> = weights
+            .keys()
+            .filter_map(|&id| graph.edges_of(id).ok())
+            .flatten()
+            .collect();
+        for (a, b, kind) in conflicts {
+            let (Some(time_a), Some(time_b)) = (event_time(a), event_time(b)) else {
+                continue;
+            };
+            if kind != EdgeKind::Contradicts || time_a == time_b {
+                continue;
+            }
+            let (newer, older) = if time_a > time_b { (a, b) } else { (b, a) };
+            let (Some(&new_weight), Some(&old_weight)) = (weights.get(&newer), weights.get(&older))
+            else {
+                continue;
+            };
+            let close = old_weight - new_weight <= self.config.conflict_recency_margin;
+            if new_weight > 0.0 && old_weight >= new_weight && close {
+                weights.insert(newer, old_weight);
+                // The older fact must be lower by one step of the solver or more.
+                weights.insert(older, new_weight.min(old_weight - WEIGHT_STEP).max(0.0));
+            }
+        }
+    }
+
+    /// 1 for a new node, one half after one half-life.
+    fn recency(&self, graph: &EvidenceGraph, id: NodeId, now: i64) -> f64 {
+        let (Some(half_life), Some(timestamp)) =
+            (self.config.recency_half_life, timestamp_of(graph, id))
+        else {
+            return 1.0;
+        };
+        let age = now.saturating_sub(timestamp).max(0);
+        0.5_f64.powf(seconds(age) / seconds(half_life.max(1)))
+    }
+}
+
+/// The lowest trust of the node and of all facts that it depends on, through all levels.
+/// A conclusion from a doubtful source must not have more trust than the source.
+fn trust_of(graph: &EvidenceGraph, id: NodeId) -> Result<f64, GraphError> {
+    let mut trust = 1.0_f64;
+    let mut seen = BTreeSet::from([id]);
+    let mut pending = vec![id];
+    while let Some(id) = pending.pop() {
+        if let Some(NodeKind::SourceFact { trust: own, .. }) = graph.get(id).map(|node| &node.kind)
+        {
+            trust = trust.min(*own);
+        }
+        for dependency in graph.manifest(id)? {
+            if seen.insert(dependency) {
+                pending.push(dependency);
+            }
+        }
+    }
+    Ok(trust)
+}
+
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "an age in seconds is far below 2^52"
+)]
+fn seconds(value: i64) -> f64 {
+    value as f64
+}

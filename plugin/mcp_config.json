@@ -1,0 +1,36 @@
+{
+  "mcpServers": {
+    "elench": {
+      "command": "elench-mcp",
+      "args": [],
+      "env": {
+        "ELENCH_STORE": "${ELENCH_STORE}",
+        "TYPESAFE_API_KEY": "${TYPESAFE_API_KEY}",
+        "LLM_API_KEY": "${LLM_API_KEY}",
+        "ELENCH_LLM_MODEL": "${ELENCH_LLM_MODEL}"
+      },
+      "variables": [
+        {
+          "name": "ELENCH_STORE",
+          "title": "Store file",
+          "description": "The absolute path of the memory file, for example /Users/me/project/.elench/elench.redb. Use one file for each project. One process can have a file open at a time."
+        },
+        {
+          "name": "TYPESAFE_API_KEY",
+          "title": "TypeSafe API key",
+          "description": "The key for Jev, the fast judge model (System 1)."
+        },
+        {
+          "name": "LLM_API_KEY",
+          "title": "LLM API key",
+          "description": "The key for the writer model (System 2), on a server with the OpenAI chat completions API."
+        },
+        {
+          "name": "ELENCH_LLM_MODEL",
+          "title": "LLM model id",
+          "description": "A pinned model id of the writer model, not an alias that can move."
+        }
+      ]
+    }
+  }
+}

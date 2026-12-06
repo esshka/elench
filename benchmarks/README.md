@@ -1,0 +1,2328 @@
+# Benchmarks
+
+Scripts that measure Elench against two baselines. They use the Python module
+`elench`, Jev and one System 2 model on OpenRouter. They use the standard
+library only.
+
+| File | Content |
+| --- | --- |
+| `longmemeval.py` | LongMemEval (`xiaowu0162/longmemeval-cleaned` on Hugging Face) |
+| `drm_mini.py` | A small suite for derived memories. It is our own data, not DRM-Bench |
+| `drm_mini.jsonl` | The 20 scenarios of the small suite |
+| `drm_distractors.jsonl` | Facts and conclusions about other persons and things, for the distractor mode |
+| `common.py` | The OpenRouter client with a file cache, the reader, the judge, the table |
+| `supersedes_rules.py` | Scores candidate rules for a `Supersedes` edge on stored Jev answers |
+| `wording_probe.py` | Compares wordings of the Jev edge classes on labelled pairs. It calls Jev |
+| `analysis/` | Pairs of facts with the Jev answer and a label from a person |
+| `race_qa.py` | BioASQ factoid questions as a task for the rule evolution |
+| `search_qa.py` | PaperSearchQA questions for an agent with a search tool |
+| `gdv.py`, `gdv_docs.py` | GDVBench with text only: the papers from the PMC XML, a search agent and the score |
+| `gdv_arms.py` | The rule evolution on GDVBench: the agent of `gdv.py` as the task runner of the engine |
+| `results.py`, `results/` | The result files that are in git, and the script that writes them |
+| `test_benchmarks.py`, `test_search_qa.py`, `test_gdv.py` | Offline checks. No test calls the network |
+
+## Setup
+
+Build the Python module as a release build, from `crates/py-bridge`:
+
+```bash
+uv venv .venv
+uv pip install --python .venv/bin/python "maturin>=1.9.4,<2" "pytest>=8"
+VIRTUAL_ENV="$PWD/.venv" .venv/bin/maturin develop --release --uv
+```
+
+If `import elench` gives `mis-aligned LINKEDIT string pool`, see the Python
+section of the README in the repository root.
+
+The keys `TYPESAFE_API_KEY` and `OPEN_ROUTER_API_KEY` come from the environment
+or from `.env` in the repository root.
+
+Run each script from the repository root. Use `-I`, because the scripts read
+downloaded data:
+
+```bash
+PY=crates/py-bridge/.venv/bin/python
+crates/py-bridge/.venv/bin/pytest benchmarks
+```
+
+## Modes
+
+Each mode gives a memory text to the same reader prompt and the same judge.
+
+| Mode | Memory text |
+| --- | --- |
+| `full` | All sessions as text. No memory system |
+| `rag` | The engine with `ingest_top_k = 0`: no Jev request and no edge. The retriever and the solver select the nodes |
+| `elench` | The engine with Jev edges. A superseded fact and a stale conclusion are not in the context |
+| `elench-history` | Only in `longmemeval.py`: the store and the lock of `elench`. Each fact also shows the facts that it replaced: `- [date] new fact (replaces [date]: old fact)` |
+| `rag-facts-only` | Only in `drm_mini.py`: as `rag`, but no conclusion is stored. The memory has the facts only |
+
+`rag` and `elench` use the same facts, the same retriever and the same
+`context_top_k`. Only the edges are different.
+
+## LongMemEval
+
+```bash
+$PY -I benchmarks/longmemeval.py --question-types knowledge-update,multi-session \
+    --limit 10 --provider alibaba --run pilot
+```
+
+- `--top-k 5,10` gives one result for each number of facts in a context.
+  The store of a question is built one time and used for each number.
+- `--jev-rate` is the Jev request limit for all workers together (default 12
+  requests in one second). Each engine has its own limit, so the script
+  gives each worker `jev-rate / workers`.
+- The column `answer fact in context` counts the questions with a fact of an
+  answer session in the context. With no such fact, the retriever missed.
+- The script downloads the file to `benchmarks/data/` if it is not there.
+  `--file longmemeval_s_cleaned.json` selects the file with 500 full
+  histories.
+- For each session, the System 2 model writes short facts. The facts go into
+  the engine in time order.
+- `--limit` is the number of questions for each question type.
+- `--top-k` is the number of facts in one context (default 10).
+- `--thresholds '{"conflict_threshold": 0.85}'` changes engine thresholds.
+- `--provider` sends each request to one OpenRouter provider. Find the slug in
+  the `tag` field of
+  `https://openrouter.ai/api/v1/models/<model id>/endpoints`. Without it,
+  different providers with different quantizations can answer.
+- `--judge-model` selects the judge. The default is the reader model. The
+  official judge is `gpt-4o-2024-08-06`. The judge prompts are the official
+  prompts.
+
+The file `longmemeval_oracle.json` has only the sessions with the answer. Thus
+`full` is the best possible accuracy there, and the result to read is accuracy
+against context tokens.
+
+## The small suite for derived memories
+
+```bash
+$PY -I benchmarks/drm_mini.py --provider alibaba --run pilot
+```
+
+Each scenario has two sessions. Session 1 gives facts and a conclusion from
+them. Session 2 gives a new value of the first fact.
+
+- `SourceUpdate`: a question about the fact. The answer is the new value.
+- `DerivedUpdate`: a question about the conclusion. The answer agrees with the
+  new value.
+- In the six `cosmetic` scenarios, the new value does not change the
+  conclusion, and a second conclusion depends on the first one. Early cutoff
+  must stop the rebuild there. `rebuild calls` are System 2 calls, and
+  `calls saved` are conclusions that became clean with no call.
+- `supersedes found` is the part of the scenarios where Jev gave a
+  `Supersedes` edge from the new value to the old fact. Without that edge,
+  nothing becomes dirty.
+
+To measure early cutoff, run the cosmetic scenarios again with the cutoff
+off, and compare `rebuild calls`:
+
+```bash
+$PY -I benchmarks/drm_mini.py --kinds cosmetic --modes elench --run no-cutoff \
+    --thresholds '{"early_cutoff_threshold": 1.01}'
+```
+
+### Distractor mode
+
+```bash
+$PY -I benchmarks/drm_mini.py --provider alibaba --distractors 42 --top-k 5 --run drm-distract
+```
+
+Without distractors, a scenario has about 66 tokens of memory, so each mode
+gives the reader the new fact and the old conclusion together. With
+`--distractors 42`, each scenario also gets 14 groups of two facts and one
+conclusion about other persons and things: the group that was written for the
+scenario, and 13 groups of other scenarios (the same selection in each run).
+`--top-k 5` gives the context five places.
+
+Then the question about the conclusion can get the old conclusion without the
+new fact. The table has two columns for that, for the update scenarios:
+`new fact in context` and `old conclusion in context`.
+
+## Results
+
+Each run writes to `benchmarks/runs/<run>/` (not in git):
+
+| File | Content |
+| --- | --- |
+| `longmemeval_items.jsonl`, `drm_mini_items.jsonl` | One line for each question and mode: the context, the answer, the verdict, the edges, the provider |
+| `longmemeval_summary.json`, `drm_mini_summary.json` | The tables |
+| `longmemeval_hypotheses_<mode>.jsonl` | The input of the official `evaluate_qa.py` |
+
+The caches are in one folder for all runs, `benchmarks/runs/shared/`:
+
+| File | Content |
+| --- | --- |
+| `llm_cache.sqlite` | The answers of the reader, the judge, the fact extraction and the search agent |
+| `api_cache.redb` | The Jev and System 2 answers of all engines. Only one process can open it, so only one benchmark with an engine runs at a time |
+| `stores/`, `drm_stores/` | One engine store for each question. The folder name has a hash of the configuration |
+
+A second run with the same configuration reads all answers from the caches. It
+makes no paid request and gives the same numbers. A different run pays only
+for a request that no run made before: the key of an answer has the model,
+the provider, the prompt and the options, not the run name.
+
+`--cache-dir` gives a different folder. The runs from before the shared
+folder (2026-12-06) have their caches in `benchmarks/runs/<run>/`. Their
+`llm_cache.sqlite` answers are in the shared file, but an `api_cache.redb`
+has no merge. To run one of them again with no paid call, give
+`--cache-dir benchmarks/runs/<run> --max-tokens 0`. Without the folder,
+`s20` makes 51,215 engine calls again.
+
+Each model answer has a limit of 4096 tokens (`--max-tokens`), with its
+reasoning. An answer that does not stop before the limit is an error, and
+it is not stored. For the engine, the limit is a part of each System 2
+request, and thus of the key of each System 2 answer: `--max-tokens 0` gives
+the request of a run from before the limit. For the other LLM calls, the
+limit is not in the key.
+
+Each script prints the cost of the run at its end: the LLM calls that it
+made and that it read from the cache, their prompt, completion and
+reasoning tokens, the cost that OpenRouter gave, the sum of the answer
+times, the engine calls, and the time of the run. The engine does not give
+the token counts of its Jev and System 2 calls.
+
+### Small runs first
+
+A full run is for a result to publish. A run to find a direction is small:
+
+- `search_qa.py` uses 5 turns (`--max-turns`; the RACE code has 10), 8
+  workers (`--workers`) and `--limit` for the first questions of a set.
+- A training uses `rollout_branches` 2 and `curator_tries` 2, given in
+  `--thresholds`. No script has these values as its default.
+- On dev, run `no-rules` and `elench` first. Run the other arms and the
+  test set one time, after `elench` is clearly better than `no-rules` on dev.
+- Before a paid run of more than 100 LLM calls, give the estimated number
+  of calls and get a confirmation.
+
+### Result files in git
+
+`benchmarks/runs/` is not in git. `benchmarks/results/` is: one small JSON
+file for each run and split, `<suite>-<run>-<split>.json`, for plots and for
+statistics. A file has no context, no prompt, no question text and no store.
+Each suite uses the same keys:
+
+| Key | Content |
+| --- | --- |
+| `meta` | `suite`, `run`, `split`, `git_commit`, `date`, `model`, `provider`, `jev_model`, `thresholds`, `command`, `notes` |
+| `arms` | For each arm or mode: `correct`, `total`, `accuracy`, `context_tokens`, `playbook_tokens`, `rules`, `turns_mean`, `gold_retrieved`, `build_seconds`, `lock_ms`, `store_bytes`, `llm_calls`, `jev_calls`, `errors`, and `extra` for the numbers that only one suite has |
+| `trajectory` | Rule evolution only. For each arm, one row for each training step: `step`, `v_pre`, `outcome`, `rules`, `playbook_tokens`, `val_accuracy` |
+| `per_question` | `ids`, and for each arm the lists `correct`, `gold_retrieved`, `tokens` and `turns`, in the order of `ids` |
+| `playbooks` | Rule evolution only. For each arm, the active rules at the end: `text`, `trials`, `mean`, `lcb`, `token_cost` |
+
+A file of the memory suites has less than 10 KB. A file of the rule
+evolution has 30 to 50 KB, most of it the rule texts and the training steps.
+A number that a run did not record is `null`. A `git_commit` of a run before
+version 0.1.0 is a commit of a private history: it is not in this repository.
+`search_qa.py` and the `eval`
+command of `race_qa.py` write their file at the end of a run. `race_qa.py`
+measures one arm in one call, so it adds its arm to the file of the run. The runs that were completed before had no such file.
+This command makes their files from `benchmarks/runs/`, with no paid call:
+
+```bash
+$PY -I benchmarks/results.py export
+```
+
+It stops if a count is not the count in the tables below. For these runs,
+`git_commit`, `llm_calls` and `jev_calls` are `null`: the runs did not record
+them. The rows of `trajectory` come from a replay of the edits of each
+training step. For a run with its stores, the replay must give the stored
+rules.
+
+| File | Run |
+| --- | --- |
+| `drm-mini-drm-distract.json` | The distractor run of the small suite, with `contradicts_threshold` 0.80 |
+| `longmemeval-s20-knowledge-update.json` | The 20 full histories with 5 and 10 facts in a context |
+| `race-bioasq-race-test.json` | The rule evolution arms on the 100 test questions |
+| `race-bioasq-race-dev.json` | The same playbooks (round 2) on the 40 dev questions |
+| `race-bioasq-race-round1-dev.json` | Round 1 on dev, with the faulty curator prompt. Its stores are gone, so a rule has no value |
+
+## First pilot (2026-12-05)
+
+Run name `pilot-v2`. Reader, judge and fact extraction: `qwen/qwen4-35b-a3b` on
+the provider `alibaba`. Jev `jev-1.14.0` with the prompt set `prompts-3`.
+Thresholds: `supersedes_threshold = 0.85`, `context_top_k = 10`. The judge is
+not GPT-4o, so do not compare these numbers with published numbers.
+
+### LongMemEval
+
+15 `knowledge-update` questions from `longmemeval_oracle.json`, 47 facts for
+each question:
+
+| Mode | Correct | Context tokens | Build time for each question |
+| --- | --- | --- | --- |
+| `full` | 15 of 15 | 7280 | - |
+| `rag` | 14 of 15 | 354 | 0.6 s |
+| `elench` | 14 of 15 | 352 | 12.6 s |
+
+`elench` is equal to `rag` here, in accuracy and in tokens. The two modes need
+5% of the context tokens of `full` and lose one question.
+
+- The reader gets the date of each fact and the instruction to use the newest
+  value. With that, an old value in the context did not cause a wrong answer,
+  so the edges had nothing to add. In 10 questions the two contexts were
+  equal.
+- The one wrong answer is the same in the two modes. The fact with the gold
+  answer was in the context. The fact extraction changed "last month" to a
+  date, and the reader then selected a trip that a different fact called
+  "recent".
+- A person read all 45 answers against the gold answers. Each verdict of the
+  judge was correct.
+
+The edges that Jev gave, with a label from a person for each pair:
+
+| Edge | Count | Correct | Wrong |
+| --- | --- | --- | --- |
+| `Supersedes` | 7 | 4 | 3 |
+| `Contradicts` | 11 | 5 | 6 |
+
+- The 3 wrong `Supersedes` edges are all of one type: two different lists of
+  recommendations of the assistant about the same subject.
+- Each question has one pair of facts that is the update of the question. Jev
+  gave `Supersedes` to that pair in 1 of 15 questions and `Contradicts` in 1
+  of 15. In 13 questions the pair got no edge. In 2 of these 13, a different
+  new fact got a `Contradicts` edge to the old fact.
+- In each of the 5 dropped conflicts, the solver dropped the old fact. That is
+  not a rule of the solver: it keeps the fact with the higher weight.
+- With the prompt set `prompts-2`, the result was 13 of 14 correct (one
+  question failed on a network error) and 4 `Supersedes` edges.
+
+15 questions show that the pipeline works. They do not show a difference
+between `rag` and `elench`. A difference of one or two questions is noise.
+
+### Small suite for derived memories
+
+20 scenarios:
+
+| Mode | SourceUpdate | DerivedUpdate (14) | Derived, cosmetic (6) | `Supersedes` found | Context tokens |
+| --- | --- | --- | --- | --- | --- |
+| `full` | 20 of 20 | 14 of 14 | 6 of 6 | - | 66 |
+| `rag` | 20 of 20 | 14 of 14 | 6 of 6 | 0 of 20 | 72 |
+| `elench` | 20 of 20 | 13 of 14 | 6 of 6 | 17 of 20 | 57 |
+
+- The suite is too easy for the reader. It calculates the new conclusion from
+  the new fact, also when the old conclusion is in the context. Thus the
+  baselines have no error.
+- The one error of `elench`: System 2 wrote a wrong date into the rebuilt
+  conclusion (26 May, the gold answer is 25 May), and the reader used it. A
+  stored conclusion that is wrong is worse than no conclusion.
+- With the prompt set `prompts-2`, Jev found the edge in 12 of 20 scenarios,
+  and `elench` had 12 of 14 on DerivedUpdate. In the two failures Jev gave
+  `Contradicts`, and the solver dropped the new fact.
+- Early cutoff: in the 3 cosmetic scenarios with an edge, the first
+  conclusion kept its text and its id, and the second conclusion became clean
+  with no System 2 call (3 calls made, 3 saved). The model gave the old text
+  again, so the Jev comparison was not necessary. With
+  `early_cutoff_threshold = 1.01`, the scenarios with an edge gave the same
+  result. Thus this suite does not measure the cutoff by Jev.
+- A new run on new stores is not fully repeatable, because Jev answers near
+  the threshold change: 14 of 14 on DerivedUpdate in one run and 13 of 14 in
+  the next, and the edge in 3 of 6 cosmetic scenarios and then in 2 of 6. A
+  second run on the same stores gives the same numbers and makes no paid
+  request.
+
+### One question of the large file
+
+One `knowledge-update` question of `longmemeval_s_cleaned.json` (run name
+`s-probe`), to see the cost of a full history:
+
+| Measure | Value |
+| --- | --- |
+| Facts | 910 |
+| Fact extraction | approximately 3 minutes |
+| Build time, `rag` | 8 s |
+| Build time, `elench` | 217 s |
+| Jev items asked | 7244 |
+| Store file, `elench` | 143 MB |
+| Store file, `rag` | 109 MB |
+| Edges | 824 `Supports`, 16 `Contradicts`, 6 `Supersedes` |
+
+The two modes gave the correct answer with the same context of 340 tokens.
+
+The store was large because each `ingest_fact` wrote one full generation of
+the graph. The script uses `ingest_batch` now: one generation for each
+session. The same question again (run name `s-probe2`):
+
+| Measure | One generation for each fact | One generation for each session |
+| --- | --- | --- |
+| Store file, `elench` | 143 MB | 8.9 MB |
+| Store file, `rag` | 109 MB | 8.9 MB |
+| Build time, `elench` | 217 s | 182 s |
+| Build time, `rag` | 8 s | 6 s |
+
+The build time of `elench` is now the time of the 910 Jev requests, one after
+the other. For the 500 questions that is approximately 25 hours with one
+worker, and 4.5 GB of stores.
+
+### Why the update pairs got no edge
+
+Each of the 15 questions has one pair of facts that is its update (selected by
+a person). The tool `edge_probe` reads the Jev answer for a pair from the API
+cache of a store. It makes no paid request:
+
+```bash
+cargo run --release -p elench-runtime --example edge_probe -- pairs.json
+```
+
+| Cause | Pairs |
+| --- | --- |
+| Retriever miss: the old fact was not a candidate for the new fact | 0 of 15 |
+| Jev gave `Supersedes` at 0.85 or more: an edge | 1 of 15 |
+| Jev gave `Supersedes` from 0.70 to 0.84 | 8 of 15 |
+| Jev gave `Supersedes` from 0.50 to 0.69 | 3 of 15 |
+| Jev gave `Supersedes` below 0.50 | 3 of 15 |
+
+- The retriever is not the problem here. BM25 with `ingest_top_k = 8` sent
+  each pair to Jev.
+- The `Supersedes` values of the 15 pairs: 0.94, 0.84, 0.84, 0.83, 0.79, 0.78,
+  0.75, 0.74, 0.72, 0.64, 0.63, 0.52, 0.31, 0.31, 0.21. For 11 of the 15
+  pairs, `Supersedes` plus `Contradicts` is 0.90 or more: Jev sees the
+  conflict, but it cannot know which statement is newer.
+- Of the 3 pairs below 0.50, one got a `Contradicts` edge (0.68). For the
+  other two, Jev gave `Unrelated` the highest value (0.47 and 0.48).
+
+All 5122 Jev answers of the pilot, by the `Supersedes` value:
+
+| `Supersedes` at or above | All pairs | Two statements of the assistant | Two facts of the same day |
+| --- | --- | --- | --- |
+| 0.85 | 7 | 4 | 4 |
+| 0.70 | 78 | 59 | 60 |
+| 0.60 | 139 | 116 | 109 |
+| 0.50 | 237 | 208 | 187 |
+
+A lower threshold alone gives many wrong edges: most pairs with a high value
+are two recommendations of the assistant in one session. With two more
+conditions (the two facts have different dates, and no fact is a statement of
+the assistant), a person labelled the pairs that stay:
+
+| `Supersedes` at or above | Edges | Correct | Update pairs found |
+| --- | --- | --- | --- |
+| 0.85 (the rule at this time, with no condition) | 7 | 4 | 1 of 15 |
+| 0.70, with the two conditions | 13 | 13 | 9 of 15 |
+| 0.60, with the two conditions | 17 | 16 | 11 of 15 |
+| 0.50, with the two conditions | 20 | 17 | 12 of 15 |
+
+## Rules for a `Supersedes` edge
+
+`supersedes_rules.py` scores candidate rules on stored Jev answers, with no
+paid request. A person labelled each pair that a rule selects: correct means
+that the new fact makes the old fact out of date. The rules were frozen in a
+commit before the holdout questions were read.
+
+- `later`: the new fact has a later event time than the old fact. Two facts of
+  one session have the same time.
+- `conflict`: `Supersedes` plus `Contradicts`. Jev gets no dates, so it
+  divides a true update between these two classes.
+- "Assistant out": no edge if one of the two facts is a statement of the
+  assistant. The script finds such a fact by the word "assistant" in its text.
+  The engine has no such field.
+
+Pilot set (15 questions, the rules came from this set) and holdout set (15
+new questions). "Found" is the number of update pairs of the questions that
+got the edge:
+
+| Rule | Pilot: correct of edges | Pilot: found | Holdout: correct of edges | Holdout: found |
+| --- | --- | --- | --- | --- |
+| `supersedes >= 0.85` (the engine at this time) | 4 of 7 | 1 of 15 | 5 of 13 | 4 of 14 |
+| `later`, `supersedes >= 0.85` | 3 of 3 | 1 of 15 | 4 of 4 | 4 of 14 |
+| `later`, `supersedes >= 0.70` | 13 of 18 | 9 of 15 | 10 of 15 | 8 of 14 |
+| `later`, `supersedes >= 0.60` | 16 of 30 | 11 of 15 | 14 of 27 | 10 of 14 |
+| `later`, `conflict >= 0.90`, `supersedes >= 0.50` | 13 of 17 | 9 of 15 | 16 of 18 | 12 of 14 |
+| `later`, `conflict >= 0.90`, `supersedes >= 0.30` | 14 of 19 | 10 of 15 | 17 of 22 | 12 of 14 |
+
+The same rules with the statements of the assistant out:
+
+| Rule | Pilot: correct of edges | Pilot: found | Holdout: correct of edges | Holdout: found |
+| --- | --- | --- | --- | --- |
+| `later`, `supersedes >= 0.85` | 3 of 3 | 1 of 15 | 4 of 4 | 4 of 14 |
+| `later`, `supersedes >= 0.70` | 12 of 12 | 9 of 15 | 7 of 7 | 7 of 14 |
+| `later`, `supersedes >= 0.60` | 15 of 16 | 11 of 15 | 10 of 10 | 9 of 14 |
+| `later`, `conflict >= 0.90`, `supersedes >= 0.50` | 12 of 13 | 9 of 15 | 11 of 11 | 11 of 14 |
+
+- The condition `later` removes most wrong edges of a plain threshold: at
+  0.70, 60 of the 78 pilot pairs and 61 of the 76 holdout pairs are two facts
+  of one session. Those pairs have no label, but most are two lists of
+  recommendations of the assistant.
+- On the holdout set, the conflict score is better than a plain threshold of
+  0.70: more edges are correct (16 of 18 against 10 of 15), and it finds more
+  update pairs (12 against 8). On the pilot set the two are equal.
+- Most wrong edges of the rules with `later` have a statement of the
+  assistant in them. With those statements out, each rule in the table has
+  one wrong edge or none.
+- One holdout question has no update pair: the fact extraction did not write
+  the old value as a fact. Two update pairs of the holdout set got a low
+  `Supersedes` value (0.28 and 0.16), so no rule finds them.
+- The holdout run with the engine rule of this time: `full` 15 of 15, `rag`
+  14 of 15, `elench` 14 of 15, as in the pilot.
+
+## Distractor run (2026-12-05)
+
+Run name `drm-distract`: 42 distractors for each scenario, 5 places in the
+context, the engine rule of this time for `Supersedes` (0.85), the same
+models as the pilot.
+
+| Mode | SourceUpdate | DerivedUpdate (14) | Derived, cosmetic (6) | New fact in context | Old conclusion in context | Context tokens |
+| --- | --- | --- | --- | --- | --- | --- |
+| `full` | 20 of 20 | 14 of 14 | 6 of 6 | 14 of 14 | 14 of 14 | 771 |
+| `rag` | 20 of 20 | 6 of 14 | 6 of 6 | 6 of 14 | 14 of 14 | 121 |
+| `elench` | 20 of 20 | 14 of 14 | 6 of 6 | 14 of 14 | 0 of 14 | 123 |
+
+- `rag` is wrong in each of the 8 scenarios where the new fact is not in the
+  five places. The context has the old conclusion, and the reader repeats it.
+- `elench` rebuilt the conclusion in 13 of the 14 update scenarios. The
+  rebuilt conclusion cites the new fact, so the solver puts the new fact into
+  the context with it, also when the retriever did not select it. In the
+  other scenario, Jev gave a `Supersedes` edge from the new fact to the old
+  conclusion, so the old conclusion left the context with no rebuild.
+- **Wrong edges to distractors.** The new fact of a scenario got 22
+  `Supersedes` edges: 17 to the old fact, 1 to the old conclusion, and 4 to a
+  distractor. Each of the 4 is the same attribute of a different person or
+  thing: the gym membership of Paul, the wifi password of the office. Jev
+  gave them 0.88 to 0.98. No question asks about a distractor, so the
+  accuracy does not show this damage. With the conflict rule of the section
+  above, the counts are 20, 3 and 6. The condition `later` does not remove
+  these edges.
+- `full` is correct with 6 times the context tokens.
+- Jev found the `Supersedes` edge in all 14 update scenarios and in 3 of the 6
+  cosmetic scenarios. In those 3, early cutoff saved 3 of 6 System 2 calls.
+- This is one run of 14 scenarios that we wrote. Jev answers near the
+  threshold change between runs.
+
+## Runs with the rule for updates in the engine (2026-12-05)
+
+The engine has the rule `later`, `conflict >= 0.90`, `supersedes >= 0.50` for
+two facts. A fact does not supersede a conclusion. `longmemeval.py` gives the
+statements of the assistant no edge step (`relate = false`). The models and
+the provider are the same as in the pilot.
+
+### LongMemEval, `knowledge-update`
+
+| Run | Mode | Correct | Context tokens | `Supersedes` edges | Correct edges | Questions with an edge for the update |
+| --- | --- | --- | --- | --- | --- | --- |
+| `holdout` (15 questions) | `full` | 15 of 15 | 7055 | - | - | - |
+| | `rag` | 14 of 15 | 356 | - | - | - |
+| | `elench` | 13 of 15 | 348 | 11 | 11 | 11 of 14 |
+| `pilot-v3` (the 15 pilot questions, new fact extraction) | `full` | 15 of 15 | 7280 | - | - | - |
+| | `rag` | 13 of 15 | 367 | - | - | - |
+| | `elench` | 13 of 15 | 375 | 12 | 12 | 10 of 15 |
+
+- The engine edges of the holdout run are the edges that `supersedes_rules.py`
+  selected offline: 11 edges, each with the label correct.
+- No `Supersedes` edge goes from a user fact to an earlier statement of the
+  assistant, in the two runs.
+- The two runs also have 6 `Contradicts` edges. By the label of a person, 3
+  are true updates and 3 are doubtful. One goes from a user fact to an earlier
+  statement of the assistant: there the solver dropped the user fact and kept
+  the advice of the assistant. (The two facts are 75 days apart. An earlier
+  text of this note said "in the same session", which was wrong.)
+- The edges of `pilot-v3` have new fact texts, so a person read them again:
+  12 of 12 are true updates.
+- **An edge can make an answer wrong.** Two questions ask about the change
+  itself: "did I switch to more water or less?" and "how many engineers did I
+  lead when I started, and how many now?". The old value is superseded, so it
+  is not in the context, and `elench` is wrong where `rag` is correct. In one
+  other question, `elench` is correct and `rag` is wrong, because the old
+  value is gone.
+- The accuracy of `elench` is not higher than the accuracy of `rag` on these
+  questions. With dates in the context, the reader selects the newest value
+  without help.
+
+### Small suite for derived memories, distractor mode
+
+Run name `drm-distract`, 42 distractors, 5 places in the context:
+
+| Mode | SourceUpdate | DerivedUpdate (14) | Derived, cosmetic (6) | New fact in context | Context tokens |
+| --- | --- | --- | --- | --- | --- |
+| `full` | 20 of 20 | 14 of 14 | 6 of 6 | 14 of 14 | 771 |
+| `rag-facts-only` | 20 of 20 | 8 of 14 | 2 of 6 | 8 of 14 | 97 |
+| `rag` | 20 of 20 | 6 of 14 | 6 of 6 | 6 of 14 | 121 |
+| `elench` | 20 of 20 | 14 of 14 | 6 of 6 | 14 of 14 | 123 |
+
+- `rag-facts-only` stores no conclusion. It is correct when the retriever
+  gives the new fact, and wrong in the other 6 update scenarios. It fails 4
+  of the 6 cosmetic questions, because the facts for the conclusion are not
+  in the five places.
+- With the new rule, Jev found the update edge in 20 of 20 scenarios (17
+  before). Early cutoff saved 6 of 12 System 2 calls in the 6 cosmetic
+  scenarios.
+- 3 `Supersedes` edges go from the new fact to a fact about a different
+  person or thing. Before, there were 4 such edges, and 2 of them went to a
+  conclusion of a distractor.
+- The second run of each script was free: 4365 engine calls came from the
+  cache of the run and 9 were made.
+
+## History of a replaced fact (2026-12-05)
+
+A superseded fact is never active, so a question about a change had no old
+value. `build_context_lock` now gives, for each active node, the nodes that it
+replaced. The mode `elench-history` writes them into the line of the new fact.
+The solver and the lock are the same as for `elench`.
+
+| Run | Mode | Correct | Context tokens |
+| --- | --- | --- | --- |
+| `holdout` | `rag` | 14 of 15 | 356 |
+| | `elench` | 13 of 15 | 348 |
+| | `elench-history` | 14 of 15 | 373 |
+| `pilot-v3` | `rag` | 13 of 15 | 367 |
+| | `elench` | 13 of 15 | 375 |
+| | `elench-history` | 14 of 15 | 397 |
+
+- The two questions about a change are correct now: "did I switch to more
+  water or less?" and "how many engineers did I lead when I started, and how
+  many now?". No other answer changed.
+- The cost is 24 and 22 tokens for each question (7 % and 6 %). 11 of 15
+  questions have one line with a history, in each run.
+- The one wrong answer that stays in each run is wrong in `rag` too. The
+  context names the gold value, but no fact in the context says it directly
+  (for example, that the user bought the 70-200mm lens).
+- The history is not in the token budget of the lock: `max_tokens` counts the
+  active nodes only.
+- A wrong `Supersedes` edge shows a fact that is still true with the label
+  "replaces".
+- These runs use the prompt set `prompts-3`, and they made no Jev request.
+
+## Probe of the Jev wording (2026-12-05)
+
+`wording_probe.py` asks Jev about 150 labelled pairs with three wordings of the
+edge classes, and applies the rule of the engine. It changes nothing in the
+engine. The results are in `analysis/wording_probe.json`.
+
+- `engine`: the wording of the engine at this time (prompt set `prompts-3`).
+- `entity`: plus "the same attribute of a different person, place or entity
+  does not supersede" and "is unrelated".
+- `owner`: `Supersedes` is "different values for the same attribute of the
+  same person or thing", plus the same two sentences without the word "place".
+
+| Pairs | `engine` | `entity` | `owner` |
+| --- | --- | --- | --- |
+| `drm_mini` updates found | 20 of 20 | 20 of 20 | 20 of 20 |
+| Wrong edges to a distractor of the scenario (a different person or thing) | 6 of 60 | 3 of 60 | 3 of 60 |
+| LongMemEval updates found, user facts | 23 of 30 | 20 of 30 | 24 of 30 |
+| LongMemEval wrong edges, user facts | 1 of 3 | 1 of 3 | 1 of 3 |
+| LongMemEval updates found, with a statement of the assistant | 7 of 8 | 7 of 8 | 5 of 8 |
+| LongMemEval wrong edges, with a statement of the assistant | 7 of 29 | 6 of 29 | 3 of 29 |
+
+- `owner` is the best of the three: it finds the most updates of user facts,
+  and it has half of the wrong edges to a different person or thing.
+- `entity` loses 3 updates of user facts. One is a painting that moved from
+  the living room to the bedroom: the word "place" makes a change of place
+  look unrelated.
+- The 3 wrong edges that stay with `owner` are the wifi password of the home
+  against the wifi password of the office (2 edges), and a dentist
+  appointment of the user against a dentist appointment of a child.
+- This is one run. A value near a threshold changes between runs, so a
+  difference of one or two pairs is not a result.
+
+### More probe runs, and the order of the JSON keys
+
+Jev does not give the same answer two times. Run 2 repeats run 1 with no
+change: a probability moved by 0.18 at most, and the decision of the rule
+changed for 9, 2 and 6 of the 150 pairs (`engine`, `entity`, `owner`).
+
+**Runs 1 and 2 did not ask Jev in the way of the engine.** The engine sends
+the keys of each JSON object in sorted order, so the criteria go as
+`contradicts`, `supersedes`, `supports`, `unrelated`. The probe sent them as
+`supports`, `contradicts`, `supersedes`, `unrelated`. The answer of Jev
+changes with this order. Two pairs of the holdout run show it (five or more
+requests for each range):
+
+| Pair | Value | Wording | In the engine store | Probe order | Engine order |
+| --- | --- | --- | --- | --- | --- |
+| "wore the sneakers for the sixth time" against "owns new sneakers" | `contradicts` | `prompts-3` | 0.49 | 0.30 to 0.42 | 0.49 to 0.56 |
+| | | `owner` | 0.55 | 0.33 to 0.40 | 0.52 to 0.60 |
+| "attended five sessions" against "went to three sessions" | `supersedes` | `prompts-3` | 0.53 | 0.65 to 0.66 | 0.54 to 0.62 |
+| | | `owner` | 0.39 | 0.47 to 0.54 | 0.38 to 0.47 |
+
+The other candidates in the request do not change the answer: a request with
+all 8 candidates gave the same values as a request with one pair.
+
+`wording_probe.py` now sends the keys in sorted order. Run 3 is the first run
+that asks in the way of the engine: for the 70 LongMemEval pairs, its
+`supersedes` value is 0.03 from the stored engine value on average (0.06 in
+run 2).
+
+| Pairs | Run | `engine` | `entity` | `owner` |
+| --- | --- | --- | --- | --- |
+| `drm_mini` updates found (of 20) | 1, 2, 3 | 20, 20, 20 | 20, 20, 20 | 20, 20, 20 |
+| Wrong edges to a distractor (of 60) | 1, 2, 3 | 6, 8, 9 | 3, 3, 3 | 3, 3, 4 |
+| LongMemEval updates found, user facts (of 30) | 1, 2, 3 | 23, 21, 23 | 20, 20, 21 | 24, 24, 21 |
+| LongMemEval wrong edges, user facts (of 3) | 1, 2, 3 | 1, 1, 1 | 1, 1, 0 | 1, 0, 0 |
+| LongMemEval updates found, with a statement of the assistant (of 8) | 1, 2, 3 | 7, 7, 6 | 7, 7, 6 | 5, 6, 4 |
+| LongMemEval wrong edges, with a statement of the assistant (of 29) | 1, 2, 3 | 7, 6, 4 | 6, 6, 3 | 3, 3, 4 |
+
+The files are `analysis/wording_probe.json`, `wording_probe_run2.json` and
+`wording_probe_run3.json`.
+
+- In the order of the engine (run 3), `owner` has less than half of the wrong
+  edges to a different person or thing (4 against 9), and it finds 2 updates
+  of user facts less (21 against 23).
+- The order of the criteria is a setting of its own. No run examined a
+  different order for the engine.
+
+### The engine with the wording `owner`
+
+The wording was on a local branch as prompt set `prompts-4`. It was not
+merged, and the branch is deleted. The text of the wording is `owner` in
+`wording_probe.py`. One run for each suite, with new Jev answers:
+
+| Suite | Value | `prompts-3` | `prompts-4` |
+| --- | --- | --- | --- |
+| `drm-distract` | DerivedUpdate, `elench` | 14 of 14 | 14 of 14 |
+| | Update edge found | 20 of 20 | 20 of 20 |
+| | `Supersedes` edges to a distractor | 3 | 1 |
+| `holdout` | Correct, `elench` | 13 of 15 | 11 of 15 |
+| | Correct, `elench-history` | 14 of 15 | 12 of 15 |
+| | `Supersedes` edges, all correct | 11 | 10 |
+| | `Contradicts` edges | 4 | 5 |
+| `pilot-v3` | Correct, `elench` | 13 of 15 | 13 of 15 |
+| | Correct, `elench-history` | 14 of 15 | 14 of 15 |
+| | `Supersedes` edges | 12 | 12 |
+| | `Contradicts` edges | 2 | 1 |
+
+- The two answers that the holdout run lost have one cause: a `Contradicts`
+  edge, and the solver dropped the fact with the answer.
+  - "Five sessions" against "three sessions" is a true update. With `owner`,
+    its `supersedes` value is 0.38 to 0.47, below the limit of 0.50 (0.54 to
+    0.62 with `prompts-3`). So the edge is `Contradicts`, and the solver kept
+    the older fact and dropped the newer fact. This loss comes from the
+    wording.
+  - "Wore the sneakers for the sixth time" against "owns new sneakers" is a
+    wrong edge of two facts of one session. Its `contradicts` value is at
+    the limit of 0.50 with the two wordings. The stored `prompts-3` answer
+    is 0.49, so that run has no edge. Four of five new `prompts-3` requests
+    gave 0.50 or more.
+- Thus one loss comes from the wording. The other is a value at a threshold:
+  a run of `prompts-3` with new Jev answers can lose that answer too.
+
+## Diagnosis of the `Contradicts` edges (2026-12-05)
+
+A `Contradicts` edge removes a fact from a context, as a `Supersedes` edge
+does: the solver keeps only one of the two facts. But the edge needs only
+`contradicts >= 0.50`. This diagnosis made no paid request.
+
+- `conflict_probe` (an example of `elench-runtime`) lists the edges of a
+  store with the stored Jev answers, and solves the context of the question
+  with the retriever and the solver of the engine. For the two LongMemEval
+  runs, it gives the same dropped pairs as the benchmark (30 of 30 stores).
+- `contradicts_rules.py` has the candidate rules. They were frozen before a
+  person wrote the labels. The rows with the labels are in
+  `analysis/contradicts.json`.
+- Labels: a **true update** (the newer fact replaces the older fact), a
+  **true conflict** (the two cannot be true together and no one is newer), or
+  **false** (the two can be true together).
+
+### All edges
+
+| Stores | Edges | True updates | True conflicts | False | Facts that the solver dropped | Wrong drops of the fact with the answer |
+| --- | --- | --- | --- | --- | --- | --- |
+| `holdout`, `pilot-v3`, `drm-distract`, `prompts-3` | 13 (8 different pairs) | 3 | 0 | 10 | 5: 3 old values of an update, 2 wrong | 0 |
+| The same three runs, `prompts-4` (branch) | 17 (12 different pairs) | 4 | 0 | 13 | 10: 3 old values, 7 wrong | 2 |
+| `s-probe2`: one history of 910 facts, `prompts-3`. No label of it existed before the rules | 4 | 0 | 1 | 3 | 0 | 0 |
+| `s-probe2`, the edges of an older engine: the new fact is a statement of the assistant | 8 | 0 | 0 | 8 | 0 | 0 |
+
+- The run `s-probe2` is from an older engine, which gave a statement of the
+  assistant an edge step. 8 of its 12 edges have such a new fact. The engine
+  makes no such edge at this time, so the tables below use the other 4.
+- A correct drop can hide a part of an answer too. For "do I go to the gym
+  more frequently than before?", the old value (3 days) is a correct drop,
+  and the question is about the change. The `replaces` list has the old fact
+  only for a `Supersedes` edge.
+
+- **Most edges are false.** Examples: "the plumber has a free slot on Friday
+  afternoon" against "the Friday afternoon work call is at 16:30" (0.57, in 6
+  stores), and "the session took place on 2023-05-07" against a fact of a
+  different session (0.65 and 0.72).
+- The true edges are updates that Jev put in the wrong class. Only one pair
+  of the 26 different pairs is a true conflict ("lives in Canada" against "2
+  hours from Greenville, South Carolina").
+- With `prompts-3`, no answer is lost. One answer is gained: for "is my mom
+  using the same grocery list method?", the old fact is gone and `elench` is
+  correct where `rag` is wrong (0.66).
+- The values are at the threshold. Of 3438 asked pairs of the two LongMemEval
+  runs, 6 have `contradicts >= 0.50`, 3 of them below 0.60, and 7 more are
+  from 0.40 to 0.50. (33 of the 3438 pairs are from an older run of the
+  holdout set: the engine did not ask them in the last run.) Jev moves a
+  value by 0.18 at most between two equal requests, so a new run can give a
+  different set of edges.
+- The wording `owner` (`prompts-4`) has 2 wrong `Supersedes` edges to a
+  distractor less in `drm-distract`, and 4 false `Contradicts` edges more (7
+  became 11). Of the 3 wrong `Supersedes` edges of `prompts-3`:
+  - one is gone (the gym membership of a different person, 0.88);
+  - one stays (the wifi password of the office, 0.98);
+  - one became a `Contradicts` edge, which still drops a fact (`supersedes`
+    0.52 and `contradicts` 0.42 became 0.36 and 0.54).
+
+### The three cases
+
+| Case | The two facts | Values | Why the fact was dropped |
+| --- | --- | --- | --- |
+| Lost answer, `prompts-4` | "wore the sneakers for the sixth time" against "owns new sneakers", one session | `contradicts` 0.55 (0.49 with `prompts-3`) | A false edge at the threshold. The two facts have the same event time, so the weight decides: 0.34 against 0.66, and the fact with the answer goes |
+| Lost answer, `prompts-4` | "five sessions" (2023-10) against "three sessions" (2023-05) | `supersedes` 0.39, `contradicts` 0.59, sum 0.98 (0.53 and 0.45 with `prompts-3`) | A true update below `supersedes_min`, so it is a `Contradicts` edge. The older fact is ahead by 0.18, more than `conflict_recency_margin` (0.1), so the newer fact goes |
+| No answer lost, the two prompt sets | "the user dedicates Fridays to admin tasks" (2023-08-15) against "the assistant recommended a weekly schedule" (2023-05-31) | `contradicts` 0.61, sum 0.97 | A false edge: advice and the real routine can be true together. The older advice is ahead by 0.26, more than the margin, so the newer user fact goes |
+
+So the three causes that were examined all occur, and there is a fourth: the
+edge is false. The fourth is the most frequent one.
+
+### The frozen rules
+
+Edges that each rule keeps (true updates + true conflicts + false):
+
+| Rule | `prompts-3` runs | `prompts-4` runs | 910-fact history (4 edges) |
+| --- | --- | --- | --- |
+| `contradicts >= 0.50` (the engine at this time) | 3 + 0 + 10 | 4 + 0 + 13 | 0 + 1 + 3 |
+| `contradicts >= 0.60` | 2 + 0 + 2 | 2 + 0 + 9 | 0 + 1 + 3 |
+| `contradicts >= 0.70` | 1 + 0 + 1 | 2 + 0 + 1 | 0 + 1 + 1 |
+| `contradicts >= 0.80` | 1 + 0 + 1 | 1 + 0 + 1 | 0 + 0 + 0 |
+| `contradicts >= 0.90` | 0 | 0 | 0 |
+| No edge for two facts of the same event time | 3 + 0 + 9 | 4 + 0 + 12 | 0 + 1 + 3 |
+| No edge to a statement of the assistant | 3 + 0 + 9 | 4 + 0 + 12 | 0 + 1 + 3 |
+
+- The two structural rules remove few false edges.
+- No threshold gives clean edges. At 0.80, two edges stay in the benchmark
+  runs: one true update and one false edge from a fact to a conclusion about
+  a different person (0.81). It keeps no wrong drop, and it loses the gain
+  of the "mom" question (0.66).
+- "The newer fact always wins" repairs the "five sessions" case. But with a
+  false edge it removes the older fact, which can be the fact of the
+  question: in `drm-20`, the newer distractor fact would win against the fact
+  about the work call.
+- One more rule was tried after the labels were read: an edge only if
+  `supersedes + contradicts >= 0.90`, as for `Supersedes`. On the 4 edges of
+  the 910-fact history it keeps one false edge and removes the one true
+  conflict. It is not a solution.
+- A lower `supersedes_min` (0.30) does not find more updates on the holdout
+  set (11 of 14 with the two values).
+
+## The `Contradicts` threshold of 0.80 (2026-12-05)
+
+The engine has a threshold of its own for a `Contradicts` edge:
+`contradicts_threshold`, default 0.80. `edge_threshold` (0.50) is for
+`Supports` only. The runs below read the stored `prompts-3` answers: no Jev
+request, and a reader request only for a context that changed.
+
+| `contradicts_threshold` | `Contradicts` edges: `holdout`, `pilot-v3`, `drm-distract` | `holdout`: `elench` / `elench-history` | `pilot-v3`: `elench` / `elench-history` | `drm-distract` DerivedUpdate |
+| --- | --- | --- | --- | --- |
+| 0.50 (before) | 4, 2, 7 | 13 / 14 | 13 / 14 | 14 of 14 |
+| 0.80 (default) | 1, 0, 1 | 12 / 13 | 12 / 13 | 14 of 14 |
+| 0.90 | 0, 0, 0 | 13 / 14 | 12 / 13 | 14 of 14 |
+
+`rag` has 14 and 13 of 15. The value 0.50 was run again with
+`--thresholds '{"contradicts_threshold": 0.5}'`: it gives the contexts and
+the verdicts of the earlier runs.
+
+- With 0.80, 11 of the 13 edges are gone, and each wrong drop with them.
+- **One answer less in each set**, each for one question and one reader
+  answer:
+  - `pilot-v3`, "is my mom using the same grocery list method?": the edge
+    (0.66) is gone, so the old fact is in the context again. The reader
+    starts with "No" and then says that the mom uses the same app at this
+    time. The judge says wrong, as it does for `rag`. This loss was known.
+  - `holdout`, "do I go to the gym more frequently than before?": this loss
+    was not expected. The gym edge (0.83) stays, and it still drops the old
+    value (3 days). Before, the reader took "3 times a week" from the
+    schedule that the assistant recommended. The false edge to that schedule
+    is gone, so one fact more is in the context, and the reader now says
+    that it does not know the earlier value.
+- A limit that the gym question shows: the `replaces` list has the old fact
+  only for a `Supersedes` edge. An update that Jev puts in `Contradicts`
+  hides the old value with no history.
+- At 0.90, no stored sample has a `Contradicts` edge.
+- The differences are one question in 15. That is at the level of the change
+  between two Jev runs, so these rows do not select a threshold.
+
+## Probe of two Noul questions (2026-12-05)
+
+The TypeSafe docs recommend one judgment for each question. `noul_probe.py`
+compares the 4-way Choice of the engine (`prompts-3`) with two Noul questions
+in one request: `same_target` (the same person or thing and the same
+attribute) and `incompatible` (values that cannot be true together). Code
+that knows the event times then makes the edge. The probe changes nothing in
+the engine. All requests have sorted JSON keys, as the engine sends them. The
+answers are in `analysis/noul_probe.json`.
+
+- 322 pairs: the 150 pairs of the wording probe, 22 more pairs of the
+  `Contradicts` diagnosis, and 150 control pairs.
+- **The control pairs** are a fixed sample of asked LongMemEval pairs with a
+  stored best class of `supports` or `unrelated`
+  (`analysis/noul_control_pairs.json`). The other pairs are pairs that a rule
+  of the Choice selected, so only the control can show a new wrong edge.
+- Each method ran two times, to count the decisions that change between two
+  equal requests ("flips"). The thresholds of the 2-Noul were written before
+  the first answer was read.
+- "Choice" is the rule of the engine: the `Supersedes` rule, or
+  `contradicts >= 0.80`.
+
+**The fair comparison is on the `drm_mini` pairs**, because no answer of the
+Choice selected them. The second run is in parentheses:
+
+| Method | Updates found (of 20) | Wrong edges to a distractor fact (of 40) | Wrong edges to a distractor conclusion (of 20) | Flips |
+| --- | --- | --- | --- | --- |
+| Choice | 20 (20) | 3 (4) | 0 (0) | 1 |
+| 2-Noul, the two >= 0.70 | 16 (17) | 1 (1) | 0 (0) | 1 |
+| 2-Noul, the two >= 0.75 | 13 (15) | 1 (1) | 0 (0) | 2 |
+| 2-Noul, the two >= 0.80 | 13 (13) | 0 (0) | 0 (0) | 0 |
+| 2-Noul, product >= 0.50 | 18 (18) | 1 (1) | 2 (1) | 0 |
+| 2-Noul, product >= 0.60 | 16 (16) | 1 (1) | 0 (0) | 0 |
+| 2-Noul, product >= 0.70 | 13 (13) | 0 (0) | 0 (0) | 0 |
+
+- This is a trade: the 2-Noul loses 2 to 7 of 20 updates and removes 2 to 3
+  wrong edges of 40. The numbers are small: 20 and 40 pairs of our own data.
+
+**The LongMemEval pairs favor the Choice.** They are pairs that a rule of the
+Choice selected before, so its hits are in the sample and its misses are not.
+Thus its recall is too high there, and its wrong edges are too many. No
+sample here can show an update that the Choice missed: the texts of the 4
+missed update pairs of the earlier analysis were not stored.
+
+All 150 labelled pairs with a fact as the old node (62 with a conflict, 88
+with no conflict), with this limit:
+
+| Method | Edges: correct + wrong | Precision | Recall | Flips |
+| --- | --- | --- | --- | --- |
+| Choice | 50 + 7 (51 + 8) | 0.88 | 0.81 | 4 |
+| 2-Noul, the two >= 0.70 | 32 + 1 (34 + 1) | 0.97 | 0.52 | 2 |
+| 2-Noul, the two >= 0.75 | 24 + 1 | 0.96 | 0.39 | 4 |
+| 2-Noul, the two >= 0.80 | 18 + 0 (19 + 0) | 1.00 | 0.29 | 3 |
+| 2-Noul, product >= 0.50 | 40 + 3 (42 + 5) | 0.93 | 0.65 | 6 |
+| 2-Noul, product >= 0.60 | 31 + 1 (31 + 1) | 0.97 | 0.50 | 0 |
+| 2-Noul, product >= 0.70 | 20 + 0 | 1.00 | 0.32 | 2 |
+
+Edges for each set of pairs, first run:
+
+| Pairs | Choice | The two >= 0.70 | Product >= 0.50 |
+| --- | --- | --- | --- |
+| `drm_mini` updates (20) | 20 | 16 | 18 |
+| LongMemEval updates, user facts (30) | 22 | 8 | 14 |
+| LongMemEval updates, with a statement of the assistant (8) | 7 | 6 | 6 |
+| Diagnosis pairs with a conflict (4) | 1 | 2 | 2 |
+| Wrong: distractor of a scenario (60, of them 20 conclusions) | 3 | 1 | 3 |
+| Wrong: LongMemEval, with a statement of the assistant (29) | 3 | 0 | 2 |
+| Wrong: LongMemEval, user facts (3) | 1 | 0 | 0 |
+| Wrong: diagnosis pairs with no conflict (18) | 1 | 0 | 0 |
+| Control pairs, no label (150) | 0 | 0 | 0 |
+
+- On the selected LongMemEval pairs, the 2-Noul finds far fewer updates: 8
+  of the 30 updates of user facts with the two at 0.70, where the Choice
+  finds 22. The Choice selected these pairs, so this number is an upper
+  limit of the loss, not a measure of it.
+- The two questions are not always easier for Jev than the Choice. For the
+  30 updates of user facts, `same_target` is below 0.70 in 14 and
+  `incompatible` is below 0.70 in 14. Examples: a list that has 25 titles
+  against 20 titles
+  (`incompatible` 0.60), a later page of the same book (0.26), and a new
+  bike computer against the GPS of a phone (`same_target` 0.45).
+- Lower thresholds do not repair this. These rows were calculated after the
+  answers were read: the two at 0.50 give 47 + 14 (precision 0.77, recall
+  0.76), and a product of 0.30 gives 52 + 15. At the recall of the Choice,
+  the 2-Noul has two times the wrong edges.
+- No method makes an edge for a control pair.
+- **The answers change between two equal requests as much as for the
+  Choice:** a value moves by 0.009 to 0.013 on average for each method.
+- **The order of the JSON keys changes a Noul too.** With the written order
+  in place of the sorted order, `same_target` moves by 0.06 on average (0.33
+  at most), against 0.013 between two equal requests. For "the two at 0.70",
+  15 decisions change with the key order, and 2 between two equal runs.
+- Of the 3 true updates of the `Contradicts` diagnosis, the 2-Noul finds the
+  "gym" pair and the "mom" pair (`incompatible` 0.94 for each). The two
+  facts have different dates, so the rule makes a `Supersedes` edge, and the
+  `replaces` list then has the old value. The Choice puts these two in
+  `Contradicts` (0.82 and 0.67), where the old value has no history.
+- On the 18 diagnosis pairs with no conflict, the Choice with the threshold
+  of 0.80 has 1 wrong edge and the 2-Noul has 0. The threshold removed most
+  of these edges already.
+- Limits: this is one wording of the two questions. The run with the written
+  key order changed the order of the top-level keys, of the two questions
+  and of `true` and `false` together, so it does not show which one moves
+  the answer.
+- One more row after the answers were read: the Choice edge only if
+  `same_target >= 0.30`. It removes 2 of the 7 wrong edges and loses no
+  update. A difference of 2 pairs is below the flips, so it is not a result.
+- The probe sent 1610 requests at 12 requests in one second. No request got
+  the status 429.
+
+## Full histories with a small context (2026-12-05)
+
+The file `longmemeval_s_cleaned.json` has the full history of each question:
+40 to 51 sessions, about 490,000 characters. The run uses 20
+`knowledge-update` questions that no earlier run and no rule used (questions
+31 to 50 of the type), the modes `rag`, `elench` and `elench-history`, and 5
+and 10 facts in a context.
+
+```bash
+$PY -I benchmarks/longmemeval.py --file longmemeval_s_cleaned.json \
+    --question-types knowledge-update --skip 30 --limit 20 \
+    --modes rag,elench,elench-history --top-k 5,10 \
+    --provider alibaba --workers 6 --run s20
+```
+
+**The rule for "a real gap", written before the run.** With 20 questions,
+one reader answer is 5 points. A gap between two modes at one budget is real
+only if the two conditions are true:
+
+1. The net difference is 3 questions or more.
+2. A person read each question where the two modes differ, and the cause is
+   an edge or the history, not a different reader answer for the same facts
+   and not a miss of the retriever.
+
+### Result
+
+One run, 24 minutes with 6 workers, no error row. `prompts-3`,
+`contradicts_threshold` 0.80, the reader and the judge of the earlier runs.
+
+| Mode | Facts in a context | Correct | Questions with a fact of an answer session | Context tokens |
+| --- | --- | --- | --- | --- |
+| `rag` | 5 | 20 of 20 | 20 | 170 |
+| `elench` | 5 | 19 of 20 | 20 | 173 |
+| `elench-history` | 5 | 19 of 20 | 20 | 189 |
+| `rag` | 10 | 20 of 20 | 20 | 366 |
+| `elench` | 10 | 19 of 20 | 20 | 369 |
+| `elench-history` | 10 | 19 of 20 | 20 | 385 |
+
+**No real gap, by the rule above.** The net difference is one question, and
+`rag` is at the top of the scale: the retriever finds a fact of an answer
+session for each question, with 5 facts too, and the reader selects the
+newest value by its date. These questions cannot show a gain of the edges.
+
+- The one different question asks for the old value: "what was my previous
+  personal best time?". `elench` does not have the old fact. `elench-history`
+  has it in the `replaces` text, but the reader answers with the new value
+  and names the old value only as "replaced". `rag` gives the two facts as
+  two dated lines, and the reader is correct. The cause is the reader with
+  the history text, not a wrong edge.
+- No `Contradicts` edge dropped a fact from a context (0 dropped pairs in
+  the 40 locks).
+- 10 questions have one `replaces` line. A person read the 10 edges: each is
+  a true update (for example a score of 124 that became 132).
+
+Cost for each question, on average:
+
+| Value | `elench` | `rag` |
+| --- | --- | --- |
+| Facts | 990 | 990 |
+| Facts with an edge step (one Jev request each, at most) | 342 (34 % of the facts: a statement of the assistant has no edge step) | 0 |
+| Pair answers of Jev | 2709 | 0 |
+| Build time | 169 s for 19 questions with 6 engines that share 12 requests in one second. 75 s for one question with one engine | 8 s |
+| Store size | 8.9 MB | 8.9 MB |
+| `Supersedes` edges | 3.1 (0 to 8) | 0 |
+| `Contradicts` edges | 0.9 (0 to 7) | 0 |
+
+- **The request limit does not make one engine faster.** One engine sends
+  one Jev request at a time, and one request takes about 0.19 s. Thus one
+  engine makes about 5 requests in one second, with a limit of 5 or of 12:
+  372 requests in 75 s for the question that ran alone. The earlier history
+  took 182 s because it had 910 requests (the statements of the assistant
+  had an edge step then). The limit of 12 helps a run with many engines.
+  To make one engine faster, it must send the requests of one batch
+  together.
+
+**Most conflict edges of a full history are wrong, but no wrong edge changed
+one of the 40 contexts.** The run has 80 such edges (62 `Supersedes`, 18
+`Contradicts`). A person read the 35 edges with no line about the session
+itself. A word match found the other 45.
+
+- 18 lines are in a `rag` context and not in the `elench` context. Each one
+  is the old value of one of the 10 true updates.
+- 41 `Supersedes` edges and 4 `Contradicts` edges have a line about the
+  session itself, such as "the session took place on 2023-04-02". The fact
+  extraction of the benchmark writes these lines. They are not facts about
+  the user. In 16 `Supersedes` edges the two sides are such lines. In 17,
+  such a line supersedes a different fact, which is then hidden from each
+  context of that store. No question of this run needed one of those facts.
+- Of the other 21 `Supersedes` edges, 10 are clear updates, 7 are doubtful
+  and 4 are wrong (2 of them go to a statement of the assistant).
+- Of the other 14 `Contradicts` edges, 3 are true conflicts. 5 are about a
+  line such as "the user did not state a request in this session".
+- The lines about the session itself are a known artifact of the fact
+  extraction in `longmemeval.py`. It is not repaired: these questions cannot
+  show a gain of the edges, so the work on this benchmark stops here.
+- Limits: a LongMemEval store has no conclusion, so this run does not test
+  the rebuild of a derived memory. The engine does not count the retries
+  after a status 429, so the run shows only that a total of 12 requests in
+  one second gave no error row.
+
+## Rule evolution on BioASQ factoid questions (2026-12-05)
+
+`race_qa.py` measures the rule evolution of the engine (`evolve_rules_step`,
+after RACE, arXiv:2612.03366).
+
+- **Data:** `PaperSearchQA/BioASQ_factoid` on Hugging Face: 1,607 different
+  factoid questions, each with golden answers and gold snippets. The script
+  downloads it to `benchmarks/data/race/` (not in git).
+- **Split:** `race_split.json` has the ids: 40 train, 40 dev, 100 test, with
+  seed 42 and each BioASQ folder in its part. All tuning uses dev. The test
+  set runs one time.
+- **Task:** the 18,357 different gold snippets of all questions are facts in
+  one store (no Jev request, 8.4 MB). For a question, the engine retrieves 5
+  facts and routes the rules, and one System 2 call gives the answer
+  (`run_task`). A lock on this store takes 47 ms (median).
+- **Score:** the exact match of the official RACE code: lower case, no
+  punctuation, no articles, against each golden answer. It is deterministic.
+- **The format line:** each arm gives the same line after the question
+  ("one name, one term or one number ... no parentheses"). It is the
+  `instructions` of the task, so it retrieves no fact: with the line in the
+  query, the gold snippet is in the 5 facts for 90 of 120 questions, and for
+  112 without it. Without the line, an arm with rules would only show the
+  effect of this one line (12 of 40 correct with a loose instruction, 22 of
+  40 with the line, in a probe with a different prompt).
+- **This is not the benchmark of the paper.** The paper uses a search agent
+  with up to 10 turns on 16 million abstracts. The numbers do not compare.
+
+```bash
+$PY -I benchmarks/race_qa.py split
+$PY -I benchmarks/race_qa.py train --arm elench --provider alibaba --run race
+$PY -I benchmarks/race_qa.py eval --arm elench --split dev --provider alibaba --run race
+$PY -I benchmarks/race_qa.py rules --arm elench --provider alibaba --run race
+```
+
+The arms:
+
+| Arm | Training | Rules in a context |
+| --- | --- | --- |
+| `no-rules` | None | None |
+| `ace-style` | Each set of edits that can be applied stays (`gate_edits = false`), and no rule gets a value (`probe_rules = false`). This is Elench with the gate off, not ACE itself | Each rule (`rule_routing_threshold = 0`) |
+| `elench` | The gate and the leave-out probes of the engine | The rules that Jev routes to the question (threshold 0.5) |
+| `elench-full` | As `elench` | Each rule |
+
+A training is one pass over the 40 train questions, one `evolve_rules_step`
+for each, with the bandit values of the official RACE code (`ucb_beta` 0.2,
+`ema_alpha` 0.2). The curator gets the golden answers in the goal, as the
+reflector of RACE does. The agent does not get them.
+
+### Dev results
+
+Two training rounds. Round 1 had a fault in the curator prompt: the curator
+wrote rules about "the answer list of the Goal line", which the agent never
+gets. Round 2 has the repaired prompt (the curator is told that the agent
+does not get the goal): 0 of its 94 edits name the goal.
+
+| Arm | Round 1: dev correct | Rules | Playbook tokens | Round 2: dev correct | Rules | Playbook tokens | Rule tokens in a context |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `no-rules` | 26 of 40 | 0 | 0 | 26 of 40 | 0 | 0 | 0 |
+| `elench` | 26 of 40 | 5 | 372 | 23 of 40 | 7 | 639 | 157 |
+| `elench-full` | 23 of 40 | 2 | 306 | 24 of 40 | 8 | 1087 | 1087 |
+| `ace-style` | 23 of 40 | 9 | 974 | 24 of 40 | 17 | 3211 | 3211 |
+
+The gold fact is in the context for 33 of 40 questions in each arm.
+
+- **No arm with rules is better than `no-rules` on dev.** In round 2 each
+  one is 2 or 3 questions below it. Against `no-rules`, the arms gained 1, 0
+  and 0 questions and lost 4, 2 and 2.
+- **These differences are at the level of the noise.** With 40 questions,
+  one standard error is about 3 questions. The reader is also not fully
+  repeatable: the two rounds of `no-rules` use the same prompt, but 9 of 40
+  answer texts and 2 verdicts are different (the count is 26 in each).
+- **The gate keeps the playbook small.** In round 2 `elench` has 639 tokens
+  and `ace-style` has 3211, with about the same accuracy.
+- **A rule from one task hurts a different task.** The gate measures an edit
+  on the task that gave it. Example: one task gave the rule "answer with
+  the specific subtype that the indication names". A dev question then got
+  "relapsing multiple sclerosis", and the golden answer is "multiple
+  sclerosis". The exact match does not forgive such a change. RACE selects
+  the best playbook on a validation set each 10 steps. This run does not.
+- **The arms do not show if Jev routing helps.** `elench` and `elench-full`
+  have different playbooks, because the routing changes the training too,
+  and the dev numbers go in opposite directions (26 against 23 in round 1,
+  23 against 24 in round 2). In round 2, 39 of 40 dev questions got a rule
+  in the `elench` arm (11 of 40 in round 1): its rules are more general.
+- **`prune_rules` removed no rule in the two rounds.** No rule has a mean
+  below 0.5, and most rules have only their start trial. So the smaller
+  playbook comes from the gate and from the rewrites of the curator, not
+  from the removal by LCB. `elench-full` against `ace-style` is the clean
+  pair for the gate: the two give each rule to each question.
+- **A solved task takes a short path:** no sample run and one curator try,
+  because only a shorter playbook can be kept for it. For each gated arm
+  this saved 78 to 81 sample runs and 52 curator tries at most (26 or 27 of
+  the 40 steps). The curator gave edits on 4 to 8 of those steps, and 3 or
+  4 were accepted (of 10 to 13 accepted steps in total): a `replace` with a
+  shorter text, or a `retire`. The weak point: such a rewrite is measured
+  only on the solved task, not on the task that made the rule.
+- The final rules of round 2 have no golden answer of a train question in
+  the two gated arms. One rule says "the expected answer is ...", as advice
+  about the form.
+
+Training cost of one arm: about 12 minutes, 550 to 650 new engine calls,
+and a store of 67 to 113 MB (each step writes a generation with all 18,357
+snippets). Of 40 train questions, 26 to 28 are solved before the step. One
+step of round 2 had an error (a timeout of the provider), and the run went
+on.
+
+### The rule for a real gap on the test set
+
+Written before the test run. With 100 questions, one standard error is
+about 5 points, and one training order is one sample. A gap between two arms
+is real only if the two conditions are true:
+
+1. The net difference is 8 questions or more.
+2. The exact sign test on the questions where the two arms differ gives a
+   probability below 0.05.
+
+### Test results
+
+One run on the 100 test questions, with the playbooks of round 2 that dev
+measured. No training ran again, and no run had an error. The gold fact is in
+the context for 96 of 100 questions in each arm.
+
+| Arm | Test: correct | Rules | Playbook tokens | Rule tokens in a context | Against `no-rules`: gained, lost | Sign test |
+| --- | --- | --- | --- | --- | --- | --- |
+| `no-rules` | 65 of 100 | 0 | 0 | 0 | - | - |
+| `elench` | 60 of 100 | 7 | 639 | 161 | 2, 7 | 0.18 |
+| `elench-full` | 61 of 100 | 8 | 1087 | 1087 | 3, 7 | 0.34 |
+| `ace-style` | 63 of 100 | 17 | 3211 | 3211 | 4, 6 | 0.75 |
+
+- **No real gap, by the rule above.** No net difference is 8 questions, and
+  no sign test is below 0.05. This is true for each pair of arms.
+- **No arm with rules is better than `no-rules`.** Each one is 2 to 5
+  questions below it, as on dev.
+- The gate gives a playbook that is 3 to 5 times smaller than the playbook
+  with no gate (639 and 1087 tokens against 3211), with no gain in accuracy.
+- **The setting has no room for a search strategy:** of the 35 wrong answers
+  of `no-rules`, 32 have the gold fact in the context.
+- **A rule moves the form of an answer.** A person read the 20 losses of
+  the three arms on the test set. Most are the same entity in a different
+  form: "Reduces" for "anti-inflammatory" (from the rule "give one word for
+  the direction of the change"), "Hepatocyte nuclear factor 4-alpha" for
+  "HNF4α", "chromosome 20" for "20", "moderate-to-severe atopic dermatitis"
+  for "atopic dermatitis". In 3 questions the arm gave a different entity.
+- The conclusion for this setting: one model call with the evidence in the
+  context and an exact-match score has no room for a playbook. The work on
+  this setting stops here.
+
+## PaperSearchQA with a search agent (2026-12-05)
+
+The setting of the RACE paper for search QA: an agent with a search tool and
+many turns. `search_qa.py` is the start of it: the corpus, the split, the
+agent and a pilot with no rules. It has no training arm at this time.
+
+```bash
+uv run --offline --no-project --with pyarrow python -I benchmarks/search_qa.py index
+$PY -I benchmarks/search_qa.py split
+$PY -I benchmarks/search_qa.py recall --split pilot
+$PY -I benchmarks/search_qa.py eval --split pilot --limit 20 --provider alibaba \
+    --reasoning none --run search-pilot-qwen-none
+```
+
+Only `index` needs `pyarrow`, to read the parquet files. Without `--offline`,
+`uv` can wait for the network for more than one minute.
+
+- **Corpus.** `PaperSearchQA/pubmed_abstract_corpus` has 16.2 million
+  abstracts in 24 files, in the order of the PMID, from new papers to old.
+  The index has one file from the middle, `train-00012-of-00024.parquet`:
+  675,785 abstracts (rows 8,109,420 to 8,785,204, PMID about 16.8 to 18.0
+  million, the years 2006 and 2007), in a SQLite FTS5 table of 1.6 GB. The
+  paper uses all 24 files, so its numbers do not compare.
+- **Questions.** `PaperSearchQA/PaperSearchQA` (54,907 train and 5,000 test
+  questions) gives the title of the paper of each question, and a corpus
+  row has no PMID. 803 of these titles have exactly one row in the corpus
+  file. 6 of them have a PMID far from the range of the file: a different
+  paper with the same title. The split drops them and takes one question for
+  each other paper: 40 pilot, 40 train, 100 validation, 100 test
+  (`search_split.json`, seed 42). Thus the gold abstract of each question is
+  in the corpus in the same form as each other row, and no paper is in two
+  sets. This is different from a random set of questions with their gold
+  abstracts added to the corpus: all papers are of two years, and the test
+  set does not use only the test file of the dataset (that file has 65
+  papers in the corpus file).
+- **Search.** `search(query)` gives the 3 best abstracts by the BM25 of
+  FTS5. Each word of the query is a term, joined with `OR`, without the
+  English stop words of Lucene. One search takes about 0.75 s.
+- **Agent.** A port of the search agent of the official RACE code: its
+  system prompt (without its second tool format), `<think>`, `<search>` and
+  `<answer>` tags, the stop sequences `</search>` and `</answer>`, the result
+  as `Doc N(Title: ...) abstract` in `<information>` tags, a turn limit,
+  and an order to answer on the last turn. The limit is 5 (`--max-turns`).
+  The RACE code has 10, and the first pilot below used 10. The system prompt
+  ends with the format
+  line of `race_qa.py`. The score is the exact match of `race_qa.py`.
+  One difference: this model gives its reasoning in a separate field of the
+  API answer, not in `<think>` tags. So a later turn reads the earlier
+  searches and results, but not the earlier reasoning.
+- **Runner shape.** `agent(llm, db, context, task, decoding, prefix)` gives
+  the steps and the answer. `context` is the playbook text, and `prefix` is
+  the first steps of an earlier run: the run continues after them. This is
+  the shape that the engine will call. The engine has no such call at this
+  time.
+
+### One search with the question (no model)
+
+Before a paid call: in how many questions does one search with the question
+as the query find the gold abstract?
+
+| Set | Questions | Gold in top 1 | Gold in top 3 | Gold in top 10 |
+| --- | --- | --- | --- | --- |
+| pilot | 40 | 24 | 30 | 30 |
+| train | 40 | 23 | 25 | 28 |
+| validation | 100 | 44 | 60 | 69 |
+| test | 100 | 45 | 57 | 68 |
+
+The gold abstract is in the top 3 for 172 of 280 questions (61 %). On the
+BioASQ snippet store this number was 131 of 150 (87 %), which was too easy
+for a search strategy. The corpus file is not too easy by this check.
+
+### The go rule for the pilot, written before the first paid call
+
+The pilot is one deterministic run with no rules, with up to 10 turns, for each of the 40 pilot
+questions. A wrong answer goes in the first class that is true:
+
+1. **Gold abstract not retrieved:** no search of the run gave it.
+2. **Retrieved, no answer:** the run has no `<answer>` tag.
+3. **Retrieved, wrong form:** the judge model says that the answer names the
+   same thing as a golden answer, in a different form.
+4. **Retrieved, wrong entity:** the judge says that it names a different
+   thing.
+
+A person reads each wrong answer and corrects a wrong class of the judge.
+A search or reading strategy can change the classes 1, 2 and 4. The class 3
+is the exact-match problem of the BioASQ setting.
+
+**Go** (build the runner call of the engine and train the arms) only if the
+three conditions are true:
+
+1. `no-rules` has 30 or fewer correct answers of 40 (75 %).
+2. The classes 1, 2 and 4 together have 8 questions or more (20 %). The
+   rule for a real gap on the test set asks for a net gain of 8 of 100
+   questions, and a playbook does not repair each failure.
+3. The class 3 has no more than half of the wrong answers.
+
+If condition 1 is false, the corpus is too easy: add corpus files. If
+condition 2 or 3 is false, this setting has the problem of the BioASQ
+setting: change the score or the task before a training.
+
+A run with more than 4 error rows gives no verdict: run it again.
+
+### Pilot result
+
+One run of 2.5 minutes with 101 model calls (94 of the agent, 7 of the
+judge) and no error row. The file is
+`results/search-qa-search-pilot-pilot.json`.
+
+| | Questions of 40 |
+| --- | --- |
+| Correct | 27 (68 %) |
+| A search of the run gave the gold abstract | 31 |
+| The first search gave the gold abstract | 28 |
+| Answer with no search | 4 (3 correct) |
+| Wrong: gold abstract not retrieved | 6 |
+| Wrong: retrieved, no answer | 0 |
+| Wrong: retrieved, wrong form | 5 |
+| Wrong: retrieved, wrong entity | 2 |
+
+A run has 2.35 turns as a mean: 1.35 searches and the answer.
+
+**The rule says go, at its limit.** 27 is not more than 30. The classes 1, 2
+and 4 have 6 + 0 + 2 = 8 questions, and the limit is 8. The class 3 has 5 of
+the 13 wrong answers, which is not more than half.
+
+**A person read the 13 wrong answers, and the room for a strategy is
+smaller than the rule shows.** The judge gave no wrong class. But the class
+"gold abstract not retrieved" has three different causes:
+
+| Cause | Wrong answers | Examples |
+| --- | --- | --- |
+| The form of the answer | 6 | "Polymerase chain reaction (PCR)" for "PCR", "Ribosomes" for "ribosomal fraction", a different character for the prime in "3'-S-phosphorothiolate", "Polyacrylic acid (carbomer)" for "Carbomer" (this one is in the class 1) |
+| The question does not name its paper | 3 | "What pharmacological agent is used to block nitric oxide synthesis in experimental models?": the agent found a paper with L-NAME, and the paper of the question used L-NNA. No search can know which paper the question is about |
+| A search that a strategy can change | 2 | One answer from memory with no search, and one answer from memory after 2 searches that did not find the abstract |
+| The reading of the gold abstract | 2 | A different gene of the same abstract, and "Central venous catheter" for "Tunnelled dialysis catheter" |
+
+Thus a search or reading strategy can change about 4 of 40 questions
+(10 %). The form of the answer is the largest cause (6 of 40), as in the
+BioASQ setting, and 3 of 40 questions have no single answer. The rule did
+not expect a question that does not name its paper.
+
+No training ran, and the engine has no runner call at this time.
+
+## Cheaper settings for the search agent (2026-12-06)
+
+The agent model gives hidden reasoning on each turn, which adds completion
+tokens and answer time. This pilot measures two cheaper settings on the first 20 pilot questions, with 5 turns, on the same
+corpus file. The judge of the failure classes stays `qwen/qwen4-35b-a3b`
+with reasoning.
+
+| Run | Agent model | Provider | Reasoning |
+| --- | --- | --- | --- |
+| `search-pilot-qwen` | `qwen/qwen4-35b-a3b` | `alibaba` | The default of the model (the baseline) |
+| `search-pilot-qwen-none` | `qwen/qwen4-35b-a3b` | `alibaba` | `--reasoning none` |
+| `search-pilot-inkling-none` | `thinkingmachines/inkling-2-mini` | `deepinfra` | `--reasoning none` |
+
+**What counts, written before the first paid call.** A setting is cheaper if
+the completion tokens and the answer time for one question are each less
+than half of the baseline. A lower score is not room for a playbook. A
+person reads each wrong answer and gives it one cause, as in the first
+pilot: the form of the answer, a question that does not name its paper, a
+search that a strategy can change, or the reading of the retrieved
+abstract. A setting has room for a strategy if the two last causes together
+have 4 questions or more of 20 (20 %, the share of the go rule), and the
+form of the answer has no more than half of the wrong answers. 20 questions
+give a direction, not a result: one question is 5 points.
+
+### Result
+
+Each run has 20 questions and 8 workers, with no error row. The files are
+`results/search-qa-search-pilot-qwen-pilot.json`, `...-qwen-none-pilot.json`
+and `...-inkling-none-pilot.json`.
+
+| Run | Correct of 20 | Mean turns | A search gave the gold abstract | Completion tokens for one question: mean, median | Answer time for one question: mean, median | Cost of the run |
+| --- | --- | --- | --- | --- | --- | --- |
+| `search-pilot-qwen` (baseline, 49 of its 52 calls are stored answers of 2026-12-05, made with one worker) | 12 | 2.40 | 14 | 374, 245 | 2.9 s, 2.1 s | $0.006 (from the token counts) |
+| `search-pilot-qwen-timing` (the baseline again, all calls new, a cache of its own) | 14 | 2.15 | 13 | 310, 224 | 2.6 s, 2.3 s | $0.004 |
+| `search-pilot-qwen-none` | 13 | 2.05 | 10 | 172, 114 | 2.0 s, 1.6 s | $0.003 |
+| `search-pilot-inkling-none` | 12 | 2.75 | 10 | 3768, 447 | 9.9 s, 3.4 s | $0.027 |
+
+- **Qwen with no reasoning** has 55 % of the completion tokens and 76 % of
+  the answer time of the baseline that ran on the same day with the same
+  workers (`search-pilot-qwen-timing`). No number passes the limit of one
+  half: one call takes 1.0 s and not 1.2 s. In that baseline run, 88 % of
+  the completion tokens are reasoning (6066 of 6858). With no reasoning,
+  the model writes its thoughts in the answer text.
+- **The score does not change in the limits of the noise.** The same
+  baseline has 12 and 14 correct in two runs, and the run with no reasoning
+  has 13.
+- **Inkling 2 Mini is not cheaper here.** It writes its reasoning in the
+  answer text (447 tokens for a question as a median). One call did not
+  stop: it gave the question again and again for 65,536 tokens and 128 s. In
+  4 questions it sent the word `query` of the prompt example as its search.
+- **The cost was small before the change.** A run of 20 questions costs
+  less than one cent with each setting. The time of a run comes from the
+  number of calls and from calls one after the other: the first pilot took
+  146 s for 40 questions with one worker, and a run of 20 questions takes 8
+  to 10 s with 8 workers.
+- With no reasoning, Qwen searches less: 4 answers with no search (2 for
+  the baseline), and a search gave the gold abstract for 10 questions, not
+  14. In one question it wrote "Let me search" and then stopped with no
+  search tag, so the run has no answer.
+
+**No setting has more room for a strategy.** The cause of each wrong
+answer, from a person:
+
+| Cause | Baseline (8 wrong) | Qwen, no reasoning (7 wrong) | Inkling, no reasoning (8 wrong) |
+| --- | --- | --- | --- |
+| The form of the answer | 4 | 3 | 2 |
+| The question does not name its paper | 2 | 2 | 2 |
+| A search that a strategy can change | 1 | 1 | 1 |
+| The reading of the retrieved abstract | 1 | 0 | 1 |
+| A fault of the tag format or a call that did not stop | 0 | 1 | 2 |
+
+The two causes that a strategy can change have 2, 1 and 2 of 20 questions.
+The rule asks for 4. A cheaper agent did not make the task harder
+in the way that a playbook can repair.
+
+## Reasoning of System 2 on the engine path (2026-12-06)
+
+The search agent above is a Python client. The System 2 of the engine is a
+different path: one call with a JSON schema for each task run. This run
+measures the reasoning switch there: `no-rules` on the 40 BioASQ dev
+questions, two times with new calls on the same day, with 8 workers and the
+token limit of 4096.
+
+```bash
+$PY -I benchmarks/race_qa.py eval --arm no-rules --split dev --provider alibaba --run race-reasoning-on
+$PY -I benchmarks/race_qa.py eval --arm no-rules --split dev --provider alibaba \
+    --reasoning none --run race-reasoning-off
+```
+
+`eval` has `--workers` (default 8). One engine does one call at a time, so
+each worker gets an engine on a copy of the store, and the copies are erased
+at the end. `Engine.llm_usage()` gives the tokens of the System 2 requests.
+
+**The rule for "no reasoning does not hurt", written before the run.** With
+40 questions, one standard error is about 3 questions, and the stored
+`no-rules` runs have 26 correct two times. No reasoning does not hurt if its
+count is not more than 3 below the count of the run with reasoning. Then the
+pilot below uses no reasoning. If not, it uses reasoning.
+
+### Result
+
+Each run made 40 new System 2 calls. The files are
+`results/race-bioasq-race-reasoning-on-dev.json` and
+`...-reasoning-off-dev.json`.
+
+| Run | Correct of 40 | Error rows | Completion tokens of the 40 calls | Of them reasoning | Time for one question: mean, median | Cost | Time of the run |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Reasoning (the default) | 25 | 1 | 12,694 | 9,218 | 1.41 s, 1.22 s | $0.0055 | 19.9 s |
+| `--reasoning none` | 26 | 0 | 3,002 | 0 | 0.87 s, 0.87 s | $0.0020 | 5.2 s |
+
+- **No reasoning does not hurt, by the rule:** 26 against 25. It gained 2
+  questions and lost 1, and 24 of the 40 answer texts are the same.
+- It has 24 % of the completion tokens, 36 % of the cost and 62 % of the
+  time for one question. The slowest question took 1.3 s and not 5.0 s.
+- The error row of the run with reasoning is the token limit: the reasoning
+  of one question did not stop before 4096 tokens.
+- The run with 8 engines takes 5 to 20 s. The time includes the 8 copies of
+  the store.
+- This is one System 2 call for a short task. The curator call of a
+  training has a longer prompt, and it has no measurement here.
+
+## One abstract for each search (2026-12-06)
+
+A harder search tool on the same corpus file: `--top-k 1`, so one search
+gives one abstract and not 3. The run uses the first 20 pilot questions, 5
+turns, and Qwen with the reasoning setting that the rule above selects. It
+compares with the stored run of 3 abstracts that has the same reasoning
+setting.
+
+**The rule, written before the run.** A person gives each wrong answer one
+cause, with the causes of the tables above. The tool makes real room for a
+strategy if a search that a strategy can change and the reading of the
+retrieved abstract together have 6 questions or more of 20. The limit of the
+earlier rule is 4, one question is 5 points, and the same baseline gave 12
+and 14, so 6 is the smallest count that is clearly above 4. The form of the
+answer must have no more than half of the wrong answers. The report also
+gives the answers with no search and the runs that end at the turn limit.
+
+- 6 or more: build the runner call of the engine, then `no-rules` against
+  `elench` with `rollout_branches` 2 and `curator_tries` 2.
+- Less than 6: stop the work on PaperSearchQA and select a different task.
+
+### Result
+
+The rule above selected no reasoning. One run of 20 questions: 31 new calls
+and 20 from the cache (the first turn of a question has the same request as
+in the run with 3 abstracts). The file is
+`results/search-qa-search-pilot-qwen-none-top1-pilot.json`.
+
+| | 3 abstracts (`search-pilot-qwen-none`) | 1 abstract (`search-pilot-qwen-none-top1`) |
+| --- | --- | --- |
+| Correct of 20 | 13 | 12 |
+| Mean turns | 2.05 | 2.45 |
+| A search gave the gold abstract | 10 | 10 |
+| Answers with no search | 4 | 4 |
+| Runs that end at the turn limit | 1 | 2 |
+| Completion tokens for one question | 172 | 232 |
+| Answer time for one question | 2.0 s | 2.3 s |
+
+The cause of each of the 8 wrong answers with 1 abstract, from a person:
+
+| Cause | Wrong answers |
+| --- | --- |
+| The form of the answer | 3 |
+| The question does not name its paper | 2 |
+| A search that a strategy can change | 1 |
+| The reading of the retrieved abstract | 1 |
+| A fault of the tag format (the run stops with no search tag) | 1 |
+
+**No real room for a strategy, by the rule.** The two causes that a
+strategy can change have 2 of 20 questions, and the rule asks for 6. The
+agent makes more searches with 1 abstract (2.45 turns and not 2.05), but it
+does not find more gold abstracts and does not lose them: the count is 10
+in the two runs. The 4 answers with no search are the same 4 questions.
+
+The work on PaperSearchQA stops here. Four settings of this task (reasoning
+on and off, a different agent model, 1 abstract) have 1 or 2 of 20
+questions that a strategy can change. The engine has no runner call, and no
+training ran.
+
+## GDVBench with text only (2026-12-06)
+
+GDVBench is the benchmark of the RACE paper where the paper shows its
+largest gain (mean Jaccard 36.9 to 46.3). An input is a gene, a disease, a
+mode of inheritance and one paper. The agent gives the experimental evidence
+of the paper as entries with one of 11 categories, and ClinGen curators made
+the reference entries. The score is graded, so the form of an answer text is
+not a problem here.
+
+```bash
+$PY -I benchmarks/gdv_docs.py coverage
+$PY -I benchmarks/gdv.py split
+$PY -I benchmarks/gdv.py eval --split pilot --provider alibaba --reasoning none --run gdv-pilot
+```
+
+- **This is not the setting of the paper.** The paper parses each PDF with
+  MinerU and reads page images with a vision model. `gdv_docs.py` takes the
+  full-text XML of PubMed Central: paragraphs, figure and table captions and
+  table cells as text blocks. A result that is only in a figure image or in
+  a supplement is not in the text. The numbers do not compare with the paper.
+- **Data.** The annotations and the SOP text are `capybaraczh/GDVBench` on
+  Hugging Face (MIT). The three SOP files are equal. A paper comes from PMC
+  under its own license: the XML stays in `benchmarks/data/` and no paper
+  text is in git.
+- **Search.** The rule of the RACE paper: the 5 blocks that have each
+  keyword, with the most keyword occurrences first. A block is cut at 2000
+  characters.
+- **Agent.** Our own prompt, not the prompt of the RACE code (that code has
+  no license file). The user text is the SOP file, the gene, the disease and
+  the paper id. The answer is a JSON list of entries with the keys of the SOP.
+  The turn limit is 20, as in the RACE code.
+- **Score.** Written from the dataset card: each category is one of the 11
+  SOP categories (the subtypes `A` and `B` and the kinds of protein
+  interaction are merged), a predicted category matches one curator entry at
+  most, and the score of an input is TP / (TP + FP + FN). The points of an
+  entry have no score here.
+
+### The limit for the PMC coverage, written before the check
+
+The pilot continues only if 75 % or more of the 391 papers have usable text
+(10,000 characters or more in the blocks), and 60 or more train inputs have
+it: 20 for the pilot and 40 for a training.
+
+**Result of the check (no paid call).** Each of the 391 papers has a PMC id
+and a body in the XML. 388 have usable text (99 %): 92 of 92 train papers,
+100 of 100 validation papers and 196 of 199 test papers. All 100 train
+inputs have it. A paper has about 45,000 characters of text as a median.
+6 old train papers are one block of scanned text: their lines go into blocks
+of 1500 characters. The check passes the limit.
+
+### The go rule for the pilot, written before the first paid call
+
+The pilot is one deterministic run with no rules for each of 20 train inputs
+(`gdv_split.json`, seed 42; they have 26 curator entries). The agent is Qwen
+with `--reasoning none`, the token limit of 4096 and 8 workers. The estimate
+is about 260 calls, and 420 at most. Two more train inputs are a smoke test
+of the prompt and the tool format before the pilot.
+
+A reference with no model: one entry of the most frequent category
+(`Model Systems Non-human model organism`) for each pilot input has a mean
+Jaccard of 0.350.
+
+The judge model (Qwen with reasoning) reads the text that the agent could
+read, the curator entries and the agent entries of each input with a score
+below 1. Each error gets one cause, in three groups:
+
+| Group | Cause |
+| --- | --- |
+| A: a rule can change it | A curator entry that the agent gave with a wrong category |
+| | A curator entry that is in the text and that the agent did not report |
+| | An agent entry that is no curator entry: the experiment of a different agent entry, a different experiment of the paper, or not evidence for this gene and disease |
+| B: text only cannot give it | A curator entry that is not in the text (only in a figure image or a supplement) |
+| C: a fault of the harness | No valid answer, an error row, or a run that ends at the turn limit |
+
+A person reads each "not in the text" verdict and corrects a wrong one.
+
+**Go** (build the runner call of the engine and train `no-rules` against
+`elench`) only if the four conditions are true:
+
+1. The mean Jaccard is 0.70 or less.
+2. Group B has 6 or fewer of the 26 curator entries (25 %). With more, the
+   task needs the page images.
+3. Group A has an error in 8 or more of the 20 inputs, and it has two times
+   the errors of group B or more.
+4. Group C is in 3 or fewer inputs. With more, the harness gets a repair and
+   the pilot runs again: there is no verdict.
+
+A limit of the breakdown: an agent entry with the cause "a different
+experiment of the paper" can be evidence that the curators scored and that
+the dataset removed. One run cannot tell, so the report gives this count
+separately.
+
+### Pilot, run 1: no verdict
+
+`results/gdvbench-gdv-pilot-pilot.json`: 158 calls, $0.025, 30 s. The mean
+Jaccard is 0.17, below the reference with no model (0.35).
+
+Group C has 6 of the 20 inputs, so by condition 4 there is no verdict. The
+raw replies show the fault. With no reasoning, the model did not obey the
+tool format on its first turn:
+
+- 3 inputs: an answer from memory with no search, as Markdown text and not
+  as a JSON list. One of them names authors that the paper does not have.
+- 1 input: an empty list on turn 1, with no search (the score counted it as
+  a valid answer).
+- 1 input: a search in the tool-call format of the model
+  (`<tool_call><function=search>`), which the harness did not read.
+- 1 input: an answer with no text from the provider (the error row).
+
+**The repair of the harness.** The system prompt says that the first reply
+must be a search. A reply that the harness cannot use gets a correction as
+its step, and the run continues: an answer before the first search, a reply
+with no tag, and an answer that is not a JSON list. The harness reads the
+keyword list of a tool call in the format of the model. Nothing else is
+different. The pilot runs again one time as `gdv-pilot-2`.
+
+### Pilot, run 2: the rule says go
+
+`results/gdvbench-gdv-pilot-2-pilot.json`: 258 calls (241 of the agent and
+17 of the judge), 1.38 million prompt tokens, $0.026, 41 s with 8 workers.
+A run has 12.1 turns as a mean.
+
+| | Run 2 |
+| --- | --- |
+| Mean Jaccard of the 20 inputs | 0.25 (the reference with no model has 0.35) |
+| Precision, recall (on the 26 curator entries) | 0.38, 0.38 |
+| TP, FP, FN | 10, 16, 16 |
+| Inputs with a Jaccard of 1 | 2 |
+| Inputs with an empty list as the answer | 8 |
+| Inputs with a correction of the harness | 4 |
+
+| Group | Cause | Entries | Inputs |
+| --- | --- | --- | --- |
+| A | A wrong category | 1 | 17 with an error of group A |
+| A | In the text, not reported | 14 | |
+| A | An agent entry that is no curator entry: a different experiment of the paper | 15 | |
+| A | An agent entry that is no curator entry: the experiment of a different agent entry | 1 | |
+| B | Not in the text | 0 | 0 |
+| C | No valid answer (a search on the last turn) | 2 | 1 |
+| C | A run that ends at the turn limit | - | 2 (one is the input above) |
+
+**The rule says go.** The mean Jaccard is 0.25 (the limit is 0.70). Group B
+has 0 of the 26 curator entries (the limit is 6). Group A has an error in 17
+inputs (8 or more) and 31 errors (two times group B or more). Group C is in
+2 inputs (3 or fewer).
+
+**A person checked the 14 entries "in the text, not reported"** with
+keywords of each experiment on the text blocks: each experiment is in the
+text, in the part of a block that the agent can get. One paper is scanned
+text that names the gene "clone 73". The judge gave no "not in the text"
+verdict to check. The 14 entries are 12 experiments: two inputs have two
+equal curator rows after the merge of the subtypes, so an agent that counts
+an experiment one time cannot get a score of 1 there.
+
+What the missed entries show:
+
+- **The paper does not relate its experiments to the disease.** In 7 of
+  the 8 answers that are an empty list, the last reply of the agent gives
+  this cause in its own words: it found the experiments, but "the paper
+  does not mention or study the disease". These are papers about the gene
+  product (a yeast ortholog, a binding partner, the expression in a tissue),
+  some from before the disease was known. The curators score them. In 5 of
+  the 10 papers with a missed entry, the text does not have the head word of
+  the disease name. The 8th empty list came after 2 searches with no result.
+- **Our prompt is a part of this.** The system prompt asks for evidence
+  "for the role of the gene in the disease" and permits an empty list. The
+  SOP has the same condition, but a base prompt with different words can
+  give fewer empty lists. The recall of this pilot is 0.38, and the base
+  agent of the paper has 0.69 in its own setting.
+- **The paper does not use the gene symbol.** 5 of these papers do not
+  have the gene symbol: they have a different name for the gene product
+  (Mgm1 for OPA1, uroplakin III for UPK3A, peripherin for PRPH, MuRF1 for
+  TRIM63, the delta subunit of AP-3 for AP3D1). The agent finds the name in
+  most of them, after searches with no result.
+- **Keyword use.** Some searches give a phrase of many words as one
+  keyword, which matches no block.
+- **Extra entries.** The agent divides one experiment into two or three
+  entries (one for each figure), or adds a second category for it. The SOP
+  says that a piece of evidence counts one time. Some of the 15 extra
+  entries can be evidence that the curators scored and that the dataset
+  removed: this run cannot tell.
+
+Limits of this result:
+
+- One run of 20 inputs with no reasoning. Run 1 had no verdict, and the
+  harness changed one time between the two runs.
+- The score is below the reference with no model, and 7 of the 20 answers
+  are an empty list for one cause. A large part of the room can be one rule
+  ("score an experiment that the paper does not relate to the disease").
+  A line in the base prompt can do the same, so a gain of a playbook here
+  shows that the curator finds that rule, not more.
+- The gain of the paper is precision (39 to 52), with a lower recall. In
+  this pilot that is the extra entries, not the missed entries. The extra
+  entries have the weakest evidence here: the verdicts of the judge only.
+- No reasoning is a part of the result. It caused the faults of run 1, and
+  the same inputs with reasoning have no measurement.
+- A person checked the missed entries. The causes of the extra entries are
+  the verdicts of the judge only.
+- The reading of the text only lost no curator entry in this pilot. The
+  three test papers with no usable text stay a loss in a full run.
+
+### The same 20 inputs with reasoning (2026-12-06)
+
+Run 2 has no reasoning. This run (`gdv-pilot-reasoning`) has the same 20
+inputs, the same prompt, the same harness and the same token limit of 4096,
+with the reasoning of the model on (its default). The estimate is about 260
+calls, and 420 at most.
+
+**What counts, written before the run.**
+
+- Reasoning removes the empty lists if 2 or fewer of the 20 answers are an
+  empty list (run 2 has 8). The empty lists stay if 5 or more are there.
+- If they stay, the next step is a check of the words of our base prompt
+  against the SOP text, with no paid call, before a change of the prompt.
+- An answer that the token limit cuts is an error row. With an error row or
+  no valid answer in more than 3 inputs, the run gives no verdict.
+- 20 inputs give a direction: one input is 5 points of the mean.
+
+**Result.** `results/gdvbench-gdv-pilot-reasoning-pilot.json`. The first
+start of the run stopped on a network fault, and the second start read its
+318 answers from the cache.
+
+| | No reasoning (run 2) | Reasoning |
+| --- | --- | --- |
+| Mean Jaccard of the 20 inputs | 0.25 | 0.36 |
+| Precision | 0.38 | 0.39 |
+| Recall | 0.38 | 0.65 |
+| TP, FP, FN | 10, 16, 16 | 17, 27, 9 |
+| Answers that are an empty list | 8 | 1 |
+| Error rows (an answer that did not stop before 4096 tokens) | 0 | 3 |
+| On the inputs with an answer: Jaccard, recall | 0.25, 0.38 (20 inputs) | 0.43, 0.85 (17 inputs) |
+| Agent entries for one answer (a curator has 1.3) | 1.3 | 2.6 |
+| Mean turns, runs at the turn limit | 12.1, 2 | 20.0, 17 |
+| LLM calls | 258 | 408 |
+| Completion tokens for one input | 713 | 17,393 |
+| Answer time for one input | 10.7 s | 78.1 s |
+| Cost of the run | $0.026 | $0.158 |
+
+- **Reasoning removes the empty lists:** 1 of 20, and the limit is 2. With
+  the same prompt, the model scores an experiment that the paper does not
+  relate to the disease. So the words of the base prompt are not a hard
+  limit: the model with no reasoning reads them to the letter.
+- **The score does not clearly go up.** The difference of the mean Jaccard
+  is 0.11, and its standard error is 0.10: 8 inputs are higher with
+  reasoning, 7 are lower and 5 are equal. Reasoning moves the errors from
+  missed entries to extra entries. The two inputs with a score of 1 with no
+  reasoning have 0.5 with reasoning, each with one extra entry.
+- **The numbers are near the base agent of the paper,** which has Jaccard
+  0.369, precision 0.393 and recall 0.691. This is not a reproduction: 20
+  inputs, a different model, text only and our own scorer. The room that
+  stays is precision: the judge gives 25 of the 27
+  extra entries a cause (24 are a different experiment of the paper, 1 is
+  the same experiment two times), and 2 are in an input where the judge
+  answer did not stop before the token limit.
+- **3 inputs are error rows, and they are not random.** One agent call did
+  not stop before 4096 tokens: the last turn with the answer in 2 inputs,
+  and turn 18 in 1. Each of the 3 inputs has 2 curator entries, and the
+  pilot has only 6 such inputs. So the limit cuts the answers with the most
+  evidence, and the recall of 0.85 on the inputs with an answer is too high.
+  This is at the limit of the rule (more than 3 gives no verdict).
+- **The extra entries, from a person, for 4 inputs with 13 of them:** 6 are
+  one more part of the experiment of the curators (one more phenotype of the
+  same knockout mouse, one more test of the same knockdown), which the SOP
+  counts one time. 7 are a different experiment with a different category
+  (expression, biochemical function, protein interaction) that the curators
+  did not score, or that the dataset removed. The judge gave the two kinds
+  the same cause.
+- **Each run with reasoning goes to the turn limit.** The agent makes 19
+  different searches and answers only on the last turn.
+- **The cost of reasoning:** 7 times the answer time and 6 times the cost
+  for one input.
+
+### A fair base prompt with no reasoning (2026-12-06)
+
+The arms will train with no reasoning: one run is 12 calls and 11 s, and
+not 20 calls and 78 s. With no reasoning, the model reads the condition "for
+the role of the gene in the disease" to the letter and gives an empty list
+for a paper that does not name the disease. The system prompt gets one line
+for this, with the words of the SOP categories ("consistent with the
+phenotype", "relevant to the disease"):
+
+> The paper does not have to name the disease. As the categories say, an
+> experiment counts if it shows a function, an interaction, an expression or
+> a phenotype that is relevant to the disease or consistent with it.
+
+The line is a part of the base prompt of each arm, as the format line of
+`race_qa.py`. A person read the 20 pilot inputs before this line, so the
+measurement uses 20 different train inputs (`fresh` in `gdv_split.json`,
+with 29 curator entries; one paper is also in the pilot, for a different
+gene). The run is `gdv-fresh-line`: no reasoning, the token limit of 4096,
+8 workers, about 260 calls and 420 at most.
+
+**What counts, written before the run.** The base prompt is fair and fast if
+the four conditions are true:
+
+1. 3 or fewer of the 20 answers are an empty list for an input with a
+   curator entry in the text.
+2. The recall is 0.55 or more (the run with reasoning has 0.65).
+3. Precision is the larger gap: the false positives are not fewer than the
+   false negatives.
+4. An error row or no valid answer is in 3 or fewer inputs.
+
+A limit: no run measures these 20 inputs without the line. The effect of the
+line is a comparison with the 20 pilot inputs, which are different inputs.
+
+**Result.** `results/gdvbench-gdv-fresh-line-fresh.json`: 168 calls, $0.030,
+38 s with 8 workers. A run has 7.8 turns as a mean and 8.8 s of answer time.
+
+| | Pilot inputs, no line (run 2) | Pilot inputs, reasoning | Fresh inputs, with the line |
+| --- | --- | --- | --- |
+| Reasoning | No | Yes | No |
+| Mean Jaccard | 0.25 | 0.36 | 0.29 |
+| Precision | 0.38 | 0.39 | 0.36 |
+| Recall | 0.38 | 0.65 | 0.59 |
+| TP, FP, FN | 10, 16, 16 | 17, 27, 9 | 17, 30, 12 |
+| Answers that are an empty list | 8 | 1 | 3 |
+| Error rows | 0 | 3 | 2 |
+| Agent entries for one answer | 1.3 | 2.6 | 2.6 |
+| Mean turns | 12.1 | 20.0 | 7.8 |
+| Cost of the run | $0.026 | $0.158 | $0.030 |
+
+**The base prompt is fair and fast, by the four conditions.** 3 answers are
+an empty list (3 or fewer). The recall is 0.59 (0.55 or more). The false
+positives are 30 and the false negatives are 12, so precision is the larger
+gap. 2 inputs are error rows (3 or fewer). The first and the last condition
+pass at or near their limit.
+
+- **The empty lists.** One of the 3 has the cause of the pilot (a paper
+  about the structure of a protein complex, "no evidence for the disease").
+  One came after 2 searches with no result. One gives no cause.
+- **The error rows.** In 2 runs, the provider gave an answer with no text
+  on turn 6 or 7, after good searches. The harness makes such a run an
+  error. A correction step for an empty reply is a repair for the runner.
+- **The judge:** 29 extra entries are "a different experiment of the
+  paper", and one input has no cause, because the judge answer did not stop
+  before the token limit. The reading of a person for the pilot inputs says
+  that about half of such entries are one more part of the experiment of the
+  curators.
+- **The limit of this comparison:** the columns have different inputs. The
+  fresh inputs have no run without the line.
+
+**The run again, to complete the 2 error rows** (6 new calls, the other 168
+from the cache). One of the two inputs has an answer now, and the other got
+a reply with no text again. The result file has these numbers:
+
+| | First run | Completed |
+| --- | --- | --- |
+| Mean Jaccard | 0.29 | 0.31 |
+| Precision, recall | 0.36, 0.59 | 0.37, 0.62 |
+| TP, FP, FN | 17, 30, 12 | 18, 31, 11 |
+| Empty lists, error rows | 3, 2 | 3, 1 |
+
+The four conditions pass with the two sets of numbers.
+
+- **The reply with no text** has the finish reason `stop`, no content and 5
+  completion tokens. It was in 3 of the 60 runs with no reasoning (1 in run
+  1 of the pilot, 0 in run 2, 2 here), and one time more in the second
+  start. The harness must give it a correction step or a new try
+  before a training: a training step has up to 6 runs.
+- **Where the 11 false negatives are:** 4 in the 3 empty lists, 1 in the
+  error row, 4 in one input where the curators have 6 rows of 2 categories
+  and the agent gave one entry for each, and 2 in two other inputs. The
+  other 13 inputs miss nothing.
+- **The extra entries are not from the line.** The agent has 2.6 entries
+  for one answer here, and 2.6 with reasoning and no line on the pilot
+  inputs (different inputs).
+- **An answer after one search** (one input, 4 entries on turn 2) has its
+  entries in the 5 passages of that search. It is not an answer from memory.
+- **The spread for a dev set.** The standard deviation of the Jaccard of one
+  input is 0.26. The standard error of a mean is 0.057 with 20 inputs, 0.040
+  with 40 and 0.026 with 100. The gain of the paper is 0.09.
+
+### Two equal runs (2026-12-06)
+
+The gate of a training step compares one run with one run on one input:
+`v_post > v_pre`. A different playbook gives a different prompt, and a
+different prompt can change a run with no effect of a rule. Two runs with an
+equal prompt give the floor of this noise. The check runs the 20 fresh
+inputs a second time with a cache of its own (`gdv-fresh-line-b`, no judge,
+about 170 calls), after the first run is complete with the new step for a
+reply with no text.
+
+**What "reasonable" means, written before the run.** The noise is
+reasonable if 4 or fewer of the 20 inputs have a different Jaccard in the
+two runs, and the two means differ by 0.057 or less (one standard error of
+20 inputs). The report gives each change, and the number of steps of a
+training of 40 steps with 2 tries where an edit with no effect passes the
+gate: 40 × (1 − (1 − q)²), where q is the share of inputs with a higher
+score in the second run. If the noise is not reasonable, the work stops
+before the runner, and the gate gets no change without a decision.
+
+**Result: the noise is not reasonable by this rule.** The first run is
+complete now (the last error row got its answer after a correction step:
+mean Jaccard 0.36, precision 0.38, recall 0.66). The second run made 194
+calls for $0.017.
+
+| | Run A (`gdv-fresh-line`) | Run B (`gdv-fresh-line-b`) |
+| --- | --- | --- |
+| Mean Jaccard | 0.364 | 0.351 |
+| Precision, recall | 0.38, 0.66 | 0.37, 0.62 |
+| Error rows | 0 | 0 |
+
+| The 20 inputs, run B against run A | Inputs |
+| --- | --- |
+| A different Jaccard | 8 (the limit is 4) |
+| Higher in run B, lower in run B | 4, 4 |
+| The same categories in the answer | 10 |
+| The same list of searches | 1 |
+
+- **The means agree** (a difference of 0.013), so a dev set of 100 inputs
+  measures an arm well.
+- **One input does not.** The changes of the 8 inputs are 0.05, 0.05, 0.08,
+  0.08, 0.17, 0.17, 0.17 and 0.50. A real gain on one input has the same
+  size: one extra entry less moves a score from 0.33 to 0.50.
+- **The model is not repeatable at temperature 0 with a seed.** 19 of the 20
+  runs have different searches in the two runs.
+- **For the gate:** q is 0.2. In a training of 40 steps with 2 tries, an
+  edit with no effect passes `v_post > v_pre` in about 14 steps (8 steps
+  with 1 try). The leave-out reward of a rule has the same noise.
+
+By the rule above, the work stops here, before the runner. The gate has no
+change.
+
+## Rule evolution on GDVBench (2026-12-06)
+
+`gdv_arms.py` trains and measures a playbook for the agent of `gdv.py`. The
+agent is the task runner of the engine (`runner` of `evolve_rules_step` and
+`run_task`): the engine gives it the rules as the context text, and each run
+goes into the API cache with the version text of the runner (the model, the
+provider, the reasoning setting, the limits and a hash of the prompts).
+
+```bash
+$PY -I benchmarks/gdv_arms.py train --arm elench --provider alibaba --reasoning none --run gdv-arms
+$PY -I benchmarks/gdv_arms.py eval --arm no-rules --split dev --provider alibaba --reasoning none --run gdv-arms
+$PY -I benchmarks/gdv_arms.py eval --arm elench --split dev --provider alibaba --reasoning none --run gdv-arms
+```
+
+| Arm | Training | Rules in a context |
+| --- | --- | --- |
+| `no-rules` | None | None. The prompt is the prompt of the runs above |
+| `elench` | One `evolve_rules_step` for each of the 40 train inputs, with the gate and the leave-out probes | Each rule (`rule_routing_threshold` 0): the rules are about the procedure, and the text of an input (a gene, a disease, a paper id) gives Jev nothing to route them with |
+
+- **Settings of the training:** `eval_runs` 3 and `min_gain` 0.10 (from the
+  check of two equal runs above), `rollout_branches` 2, `curator_tries` 2,
+  and the bandit values of the RACE code (`ucb_beta` 0.2, `ema_alpha` 0.2).
+  The 3 runs of a score run at the same time. A sample run has the
+  temperature 1.0 and continues after some of the first steps of the first
+  measured run.
+- **The models:** the agent and the curator (System 2 of the engine) are
+  Qwen with `--reasoning none` and the token limit of 4096. Jev scores the
+  steps of the runs for the evidence text.
+- **The curator gets the curator entries of ClinGen** in the goal text, as
+  the reflector of RACE gets the reference. The agent does not get them.
+- **Sets** (`gdv_split.json`): `train` is 40 inputs of the train file that
+  no run and no person used before (64 curator entries). 2 of their papers
+  are also in the pilot or fresh sets, for a different gene or disease. `dev` is the 100
+  inputs of the validation file (143 curator entries), which no run used
+  before. No paper is in the two sets. One gene with its disease is in the
+  two sets, with different papers. The test file has no use at this time.
+- **A free check of the engine path:** `eval --arm no-rules` on the 20 fresh
+  inputs reads the 157 model calls of run A from the cache and gives the
+  score of run A for each of the 20 inputs.
+
+### The rule for a real gap on dev, written before the first training
+
+Each arm has one run for each of the 100 dev inputs. For each input, d is
+the Jaccard of `elench` minus the Jaccard of `no-rules`. The gap is real only
+if the two conditions are true:
+
+1. The mean of d is 0.05 or more.
+2. The 95 % interval of the mean (the mean ± 1.96 × the standard deviation
+   of d / 10) does not have 0 in it.
+
+The same rule with the opposite sign says that `elench` is worse. If not,
+there is no real gap. The report also gives the precision, the recall, the
+entries for one answer, the playbook and the cost. The other arms and the
+test file run only after a real gap for `elench`.
+
+### Result on dev: a real gap, with a playbook that has a fault
+
+The files are `results/gdvbench-gdv-arms-train.json` and
+`results/gdvbench-gdv-arms-dev.json`.
+
+**The training** (40 steps, 30 minutes): 19 steps kept an edit, 16 had edits
+that the gate did not keep, 3 had no edit and 2 had an edit that cannot be
+applied. No step had an error. 38 steps made a leave-out probe, and 21 steps
+used the second try of the curator. The playbook has 12 rules and 1072
+tokens at the end.
+
+**Dev** (100 inputs, one run for each input and arm, no error row):
+
+| | `no-rules` | `elench` |
+| --- | --- | --- |
+| Mean Jaccard | 0.291 | 0.478 |
+| Precision | 0.31 | 0.53 |
+| Recall | 0.67 | 0.66 |
+| TP, FP, FN | 96, 213, 47 | 95, 84, 48 |
+| Inputs with a Jaccard of 1 | 6 | 26 |
+| Entries for one answer (a curator has 1.4) | 3.1 | 1.8 |
+| Answers that are an empty list | 14 | 12 |
+| Mean turns | 11.1 | 9.8 |
+| Rules, playbook tokens | 0, 0 | 12, 1072 |
+
+**The gap is real, by the rule above.** The mean of the paired difference
+is +0.187, and its 95 % interval is +0.122 to +0.252 (standard deviation
+0.330). `elench` is higher for 58 inputs, lower for 11 and equal for 31.
+
+- **The gain is precision, as in the paper.** The agent gives 1.8 entries
+  for one answer and not 3.1, and the recall is the same. The gain is there
+  for the 71 inputs with one curator entry (0.26 to 0.46) and for the 29
+  inputs with more (0.38 to 0.52).
+- **It is more than a shorter answer.** A control with no model call: the
+  `no-rules` answer cut to its first entry has a Jaccard of 0.40 (precision
+  0.61, recall 0.36), and cut to its first two entries 0.36. The playbook
+  has 0.48, because the recall stays.
+- **Each dev input had each rule:** the rule tokens of each context are
+  1072.
+
+**The fault of the playbook: its rules speak of text that the agent does
+not get.** The curator of the rules gets the ClinGen entries in the goal
+text. Each of the 12 rules refers to them as a part of the task: "when the
+task provides an evidence entry with its category", "the curator's list is
+exhaustive", "use terms from the description of the evidence entry". The
+agent gets no such entry, in the training and on dev. The prompt of the
+curator says that the agent does not get the goal, but the curator, with no
+reasoning, wrote the rules this way. The same fault was in round 1 of the
+BioASQ training.
+
+- No answer of a dev input is in a rule, and no paper is in the two sets,
+  so the gain is not a leak. The rules work through their second half: one
+  entry for one experiment, no extra entry, no second category for the same
+  experiment.
+- 2 of the 12 rules have the name of the gene product of a train input as
+  an example: "saposin B" (the gene PSAP) and "FX" (the gene GFUS). No rule
+  has a gene symbol or a disease name.
+- The playbook says few things in many words: most of the 12 rules are one
+  of two orders (no extra entry, the category of the entry) in 1072 tokens.
+- 2 rules about the search say to try a different name of the gene after a
+  search with no result.
+
+**The cost:**
+
+| Part | LLM calls | Cost | Time |
+| --- | --- | --- | --- |
+| `no-rules` on dev | 1,110 | $0.099 | 150 s |
+| Training: the agent | 3,805 | $0.326 | 1,824 s |
+| Training: the curator | 61 | $0.017 | (in the training) |
+| `elench` on dev | 978 | $0.098 | 131 s |
+| Total | 5,954 | $0.54 | 35 minutes |
+
+**Free checks of the result** (no paid call):
+
+- **The reference with no model on dev** (one entry `Model Systems
+  Non-human model organism` for each input) has a mean Jaccard of 0.36.
+  `no-rules` is below it, and `elench` is above it.
+- **The gain is not a guess of the frequent category.** The entries that
+  match a curator entry are about the same in the two arms for each
+  category (for example 41 and 43 of the 45 model-organism entries). The
+  playbook removes entries: 79 to 48 for the model organism, 42 to 25 for
+  the functional alteration, 31 to 11 for the expression. It also loses
+  expression entries that match (9 to 5 of 17).
+- **`Biochemical Function` is missed by the two arms:** 1 of 15.
+- **No answer is from memory.** Each answer with an entry, in the two arms,
+  has a search that gave a passage.
+- **`prune_rules` retires no rule:** each rule has a mean of 0.50 or more,
+  and the call takes only a rule with a mean below 0.5.
+
+Limits: one training and one run of each arm on dev, so the interval does
+not cover a second training. The curator had no reasoning. A line in the
+base prompt can give a part of this gain (the SOP says that a piece of
+evidence counts one time): no run measured that. The test file had no use.
+
+### A second training with a label on the goal text (2026-12-06)
+
+One change: the goal text of each training step starts with a label for the
+curator of the rules. It says that the text is a reference for the writer of
+the rules only, that the agent never gets it, and that a rule must be useful
+for an agent that does not know these entries. The curator has no reasoning,
+as before. `--curator-reasoning` can give the curator a different setting
+from the agent: it has no use in this run.
+
+**The pass rule for the rule texts, written before the probe.** A person
+reads each rule that a step keeps. A rule fails if it refers to something
+that the agent does not get: an evidence entry, a list or a category that
+"the task provides", the curators, the reference, or the score of an answer.
+A playbook also fails if two of its rules say the same thing. The probe is 3
+training steps (`gdv-arms-probe`, about 300 calls). The training of 40 steps
+(`gdv-arms-2`) starts only if no rule of the probe fails. If a rule fails,
+the next probe gives the curator reasoning, and nothing else changes.
+
+This is a second look at the dev inputs: the test file stays out of it.
+
+**The probes** (3 steps each, on the first 3 train inputs):
+
+| Probe | Curator | Calls | Result |
+| --- | --- | --- | --- |
+| `gdv-arms-probe` | The label, no reasoning | 144 | No rule refers to the goal text. But 2 of the 3 kept rules say the same thing (do not divide one experiment into many entries): the playbook fails the pass rule |
+| `gdv-arms-probe-2` | The label, reasoning, the limit of 4096 tokens | 101 | 2 of the 3 steps are an error: the reasoning of the curator did not stop before the limit |
+| `gdv-arms-probe-3` | The label, reasoning, a limit of 16,384 tokens for the curator only | 119 | No error. 4 rules in 2 kept edits, each about a different thing. No rule refers to an entry, a list or the reference. The probe passes |
+
+So the second training has three changes, not one: the label, reasoning for
+the curator, and a token limit of 16,384 for the curator
+(`--curator-reasoning default --curator-max-tokens 16384`). The agent keeps
+no reasoning and the limit of 4096.
+
+One note on the pass: a rule of probe 3 ends with "every additional entry
+adds no credit and dilutes the answer". It names no score of the task, and
+the SOP says that a piece of evidence counts one time, so it passes. The
+final playbook gets the same reading.
+
+### Result of the second training
+
+The files are `results/gdvbench-gdv-arms-2-train.json` and
+`results/gdvbench-gdv-arms-2-dev.json`.
+
+**The training** (40 steps, 44 minutes): 29 steps kept an edit, 9 had edits
+that the gate did not keep, 1 had no edit, and 1 is an error (an answer of
+the agent did not stop before 4096 tokens). The curator with reasoning
+writes a rule again more often than it adds one: the kept edits have 42
+`replace`, 23 `add` and 11 `retire`. The playbook has 12 rules and 1974
+tokens at the end.
+
+**Dev** (the same 100 inputs; `no-rules` comes from the cache, with the
+numbers of the first run):
+
+| | `no-rules` | `elench`, playbook 1 | `elench`, playbook 2 |
+| --- | --- | --- | --- |
+| Mean Jaccard | 0.291 | 0.478 | 0.486 |
+| Precision | 0.31 | 0.53 | 0.56 |
+| Recall | 0.67 | 0.66 | 0.56 |
+| TP, FP, FN | 96, 213, 47 | 95, 84, 48 | 80, 62, 63 |
+| Inputs with a Jaccard of 1 | 6 | 26 | 30 |
+| Entries for one answer | 3.1 | 1.8 | 1.4 |
+| Mean turns | 11.1 | 9.8 | 7.6 |
+| Rules, playbook tokens | 0, 0 | 12, 1072 | 12, 1974 |
+| Jaccard, 71 inputs with 1 curator entry | 0.26 | 0.46 | 0.52 |
+| Jaccard, 29 inputs with 2 or more | 0.38 | 0.52 | 0.40 |
+
+**The gap to `no-rules` is real again:** the paired difference is +0.195,
+with a 95 % interval of +0.123 to +0.268 (higher for 57 inputs, lower for
+14, equal for 29).
+
+**The two playbooks have the same score.** Playbook 2 minus playbook 1 is
++0.008, with an interval of -0.064 to +0.080. They get there in different
+ways: playbook 2 gives fewer entries (1.4), so its precision is higher and
+its recall is lower. It gains on the inputs with one curator entry and
+loses on the inputs with more: there its recall is 0.46, and `no-rules` has
+0.68.
+
+**The rule texts, by the pass rule:**
+
+- **No rule refers to the goal text.** None of the 12 rules speaks of an
+  entry, a list or a category that the task provides, of the curators or of
+  the reference. One rule says that "an empty list matches nothing, while
+  one well-documented entry can match": this is the nearest to a word about
+  the score.
+- **No rule has a name from a train input.**
+- **The playbook is not free of repeats.** 3 rules give the same advice for
+  a search with no result (one broad word: a tissue, a protein family, a
+  domain, a method), and 3 rules say to put the experiments that support a
+  finding into its entry. The rules are long: 164 tokens as a mean.
+- **One rule has a claim that is wrong for this set:** "for most
+  gene-disease pairs the stated finding is the detection, level or
+  localisation of the gene product". The most frequent curator category is
+  the model organism. This rule and two others came in the last 3 steps and
+  have one trial each.
+
+More checks, with no paid call: each answer with an entry has a search that
+gave a passage. `prune_rules` retires no rule (no mean is below 0.5). The
+expression entries that match go down again: 9 for `no-rules`, 5 for
+playbook 1, 3 for playbook 2, of 17. `Biochemical Function` stays at 1 of 15.
+
+**The cost of this round:**
+
+| Part | LLM calls | Cost | Time |
+| --- | --- | --- | --- |
+| 3 probes | 364 and 13 of the curator | $0.05 | 5 minutes |
+| Training: the agent | 3,816 | $0.344 | 44 minutes |
+| Training: the curator (with reasoning) | 46 | $0.082 | (in the training) |
+| `elench` on dev | 755 | $0.082 | 113 s |
+| Total | 4,994 | $0.56 | 51 minutes |
+
+Limits: dev was used two times, so the numbers of playbook 2 on dev are not
+a clean measurement any more. The test file had no use. Each training is
+one run.
+
+### The `ace-style` arm and the test set (2026-12-06)
+
+Playbook 2 is frozen as the playbook of `elench`: the store of `gdv-arms-2`,
+12 rules, 1974 tokens. No more training of `elench` runs.
+
+**`ace-style`** is the engine with the gate off (`gate_edits = false`) and
+no leave-out probe (`probe_rules = false`): each set of edits that can be
+applied stays, and no rule gets a value. This is not ACE itself. All other
+settings are those of the second `elench` training: the label on the goal
+text, the curator with reasoning and a limit of 16,384 tokens, the agent
+with no reasoning and 4096 tokens, 3 runs for `v_pre`, 2 sample runs, each
+rule in each context, the same 40 train inputs in the same order.
+
+```bash
+$PY -I benchmarks/gdv_arms.py train --arm ace-style --provider alibaba --reasoning none \
+    --curator-reasoning default --curator-max-tokens 16384 --max-calls 7000 --run gdv-arms-2
+$PY -I benchmarks/gdv_arms.py eval --arm ace-style --split dev ... --run gdv-arms-2
+$PY -I benchmarks/gdv_arms.py compare --split dev --run gdv-arms-2
+```
+
+`compare` adds `comparisons` to the result file: for each pair of arms, the
+paired difference of the Jaccard of each input, with its 95 % interval.
+
+**The test set** is each input of the test file with usable text: 197
+inputs of 196 papers, with 272 curator entries (`test` in
+`gdv_split.json`). No paper of it is in the train file or in the validation
+file. 6 of its gene-disease pairs are also in the 40 train inputs, and 16
+in dev, each with a different paper. No rule of playbook 2 has a gene or a
+disease name.
+
+**The rule for the test set, written before its run.** The test set runs
+one time: one run for each input and each of the three arms, with the
+frozen playbooks. An error row has the score 0.
+
+1. `elench` against `no-rules` is the first question. The gap is real if
+   the mean of the paired difference is 0.05 or more and its 95 % interval
+   does not have 0 in it: the rule of dev.
+2. `elench` against `ace-style` gets the same rule in the two directions:
+   better, worse, or no real gap. The report gives the playbook tokens of
+   the two arms with it.
+3. The numbers of dev do not go into a claim: dev was used two times.
+
+### `ace-style` on dev
+
+The training of `ace-style` (40 steps, 21 minutes): 32 steps kept their
+edits with no gate, 7 had no edit and 1 is an error (an answer of the agent
+did not stop before 4096 tokens). The playbook has 29 rules and 5628 tokens.
+No rule refers to the goal text, and no rule has a train gene symbol.
+
+| Dev, 100 inputs | `no-rules` | `ace-style` | `elench` |
+| --- | --- | --- | --- |
+| Mean Jaccard | 0.291 | 0.388 | 0.486 |
+| Precision, recall | 0.31, 0.67 | 0.40, 0.63 | 0.56, 0.56 |
+| Rules, playbook tokens | 0, 0 | 29, 5628 | 12, 1974 |
+
+Paired differences on dev: `elench` minus `ace-style` is +0.098 (interval
++0.028 to +0.168), and `ace-style` minus `no-rules` is +0.097 (+0.039 to
++0.156). Dev is not a clean measurement for `elench` (two looks).
+
+### Test result (2026-12-06, one run)
+
+`results/gdvbench-gdv-arms-2-test.json` has the three arms, the playbooks
+and the paired differences. One run for each of the 197 inputs and each
+arm, with the frozen playbooks. No error row.
+
+| Test, 197 inputs | `no-rules` | `ace-style` | `elench` |
+| --- | --- | --- | --- |
+| Mean Jaccard | 0.270 | 0.426 | 0.459 |
+| Precision | 0.30 | 0.42 | 0.54 |
+| Recall | 0.64 | 0.67 | 0.52 |
+| TP, FP, FN | 173, 398, 99 | 182, 247, 90 | 142, 122, 130 |
+| Inputs with a Jaccard of 1 | 7 | 31 | 58 |
+| Entries for one answer (a curator has 1.4) | 2.9 | 2.2 | 1.3 |
+| Answers that are an empty list | 25 | 8 | 20 |
+| Mean turns | 11.7 | 8.7 | 8.2 |
+| Rules, playbook tokens | 0, 0 | 29, 5628 | 12, 1974 |
+| Jaccard, 138 inputs with 1 curator entry | 0.24 | 0.42 | 0.49 |
+| Jaccard, 59 inputs with 2 or more | 0.35 | 0.45 | 0.40 |
+
+| Paired difference of the Jaccard | Mean | 95 % interval | Higher, lower, equal |
+| --- | --- | --- | --- |
+| `elench` minus `no-rules` | +0.189 | +0.139 to +0.239 | 100, 33, 64 |
+| `elench` minus `ace-style` | +0.033 | -0.014 to +0.080 | 64, 47, 86 |
+| `ace-style` minus `no-rules` | +0.156 | +0.117 to +0.195 | 106, 22, 69 |
+
+By the rule that was written before the run:
+
+1. **`elench` against `no-rules`: a real gap.** The mean difference is
+   +0.189, and the interval does not have 0.
+2. **`elench` against `ace-style`: no real gap.** The mean difference is
+   +0.033, below 0.05, and the interval has 0. `elench` gets this score with
+   1974 playbook tokens, and `ace-style` with 5628: 35 %.
+
+- **The two playbooks gain in different ways.** `elench` cuts the extra
+  entries (1.3 for one answer, precision 0.54) and loses recall (0.52).
+  `ace-style` keeps the recall (0.67) with a smaller gain in precision
+  (0.42). `elench` is better on the inputs with one curator entry, and
+  `ace-style` on the inputs with more.
+- **The difference of `elench` and `ace-style` on dev (+0.098) is not there
+  on test (+0.033).**
+- **References with no model:** one entry of the most frequent category
+  for each input has 0.347, and the `no-rules` answer cut to its first entry
+  has 0.364. The two playbooks are above them.
+- **No answer is from memory:** each answer with an entry, in the three
+  arms, has a search that gave a passage. Each input of an arm with rules
+  had each rule of its playbook.
+
+**The cost of this round:**
+
+| Part | LLM calls | Cost | Time |
+| --- | --- | --- | --- |
+| `ace-style` training (the agent, and 38 calls of the curator) | 1,452 | $0.20 | 21 minutes |
+| `ace-style` on dev | 849 | $0.10 | 124 s |
+| Test, `no-rules` | 2,286 | $0.19 | 300 s |
+| Test, `elench` | 1,610 | $0.16 | 225 s |
+| Test, `ace-style` | 1,717 | $0.20 | 251 s |
+| Total | 7,914 | $0.86 | 36 minutes |
+
+Limits of the test result:
+
+- One training for each arm and one run for each input. An interval is for
+  these inputs with these two playbooks. It does not cover a second
+  training, and two equal runs of one input can differ.
+- The score counts the categories of the entries only, not their text and
+  not their points.
+- Text only: the numbers do not compare with the RACE paper, which reads
+  page images and has a different model.
+- The base prompt has one line from the SOP that the pilot inputs gave the
+  reason for. A different base prompt can change the room for a playbook.
+- `ace-style` is the engine with the gate off, not ACE itself.

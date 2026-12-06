@@ -1,0 +1,57 @@
+{
+ "arms": {
+  "no-rules": {
+   "accuracy": 0.675,
+   "build_seconds": null,
+   "context_tokens": 1444.0,
+   "correct": 27,
+   "errors": 0,
+   "extra": {
+    "corpus_file": "train-00012-of-00024.parquet",
+    "failures": {
+     "gold abstract not retrieved": 6,
+     "retrieved, no answer": 0,
+     "retrieved, wrong entity": 2,
+     "retrieved, wrong form": 5
+    },
+    "gold_in_first_search": 28,
+    "max_turns": 10,
+    "search_top_k": 3
+   },
+   "gold_retrieved": 31,
+   "jev_calls": 0,
+   "llm_calls": 101,
+   "lock_ms": null,
+   "playbook_tokens": 0,
+   "rules": 0,
+   "store_bytes": 1647341568,
+   "total": 40,
+   "turns_mean": 2.35
+  }
+ },
+ "meta": {
+  "command": "python -I benchmarks/search_qa.py eval --split pilot --provider alibaba --run search-pilot",
+  "date": "2026-12-05",
+  "git_commit": "38f8db9",
+  "jev_model": null,
+  "model": "qwen/qwen4-35b-a3b",
+  "notes": null,
+  "provider": "alibaba",
+  "run": "search-pilot",
+  "split": "pilot",
+  "suite": "search-qa",
+  "thresholds": {}
+ },
+ "per_question": {
+  "arms": {
+   "no-rules": {
+    "correct": [false, false, true, true, true, true, false, true, true, false, false, false, true, true, true, false, true, false, true, true, true, true, true, true, false, false, true, true, true, false, true, true, true, true, false, false, true, true, true, true],
+    "failure": ["gold abstract not retrieved", "retrieved, wrong form", null, null, null, null, "gold abstract not retrieved", null, null, "gold abstract not retrieved", "retrieved, wrong form", "gold abstract not retrieved", null, null, null, "retrieved, wrong form", null, "retrieved, wrong entity", null, null, null, null, null, null, "retrieved, wrong entity", "retrieved, wrong form", null, null, null, "gold abstract not retrieved", null, null, null, null, "retrieved, wrong form", "gold abstract not retrieved", null, null, null, null],
+    "gold_retrieved": [false, true, true, true, true, true, false, false, true, false, true, false, false, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, true, true, true, true, false, true, true, true, true],
+    "tokens": [1249, 1604, 1395, 1105, 1104, 903, 1285, 0, 1433, 1943, 967, 8064, 0, 1088, 1696, 6631, 1843, 1300, 1332, 955, 729, 788, 3749, 0, 1514, 915, 1029, 1192, 849, 1448, 1383, 990, 1406, 1241, 906, 0, 1068, 811, 757, 1088],
+    "turns": [2, 3, 2, 2, 2, 2, 2, 1, 2, 3, 2, 9, 1, 2, 3, 7, 3, 2, 2, 2, 2, 2, 4, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2]
+   }
+  },
+  "ids": ["test-249", "test-3427", "test-4085", "test-86", "train-1188", "train-12473", "train-12486", "train-14074", "train-1643", "train-1802", "train-21554", "train-25266", "train-25627", "train-26011", "train-26237", "train-26260", "train-27972", "train-29547", "train-315", "train-32208", "train-35408", "train-35599", "train-35883", "train-37549", "train-42383", "train-44054", "train-44379", "train-45086", "train-47367", "train-5103", "train-51791", "train-51993", "train-52237", "train-52370", "train-53710", "train-54835", "train-6679", "train-7682", "train-8332", "train-9685"]
+ }
+}

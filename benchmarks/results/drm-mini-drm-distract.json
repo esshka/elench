@@ -1,0 +1,161 @@
+{
+ "arms": {
+  "elench": {
+   "accuracy": 1.0,
+   "build_seconds": 1.269840058335103,
+   "context_tokens": 124.475,
+   "correct": 40,
+   "errors": 0,
+   "extra": {
+    "DerivedUpdate": 1.0,
+    "SourceUpdate": 1.0,
+    "calls saved": 6,
+    "derived, cosmetic": 1.0,
+    "new fact in context": 1.0,
+    "old conclusion in context": 0.0,
+    "rebuild calls": 23,
+    "scenarios": 20,
+    "supersedes found": 1.0,
+    "supersedes to distractor": 3
+   },
+   "gold_retrieved": 40,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": null
+  },
+  "full": {
+   "accuracy": 1.0,
+   "build_seconds": null,
+   "context_tokens": 770.65,
+   "correct": 40,
+   "errors": 0,
+   "extra": {
+    "DerivedUpdate": 1.0,
+    "SourceUpdate": 1.0,
+    "calls saved": 0,
+    "derived, cosmetic": 1.0,
+    "new fact in context": 1.0,
+    "old conclusion in context": 1.0,
+    "rebuild calls": 0,
+    "scenarios": 20,
+    "supersedes found": null,
+    "supersedes to distractor": 0
+   },
+   "gold_retrieved": 40,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": null
+  },
+  "rag": {
+   "accuracy": 0.8,
+   "build_seconds": 1.2118623625137843,
+   "context_tokens": 121.125,
+   "correct": 32,
+   "errors": 0,
+   "extra": {
+    "DerivedUpdate": 0.42857142857142855,
+    "SourceUpdate": 1.0,
+    "calls saved": 0,
+    "derived, cosmetic": 1.0,
+    "new fact in context": 0.42857142857142855,
+    "old conclusion in context": 1.0,
+    "rebuild calls": 0,
+    "scenarios": 20,
+    "supersedes found": 0.0,
+    "supersedes to distractor": 0
+   },
+   "gold_retrieved": 28,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": null
+  },
+  "rag-facts-only": {
+   "accuracy": 0.75,
+   "build_seconds": 0.9146432708250358,
+   "context_tokens": 96.625,
+   "correct": 30,
+   "errors": 0,
+   "extra": {
+    "DerivedUpdate": 0.5714285714285714,
+    "SourceUpdate": 1.0,
+    "calls saved": 0,
+    "derived, cosmetic": 0.3333333333333333,
+    "new fact in context": 0.5714285714285714,
+    "old conclusion in context": 0.0,
+    "rebuild calls": 0,
+    "scenarios": 20,
+    "supersedes found": 0.0,
+    "supersedes to distractor": 0
+   },
+   "gold_retrieved": 31,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": null
+  }
+ },
+ "meta": {
+  "command": "python -I benchmarks/drm_mini.py --provider alibaba --distractors 42 --top-k 5 --run drm-distract",
+  "date": "2026-12-05",
+  "git_commit": null,
+  "jev_model": "jev-1.14.0",
+  "model": "qwen/qwen4-35b-a3b",
+  "notes": "Made from the files of the run after the run. The run did not record its commit and its number of calls. Each scenario has two questions. `gold_retrieved`: the new fact is in the context.",
+  "provider": "alibaba",
+  "run": "drm-distract",
+  "split": null,
+  "suite": "drm-mini",
+  "thresholds": {
+   "context_top_k": 5,
+   "ucb_beta": 0.3
+  }
+ },
+ "per_question": {
+  "arms": {
+   "elench": {
+    "correct": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "gold_retrieved": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "tokens": [186, 85, 110, 97, 122, 117, 187, 158, 149, 91, 119, 88, 116, 103, 189, 115, 162, 84, 112, 92, 124, 108, 146, 86, 151, 118, 97, 88, 104, 112, 129, 93, 196, 126, 128, 130, 156, 138, 159, 108],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   },
+   "full": {
+    "correct": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "gold_retrieved": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "tokens": [774, 774, 747, 747, 764, 764, 778, 778, 775, 775, 754, 754, 773, 773, 755, 755, 740, 740, 753, 753, 794, 794, 735, 735, 776, 776, 740, 740, 805, 805, 771, 771, 786, 786, 792, 792, 788, 788, 813, 813],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   },
+   "rag": {
+    "correct": [false, true, false, true, true, true, false, true, false, true, true, true, true, true, false, true, false, true, true, true, true, true, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "gold_retrieved": [false, true, false, true, true, true, false, true, false, true, true, true, true, true, false, true, false, true, true, true, true, true, false, true, false, true, true, true, true, true, false, true, false, true, true, true, false, true, false, true],
+    "tokens": [178, 83, 111, 100, 144, 116, 165, 138, 151, 91, 138, 89, 113, 93, 160, 82, 165, 78, 130, 95, 105, 132, 151, 82, 127, 95, 122, 91, 106, 110, 129, 113, 196, 130, 110, 110, 116, 100, 178, 122],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   },
+   "rag-facts-only": {
+    "correct": [false, true, true, true, true, true, false, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, false, true, true, true, true, true, false, true, false, true, true, true, false, true, false, true],
+    "gold_retrieved": [false, true, true, true, true, true, false, true, false, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, false, true, true, true, true, true, false, true, false, true, true, true, false, true, true, true],
+    "tokens": [101, 80, 87, 100, 97, 97, 106, 102, 108, 90, 86, 81, 93, 101, 96, 84, 93, 80, 94, 94, 102, 109, 92, 85, 86, 94, 86, 87, 99, 109, 89, 93, 103, 104, 103, 107, 105, 104, 116, 122],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   }
+  },
+  "ids": ["drm-01/derived", "drm-01/source", "drm-02/derived", "drm-02/source", "drm-03/derived", "drm-03/source", "drm-04/derived", "drm-04/source", "drm-05/derived", "drm-05/source", "drm-06/derived", "drm-06/source", "drm-07/derived", "drm-07/source", "drm-08/derived", "drm-08/source", "drm-09/derived", "drm-09/source", "drm-10/derived", "drm-10/source", "drm-11/derived", "drm-11/source", "drm-12/derived", "drm-12/source", "drm-13/derived", "drm-13/source", "drm-14/derived", "drm-14/source", "drm-15/derived", "drm-15/source", "drm-16/derived", "drm-16/source", "drm-17/derived", "drm-17/source", "drm-18/derived", "drm-18/source", "drm-19/derived", "drm-19/source", "drm-20/derived", "drm-20/source"]
+ }
+}

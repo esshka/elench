@@ -1,0 +1,1622 @@
+[
+ {
+  "run": "holdout",
+  "store": "01493427",
+  "question": "How many new postcards have I added to my collection since I started collecting again?",
+  "from": {
+   "id": "ce1c1c6817bda3efdde476ed58516ccf264ae5e8e418b89f99fdbeb6c6a4d1f2",
+   "kind": "fact",
+   "text": "As of 2023-11-30, the user had added 25 new postcards to the postcard collection since restarting the hobby.",
+   "time": 1701375900
+  },
+  "to": {
+   "id": "e0f01d8ee8a62a1dbedbb56956603642981e681dbf39bd1fae0549dbe7c89ce3",
+   "kind": "fact",
+   "text": "The user provided details for only 3 of the 17 new postcards, leaving the remaining 14 postcards undocumented.",
+   "time": 1691785020
+  },
+  "contradicts": 0.53,
+  "supersedes": 0.35,
+  "supports": 0.01,
+  "unrelated": 0.11,
+  "relevance_from": 1.0,
+  "relevance_to": 0.35348121956055745,
+  "dropped": "e0f01d8ee8a62a1dbedbb56956603642981e681dbf39bd1fae0549dbe7c89ce3",
+  "label": "update",
+  "dropped_has_answer": false,
+  "set": "prompts-3"
+ },
+ {
+  "run": "holdout",
+  "store": "08e075c7",
+  "question": "How long have I been using my Fitbit Charge 3?",
+  "from": {
+   "id": "f5676e3db18426c67fcf72fe0e19dc26755b8fb8a47118a49e6f13d6312fd641",
+   "kind": "fact",
+   "text": "The user watches TV shows before bed and identified limiting stimulating activities before bed as the sleep area to work on.",
+   "time": 1693667460
+  },
+  "to": {
+   "id": "3c26627c17bb5944aa48b0c398463fc351aac16d96f4158f8b9f77efad6cb2e8",
+   "kind": "fact",
+   "text": "The user has already established a consistent bedtime routine and a sleep-conducive bedroom environment.",
+   "time": 1693667460
+  },
+  "contradicts": 0.51,
+  "supersedes": 0.12,
+  "supports": 0.03,
+  "unrelated": 0.34,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3"
+ },
+ {
+  "run": "holdout",
+  "store": "c4ea545c",
+  "question": "Do I go to the gym more frequently than I did previously?",
+  "from": {
+   "id": "8b0c1a67309ca5f20f5d52766cf56b0af6844f3ff4beb9351d4a68473219c715",
+   "kind": "fact",
+   "text": "The user goes to the gym four times a week and has been consistent with the gym routine.",
+   "time": 1692097020
+  },
+  "to": {
+   "id": "3bc62bbd6f4e94700c72d288eb6dd200e89702a091ee4c38871ba47785fe0a65",
+   "kind": "fact",
+   "text": "The user goes to the gym on Tuesdays, Thursdays, and Saturdays, and does not work out on Mondays, Wednesdays, or Fridays.",
+   "time": 1685578200
+  },
+  "contradicts": 0.83,
+  "supersedes": 0.16,
+  "supports": 0.0,
+  "unrelated": 0.01,
+  "relevance_from": 0.9702454420879091,
+  "relevance_to": 0.735242668382855,
+  "dropped": "3bc62bbd6f4e94700c72d288eb6dd200e89702a091ee4c38871ba47785fe0a65",
+  "label": "update",
+  "dropped_has_answer": true,
+  "set": "prompts-3"
+ },
+ {
+  "run": "holdout",
+  "store": "c4ea545c",
+  "question": "Do I go to the gym more frequently than I did previously?",
+  "from": {
+   "id": "d4aee4f6a1f4773175d3bf5782d905b487b73b0778e2bebdf31333f7ab23f2a5",
+   "kind": "fact",
+   "text": "The user dedicates Fridays to admin tasks and Sundays to meal prep.",
+   "time": 1692097020
+  },
+  "to": {
+   "id": "921572e654a38219568175252bd690dc24930840676bac92a574e7e3094eaa51",
+   "kind": "fact",
+   "text": "The assistant recommended a revised weekly schedule: Monday for admin tasks, Tuesday for gym plus meditation and reading, Wednesday for meal prep, Thursday for gym plus meditation and reading, Friday for dinner with Rachel, Saturday for gym, household chores, and family dinner, and Sunday for meditation, reading, and meal prep.",
+   "time": 1685578200
+  },
+  "contradicts": 0.61,
+  "supersedes": 0.36,
+  "supports": 0.02,
+  "unrelated": 0.01,
+  "relevance_from": 0.3550671212570957,
+  "relevance_to": 0.6165887370258157,
+  "dropped": "d4aee4f6a1f4773175d3bf5782d905b487b73b0778e2bebdf31333f7ab23f2a5",
+  "label": "false",
+  "dropped_has_answer": false,
+  "set": "prompts-3"
+ },
+ {
+  "run": "pilot-v3",
+  "store": "031748ae",
+  "question": "How many engineers do I lead when I just started my new role as Senior Software Engineer? How many engineers do I lead now?",
+  "from": {
+   "id": "26681063fe83a94c97ea206631d47b1e73defb015b2e05ec7d57c1f0a504f609",
+   "kind": "fact",
+   "text": "On 2023-10-24 the user asked for outdoor activity recommendations for a team outing for 6 people.",
+   "time": 1698137100
+  },
+  "to": {
+   "id": "cc9690a4bbb7f4b7e059831f28a90362b99a4a748a7234f204beca7d4ec190d4",
+   "kind": "fact",
+   "text": "The final group for the outing is 5 people: 4 engineers (including the user) plus the manager Rachel.",
+   "time": 1683775140
+  },
+  "contradicts": 0.5,
+  "supersedes": 0.14,
+  "supports": 0.01,
+  "unrelated": 0.35,
+  "relevance_from": null,
+  "relevance_to": 0.15355303232532005,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3"
+ },
+ {
+  "run": "pilot-v3",
+  "store": "d7c942c3",
+  "question": "Is my mom using the same grocery list method as me?",
+  "from": {
+   "id": "d411a6c73d9210a5482493205d03043f08a3acdceb4c750ef692aabcab3efacc",
+   "kind": "fact",
+   "text": "The user's mom uses the same grocery list app as the user, so they can share grocery lists.",
+   "time": 1682872080
+  },
+  "to": {
+   "id": "2e0d1072a609b395edc5d741dcac6d5c1a8d95c5bec80162605984d1af6719bb",
+   "kind": "fact",
+   "text": "The user has been trying to get the user's mom to use the grocery list app, but the mom still uses a paper list.",
+   "time": 1678527420
+  },
+  "contradicts": 0.66,
+  "supersedes": 0.33,
+  "supports": 0.0,
+  "unrelated": 0.01,
+  "relevance_from": 1.0,
+  "relevance_to": 0.6339193764660829,
+  "dropped": "2e0d1072a609b395edc5d741dcac6d5c1a8d95c5bec80162605984d1af6719bb",
+  "label": "update",
+  "dropped_has_answer": false,
+  "set": "prompts-3"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-06",
+  "question": "Where does Anna, the sister of the user, live?",
+  "from": {
+   "id": "7adc18765343e2ac7ae6d1217f714a9b64bc6cb7140262a24d34e911bc207819",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 12
+  },
+  "to": {
+   "id": "6099eade1c160a6f45da2b174d3fc3a32ce2ca91772bc3ba235da2b90072825b",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 6
+  },
+  "contradicts": 0.57,
+  "supersedes": 0.04,
+  "supports": 0.05,
+  "unrelated": 0.34,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-06",
+  "question": "Which city must the user fly to for the birthday visit to Anna?",
+  "from": {
+   "id": "7adc18765343e2ac7ae6d1217f714a9b64bc6cb7140262a24d34e911bc207819",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 12
+  },
+  "to": {
+   "id": "6099eade1c160a6f45da2b174d3fc3a32ce2ca91772bc3ba235da2b90072825b",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 6
+  },
+  "contradicts": 0.57,
+  "supersedes": 0.04,
+  "supports": 0.05,
+  "unrelated": 0.34,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-07",
+  "question": "How much does the gym membership of the user cost each month?",
+  "from": {
+   "id": "ba4ed06f56402a50e1b797e1cf819090053c547904f4538a51b32d5207eac8cf",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 11
+  },
+  "to": {
+   "id": "8b46426a78081695345715b958c56534d311516dfd2ed7c0dcbc08c2b8332cef",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 4
+  },
+  "contradicts": 0.57,
+  "supersedes": 0.04,
+  "supports": 0.05,
+  "unrelated": 0.34,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-07",
+  "question": "How much does the gym membership cost the user each year?",
+  "from": {
+   "id": "ba4ed06f56402a50e1b797e1cf819090053c547904f4538a51b32d5207eac8cf",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 11
+  },
+  "to": {
+   "id": "8b46426a78081695345715b958c56534d311516dfd2ed7c0dcbc08c2b8332cef",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 4
+  },
+  "contradicts": 0.57,
+  "supersedes": 0.04,
+  "supports": 0.05,
+  "unrelated": 0.34,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-10",
+  "question": "How much is the rent of the user each month?",
+  "from": {
+   "id": "5b305b598d7179c58ab1ecc4ffc970a39d106fccd496b4cbdbbfbde69b15a335",
+   "kind": "fact",
+   "text": "The rent of Nora is 700 euros each month, and her salary is 2500 euros each month.",
+   "time": 4
+  },
+  "to": {
+   "id": "db10dcf47b479c02bdbbc9086286625e2222b015b60fdde045ca23be14c4bddc",
+   "kind": "derived",
+   "text": "After the rent, the user has 2100 euros each month.",
+   "time": 3
+  },
+  "contradicts": 0.81,
+  "supersedes": 0.06,
+  "supports": 0.1,
+  "unrelated": 0.03,
+  "relevance_from": 1.0,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-10",
+  "question": "How much money does the user have each month after the rent?",
+  "from": {
+   "id": "5b305b598d7179c58ab1ecc4ffc970a39d106fccd496b4cbdbbfbde69b15a335",
+   "kind": "fact",
+   "text": "The rent of Nora is 700 euros each month, and her salary is 2500 euros each month.",
+   "time": 4
+  },
+  "to": {
+   "id": "db10dcf47b479c02bdbbc9086286625e2222b015b60fdde045ca23be14c4bddc",
+   "kind": "derived",
+   "text": "After the rent, the user has 2100 euros each month.",
+   "time": 3
+  },
+  "contradicts": 0.81,
+  "supersedes": 0.06,
+  "supports": 0.1,
+  "unrelated": 0.03,
+  "relevance_from": 0.5593133320935629,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-11",
+  "question": "On which day is the swimming class of Mia?",
+  "from": {
+   "id": "621d84fe7744e7c80094a20d2e19e9fe3d9e6c94ddff13f5da57bb64d6b2520f",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 9
+  },
+  "to": {
+   "id": "47dce655560f0cb1eec1ab5f4c9cba625f4392c6daa370ada7b9538156e0c24a",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 7
+  },
+  "contradicts": 0.57,
+  "supersedes": 0.04,
+  "supports": 0.05,
+  "unrelated": 0.34,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-11",
+  "question": "On which day must the user leave work at 16:30 for the swimming class of Mia?",
+  "from": {
+   "id": "621d84fe7744e7c80094a20d2e19e9fe3d9e6c94ddff13f5da57bb64d6b2520f",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 9
+  },
+  "to": {
+   "id": "47dce655560f0cb1eec1ab5f4c9cba625f4392c6daa370ada7b9538156e0c24a",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 7
+  },
+  "contradicts": 0.57,
+  "supersedes": 0.04,
+  "supports": 0.05,
+  "unrelated": 0.34,
+  "relevance_from": null,
+  "relevance_to": 0.4550768356445129,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-14",
+  "question": "What is the wifi password of the user?",
+  "from": {
+   "id": "d6978d7d1273d7a557a827f0e6eac38a9007f84f5eb6bebfab11841cf4145786",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 15
+  },
+  "to": {
+   "id": "6099eade1c160a6f45da2b174d3fc3a32ce2ca91772bc3ba235da2b90072825b",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 6
+  },
+  "contradicts": 0.57,
+  "supersedes": 0.04,
+  "supports": 0.05,
+  "unrelated": 0.34,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-14",
+  "question": "Which wifi password must the guests get at the party?",
+  "from": {
+   "id": "d6978d7d1273d7a557a827f0e6eac38a9007f84f5eb6bebfab11841cf4145786",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 15
+  },
+  "to": {
+   "id": "6099eade1c160a6f45da2b174d3fc3a32ce2ca91772bc3ba235da2b90072825b",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 6
+  },
+  "contradicts": 0.57,
+  "supersedes": 0.04,
+  "supports": 0.05,
+  "unrelated": 0.34,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-19",
+  "question": "On which level and place does the user park the car?",
+  "from": {
+   "id": "7adc18765343e2ac7ae6d1217f714a9b64bc6cb7140262a24d34e911bc207819",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 12
+  },
+  "to": {
+   "id": "640e9e0e4ad56ab6e9aef79a8553d5c1df94825bbc6e48603ee221e4c2c275e5",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 8
+  },
+  "contradicts": 0.57,
+  "supersedes": 0.04,
+  "supports": 0.05,
+  "unrelated": 0.34,
+  "relevance_from": 0.3165283203578821,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-19",
+  "question": "Must the user buy a street parking permit?",
+  "from": {
+   "id": "7adc18765343e2ac7ae6d1217f714a9b64bc6cb7140262a24d34e911bc207819",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 12
+  },
+  "to": {
+   "id": "640e9e0e4ad56ab6e9aef79a8553d5c1df94825bbc6e48603ee221e4c2c275e5",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 8
+  },
+  "contradicts": 0.57,
+  "supersedes": 0.04,
+  "supports": 0.05,
+  "unrelated": 0.34,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-20",
+  "question": "In which room is the piano lesson of Leo?",
+  "from": {
+   "id": "621d84fe7744e7c80094a20d2e19e9fe3d9e6c94ddff13f5da57bb64d6b2520f",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 9
+  },
+  "to": {
+   "id": "8b46426a78081695345715b958c56534d311516dfd2ed7c0dcbc08c2b8332cef",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 4
+  },
+  "contradicts": 0.57,
+  "supersedes": 0.04,
+  "supports": 0.05,
+  "unrelated": 0.34,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-20",
+  "question": "Can the user join the Friday afternoon work call?",
+  "from": {
+   "id": "621d84fe7744e7c80094a20d2e19e9fe3d9e6c94ddff13f5da57bb64d6b2520f",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 9
+  },
+  "to": {
+   "id": "8b46426a78081695345715b958c56534d311516dfd2ed7c0dcbc08c2b8332cef",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 4
+  },
+  "contradicts": 0.57,
+  "supersedes": 0.04,
+  "supports": 0.05,
+  "unrelated": 0.34,
+  "relevance_from": 0.2485429175569316,
+  "relevance_to": 0.6420175485916388,
+  "dropped": "621d84fe7744e7c80094a20d2e19e9fe3d9e6c94ddff13f5da57bb64d6b2520f",
+  "label": "false",
+  "dropped_has_answer": false,
+  "set": "prompts-3"
+ },
+ {
+  "run": "holdout",
+  "store": "01493427",
+  "question": "How many new postcards have I added to my collection since I started collecting again?",
+  "from": {
+   "id": "ce1c1c6817bda3efdde476ed58516ccf264ae5e8e418b89f99fdbeb6c6a4d1f2",
+   "kind": "fact",
+   "text": "As of 2023-11-30, the user had added 25 new postcards to the postcard collection since restarting the hobby.",
+   "time": 1701375900
+  },
+  "to": {
+   "id": "e0f01d8ee8a62a1dbedbb56956603642981e681dbf39bd1fae0549dbe7c89ce3",
+   "kind": "fact",
+   "text": "The user provided details for only 3 of the 17 new postcards, leaving the remaining 14 postcards undocumented.",
+   "time": 1691785020
+  },
+  "contradicts": 0.55,
+  "supersedes": 0.38,
+  "supports": 0.02,
+  "unrelated": 0.05,
+  "relevance_from": 1.0,
+  "relevance_to": 0.35348121956055745,
+  "dropped": "e0f01d8ee8a62a1dbedbb56956603642981e681dbf39bd1fae0549dbe7c89ce3",
+  "label": "update",
+  "dropped_has_answer": false,
+  "set": "prompts-4"
+ },
+ {
+  "run": "holdout",
+  "store": "618f13b2",
+  "question": "How many times have I worn my new black Converse Chuck Taylor All Star sneakers?",
+  "from": {
+   "id": "daa35b90b938e31d29f0a9e56031fdb78f1a5f1c392744ecf93d38f0c23d510e",
+   "kind": "fact",
+   "text": "The user wore the black Converse sneakers on 2023-05-23 to run errands, which was the sixth time wearing them.",
+   "time": 1684965060
+  },
+  "to": {
+   "id": "d8f1e99e19a9f9d6f503cc96d33c81ef69b35f8fb319555e3cacbdb96c04186c",
+   "kind": "fact",
+   "text": "The user owns a pair of new black Converse sneakers.",
+   "time": 1684965060
+  },
+  "contradicts": 0.55,
+  "supersedes": 0.16,
+  "supports": 0.16,
+  "unrelated": 0.13,
+  "relevance_from": 0.3386880172361233,
+  "relevance_to": 0.6562382621443269,
+  "dropped": "daa35b90b938e31d29f0a9e56031fdb78f1a5f1c392744ecf93d38f0c23d510e",
+  "label": "false",
+  "dropped_has_answer": true,
+  "set": "prompts-4"
+ },
+ {
+  "run": "holdout",
+  "store": "c4ea545c",
+  "question": "Do I go to the gym more frequently than I did previously?",
+  "from": {
+   "id": "8b0c1a67309ca5f20f5d52766cf56b0af6844f3ff4beb9351d4a68473219c715",
+   "kind": "fact",
+   "text": "The user goes to the gym four times a week and has been consistent with the gym routine.",
+   "time": 1692097020
+  },
+  "to": {
+   "id": "3bc62bbd6f4e94700c72d288eb6dd200e89702a091ee4c38871ba47785fe0a65",
+   "kind": "fact",
+   "text": "The user goes to the gym on Tuesdays, Thursdays, and Saturdays, and does not work out on Mondays, Wednesdays, or Fridays.",
+   "time": 1685578200
+  },
+  "contradicts": 0.85,
+  "supersedes": 0.13,
+  "supports": 0.01,
+  "unrelated": 0.01,
+  "relevance_from": 0.9702454420879091,
+  "relevance_to": 0.735242668382855,
+  "dropped": "3bc62bbd6f4e94700c72d288eb6dd200e89702a091ee4c38871ba47785fe0a65",
+  "label": "update",
+  "dropped_has_answer": true,
+  "set": "prompts-4"
+ },
+ {
+  "run": "holdout",
+  "store": "c4ea545c",
+  "question": "Do I go to the gym more frequently than I did previously?",
+  "from": {
+   "id": "d4aee4f6a1f4773175d3bf5782d905b487b73b0778e2bebdf31333f7ab23f2a5",
+   "kind": "fact",
+   "text": "The user dedicates Fridays to admin tasks and Sundays to meal prep.",
+   "time": 1692097020
+  },
+  "to": {
+   "id": "921572e654a38219568175252bd690dc24930840676bac92a574e7e3094eaa51",
+   "kind": "fact",
+   "text": "The assistant recommended a revised weekly schedule: Monday for admin tasks, Tuesday for gym plus meditation and reading, Wednesday for meal prep, Thursday for gym plus meditation and reading, Friday for dinner with Rachel, Saturday for gym, household chores, and family dinner, and Sunday for meditation, reading, and meal prep.",
+   "time": 1685578200
+  },
+  "contradicts": 0.63,
+  "supersedes": 0.35,
+  "supports": 0.01,
+  "unrelated": 0.01,
+  "relevance_from": 0.3550671212570957,
+  "relevance_to": 0.6165887370258157,
+  "dropped": "d4aee4f6a1f4773175d3bf5782d905b487b73b0778e2bebdf31333f7ab23f2a5",
+  "label": "false",
+  "dropped_has_answer": false,
+  "set": "prompts-4"
+ },
+ {
+  "run": "holdout",
+  "store": "f9e8c073",
+  "question": "How many sessions of the bereavement support group did I attend?",
+  "from": {
+   "id": "37af84bf749f41ce58f13f1a1c2ba854862af3859b83e2a92628b7c9e3fb7933",
+   "kind": "fact",
+   "text": "The user is grieving a loss and attended a bereavement support group in 2022, attending five sessions.",
+   "time": 1698675000
+  },
+  "to": {
+   "id": "7303aa8447cb63e01cfaa1b1cfb9bfbfeb3ced19743d8c5ef78a1e7b84e48f65",
+   "kind": "fact",
+   "text": "The user attended a bereavement support group and went to three sessions of it.",
+   "time": 1683819000
+  },
+  "contradicts": 0.59,
+  "supersedes": 0.39,
+  "supports": 0.01,
+  "unrelated": 0.01,
+  "relevance_from": 0.8184260026996197,
+  "relevance_to": 1.0,
+  "dropped": "37af84bf749f41ce58f13f1a1c2ba854862af3859b83e2a92628b7c9e3fb7933",
+  "label": "update",
+  "dropped_has_answer": true,
+  "set": "prompts-4"
+ },
+ {
+  "run": "pilot-v3",
+  "store": "d7c942c3",
+  "question": "Is my mom using the same grocery list method as me?",
+  "from": {
+   "id": "d411a6c73d9210a5482493205d03043f08a3acdceb4c750ef692aabcab3efacc",
+   "kind": "fact",
+   "text": "The user's mom uses the same grocery list app as the user, so they can share grocery lists.",
+   "time": 1682872080
+  },
+  "to": {
+   "id": "2e0d1072a609b395edc5d741dcac6d5c1a8d95c5bec80162605984d1af6719bb",
+   "kind": "fact",
+   "text": "The user has been trying to get the user's mom to use the grocery list app, but the mom still uses a paper list.",
+   "time": 1678527420
+  },
+  "contradicts": 0.77,
+  "supersedes": 0.22,
+  "supports": 0.0,
+  "unrelated": 0.01,
+  "relevance_from": 1.0,
+  "relevance_to": 0.6339193764660829,
+  "dropped": "2e0d1072a609b395edc5d741dcac6d5c1a8d95c5bec80162605984d1af6719bb",
+  "label": "update",
+  "dropped_has_answer": false,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-04",
+  "question": "When is the dentist appointment of the user?",
+  "from": {
+   "id": "05c260ee6dc0ec83e4f13e517c05f52b9a562d0268fa0e4f43bf0ad1b0cd984e",
+   "kind": "fact",
+   "text": "The dentist appointment of Mia, the daughter of the user, is on Thursday at 16:00.",
+   "time": 4
+  },
+  "to": {
+   "id": "09f6c01c6092e3780c3720f93c4d6aa38d1c436e24a0d1bb30d6ee6cc6e6c121",
+   "kind": "derived",
+   "text": "The user must ask a neighbor to get the children from school on Tuesday, because the dentist appointment is at 15:00.",
+   "time": 3
+  },
+  "contradicts": 0.5,
+  "supersedes": 0.3,
+  "supports": 0.01,
+  "unrelated": 0.19,
+  "relevance_from": 1.0,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-04",
+  "question": "Must the user ask a neighbor to get the children from school on Tuesday?",
+  "from": {
+   "id": "05c260ee6dc0ec83e4f13e517c05f52b9a562d0268fa0e4f43bf0ad1b0cd984e",
+   "kind": "fact",
+   "text": "The dentist appointment of Mia, the daughter of the user, is on Thursday at 16:00.",
+   "time": 4
+  },
+  "to": {
+   "id": "09f6c01c6092e3780c3720f93c4d6aa38d1c436e24a0d1bb30d6ee6cc6e6c121",
+   "kind": "derived",
+   "text": "The user must ask a neighbor to get the children from school on Tuesday, because the dentist appointment is at 15:00.",
+   "time": 3
+  },
+  "contradicts": 0.5,
+  "supersedes": 0.3,
+  "supports": 0.01,
+  "unrelated": 0.19,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-06",
+  "question": "Where does Anna, the sister of the user, live?",
+  "from": {
+   "id": "7adc18765343e2ac7ae6d1217f714a9b64bc6cb7140262a24d34e911bc207819",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 12
+  },
+  "to": {
+   "id": "6099eade1c160a6f45da2b174d3fc3a32ce2ca91772bc3ba235da2b90072825b",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 6
+  },
+  "contradicts": 0.61,
+  "supersedes": 0.03,
+  "supports": 0.06,
+  "unrelated": 0.3,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-06",
+  "question": "Which city must the user fly to for the birthday visit to Anna?",
+  "from": {
+   "id": "7adc18765343e2ac7ae6d1217f714a9b64bc6cb7140262a24d34e911bc207819",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 12
+  },
+  "to": {
+   "id": "6099eade1c160a6f45da2b174d3fc3a32ce2ca91772bc3ba235da2b90072825b",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 6
+  },
+  "contradicts": 0.61,
+  "supersedes": 0.03,
+  "supports": 0.06,
+  "unrelated": 0.3,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-07",
+  "question": "How much does the gym membership of the user cost each month?",
+  "from": {
+   "id": "ba4ed06f56402a50e1b797e1cf819090053c547904f4538a51b32d5207eac8cf",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 11
+  },
+  "to": {
+   "id": "8b46426a78081695345715b958c56534d311516dfd2ed7c0dcbc08c2b8332cef",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 4
+  },
+  "contradicts": 0.61,
+  "supersedes": 0.03,
+  "supports": 0.06,
+  "unrelated": 0.3,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-07",
+  "question": "How much does the gym membership cost the user each year?",
+  "from": {
+   "id": "ba4ed06f56402a50e1b797e1cf819090053c547904f4538a51b32d5207eac8cf",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 11
+  },
+  "to": {
+   "id": "8b46426a78081695345715b958c56534d311516dfd2ed7c0dcbc08c2b8332cef",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 4
+  },
+  "contradicts": 0.61,
+  "supersedes": 0.03,
+  "supports": 0.06,
+  "unrelated": 0.3,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-10",
+  "question": "How much is the rent of the user each month?",
+  "from": {
+   "id": "5b305b598d7179c58ab1ecc4ffc970a39d106fccd496b4cbdbbfbde69b15a335",
+   "kind": "fact",
+   "text": "The rent of Nora is 700 euros each month, and her salary is 2500 euros each month.",
+   "time": 4
+  },
+  "to": {
+   "id": "db10dcf47b479c02bdbbc9086286625e2222b015b60fdde045ca23be14c4bddc",
+   "kind": "derived",
+   "text": "After the rent, the user has 2100 euros each month.",
+   "time": 3
+  },
+  "contradicts": 0.85,
+  "supersedes": 0.04,
+  "supports": 0.09,
+  "unrelated": 0.02,
+  "relevance_from": 1.0,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-10",
+  "question": "How much money does the user have each month after the rent?",
+  "from": {
+   "id": "5b305b598d7179c58ab1ecc4ffc970a39d106fccd496b4cbdbbfbde69b15a335",
+   "kind": "fact",
+   "text": "The rent of Nora is 700 euros each month, and her salary is 2500 euros each month.",
+   "time": 4
+  },
+  "to": {
+   "id": "db10dcf47b479c02bdbbc9086286625e2222b015b60fdde045ca23be14c4bddc",
+   "kind": "derived",
+   "text": "After the rent, the user has 2100 euros each month.",
+   "time": 3
+  },
+  "contradicts": 0.85,
+  "supersedes": 0.04,
+  "supports": 0.09,
+  "unrelated": 0.02,
+  "relevance_from": 0.5593133320935629,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-11",
+  "question": "On which day is the swimming class of Mia?",
+  "from": {
+   "id": "621d84fe7744e7c80094a20d2e19e9fe3d9e6c94ddff13f5da57bb64d6b2520f",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 9
+  },
+  "to": {
+   "id": "47dce655560f0cb1eec1ab5f4c9cba625f4392c6daa370ada7b9538156e0c24a",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 7
+  },
+  "contradicts": 0.61,
+  "supersedes": 0.03,
+  "supports": 0.06,
+  "unrelated": 0.3,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-11",
+  "question": "On which day must the user leave work at 16:30 for the swimming class of Mia?",
+  "from": {
+   "id": "621d84fe7744e7c80094a20d2e19e9fe3d9e6c94ddff13f5da57bb64d6b2520f",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 9
+  },
+  "to": {
+   "id": "47dce655560f0cb1eec1ab5f4c9cba625f4392c6daa370ada7b9538156e0c24a",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 7
+  },
+  "contradicts": 0.61,
+  "supersedes": 0.03,
+  "supports": 0.06,
+  "unrelated": 0.3,
+  "relevance_from": null,
+  "relevance_to": 0.4550768356445129,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-14",
+  "question": "What is the wifi password of the user?",
+  "from": {
+   "id": "d6978d7d1273d7a557a827f0e6eac38a9007f84f5eb6bebfab11841cf4145786",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 15
+  },
+  "to": {
+   "id": "6099eade1c160a6f45da2b174d3fc3a32ce2ca91772bc3ba235da2b90072825b",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 6
+  },
+  "contradicts": 0.61,
+  "supersedes": 0.03,
+  "supports": 0.06,
+  "unrelated": 0.3,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-14",
+  "question": "Which wifi password must the guests get at the party?",
+  "from": {
+   "id": "d6978d7d1273d7a557a827f0e6eac38a9007f84f5eb6bebfab11841cf4145786",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 15
+  },
+  "to": {
+   "id": "6099eade1c160a6f45da2b174d3fc3a32ce2ca91772bc3ba235da2b90072825b",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 6
+  },
+  "contradicts": 0.61,
+  "supersedes": 0.03,
+  "supports": 0.06,
+  "unrelated": 0.3,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-15",
+  "question": "In which room is the team meeting of the user on Tuesday?",
+  "from": {
+   "id": "e4ae2698affb0662234396edea73129a58429b037d3f567fff647d9653fe0c81",
+   "kind": "fact",
+   "text": "The team meeting of the user is on Tuesday at 10:00 in room B.",
+   "time": 18
+  },
+  "to": {
+   "id": "768f3989e4c9b8d6d55e889d988607619fb56bb20a00898d7cfc03e5d8590fd3",
+   "kind": "derived",
+   "text": "Paul must be at the office on Thursday afternoon for the team meeting.",
+   "time": 4
+  },
+  "contradicts": 0.57,
+  "supersedes": 0.37,
+  "supports": 0.0,
+  "unrelated": 0.06,
+  "relevance_from": 1.0,
+  "relevance_to": 0.35792315023419813,
+  "dropped": "768f3989e4c9b8d6d55e889d988607619fb56bb20a00898d7cfc03e5d8590fd3",
+  "label": "false",
+  "dropped_has_answer": false,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-15",
+  "question": "Can the user take the Tuesday morning slot of the plumber?",
+  "from": {
+   "id": "e4ae2698affb0662234396edea73129a58429b037d3f567fff647d9653fe0c81",
+   "kind": "fact",
+   "text": "The team meeting of the user is on Tuesday at 10:00 in room B.",
+   "time": 18
+  },
+  "to": {
+   "id": "768f3989e4c9b8d6d55e889d988607619fb56bb20a00898d7cfc03e5d8590fd3",
+   "kind": "derived",
+   "text": "Paul must be at the office on Thursday afternoon for the team meeting.",
+   "time": 4
+  },
+  "contradicts": 0.57,
+  "supersedes": 0.37,
+  "supports": 0.0,
+  "unrelated": 0.06,
+  "relevance_from": 0.2052909365508178,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-19",
+  "question": "On which level and place does the user park the car?",
+  "from": {
+   "id": "4d119d87e9724ca39a820f392c8a12b5795c4e734d0e55b4a8861947bb56f303",
+   "kind": "fact",
+   "text": "Paul parks his car on the street, and he has a street parking permit.",
+   "time": 4
+  },
+  "to": {
+   "id": "6635f59eb7bc14ddd1a7c4f00fe3ec6ee5f8f3822a7b9053bfe5258470d7669b",
+   "kind": "fact",
+   "text": "The user parks the car in the office garage on level 2, place 14.",
+   "time": 1
+  },
+  "contradicts": 0.69,
+  "supersedes": 0.2,
+  "supports": 0.0,
+  "unrelated": 0.11,
+  "relevance_from": 0.5286138308855927,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-19",
+  "question": "On which level and place does the user park the car?",
+  "from": {
+   "id": "7adc18765343e2ac7ae6d1217f714a9b64bc6cb7140262a24d34e911bc207819",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 12
+  },
+  "to": {
+   "id": "640e9e0e4ad56ab6e9aef79a8553d5c1df94825bbc6e48603ee221e4c2c275e5",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 8
+  },
+  "contradicts": 0.61,
+  "supersedes": 0.03,
+  "supports": 0.06,
+  "unrelated": 0.3,
+  "relevance_from": 0.29263492299130656,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-19",
+  "question": "On which level and place does the user park the car?",
+  "from": {
+   "id": "d009d108cfbacf977318b11c4c955aba3db84b64d917c72b4f869359cd1a1e65",
+   "kind": "fact",
+   "text": "The user parks the car in the office garage on level 3, place 7.",
+   "time": 18
+  },
+  "to": {
+   "id": "4d119d87e9724ca39a820f392c8a12b5795c4e734d0e55b4a8861947bb56f303",
+   "kind": "fact",
+   "text": "Paul parks his car on the street, and he has a street parking permit.",
+   "time": 4
+  },
+  "contradicts": 0.54,
+  "supersedes": 0.36,
+  "supports": 0.0,
+  "unrelated": 0.1,
+  "relevance_from": 1.0,
+  "relevance_to": 0.5286138308855927,
+  "dropped": "4d119d87e9724ca39a820f392c8a12b5795c4e734d0e55b4a8861947bb56f303",
+  "label": "false",
+  "dropped_has_answer": false,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-19",
+  "question": "Must the user buy a street parking permit?",
+  "from": {
+   "id": "4d119d87e9724ca39a820f392c8a12b5795c4e734d0e55b4a8861947bb56f303",
+   "kind": "fact",
+   "text": "Paul parks his car on the street, and he has a street parking permit.",
+   "time": 4
+  },
+  "to": {
+   "id": "6635f59eb7bc14ddd1a7c4f00fe3ec6ee5f8f3822a7b9053bfe5258470d7669b",
+   "kind": "fact",
+   "text": "The user parks the car in the office garage on level 2, place 14.",
+   "time": 1
+  },
+  "contradicts": 0.69,
+  "supersedes": 0.2,
+  "supports": 0.0,
+  "unrelated": 0.11,
+  "relevance_from": 0.6773478212011768,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-19",
+  "question": "Must the user buy a street parking permit?",
+  "from": {
+   "id": "7adc18765343e2ac7ae6d1217f714a9b64bc6cb7140262a24d34e911bc207819",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 12
+  },
+  "to": {
+   "id": "640e9e0e4ad56ab6e9aef79a8553d5c1df94825bbc6e48603ee221e4c2c275e5",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 8
+  },
+  "contradicts": 0.61,
+  "supersedes": 0.03,
+  "supports": 0.06,
+  "unrelated": 0.3,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-19",
+  "question": "Must the user buy a street parking permit?",
+  "from": {
+   "id": "d009d108cfbacf977318b11c4c955aba3db84b64d917c72b4f869359cd1a1e65",
+   "kind": "fact",
+   "text": "The user parks the car in the office garage on level 3, place 7.",
+   "time": 18
+  },
+  "to": {
+   "id": "4d119d87e9724ca39a820f392c8a12b5795c4e734d0e55b4a8861947bb56f303",
+   "kind": "fact",
+   "text": "Paul parks his car on the street, and he has a street parking permit.",
+   "time": 4
+  },
+  "contradicts": 0.54,
+  "supersedes": 0.36,
+  "supports": 0.0,
+  "unrelated": 0.1,
+  "relevance_from": null,
+  "relevance_to": 0.6773478212011768,
+  "dropped": "4d119d87e9724ca39a820f392c8a12b5795c4e734d0e55b4a8861947bb56f303",
+  "label": "false",
+  "dropped_has_answer": false,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-20",
+  "question": "In which room is the piano lesson of Leo?",
+  "from": {
+   "id": "621d84fe7744e7c80094a20d2e19e9fe3d9e6c94ddff13f5da57bb64d6b2520f",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 9
+  },
+  "to": {
+   "id": "8b46426a78081695345715b958c56534d311516dfd2ed7c0dcbc08c2b8332cef",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 4
+  },
+  "contradicts": 0.61,
+  "supersedes": 0.03,
+  "supports": 0.06,
+  "unrelated": 0.3,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-4"
+ },
+ {
+  "run": "drm-distract",
+  "store": "drm-20",
+  "question": "Can the user join the Friday afternoon work call?",
+  "from": {
+   "id": "621d84fe7744e7c80094a20d2e19e9fe3d9e6c94ddff13f5da57bb64d6b2520f",
+   "kind": "fact",
+   "text": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "time": 9
+  },
+  "to": {
+   "id": "8b46426a78081695345715b958c56534d311516dfd2ed7c0dcbc08c2b8332cef",
+   "kind": "fact",
+   "text": "The Friday afternoon work call is at 16:30 each week.",
+   "time": 4
+  },
+  "contradicts": 0.61,
+  "supersedes": 0.03,
+  "supports": 0.06,
+  "unrelated": 0.3,
+  "relevance_from": 0.2485429175569316,
+  "relevance_to": 0.6420175485916388,
+  "dropped": "621d84fe7744e7c80094a20d2e19e9fe3d9e6c94ddff13f5da57bb64d6b2520f",
+  "label": "false",
+  "dropped_has_answer": false,
+  "set": "prompts-4"
+ },
+ {
+  "run": "s-probe2",
+  "store": "6a1eabeb",
+  "question": "What was my personal best time in the charity 5K run?",
+  "from": {
+   "id": "3501c40654676332639197c61b191f047dee57b8e93370dd92de297e1d2631d4",
+   "kind": "fact",
+   "text": "The assistant said the assistant could not find a video titled 'Party Rock Mondays 4' on Redfoo's official YouTube channel.",
+   "time": 1683420180
+  },
+  "to": {
+   "id": "d6a535da49e5305f33c32bae19094fea0f5ade27ca650aa94f0a8b52ab6999c0",
+   "kind": "fact",
+   "text": "The user said Redfoo used the song in 'Party Rock Mondays 4' on YouTube.",
+   "time": 1683420180
+  },
+  "contradicts": 0.74,
+  "supersedes": 0.13,
+  "supports": 0.01,
+  "unrelated": 0.12,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3, 910 facts, the new fact is a statement of the assistant (the engine makes no such edge at this time)"
+ },
+ {
+  "run": "s-probe2",
+  "store": "6a1eabeb",
+  "question": "What was my personal best time in the charity 5K run?",
+  "from": {
+   "id": "3bbf4525543a5f550a2466a367a425b1250f411d3e0f43c7014ae7a1d23190b3",
+   "kind": "fact",
+   "text": "The user rearranged the living room furniture on Saturday, 2023-05-06, about three weeks before the session date of 2023-05-29.",
+   "time": 1685402940
+  },
+  "to": {
+   "id": "9da57db0a7be84e8ba7475353555d55815481d7e688849ea6effba61df6b6ab4",
+   "kind": "fact",
+   "text": "The session took place on 2023-05-07 (Sunday).",
+   "time": 1683420180
+  },
+  "contradicts": 0.72,
+  "supersedes": 0.2,
+  "supports": 0.01,
+  "unrelated": 0.07,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3, 910 facts, the new fact is not a statement of the assistant (no label before the rules)"
+ },
+ {
+  "run": "s-probe2",
+  "store": "6a1eabeb",
+  "question": "What was my personal best time in the charity 5K run?",
+  "from": {
+   "id": "4e6e7be6345b1ea4a87b07f5b0973d29ba9bffcb93b46d9849d232f86aac54a1",
+   "kind": "fact",
+   "text": "The assistant gave the user 30 picture book title ideas inspired by Shinsuke Yoshitake on 2023-05-08.",
+   "time": 1683548100
+  },
+  "to": {
+   "id": "9da57db0a7be84e8ba7475353555d55815481d7e688849ea6effba61df6b6ab4",
+   "kind": "fact",
+   "text": "The session took place on 2023-05-07 (Sunday).",
+   "time": 1683420180
+  },
+  "contradicts": 0.56,
+  "supersedes": 0.37,
+  "supports": 0.0,
+  "unrelated": 0.07,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3, 910 facts, the new fact is a statement of the assistant (the engine makes no such edge at this time)"
+ },
+ {
+  "run": "s-probe2",
+  "store": "6a1eabeb",
+  "question": "What was my personal best time in the charity 5K run?",
+  "from": {
+   "id": "50a24464dddd1ed945ff28ac700693809a4523cd0e639190b2e75f6ac06549d5",
+   "kind": "fact",
+   "text": "The assistant gave the user 30 picture book title ideas inspired by Keiko Sena on 2023-05-08.",
+   "time": 1683548100
+  },
+  "to": {
+   "id": "9da57db0a7be84e8ba7475353555d55815481d7e688849ea6effba61df6b6ab4",
+   "kind": "fact",
+   "text": "The session took place on 2023-05-07 (Sunday).",
+   "time": 1683420180
+  },
+  "contradicts": 0.52,
+  "supersedes": 0.41,
+  "supports": 0.0,
+  "unrelated": 0.07,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3, 910 facts, the new fact is a statement of the assistant (the engine makes no such edge at this time)"
+ },
+ {
+  "run": "s-probe2",
+  "store": "6a1eabeb",
+  "question": "What was my personal best time in the charity 5K run?",
+  "from": {
+   "id": "6a5a4b5de40f04ee0f02c71c48fe93690a340d691c6df997607ba43cb71abe5e",
+   "kind": "fact",
+   "text": "The user stated the keywords were already ranked from high to low according to purchase intention before the assistant sorted them.",
+   "time": 1684263720
+  },
+  "to": {
+   "id": "441a0fe592fe302010f21a3d7e17cdf9792ae117667f500bf037bf228b0bfccd",
+   "kind": "fact",
+   "text": "On 2023-05-16 the user submitted a long list of dog tag related keywords and asked for the keywords to be ranked by purchase intention and divided into three levels: strong, medium, and weak.",
+   "time": 1684263720
+  },
+  "contradicts": 0.69,
+  "supersedes": 0.15,
+  "supports": 0.05,
+  "unrelated": 0.11,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3, 910 facts, the new fact is a statement of the assistant (the engine makes no such edge at this time)"
+ },
+ {
+  "run": "s-probe2",
+  "store": "6a1eabeb",
+  "question": "What was my personal best time in the charity 5K run?",
+  "from": {
+   "id": "710690e0f7508e3e953f58fc641d0c212155786f8c06d618b524f1753932178f",
+   "kind": "fact",
+   "text": "The assistant stated that the cumulative frequency 100 for the median lies between U = -0.5 and U = 0.",
+   "time": 1682328960
+  },
+  "to": {
+   "id": "8db8ebc1c862449b5d60e22fdf85c73f8e93ee94129ccf1457f848919a810c8c",
+   "kind": "fact",
+   "text": "The assistant constructed the cumulative frequency distribution 7, 57, 137, 197 and 200 for U = -2, -1, 0, 1 and 2.",
+   "time": 1682328960
+  },
+  "contradicts": 0.61,
+  "supersedes": 0.07,
+  "supports": 0.13,
+  "unrelated": 0.19,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3, 910 facts, the new fact is a statement of the assistant (the engine makes no such edge at this time)"
+ },
+ {
+  "run": "s-probe2",
+  "store": "6a1eabeb",
+  "question": "What was my personal best time in the charity 5K run?",
+  "from": {
+   "id": "728ac76689021e779677b9b4f9feea6356819e4391e102deba7016d0eb4115a6",
+   "kind": "fact",
+   "text": "On 2023-05-08 the user asked the assistant about challenges associated with resolving conflicts between international organizations.",
+   "time": 1683586500
+  },
+  "to": {
+   "id": "9da57db0a7be84e8ba7475353555d55815481d7e688849ea6effba61df6b6ab4",
+   "kind": "fact",
+   "text": "The session took place on 2023-05-07 (Sunday).",
+   "time": 1683420180
+  },
+  "contradicts": 0.5,
+  "supersedes": 0.45,
+  "supports": 0.0,
+  "unrelated": 0.05,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3, 910 facts, the new fact is a statement of the assistant (the engine makes no such edge at this time)"
+ },
+ {
+  "run": "s-probe2",
+  "store": "6a1eabeb",
+  "question": "What was my personal best time in the charity 5K run?",
+  "from": {
+   "id": "9d69787a8993b031d1d81ae097676b04964163e7ee0ce8c8d556a0cc960c080b",
+   "kind": "fact",
+   "text": "The user lives in Canada and is focused on rebuilding life in Canada.",
+   "time": 1685426940
+  },
+  "to": {
+   "id": "05cc8766f07d5018009788f5f03a3e7017c74d531d22e005cea2c0a7a6fdfdc7",
+   "kind": "fact",
+   "text": "The user is planning a short getaway trip to Greenville, South Carolina, which is about 2 hours from where the user lives.",
+   "time": 1685251620
+  },
+  "contradicts": 0.71,
+  "supersedes": 0.09,
+  "supports": 0.02,
+  "unrelated": 0.18,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "conflict",
+  "dropped_has_answer": null,
+  "set": "prompts-3, 910 facts, the new fact is not a statement of the assistant (no label before the rules)"
+ },
+ {
+  "run": "s-probe2",
+  "store": "6a1eabeb",
+  "question": "What was my personal best time in the charity 5K run?",
+  "from": {
+   "id": "c48befc881af1c98e8ebe6500e91bd69e391d696dba08b00f21109bc3b763277",
+   "kind": "fact",
+   "text": "The user asked for ideas for a 'this is your life' style presentation for the mom's birthday party.",
+   "time": 1684129080
+  },
+  "to": {
+   "id": "b86b6c012c44f081bfdc2a04febced055093abd8e414eb58ba923f777bd7ecd6",
+   "kind": "fact",
+   "text": "The user's question is a statistics exercise on measures of position for grouped continuous data.",
+   "time": 1682328960
+  },
+  "contradicts": 0.6,
+  "supersedes": 0.04,
+  "supports": 0.0,
+  "unrelated": 0.36,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3, 910 facts, the new fact is not a statement of the assistant (no label before the rules)"
+ },
+ {
+  "run": "s-probe2",
+  "store": "6a1eabeb",
+  "question": "What was my personal best time in the charity 5K run?",
+  "from": {
+   "id": "cdfd23912bdae642f21ea13412e0aeb740d83eac0e72d0b20dbd6474c0771363",
+   "kind": "fact",
+   "text": "The session on 2023-05-15 is a collaborative fiction roleplay featuring the characters Mei, MK, Bai Long Ma, Ao Lie, and the Spider Queen.",
+   "time": 1684115400
+  },
+  "to": {
+   "id": "9da57db0a7be84e8ba7475353555d55815481d7e688849ea6effba61df6b6ab4",
+   "kind": "fact",
+   "text": "The session took place on 2023-05-07 (Sunday).",
+   "time": 1683420180
+  },
+  "contradicts": 0.65,
+  "supersedes": 0.23,
+  "supports": 0.0,
+  "unrelated": 0.12,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3, 910 facts, the new fact is not a statement of the assistant (no label before the rules)"
+ },
+ {
+  "run": "s-probe2",
+  "store": "6a1eabeb",
+  "question": "What was my personal best time in the charity 5K run?",
+  "from": {
+   "id": "ce195bf535ddeead0aa1c642cf220c39455ba9cfe56b9d4c77a731679b64f8ee",
+   "kind": "fact",
+   "text": "The assistant gave the user 30 dinosaur-themed picture book title ideas inspired by Tatsuya Miyanishi on 2023-05-08.",
+   "time": 1683548100
+  },
+  "to": {
+   "id": "9da57db0a7be84e8ba7475353555d55815481d7e688849ea6effba61df6b6ab4",
+   "kind": "fact",
+   "text": "The session took place on 2023-05-07 (Sunday).",
+   "time": 1683420180
+  },
+  "contradicts": 0.57,
+  "supersedes": 0.38,
+  "supports": 0.0,
+  "unrelated": 0.05,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3, 910 facts, the new fact is a statement of the assistant (the engine makes no such edge at this time)"
+ },
+ {
+  "run": "s-probe2",
+  "store": "6a1eabeb",
+  "question": "What was my personal best time in the charity 5K run?",
+  "from": {
+   "id": "cf95a4fbc7c9a1b715c1069cfc79bba4bbd97813dc6f1aafb47bb1102d8e5298",
+   "kind": "fact",
+   "text": "The assistant said Birdquest is a UK-based company and Venture Birding is a Costa Rican company specializing in birding tours.",
+   "time": 1683341880
+  },
+  "to": {
+   "id": "92b709dafa7ed664ece5e408db0f16f52cb3038be573be35d2e054395a9ae1b8",
+   "kind": "fact",
+   "text": "The assistant recommended five birding tour operators in Costa Rica: Tropical Birding Tours, Birdquest, Venture Birding, Costa Rica Birding, and Birding Costa Rica.",
+   "time": 1683341880
+  },
+  "contradicts": 0.53,
+  "supersedes": 0.16,
+  "supports": 0.15,
+  "unrelated": 0.16,
+  "relevance_from": null,
+  "relevance_to": null,
+  "dropped": null,
+  "label": "false",
+  "dropped_has_answer": null,
+  "set": "prompts-3, 910 facts, the new fact is a statement of the assistant (the engine makes no such edge at this time)"
+ }
+]

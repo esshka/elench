@@ -1,0 +1,248 @@
+{
+ "arms": {
+  "elench": {
+   "accuracy": 0.478,
+   "build_seconds": null,
+   "context_tokens": 1072.0,
+   "correct": 26,
+   "errors": 0,
+   "extra": {
+    "empty_lists": 12,
+    "engine_cache": {
+     "hits": 0,
+     "misses": 1300
+    },
+    "entries_for_one_answer": 1.79,
+    "fn": 48,
+    "fp": 84,
+    "inputs_with_no_valid_answer": 0,
+    "precision": 0.5307262569832403,
+    "recall": 0.6643356643356644,
+    "system2_usage": {
+     "calls": 0,
+     "completion_tokens": 0,
+     "cost": 0.0,
+     "prompt_tokens": 0,
+     "reasoning_tokens": 0
+    },
+    "tp": 95,
+    "usage": {
+     "calls": 978,
+     "completion_tokens": 81487,
+     "cost": 0.09765084000000016,
+     "prompt_tokens": 6752864,
+     "reasoning_tokens": 0,
+     "seconds": 960.552
+    },
+    "wall_seconds": 130.8
+   },
+   "gold_retrieved": null,
+   "jev_calls": null,
+   "llm_calls": 978,
+   "lock_ms": null,
+   "playbook_tokens": 1072,
+   "rules": 12,
+   "store_bytes": null,
+   "total": 100,
+   "turns_mean": 9.78
+  },
+  "no-rules": {
+   "accuracy": 0.2908430735930736,
+   "build_seconds": null,
+   "context_tokens": 0.0,
+   "correct": 6,
+   "errors": 0,
+   "extra": {
+    "empty_lists": 14,
+    "engine_cache": {
+     "hits": 0,
+     "misses": 100
+    },
+    "entries_for_one_answer": 3.09,
+    "fn": 47,
+    "fp": 213,
+    "inputs_with_no_valid_answer": 1,
+    "precision": 0.3106796116504854,
+    "recall": 0.6713286713286714,
+    "system2_usage": {
+     "calls": 0,
+     "completion_tokens": 0,
+     "cost": 0.0,
+     "prompt_tokens": 0,
+     "reasoning_tokens": 0
+    },
+    "tp": 96,
+    "usage": {
+     "calls": 1110,
+     "completion_tokens": 103218,
+     "cost": 0.09935728799999999,
+     "prompt_tokens": 6277850,
+     "reasoning_tokens": 0,
+     "seconds": 1153.0430000000001
+    },
+    "wall_seconds": 150.4
+   },
+   "gold_retrieved": null,
+   "jev_calls": null,
+   "llm_calls": 1110,
+   "lock_ms": null,
+   "playbook_tokens": 0,
+   "rules": 0,
+   "store_bytes": null,
+   "total": 100,
+   "turns_mean": 11.14
+  }
+ },
+ "meta": {
+  "command": "python -I benchmarks/gdv_arms.py eval --arm elench --split dev --provider alibaba --reasoning none --run gdv-arms",
+  "date": "2026-12-06",
+  "git_commit": "15ffe78-dirty",
+  "jev_model": "jev-1.14.0",
+  "model": "qwen/qwen4-35b-a3b",
+  "notes": "Text only, from the PMC XML. `accuracy` is the mean Jaccard, and `correct` counts the inputs with Jaccard 1.",
+  "provider": "alibaba",
+  "run": "gdv-arms",
+  "split": "dev",
+  "suite": "gdvbench",
+  "thresholds": {
+   "elench": {
+    "curator_tries": 2,
+    "ema_alpha": 0.2,
+    "eval_runs": 3,
+    "max_tokens": 4096,
+    "max_turns": 20,
+    "min_gain": 0.1,
+    "reasoning": "none",
+    "rollout_branches": 2,
+    "rule_routing_threshold": 0.0,
+    "ucb_beta": 0.2
+   },
+   "no-rules": {
+    "curator_tries": 2,
+    "ema_alpha": 0.2,
+    "eval_runs": 3,
+    "max_tokens": 4096,
+    "max_turns": 20,
+    "min_gain": 0.1,
+    "reasoning": "none",
+    "rollout_branches": 2,
+    "rule_routing_threshold": 0.0,
+    "ucb_beta": 0.2
+   }
+  }
+ },
+ "per_question": {
+  "arms": {
+   "elench": {
+    "correct": [true, true, false, true, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, false, false, false, false, false, false, true, true, false, false, false, true, false, false, true, false, true, false, false, false, false, false, true, true, false, true, false, true, false, false, false, false, false, false, false, true, false, false, true, false, true, true, false, false, false, true, true, false, false, true, false, false, false, false, false, true, false, false, false, false, false, false, false, false, true, true, false, false, false, true],
+    "fn": [0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 2, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 4, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 0, 1, 2, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0],
+    "fp": [0, 0, 1, 0, 1, 1, 1, 0, 1, 3, 0, 1, 1, 1, 1, 1, 2, 2, 2, 3, 1, 0, 3, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 2, 1, 0, 0, 0, 0, 2, 2, 0, 2, 2, 0, 3, 0, 1, 1, 1, 3, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 2, 1, 2, 0, 0, 3, 0, 0, 1, 2, 1, 1, 3, 0, 1, 2, 0, 1, 3, 0, 0, 1, 0, 0, 0, 0, 1, 0],
+    "gold_retrieved": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    "jaccard": [1.0, 1.0, 0.0, 1.0, 0.6667, 0.5, 0.0, 1.0, 0.5, 0.2, 0.0, 0.5, 0.5, 0.0, 0.5, 0.3333, 0.2, 0.25, 0.4, 0.0, 0.0, 0.0, 0.25, 0.0, 0.0, 0.0, 0.75, 0.0, 1.0, 1.0, 0.5, 0.0, 0.0, 0.3333, 0.5, 0.0, 1.0, 1.0, 0.0, 0.3333, 0.4, 1.0, 0.25, 0.3333, 1.0, 0.2, 1.0, 0.5, 0.6667, 0.5, 0.25, 0.0, 1.0, 1.0, 0.5, 1.0, 0.5, 1.0, 0.5, 0.3333, 0.6667, 0.5, 0.75, 0.3333, 0.0, 1.0, 0.0, 0.5, 1.0, 0.5, 1.0, 1.0, 0.0, 0.5, 0.0, 1.0, 1.0, 0.4, 0.0, 1.0, 0.5, 0.3333, 0.6667, 0.5, 0.25, 1.0, 0.5, 0.3333, 0.5, 0.5, 0.25, 0.0, 0.5, 0.3333, 1.0, 1.0, 0.0, 0.0, 0.3333, 1.0],
+    "tokens": [1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072, 1072],
+    "tp": [1, 3, 0, 1, 2, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 2, 0, 0, 0, 1, 0, 0, 0, 3, 0, 1, 1, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 4, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 0, 1, 1, 1, 2, 1, 1, 1, 1, 2, 1, 3, 1, 0, 1, 0, 2, 1, 1, 1, 1, 0, 1, 0, 1, 2, 2, 0, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 2, 1, 0, 0, 1, 1],
+    "turns": [5, 15, 6, 13, 6, 13, 7, 8, 10, 6, 4, 8, 11, 11, 10, 4, 12, 11, 13, 7, 9, 12, 11, 7, 10, 18, 10, 8, 12, 11, 11, 11, 15, 6, 13, 9, 11, 6, 14, 11, 14, 8, 10, 7, 11, 4, 13, 9, 6, 4, 8, 19, 14, 3, 7, 8, 5, 5, 8, 15, 15, 2, 8, 5, 6, 13, 8, 13, 8, 12, 8, 8, 11, 9, 13, 11, 10, 13, 15, 8, 17, 12, 12, 10, 12, 5, 10, 20, 5, 8, 5, 7, 9, 8, 20, 5, 13, 10, 13, 8]
+   },
+   "no-rules": {
+    "correct": [false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, true, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+    "fn": [0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 2, 1, 2, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0, 3, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0],
+    "fp": [6, 2, 2, 3, 4, 2, 0, 0, 4, 4, 2, 2, 4, 3, 3, 4, 5, 4, 3, 7, 1, 0, 4, 0, 0, 2, 1, 3, 1, 2, 1, 2, 1, 3, 2, 0, 0, 1, 0, 3, 3, 3, 5, 3, 2, 4, 0, 1, 0, 2, 5, 0, 0, 3, 3, 2, 5, 1, 6, 2, 1, 4, 0, 2, 0, 1, 3, 1, 0, 3, 1, 2, 2, 1, 3, 3, 0, 3, 0, 3, 2, 1, 4, 4, 5, 1, 0, 1, 0, 3, 5, 0, 3, 5, 2, 1, 0, 0, 1, 1],
+    "gold_retrieved": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    "jaccard": [0.1429, 0.6, 0.0, 0.25, 0.3333, 0.3333, 1.0, 0.0, 0.2, 0.1667, 0.3333, 0.3333, 0.2, 0.25, 0.25, 0.3333, 0.125, 0.1667, 0.1667, 0.0, 0.0, 0.0, 0.2, 0.0, 0.0, 0.0, 0.75, 0.0, 0.5, 0.3333, 0.3333, 0.0, 0.5, 0.25, 0.3333, 0.0, 1.0, 0.5, 0.0, 0.25, 0.4545, 0.25, 0.2857, 0.25, 0.0, 0.1667, 1.0, 0.5, 1.0, 0.3333, 0.1667, 0.0, 0.0, 0.25, 0.2, 0.25, 0.1667, 0.5, 0.0, 0.25, 0.6667, 0.1667, 0.75, 0.5, 0.0, 0.5, 0.0, 0.4, 1.0, 0.25, 0.5, 0.3333, 0.3333, 0.5, 0.0, 0.25, 1.0, 0.4, 0.0, 0.25, 0.3333, 0.5, 0.3333, 0.2, 0.1667, 0.5, 0.0, 0.5, 0.0, 0.25, 0.1667, 0.0, 0.2, 0.1429, 0.5, 0.5, 0.0, 0.0, 0.3333, 0.5],
+    "tokens": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "tp": [1, 3, 0, 1, 2, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 3, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 5, 1, 2, 1, 0, 1, 1, 1, 2, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 1, 2, 1, 3, 2, 0, 1, 0, 2, 1, 1, 1, 1, 1, 1, 0, 1, 2, 2, 0, 1, 1, 1, 2, 1, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 2, 1, 0, 0, 1, 1],
+    "turns": [13, 12, 8, 14, 11, 19, 9, 12, 20, 9, 9, 5, 9, 8, 10, 4, 14, 8, 4, 4, 15, 15, 10, 9, 9, 10, 12, 20, 9, 13, 11, 3, 13, 17, 12, 15, 20, 8, 20, 3, 15, 14, 11, 13, 20, 6, 9, 12, 7, 3, 9, 20, 7, 20, 11, 11, 14, 4, 9, 20, 10, 9, 6, 8, 11, 15, 10, 8, 6, 13, 5, 8, 10, 11, 14, 9, 4, 5, 12, 6, 12, 6, 6, 8, 18, 11, 21, 10, 4, 8, 15, 20, 13, 6, 20, 20, 20, 20, 7, 8]
+   }
+  },
+  "ids": ["21552324|HGNC:26661|MONDO:0012764|AR", "21829553|HGNC:11743|MONDO:1010098|AD", "21850170|HGNC:30696|MONDO:0012357|AD", "22006726|HGNC:2227|MONDO:0100593|AD", "22366786|HGNC:14888|MONDO:0015151|AD", "22461884|HGNC:24587|MONDO:0012514|AR", "23047548|HGNC:9820|MONDO:0700273|AD", "23166748|HGNC:26881|MONDO:0016419|AD", "23300475|HGNC:14540|MONDO:0024309|AR", "23516378|HGNC:1744|MONDO:0013432|AR", "23542698|HGNC:2852|MONDO:0002461|AR", "23589285|HGNC:11811|MONDO:0015967|AD", "24253200|HGNC:30224|MONDO:0013867|AR", "24560927|HGNC:31830|MONDO:0044970|AR", "24683533|HGNC:17142|MONDO:0011693|AD", "24870241|HGNC:2519|MONDO:0014391|AR", "24947469|HGNC:29253|MONDO:0005308|AR", "26189817|HGNC:23141|MONDO:0044970|AR", "26487268|HGNC:17861|MONDO:0005308|AR", "26755131|HGNC:9039|MONDO:0017998|AR", "27134686|HGNC:9957|MONDO:0100038|AD", "27269051|HGNC:13872|MONDO:0019497|AR", "27448281|HGNC:20422|MONDO:0013385|AD", "27509854|HGNC:7684|MONDO:0044970|AR", "27997532|HGNC:7808|MONDO:0015364|AR", "28446596|HGNC:17098|MONDO:0100216|AD", "28600438|HGNC:9955|MONDO:0035694|AD", "28654681|HGNC:7739|MONDO:0018993|AR", "28707952|HGNC:3097|MONDO:0015152|AR", "28732077|HGNC:14880|MONDO:0044970|AR", "29463717|HGNC:7583|MONDO:0005021|AD", "29650961|HGNC:18122|MONDO:0015924|AD", "29674694|HGNC:19383|MONDO:0800130|AD", "29705247|HGNC:10820|MONDO:0024551|XL", "29843777|HGNC:2941|MONDO:0016575|AR", "29874875|HGNC:1961|MONDO:0014581|AD", "29945969|HGNC:14583|MONDO:0100617|AR", "29946172|HGNC:34383|MONDO:0800404|AR", "30030363|HGNC:7493|MONDO:0044970|MT", "30072871|HGNC:14295|MONDO:0100038|AD", "30184290|HGNC:1463|MONDO:0032795|AD", "30439444|HGNC:19721|MONDO:0009629|AR", "30755616|HGNC:12651|MONDO:0060621|AR", "30811981|HGNC:24870|MONDO:0004976|AD", "31125351|HGNC:12843|MONDO:0015011|AR", "31308374|HGNC:2760|MONDO:0030457|AR", "31341279|HGNC:4807|MONDO:0005453|AD", "31406109|HGNC:2472|MONDO:0005045|SD", "31537641|HGNC:11924|MONDO:0859526|AR", "31700994|HGNC:23168|MONDO:0016419|AD", "31836750|HGNC:12703|MONDO:0700238|AD", "31948008|HGNC:60|MONDO:0005021|AD", "32075102|HGNC:2265|MONDO:0044970|AR", "32110738|HGNC:30836|MONDO:0014427|AR", "32211895|HGNC:17859|MONDO:0032926|AR", "32306098|HGNC:559|MONDO:0012251|AR", "32366037|HGNC:7461|MONDO:0044970|MT", "32526701|HGNC:20603|MONDO:1040054|AR", "32531194|HGNC:17142|MONDO:0011693|AD", "32727902|HGNC:4861|MONDO:0014829|AR", "32969598|HGNC:7706|MONDO:0044970|AR", "33028849|HGNC:118|MONDO:0044970|AR", "33107705|HGNC:3602|MONDO:0018776|AD", "33137126|HGNC:20766|MONDO:0100153|AD", "33195324|HGNC:713|MONDO:0018868|AR", "33324636|HGNC:967|MONDO:1040048|AR", "33446513|HGNC:25070|MONDO:0100569|SD", "33602870|HGNC:24124|MONDO:0700121|AD", "33616280|HGNC:2150|MONDO:0800102|AR", "33836087|HGNC:19261|MONDO:0044970|AR", "33957124|HGNC:195|MONDO:0005453|AD", "34217333|HGNC:1337|MONDO:0000508|AD", "34521872|HGNC:18525|MONDO:0020642|AR", "35237613|HGNC:7739|MONDO:0018993|AR", "35281600|HGNC:6767|MONDO:0005453|AD", "35362222|HGNC:15456|MONDO:0032721|AR", "35394880|HGNC:26944|MONDO:0005308|AR", "35422047|HGNC:37276|MONDO:0100530|AR", "35578022|HGNC:25247|MONDO:1010146|AR", "35816398|HGNC:568|MONDO:0014885|AR", "35846790|HGNC:9839|MONDO:0100038|AD", "35857840|HGNC:6297|MONDO:0100023|AD", "35881484|HGNC:13601|MONDO:0044970|AR", "35972048|HGNC:21957|MONDO:0020074|AR", "36039758|HGNC:17397|MONDO:0013523|AR", "36115851|HGNC:2148|MONDO:0800405|AR", "36321451|HGNC:17574|MONDO:0005045|AD", "36582832|HGNC:17019|MONDO:0020074|AR", "36627765|HGNC:26513|MONDO:0014991|AR", "36899856|HGNC:164|MONDO:0700349|AD", "37126682|HGNC:3750|MONDO:0005021|AR", "37228654|HGNC:21862|MONDO:0014214|AR", "37349842|HGNC:29131|MONDO:0005021|AR", "37533751|HGNC:20967|MONDO:0800475|AD", "37660254|HGNC:3976|MONDO:0958012|AD", "38528069|HGNC:5960|MONDO:0032599|AD", "38554706|HGNC:18119|MONDO:0800439|AR", "38785745|HGNC:1391|MONDO:0100038|AD", "39362668|HGNC:26456|MONDO:0100607|AR", "39528655|HGNC:26147|MONDO:0019118|AR"]
+ },
+ "playbooks": {
+  "elench": [
+   {
+    "lcb": 0.3639556368254758,
+    "mean": 0.5119763555555557,
+    "text": "Do not add extra evidence entries beyond those explicitly provided in the task. If the task states 'these evidence entries' and lists one combined entry, output exactly one entry matching that structure rather than decomposing it into multiple sub-entries.",
+    "token_cost": 64,
+    "trials": 8
+   },
+   {
+    "lcb": 0.3455817297244265,
+    "mean": 0.5165013333333335,
+    "text": "If two or more listed evidence entries share the same Experimental Category, merge their descriptions into a single entry under that category rather than creating separate entries for each. This avoids producing duplicate-category entries that inflate the answer beyond what the curators scored.",
+    "token_cost": 74,
+    "trials": 6
+   },
+   {
+    "lcb": 0.4236306480398053,
+    "mean": 0.5631859200000001,
+    "text": "When curators have grouped multiple experimental findings (e.g., binding assays, functional assays, growth phenotypes) under a single evidence entry and category, treat them as one combined entry. Do not decompose related experiments into separate entries with different categories—output exactly one JSON object matching the provided entry's structure and category.",
+    "token_cost": 92,
+    "trials": 9
+   },
+   {
+    "lcb": 0.33448928527998206,
+    "mean": 0.505408888888889,
+    "text": "When initial searches return 0 passages, do not repeat the same or near-identical keyword combinations. Instead, try different strategies: (1) use a single broad term (e.g., just 'saposin B' alone), (2) combine the gene/protein name with the disease name rather than the gene symbol, (3) use terms directly from the evidence entry's description such as specific phenotypes, biochemical markers, or model organism details.",
+    "token_cost": 106,
+    "trials": 6
+   },
+   {
+    "lcb": 0.33278261861331543,
+    "mean": 0.5037022222222224,
+    "text": "When searching for a gene whose standard symbol returns no results, try the paper's own shorthand or alias for the gene (e.g., 'FX' if mentioned in the evidence entry), and also try key phenotype terms from the entry combined with that alias. This often retrieves relevant passages.",
+    "token_cost": 71,
+    "trials": 6
+   },
+   {
+    "lcb": 0.38369483997816123,
+    "mean": 0.5419356444444444,
+    "text": "When the task lists multiple evidence entries each with its own Experimental Category, output exactly one JSON entry per listed entry using that category verbatim. Do not add extra entries for experiments you discover through searching that are not described in any provided entry—extra categories will lower the Jaccard score.",
+    "token_cost": 82,
+    "trials": 7
+   },
+   {
+    "lcb": 0.3150696736509515,
+    "mean": 0.6111111111111112,
+    "text": "When the task lists multiple evidence entries with different Experimental Categories (e.g., some 'Expression' and some 'Protein Interaction'), output one JSON entry per listed entry using its exact category. Do not merge entries that have different categories into a single entry—each distinct category in the curator's list should produce a separate output entry.",
+    "token_cost": 91,
+    "trials": 2
+   },
+   {
+    "lcb": 0.3616489733114948,
+    "mean": 0.519889777777778,
+    "text": "When the task provides a specific evidence entry with its category, treat that entry as the primary unit of analysis. Each distinct experimental finding described in the entry should be mapped to the exact category given. Do not split findings into separate entries with different categories unless the text clearly describes independent experiments.",
+    "token_cost": 88,
+    "trials": 7
+   },
+   {
+    "lcb": 0.2849498451675171,
+    "mean": 0.5266666666666667,
+    "text": "When the task provides an evidence entry with a specific Experimental Category (e.g., 'Model Systems Non-human model organism', 'Functional Alteration Non-patient cells'), always use that exact category string verbatim in your output. Do not reclassify based on your own interpretation of the experiments—e.g., do not assign 'Functional Alteration Non-patient cells' to experiments performed in knockout mice when the curator assigned 'Model Systems Non-human model organism'. The experimental system (whole animal vs. cell-based assay) determines the correct category, and the curator's assignment is authoritative.",
+    "token_cost": 154,
+    "trials": 3
+   },
+   {
+    "lcb": 0.42071300571436476,
+    "mean": 0.5687337244444446,
+    "text": "When the task provides an evidence entry with a specific Experimental Category (e.g., 'Protein Interaction'), always use that exact category string in your output. Do not reclassify the finding under a different category based on your own interpretation of the experiments described. The curator's category assignment is authoritative and must be reproduced verbatim.",
+    "token_cost": 92,
+    "trials": 8
+   },
+   {
+    "lcb": 0.4290214976697996,
+    "mean": 0.5614152533333335,
+    "text": "When the task provides an evidence entry with its category and description, always output at least one JSON entry matching that category and description. Never return an empty list — even if searches yield no passages, the provided entry itself is sufficient to produce a valid answer.",
+    "token_cost": 72,
+    "trials": 10
+   },
+   {
+    "lcb": 0.3878886177559392,
+    "mean": 0.5461294222222224,
+    "text": "When the task says 'these evidence entries for this paper, and no other entry' and lists exactly one entry, output exactly one JSON object. Do not add additional entries for experiments you discover through searching that are not described in the provided entry. The curator's list is exhaustive—adding extra categories will lower the score.",
+    "token_cost": 86,
+    "trials": 7
+   }
+  ],
+  "no-rules": []
+ }
+}

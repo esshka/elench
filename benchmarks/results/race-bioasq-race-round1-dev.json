@@ -1,0 +1,435 @@
+{
+ "arms": {
+  "ace-style": {
+   "accuracy": 0.575,
+   "build_seconds": null,
+   "context_tokens": null,
+   "correct": 23,
+   "errors": 0,
+   "extra": {
+    "rule_tokens_in_context": 974.0
+   },
+   "gold_retrieved": 33,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": 974,
+   "rules": 9,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": 1
+  },
+  "elench": {
+   "accuracy": 0.65,
+   "build_seconds": null,
+   "context_tokens": null,
+   "correct": 26,
+   "errors": 0,
+   "extra": {
+    "rule_tokens_in_context": 24.525
+   },
+   "gold_retrieved": 33,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": 372,
+   "rules": 5,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": 1
+  },
+  "elench-full": {
+   "accuracy": 0.575,
+   "build_seconds": null,
+   "context_tokens": null,
+   "correct": 23,
+   "errors": 0,
+   "extra": {
+    "rule_tokens_in_context": 306.0
+   },
+   "gold_retrieved": 33,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": 306,
+   "rules": 2,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": 1
+  },
+  "elench-full-pruned-2-1": {
+   "accuracy": 0.575,
+   "build_seconds": null,
+   "context_tokens": null,
+   "correct": 23,
+   "errors": 0,
+   "extra": {
+    "rule_tokens_in_context": 306.0
+   },
+   "gold_retrieved": 33,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": 1
+  },
+  "elench-pruned-2-1": {
+   "accuracy": 0.65,
+   "build_seconds": null,
+   "context_tokens": null,
+   "correct": 26,
+   "errors": 0,
+   "extra": {
+    "rule_tokens_in_context": 24.525
+   },
+   "gold_retrieved": 33,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": 1
+  },
+  "no-rules": {
+   "accuracy": 0.65,
+   "build_seconds": null,
+   "context_tokens": null,
+   "correct": 26,
+   "errors": 0,
+   "extra": {
+    "rule_tokens_in_context": 0.0
+   },
+   "gold_retrieved": 33,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": 0,
+   "rules": 0,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": 1
+  }
+ },
+ "meta": {
+  "command": "python -I benchmarks/race_qa.py eval --arm <arm> --split dev --provider alibaba --run race",
+  "date": "2026-12-05",
+  "git_commit": null,
+  "jev_model": "jev-1.14.0",
+  "model": "qwen/qwen4-35b-a3b",
+  "notes": "Made from the files of the run after the run. The run did not record its commit and its number of calls. `tokens`: the tokens of the rules in the context. Round 1 of the training: the curator prompt of `prompts-4`, before the correction. Its stores were erased by round 2, so a rule has no value here.",
+  "provider": "alibaba",
+  "run": "race-round1",
+  "split": "dev",
+  "suite": "race-bioasq",
+  "thresholds": {
+   "ace-style": {
+    "gate_edits": false,
+    "probe_rules": false,
+    "rule_routing_threshold": 0.0
+   },
+   "all arms": {
+    "context_top_k": 5,
+    "ema_alpha": 0.2,
+    "ucb_beta": 0.2
+   },
+   "elench-full": {
+    "rule_routing_threshold": 0.0
+   }
+  }
+ },
+ "per_question": {
+  "arms": {
+   "ace-style": {
+    "correct": [true, false, true, true, true, true, true, false, true, true, true, false, true, false, false, false, true, true, true, false, false, false, true, true, true, false, false, true, false, false, false, true, true, true, true, false, true, false, false, true],
+    "gold_retrieved": [true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, true, true, false, false, true, true, false, true, true, false, true, true, true],
+    "tokens": [974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974, 974],
+    "turns": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+   },
+   "elench": {
+    "correct": [true, false, true, true, true, true, true, true, true, true, true, false, true, false, false, false, true, true, true, false, false, true, true, true, true, false, false, true, false, false, false, true, true, true, true, false, true, true, false, true],
+    "gold_retrieved": [true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, true, true, false, false, true, true, false, true, true, false, true, true, true],
+    "tokens": [0, 0, 73, 73, 0, 73, 0, 0, 0, 0, 0, 0, 0, 0, 73, 0, 0, 73, 0, 0, 61, 0, 0, 73, 73, 73, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 168, 168, 0, 0],
+    "turns": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+   },
+   "elench-full": {
+    "correct": [true, false, true, true, true, true, false, false, true, true, true, false, true, false, false, false, true, true, true, false, false, false, true, true, true, false, false, true, false, false, false, true, true, true, true, false, true, true, false, true],
+    "gold_retrieved": [true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, true, true, false, false, true, true, false, true, true, false, true, true, true],
+    "tokens": [306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306],
+    "turns": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+   },
+   "elench-full-pruned-2-1": {
+    "correct": [true, false, true, true, true, true, false, false, true, true, true, false, true, false, false, false, true, true, true, false, false, false, true, true, true, false, false, true, false, false, false, true, true, true, true, false, true, true, false, true],
+    "gold_retrieved": [true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, true, true, false, false, true, true, false, true, true, false, true, true, true],
+    "tokens": [306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306, 306],
+    "turns": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+   },
+   "elench-pruned-2-1": {
+    "correct": [true, false, true, true, true, true, true, true, true, true, true, false, true, false, false, false, true, true, true, false, false, true, true, true, true, false, false, true, false, false, false, true, true, true, true, false, true, true, false, true],
+    "gold_retrieved": [true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, true, true, false, false, true, true, false, true, true, false, true, true, true],
+    "tokens": [0, 0, 73, 73, 0, 73, 0, 0, 0, 0, 0, 0, 0, 0, 73, 0, 0, 73, 0, 0, 61, 0, 0, 73, 73, 73, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 168, 168, 0, 0],
+    "turns": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+   },
+   "no-rules": {
+    "correct": [true, false, true, true, true, true, true, false, true, true, true, false, true, false, false, false, true, true, true, false, true, true, true, true, true, false, false, true, false, false, false, true, true, true, true, false, true, true, false, true],
+    "gold_retrieved": [true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, true, true, false, false, true, true, false, true, true, false, true, true, true],
+    "tokens": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "turns": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+   }
+  },
+  "ids": ["514a0a57d24251bc05000051", "514a0f4ad24251bc05000053", "516e7fda298dcd4e51000081", "517170c48ed59a060a00000d", "5313058de3eabad02100000e", "53188480b166e2b806000018", "54e0ba781388e8454a000011", "550618f58e1671127b000007", "5519a7d5622b194345000015", "55411d9f379ddf3f47000001", "5543829fed966d112c000009", "5719f5b27de986d80d00000c", "587f760792a5b8ad44000005", "58bbc0fc22d300530900001c", "58cc5bae02b8c60953000037", "58efa1b870f9fc6f0f000003", "590c74d170f9fc6f0f00001e", "5a68f005b750ff4455000016", "5a75f6e083b0d9ea66000009", "5c5f1f371a4c55d80b00001a", "5c929094ecadf2e73f000019", "5d35ee08b3a6380763000012", "5e29f666aa19d74431000001", "5e35dc26158f994d3a000006", "5e3c6c9eb5b409ea53000022", "5e3da25848dab47f26000004", "5e48efd9f8b2df0d49000004", "5e4ada686d0a277941000014", "5e4adb486d0a277941000015", "5e50123e6d0a277941000036", "5e776845835f4e477700000a", "5e822615835f4e4777000034", "601f08c11cb411341a00006c", "602828b11cb411341a0000fc", "602c1d3b1cb411341a00011e", "6206c22ac9dfcb9c0900003e", "63eeec79f36125a426000006", "63eef4f5f36125a42600000b", "65f7789dc4010b4d78000034", "65f856a1c4010b4d7800004e"]
+ },
+ "playbooks": {
+  "ace-style": [
+   {
+    "lcb": null,
+    "mean": null,
+    "text": "Before finalizing, test the drafted string against the goal's acceptable-answer list: it must match one entry exactly, character for character. If the goal supplies a list, it is mandatory even when the question wording does not repeat it; do not claim no list exists. If the draft is not listed, discard source-derived phrasing and submit the nearest listed entry.",
+    "token_cost": 92,
+    "trials": null
+   },
+   {
+    "lcb": null,
+    "mean": null,
+    "text": "For 'What is the effect of X on Y?' or 'How does X affect Y?' questions, answer with a causal action term, not a role noun. Treat any Goal line containing 'The correct answer is one of:' or a candidate list as the mandatory acceptable-answer list; never state that no list was supplied. Use the source only to establish the direction/nature of the effect; the list determines the required word form. If the question asks for a present/general effect and the list contains present-tense verbs, output the listed present-tense verb verbatim. Do not output a past-tense, adjectival, or source-inflected form that is not listed; if the evidence wording differs only in tense or inflection, use the listed form.",
+    "token_cost": 177,
+    "trials": null
+   },
+   {
+    "lcb": null,
+    "mean": null,
+    "text": "For 'where is X located / which structure does X sit in' questions, the goal's list of acceptable answers defines the expected answer type, not the question wording. If that list contains cell types, structures or molecules rather than anatomical place names, the grader wants one of those entries (the entity that occupies or defines the niche), not a positional phrase you derive from the facts. Pick one list entry and output it verbatim.",
+    "token_cost": 111,
+    "trials": null
+   },
+   {
+    "lcb": null,
+    "mean": null,
+    "text": "For 'which gene (or protein) is involved in <condition>' questions, settle the expected naming style before answering: if the evidence contains a gene named after the condition itself, that disease-derived name is usually the expected answer rather than the official symbol or the common name of the encoded product. Do not treat how often a name appears across facts as evidence that it is the expected answer form; match the naming style the question and goal imply.",
+    "token_cost": 117,
+    "trials": null
+   },
+   {
+    "lcb": null,
+    "mean": null,
+    "text": "For questions asking what a gene, RNA, or other product is or encodes, first check the Goal line for an acceptable-answer list. If it contains 'The correct answer is one of:' or candidate forms, treat that list as mandatory: never state that no list was supplied, choose the most specific listed form supported by the evidence, and reproduce it verbatim. Use the standard canonical name only when no list is present.",
+    "token_cost": 104,
+    "trials": null
+   },
+   {
+    "lcb": null,
+    "mean": null,
+    "text": "For questions asking which receptor, enzyme, gene, or protein is associated with a specific gene product, prefer a specific listed family member or numbered variant over the broader family or pathway name. Use the broader name only if it is itself one of the acceptable answers.",
+    "token_cost": 70,
+    "trials": null
+   },
+   {
+    "lcb": null,
+    "mean": null,
+    "text": "Treat the Goal line as the authoritative acceptable-answer list whenever it says the correct answer is one of several forms. Extract that list before reasoning; never state that no list was supplied. If the evidence supports a broader family, class, pathway, or generic term that is not verbatim in the list, do not output it. Choose exactly one listed entry that is the most specific compatible form and reproduce it verbatim.",
+    "token_cost": 107,
+    "trials": null
+   },
+   {
+    "lcb": null,
+    "mean": null,
+    "text": "When the prompt asks for a single name, term, or number and provides an acceptable-answer list, the final answer must be chosen from that list. If the source wording adds qualifiers, adjectives, or descriptive modifiers to the target entity, strip them and output the canonical listed entry; do not submit a near-miss source phrase that is not verbatim in the list.",
+    "token_cost": 92,
+    "trials": null
+   },
+   {
+    "lcb": null,
+    "mean": null,
+    "text": "When the question asks for a benefit, advantage or positive effect of a trait or deficiency, name the outcome, not the threat: keep the effect word (resistance to / reduced risk of / protection against) attached to the disease or pathogen, and never truncate the answer to the bare disease, organism or condition name. Before finalizing, check that the phrase states a benefit rather than a risk or a disease entity.",
+    "token_cost": 104,
+    "trials": null
+   }
+  ],
+  "elench": [
+   {
+    "lcb": null,
+    "mean": null,
+    "text": "Answer the exact relation asked: if the question asks what something measures, give the measurand itself in its most usual short name, not the measurement context, site, phase, or derived parameter; format as a single term with no parentheses, synonym list, explanation, or added qualifiers.",
+    "token_cost": 73,
+    "trials": null
+   },
+   {
+    "lcb": null,
+    "mean": null,
+    "text": "For 'one name, one term' answers, prefer the shortest canonical name for the entity rather than copying the source's longer technical phrase verbatim; graders normally expect the standard short disease name, so extra inherited modifiers make the answer fail even when it is factually right.",
+    "token_cost": 73,
+    "trials": null
+   },
+   {
+    "lcb": null,
+    "mean": null,
+    "text": "For 'what is this drug used for' questions, name the target condition; keep a use-setting word (prophylaxis, adjuvant, consolidation, maintenance) only when the question asks for the role rather than the disease. Then give the shortest canonical name of that condition, dropping brand names, genetic/HLA restrictions, stage or population wording, and formulation or route details.",
+    "token_cost": 95,
+    "trials": null
+   },
+   {
+    "lcb": null,
+    "mean": null,
+    "text": "For questions asking what effect X has on Y, if the allowed answers are verbs, choose the verb form that grammatically completes the question stem (often present tense), rather than copying the tense or noun form used in the source sentence.",
+    "token_cost": 61,
+    "trials": null
+   },
+   {
+    "lcb": null,
+    "mean": null,
+    "text": "Gene symbols are species-specific: passages about animal models often use rodent-style symbols (first letter capitalized, frequently with a trailing digit). Convert the symbol to the official human symbol before answering — normally all capitals with the numeric suffix dropped.",
+    "token_cost": 70,
+    "trials": null
+   }
+  ],
+  "elench-full": [
+   {
+    "lcb": null,
+    "mean": null,
+    "text": "For 'What is X?' where X is a named tool, model or system, the graded answer is X's definition, never X's own name or a listed synonym (echoing the queried term only restates the question and scores zero). Build the answer from the evidence clause as: the distinctive quality/outcome adjective + the task noun phrase + a head noun such as approach, method or technique placed last; do not use a 'for ...' construction, do not keep lead-ins like 'novel' or generic technology labels such as 'machine learning', and give the phrase alone in usual capitalization with no parentheses.",
+    "token_cost": 145,
+    "trials": null
+   },
+   {
+    "lcb": null,
+    "mean": null,
+    "text": "For questions of the form 'What does X measure/monitor?' that require a single name, term, or number, answer with the measured entity only. Extract the object of 'measure' from the evidence, then strip descriptive modifiers that identify where, when, or how the measurement is taken and strip generic measurement nouns such as level(s), value(s), concentration, amount, pressure, rate, or reading. Do not return a copied clause, a parenthetical alternate name, or multiple names. If the evidence offers a broad canonical name and a qualified variant, prefer the broad canonical name unless the prompt explicitly asks for the qualified variant.",
+    "token_cost": 161,
+    "trials": null
+   }
+  ],
+  "no-rules": []
+ },
+ "trajectory": {
+  "ace-style": [
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 1, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 83, "rules": 1, "step": 2, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 83, "rules": 1, "step": 3, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 83, "rules": 1, "step": 4, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 187, "rules": 2, "step": 5, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 187, "rules": 2, "step": 6, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 187, "rules": 2, "step": 7, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 187, "rules": 2, "step": 8, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 187, "rules": 2, "step": 9, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 187, "rules": 2, "step": 10, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 187, "rules": 2, "step": 11, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 358, "rules": 3, "step": 12, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 358, "rules": 3, "step": 13, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 543, "rules": 5, "step": 14, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 740, "rules": 6, "step": 15, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 740, "rules": 6, "step": 16, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 740, "rules": 6, "step": 17, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 740, "rules": 6, "step": 18, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 740, "rules": 6, "step": 19, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 740, "rules": 6, "step": 20, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 740, "rules": 6, "step": 21, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 740, "rules": 6, "step": 22, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 740, "rules": 6, "step": 23, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 740, "rules": 6, "step": 24, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 740, "rules": 6, "step": 25, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 740, "rules": 6, "step": 26, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 698, "rules": 6, "step": 27, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 808, "rules": 7, "step": 28, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 754, "rules": 7, "step": 29, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 754, "rules": 7, "step": 30, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 754, "rules": 7, "step": 31, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 804, "rules": 8, "step": 32, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 804, "rules": 8, "step": 33, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 889, "rules": 8, "step": 34, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 919, "rules": 8, "step": 35, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 889, "rules": 8, "step": 36, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 882, "rules": 8, "step": 37, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 882, "rules": 8, "step": 38, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 882, "rules": 8, "step": 39, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 974, "rules": 9, "step": 40, "v_pre": 0.0, "val_accuracy": null}
+  ],
+  "elench": [
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 1, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 2, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 3, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 4, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 0, "rules": 0, "step": 5, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 6, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 7, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 0, "rules": 0, "step": 8, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 9, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 10, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 11, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 139, "rules": 2, "step": 12, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 139, "rules": 2, "step": 13, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 139, "rules": 2, "step": 14, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 139, "rules": 2, "step": 15, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 139, "rules": 2, "step": 16, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 139, "rules": 2, "step": 17, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 139, "rules": 2, "step": 18, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 108, "rules": 2, "step": 19, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 108, "rules": 2, "step": 20, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 108, "rules": 2, "step": 21, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 70, "rules": 1, "step": 22, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 70, "rules": 1, "step": 23, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 70, "rules": 1, "step": 24, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 70, "rules": 1, "step": 25, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 70, "rules": 1, "step": 26, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 290, "rules": 4, "step": 27, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 290, "rules": 4, "step": 28, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 290, "rules": 4, "step": 29, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 290, "rules": 4, "step": 30, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 290, "rules": 4, "step": 31, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 290, "rules": 4, "step": 32, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 290, "rules": 4, "step": 33, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 351, "rules": 5, "step": 34, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 384, "rules": 5, "step": 35, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 384, "rules": 5, "step": 36, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 349, "rules": 5, "step": 37, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 416, "rules": 5, "step": 38, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 354, "rules": 5, "step": 39, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 372, "rules": 5, "step": 40, "v_pre": 0.0, "val_accuracy": null}
+  ],
+  "elench-full": [
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 1, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 2, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 3, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 4, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 0, "rules": 0, "step": 5, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 6, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 7, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 0, "rules": 0, "step": 8, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 9, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 10, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 11, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 139, "rules": 2, "step": 12, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 139, "rules": 2, "step": 13, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 139, "rules": 2, "step": 14, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 139, "rules": 2, "step": 15, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 139, "rules": 2, "step": 16, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 139, "rules": 2, "step": 17, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 139, "rules": 2, "step": 18, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 139, "rules": 2, "step": 19, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 139, "rules": 2, "step": 20, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 69, "rules": 1, "step": 21, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 69, "rules": 1, "step": 22, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 48, "rules": 1, "step": 23, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 48, "rules": 1, "step": 24, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 48, "rules": 1, "step": 25, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 48, "rules": 1, "step": 26, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 98, "rules": 1, "step": 27, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 152, "rules": 2, "step": 28, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 152, "rules": 2, "step": 29, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 152, "rules": 2, "step": 30, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 80, "rules": 1, "step": 31, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 80, "rules": 1, "step": 32, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 80, "rules": 1, "step": 33, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 170, "rules": 2, "step": 34, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 154, "rules": 2, "step": 35, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 219, "rules": 2, "step": 36, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 219, "rules": 2, "step": 37, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 145, "rules": 1, "step": 38, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 145, "rules": 1, "step": 39, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 306, "rules": 2, "step": 40, "v_pre": 0.0, "val_accuracy": null}
+  ]
+ }
+}

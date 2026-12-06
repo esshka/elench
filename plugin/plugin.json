@@ -1,0 +1,13 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "elench",
+  "displayName": "Elench",
+  "version": "0.1.0",
+  "description": "Memory with versions for agents: facts, the plans made from them, and rules. A changed fact marks its plans stale, and each context has no conflict.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Record the facts of this session in Elench, then link the current plan to the facts that it uses",
+    "Build a context lock for the next task, and show which items it replaced or dropped",
+    "Audit the Elench memory: stale plans, replaced facts, active rules and the head generation"
+  ]
+}

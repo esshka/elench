@@ -1,0 +1,74 @@
+{
+ "arms": {
+  "no-rules": {
+   "accuracy": 0.6,
+   "build_seconds": null,
+   "context_tokens": 577.2,
+   "correct": 12,
+   "errors": 0,
+   "extra": {
+    "answers_with_no_search": 4,
+    "completion_tokens_mean": 232.0,
+    "corpus_file": "train-00012-of-00024.parquet",
+    "failures": {
+     "gold abstract not retrieved": 6,
+     "retrieved, no answer": 0,
+     "retrieved, wrong entity": 1,
+     "retrieved, wrong form": 1
+    },
+    "gold_in_first_search": 9,
+    "runs_at_the_turn_limit": 2,
+    "seconds_mean": 2.3355,
+    "usage": {
+     "calls": 51,
+     "completion_tokens": 4908,
+     "cost": 0.002978952,
+     "prompt_tokens": 27254,
+     "reasoning_tokens": 262,
+     "seconds": 48.598
+    }
+   },
+   "gold_retrieved": 10,
+   "jev_calls": 0,
+   "llm_calls": 51,
+   "lock_ms": null,
+   "playbook_tokens": 0,
+   "rules": 0,
+   "store_bytes": 1647341568,
+   "total": 20,
+   "turns_mean": 2.45
+  }
+ },
+ "meta": {
+  "command": "python -I benchmarks/search_qa.py eval --split pilot --limit 20 --provider alibaba --reasoning none --top-k 1 --run search-pilot-qwen-none-top1",
+  "date": "2026-12-06",
+  "git_commit": "507114d-dirty",
+  "jev_model": null,
+  "model": "qwen/qwen4-35b-a3b",
+  "notes": null,
+  "provider": "alibaba",
+  "run": "search-pilot-qwen-none-top1",
+  "split": "pilot",
+  "suite": "search-qa",
+  "thresholds": {
+   "max_tokens": 4096,
+   "max_turns": 5,
+   "reasoning": "none",
+   "search_top_k": 1
+  }
+ },
+ "per_question": {
+  "arms": {
+   "no-rules": {
+    "completion_tokens": [161, 197, 103, 51, 649, 24, 14, 123, 29, 1363, 62, 516, 158, 157, 339, 71, 163, 361, 87, 12],
+    "correct": [true, true, true, false, false, true, false, true, true, false, true, false, false, true, true, true, false, true, true, false],
+    "failure": [null, null, null, "gold abstract not retrieved", "retrieved, wrong entity", null, "gold abstract not retrieved", null, null, "gold abstract not retrieved", null, "gold abstract not retrieved", "gold abstract not retrieved", null, null, null, "retrieved, wrong form", null, null, "gold abstract not retrieved"],
+    "gold_retrieved": [false, false, true, false, true, true, false, false, true, false, true, false, false, true, false, true, true, true, true, false],
+    "seconds": [2.71, 4.14, 1.79, 1.09, 3.68, 1.57, 1.02, 1.55, 1.3, 6.59, 1.28, 4.23, 2.79, 1.57, 2.11, 1.6, 3.56, 2.25, 1.24, 0.64],
+    "tokens": [776, 1125, 514, 0, 718, 337, 0, 0, 492, 1015, 310, 1065, 1466, 439, 563, 310, 1497, 489, 428, 0],
+    "turns": [3, 5, 2, 1, 2, 2, 1, 1, 2, 4, 2, 4, 4, 2, 2, 2, 5, 2, 2, 1]
+   }
+  },
+  "ids": ["test-249", "test-3427", "test-4085", "test-86", "train-1188", "train-12473", "train-12486", "train-14074", "train-1643", "train-1802", "train-21554", "train-25266", "train-25627", "train-26011", "train-26237", "train-26260", "train-27972", "train-29547", "train-315", "train-32208"]
+ }
+}

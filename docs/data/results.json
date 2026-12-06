@@ -1,0 +1,297 @@
+{
+ "drm": {
+  "arms": [
+   {
+    "DerivedUpdate": {
+     "correct": 14,
+     "total": 14
+    },
+    "SourceUpdate": {
+     "correct": 20,
+     "total": 20
+    },
+    "arm": "full",
+    "calls_saved": 0,
+    "context_tokens": 770.65,
+    "derived, cosmetic": {
+     "correct": 6,
+     "total": 6
+    },
+    "new fact in context": {
+     "correct": 14,
+     "total": 14
+    },
+    "old conclusion in context": {
+     "correct": 14,
+     "total": 14
+    },
+    "supersedes_to_distractor": 0
+   },
+   {
+    "DerivedUpdate": {
+     "correct": 8,
+     "total": 14
+    },
+    "SourceUpdate": {
+     "correct": 20,
+     "total": 20
+    },
+    "arm": "rag-facts-only",
+    "calls_saved": 0,
+    "context_tokens": 96.62,
+    "derived, cosmetic": {
+     "correct": 2,
+     "total": 6
+    },
+    "new fact in context": {
+     "correct": 8,
+     "total": 14
+    },
+    "old conclusion in context": {
+     "correct": 0,
+     "total": 14
+    },
+    "supersedes_to_distractor": 0
+   },
+   {
+    "DerivedUpdate": {
+     "correct": 6,
+     "total": 14
+    },
+    "SourceUpdate": {
+     "correct": 20,
+     "total": 20
+    },
+    "arm": "rag",
+    "calls_saved": 0,
+    "context_tokens": 121.12,
+    "derived, cosmetic": {
+     "correct": 6,
+     "total": 6
+    },
+    "new fact in context": {
+     "correct": 6,
+     "total": 14
+    },
+    "old conclusion in context": {
+     "correct": 14,
+     "total": 14
+    },
+    "supersedes_to_distractor": 0
+   },
+   {
+    "DerivedUpdate": {
+     "correct": 14,
+     "total": 14
+    },
+    "SourceUpdate": {
+     "correct": 20,
+     "total": 20
+    },
+    "arm": "elench",
+    "calls_saved": 6,
+    "context_tokens": 124.47,
+    "derived, cosmetic": {
+     "correct": 6,
+     "total": 6
+    },
+    "new fact in context": {
+     "correct": 14,
+     "total": 14
+    },
+    "old conclusion in context": {
+     "correct": 0,
+     "total": 14
+    },
+    "supersedes_to_distractor": 3
+   }
+  ],
+  "context_top_k": 5,
+  "distractors": 42
+ },
+ "gdvbench": {
+  "arms": [
+   {
+    "arm": "no-rules",
+    "entries": 2.9,
+    "fn": 99,
+    "fp": 398,
+    "jaccard": 0.2703,
+    "jaccard_many": 0.3472,
+    "jaccard_one": 0.2374,
+    "playbook_tokens": 0,
+    "precision": 0.303,
+    "recall": 0.636,
+    "rules": 0,
+    "total": 197
+   },
+   {
+    "arm": "ace-style",
+    "entries": 2.18,
+    "fn": 90,
+    "fp": 247,
+    "jaccard": 0.4263,
+    "jaccard_many": 0.4456,
+    "jaccard_one": 0.418,
+    "playbook_tokens": 5628,
+    "precision": 0.4242,
+    "recall": 0.6691,
+    "rules": 29,
+    "total": 197
+   },
+   {
+    "arm": "elench",
+    "entries": 1.34,
+    "fn": 130,
+    "fp": 122,
+    "jaccard": 0.4592,
+    "jaccard_many": 0.3963,
+    "jaccard_one": 0.4861,
+    "playbook_tokens": 1974,
+    "precision": 0.5379,
+    "recall": 0.5221,
+    "rules": 12,
+    "total": 197
+   }
+  ],
+  "curator_entries": 1.38,
+  "gap": 0.05,
+  "inputs_many": 59,
+  "inputs_one": 138,
+  "pairs": {
+   "ace-style minus no-rules": {
+    "ci_high": 0.1952,
+    "ci_low": 0.1168,
+    "equal": 69,
+    "higher": 106,
+    "lower": 22,
+    "mean": 0.156,
+    "n": 197,
+    "verdict": "higher"
+   },
+   "elench minus ace-style": {
+    "ci_high": 0.0795,
+    "ci_low": -0.0136,
+    "equal": 86,
+    "higher": 64,
+    "lower": 47,
+    "mean": 0.0329,
+    "n": 197,
+    "verdict": "no real gap"
+   },
+   "elench minus no-rules": {
+    "ci_high": 0.2387,
+    "ci_low": 0.1391,
+    "equal": 64,
+    "higher": 100,
+    "lower": 33,
+    "mean": 0.1889,
+    "n": 197,
+    "verdict": "higher"
+   }
+  }
+ },
+ "longmemeval": {
+  "arms": [
+   {
+    "arm": "rag-k5",
+    "correct": 20,
+    "facts": 990.4,
+    "total": 20
+   },
+   {
+    "arm": "elench-k5",
+    "correct": 19,
+    "facts": 990.4,
+    "total": 20
+   },
+   {
+    "arm": "elench-history-k5",
+    "correct": 19,
+    "facts": 990.4,
+    "total": 20
+   },
+   {
+    "arm": "rag-k10",
+    "correct": 20,
+    "facts": 990.4,
+    "total": 20
+   },
+   {
+    "arm": "elench-k10",
+    "correct": 19,
+    "facts": 990.4,
+    "total": 20
+   },
+   {
+    "arm": "elench-history-k10",
+    "correct": 19,
+    "facts": 990.4,
+    "total": 20
+   }
+  ]
+ },
+ "measured_elsewhere": {
+  "lock_graph": {
+   "facts": 900
+  },
+  "lock_ms_after": {
+   "value": 1.1
+  },
+  "lock_ms_before": {
+   "value": 10.9
+  },
+  "store_mb_fact_generations": {
+   "value": 143
+  },
+  "store_mb_session_generations": {
+   "value": 8.9
+  }
+ },
+ "race_test": {
+  "arms": [
+   {
+    "arm": "no-rules",
+    "correct": 65,
+    "gold_retrieved": 96,
+    "playbook_tokens": 0,
+    "rule_tokens_in_context": 0.0,
+    "rules": 0,
+    "total": 100
+   },
+   {
+    "arm": "elench",
+    "correct": 60,
+    "gold_retrieved": 96,
+    "playbook_tokens": 639,
+    "rule_tokens_in_context": 161.0,
+    "rules": 7,
+    "total": 100
+   },
+   {
+    "arm": "elench-full",
+    "correct": 61,
+    "gold_retrieved": 96,
+    "playbook_tokens": 1087,
+    "rule_tokens_in_context": 1087.0,
+    "rules": 8,
+    "total": 100
+   },
+   {
+    "arm": "ace-style",
+    "correct": 63,
+    "gold_retrieved": 96,
+    "playbook_tokens": 3211,
+    "rule_tokens_in_context": 3211.0,
+    "rules": 17,
+    "total": 100
+   }
+  ]
+ },
+ "repo_url": null,
+ "rust_tests": {
+  "ignored": 6,
+  "offline": 333,
+  "total": 339
+ }
+}

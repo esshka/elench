@@ -1,0 +1,31 @@
+# Rust
+/target/
+
+# Python bridge (maturin / PyO3)
+.venv/
+__pycache__/
+*.py[cod]
+*.so
+*.whl
+/dist/
+
+# Engine data: redb files hold generations and the paid API cache
+*.redb
+
+# Secrets
+.env*
+!.env.example
+
+# Local tools
+.claude/settings.local.json
+.claude/skills/
+codedb.snapshot
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+
+# Benchmark data, stores and results
+benchmarks/data/
+benchmarks/runs/

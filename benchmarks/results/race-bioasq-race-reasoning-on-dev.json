@@ -1,0 +1,67 @@
+{
+ "arms": {
+  "no-rules": {
+   "accuracy": 0.625,
+   "build_seconds": null,
+   "context_tokens": null,
+   "correct": 25,
+   "errors": 1,
+   "extra": {
+    "rule_tokens_in_context": 0.0,
+    "seconds_mean": 1.4123076923076923,
+    "system2_usage": {
+     "calls": 40,
+     "completion_tokens": 12694,
+     "cost": 0.00552762,
+     "prompt_tokens": 15963,
+     "reasoning_tokens": 9218
+    }
+   },
+   "gold_retrieved": 33,
+   "jev_calls": null,
+   "llm_calls": 40,
+   "lock_ms": null,
+   "playbook_tokens": 0,
+   "rules": 0,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": 1
+  }
+ },
+ "meta": {
+  "command": "python -I benchmarks/race_qa.py eval --arm no-rules --split dev --provider alibaba --run race-reasoning-on",
+  "date": "2026-12-06",
+  "git_commit": "507114d-dirty",
+  "jev_model": "jev-1.14.0",
+  "model": "qwen/qwen4-35b-a3b",
+  "notes": null,
+  "provider": "alibaba",
+  "run": "race-reasoning-on",
+  "split": "dev",
+  "suite": "race-bioasq",
+  "thresholds": {
+   "no-rules": {
+    "context_top_k": 5,
+    "ema_alpha": 0.2,
+    "max_tokens": 4096,
+    "reasoning": null,
+    "ucb_beta": 0.2
+   }
+  }
+ },
+ "per_question": {
+  "arms": {
+   "no-rules": {
+    "correct": [true, false, true, true, true, true, true, false, true, true, true, false, true, false, false, false, true, true, true, false, false, true, true, true, true, false, false, true, false, false, false, true, true, true, true, false, true, true, false, true],
+    "gold_retrieved": [true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, null, true, true, true, false, false, true, true, false, true, true, false, true, true, true],
+    "seconds": [1.492, 1.218, 1.792, 1.213, 1.374, 1.65, 1.343, 1.3, 1.054, 1.222, 0.957, 2.759, 0.75, 1.607, 1.224, 1.561, 1.018, 0.812, 0.886, 3.872, 1.106, 1.167, 0.975, 1.243, 0.925, null, 2.003, 1.038, 0.892, 5.031, 1.358, 0.886, 0.856, 1.106, 1.68, 1.001, 1.248, 0.947, 1.498, 1.016],
+    "tokens": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, null, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "turns": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+   }
+  },
+  "ids": ["514a0a57d24251bc05000051", "514a0f4ad24251bc05000053", "516e7fda298dcd4e51000081", "517170c48ed59a060a00000d", "5313058de3eabad02100000e", "53188480b166e2b806000018", "54e0ba781388e8454a000011", "550618f58e1671127b000007", "5519a7d5622b194345000015", "55411d9f379ddf3f47000001", "5543829fed966d112c000009", "5719f5b27de986d80d00000c", "587f760792a5b8ad44000005", "58bbc0fc22d300530900001c", "58cc5bae02b8c60953000037", "58efa1b870f9fc6f0f000003", "590c74d170f9fc6f0f00001e", "5a68f005b750ff4455000016", "5a75f6e083b0d9ea66000009", "5c5f1f371a4c55d80b00001a", "5c929094ecadf2e73f000019", "5d35ee08b3a6380763000012", "5e29f666aa19d74431000001", "5e35dc26158f994d3a000006", "5e3c6c9eb5b409ea53000022", "5e3da25848dab47f26000004", "5e48efd9f8b2df0d49000004", "5e4ada686d0a277941000014", "5e4adb486d0a277941000015", "5e50123e6d0a277941000036", "5e776845835f4e477700000a", "5e822615835f4e4777000034", "601f08c11cb411341a00006c", "602828b11cb411341a0000fc", "602c1d3b1cb411341a00011e", "6206c22ac9dfcb9c0900003e", "63eeec79f36125a426000006", "63eef4f5f36125a42600000b", "65f7789dc4010b4d78000034", "65f856a1c4010b4d7800004e"]
+ },
+ "playbooks": {
+  "no-rules": []
+ }
+}

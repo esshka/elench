@@ -1,0 +1,567 @@
+{
+ "arms": {
+  "ace-style": {
+   "accuracy": 0.42627507855934255,
+   "build_seconds": null,
+   "context_tokens": 5628.0,
+   "correct": 31,
+   "errors": 0,
+   "extra": {
+    "empty_lists": 8,
+    "engine_cache": {
+     "hits": 0,
+     "misses": 5910
+    },
+    "entries_for_one_answer": 2.1776649746192893,
+    "fn": 90,
+    "fp": 247,
+    "inputs_with_no_valid_answer": 0,
+    "precision": 0.42424242424242425,
+    "recall": 0.6691176470588235,
+    "system2_usage": {
+     "calls": 0,
+     "completion_tokens": 0,
+     "cost": 0.0,
+     "prompt_tokens": 0,
+     "reasoning_tokens": 0
+    },
+    "tp": 182,
+    "usage": {
+     "calls": 1717,
+     "completion_tokens": 184417,
+     "cost": 0.197883444,
+     "prompt_tokens": 16774557,
+     "reasoning_tokens": 0,
+     "seconds": 1888.3579999999997
+    },
+    "wall_seconds": 250.9
+   },
+   "gold_retrieved": null,
+   "jev_calls": null,
+   "llm_calls": 1717,
+   "lock_ms": null,
+   "playbook_tokens": 5628,
+   "rules": 29,
+   "store_bytes": null,
+   "total": 197,
+   "turns_mean": 8.715736040609137
+  },
+  "elench": {
+   "accuracy": 0.4592216582064298,
+   "build_seconds": null,
+   "context_tokens": 1974.0,
+   "correct": 58,
+   "errors": 0,
+   "extra": {
+    "empty_lists": 20,
+    "engine_cache": {
+     "hits": 0,
+     "misses": 2561
+    },
+    "entries_for_one_answer": 1.3401015228426396,
+    "fn": 130,
+    "fp": 122,
+    "inputs_with_no_valid_answer": 1,
+    "precision": 0.5378787878787878,
+    "recall": 0.5220588235294118,
+    "system2_usage": {
+     "calls": 0,
+     "completion_tokens": 0,
+     "cost": 0.0,
+     "prompt_tokens": 0,
+     "reasoning_tokens": 0
+    },
+    "tp": 142,
+    "usage": {
+     "calls": 1610,
+     "completion_tokens": 161239,
+     "cost": 0.16485601200000022,
+     "prompt_tokens": 11005715,
+     "reasoning_tokens": 0,
+     "seconds": 1686.0510000000006
+    },
+    "wall_seconds": 225.3
+   },
+   "gold_retrieved": null,
+   "jev_calls": null,
+   "llm_calls": 1610,
+   "lock_ms": null,
+   "playbook_tokens": 1974,
+   "rules": 12,
+   "store_bytes": null,
+   "total": 197,
+   "turns_mean": 8.17766497461929
+  },
+  "no-rules": {
+   "accuracy": 0.2703045685279188,
+   "build_seconds": null,
+   "context_tokens": 0.0,
+   "correct": 7,
+   "errors": 0,
+   "extra": {
+    "empty_lists": 25,
+    "engine_cache": {
+     "hits": 0,
+     "misses": 197
+    },
+    "entries_for_one_answer": 2.8984771573604062,
+    "fn": 99,
+    "fp": 398,
+    "inputs_with_no_valid_answer": 5,
+    "precision": 0.30297723292469353,
+    "recall": 0.6360294117647058,
+    "system2_usage": {
+     "calls": 0,
+     "completion_tokens": 0,
+     "cost": 0.0,
+     "prompt_tokens": 0,
+     "reasoning_tokens": 0
+    },
+    "tp": 173,
+    "usage": {
+     "calls": 2286,
+     "completion_tokens": 193872,
+     "cost": 0.1940845559999999,
+     "prompt_tokens": 12911421,
+     "reasoning_tokens": 0,
+     "seconds": 2256.211000000002
+    },
+    "wall_seconds": 299.7
+   },
+   "gold_retrieved": null,
+   "jev_calls": null,
+   "llm_calls": 2286,
+   "lock_ms": null,
+   "playbook_tokens": 0,
+   "rules": 0,
+   "store_bytes": null,
+   "total": 197,
+   "turns_mean": 11.65989847715736
+  }
+ },
+ "comparisons": {
+  "ace-style minus no-rules": {
+   "equal": 69,
+   "higher": 106,
+   "inputs": 197,
+   "interval_95": [
+    0.1168,
+    0.1952
+   ],
+   "lower": 22,
+   "mean": 0.156,
+   "standard_deviation": 0.2807
+  },
+  "elench minus ace-style": {
+   "equal": 86,
+   "higher": 64,
+   "inputs": 197,
+   "interval_95": [
+    -0.0136,
+    0.0795
+   ],
+   "lower": 47,
+   "mean": 0.0329,
+   "standard_deviation": 0.3334
+  },
+  "elench minus no-rules": {
+   "equal": 64,
+   "higher": 100,
+   "inputs": 197,
+   "interval_95": [
+    0.1391,
+    0.2387
+   ],
+   "lower": 33,
+   "mean": 0.1889,
+   "standard_deviation": 0.3565
+  }
+ },
+ "meta": {
+  "command": "python -I benchmarks/gdv_arms.py eval --arm ace-style --split test --provider alibaba --reasoning none --curator-reasoning default --curator-max-tokens 16384 --run gdv-arms-2",
+  "date": "2026-12-06",
+  "git_commit": "421da5d",
+  "jev_model": "jev-1.14.0",
+  "model": "qwen/qwen4-35b-a3b",
+  "notes": "Text only, from the PMC XML. `accuracy` is the mean Jaccard, and `correct` counts the inputs with Jaccard 1.",
+  "provider": "alibaba",
+  "run": "gdv-arms-2",
+  "split": "test",
+  "suite": "gdvbench",
+  "thresholds": {
+   "ace-style": {
+    "curator_max_tokens": 16384,
+    "curator_reasoning": "default",
+    "curator_tries": 2,
+    "ema_alpha": 0.2,
+    "eval_runs": 3,
+    "gate_edits": false,
+    "max_tokens": 4096,
+    "max_turns": 20,
+    "min_gain": 0.1,
+    "probe_rules": false,
+    "reasoning": "none",
+    "rollout_branches": 2,
+    "rule_routing_threshold": 0.0,
+    "ucb_beta": 0.2
+   },
+   "elench": {
+    "curator_max_tokens": 16384,
+    "curator_reasoning": "default",
+    "curator_tries": 2,
+    "ema_alpha": 0.2,
+    "eval_runs": 3,
+    "max_tokens": 4096,
+    "max_turns": 20,
+    "min_gain": 0.1,
+    "reasoning": "none",
+    "rollout_branches": 2,
+    "rule_routing_threshold": 0.0,
+    "ucb_beta": 0.2
+   },
+   "no-rules": {
+    "curator_max_tokens": 16384,
+    "curator_reasoning": "default",
+    "curator_tries": 2,
+    "ema_alpha": 0.2,
+    "eval_runs": 3,
+    "max_tokens": 4096,
+    "max_turns": 20,
+    "min_gain": 0.1,
+    "reasoning": "none",
+    "rollout_branches": 2,
+    "rule_routing_threshold": 0.0,
+    "ucb_beta": 0.2
+   }
+  }
+ },
+ "per_question": {
+  "arms": {
+   "ace-style": {
+    "correct": [false, false, false, false, false, true, false, false, false, true, false, false, false, true, true, true, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, false, false, false, false, false, false, false, true, false, true, false, false, false, false, false, false, false, true, false, false, true, false, false, true, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, true, false, false, false, false, false, false, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, true, false, false, false, true, false, false, false, false, false, true, false, false, false, false, true, false, false, false, false, false, true, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, true, false, false, false, false, true, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false],
+    "fn": [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 4, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 2, 2, 2, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 2, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 4, 0, 1, 0, 1, 3, 0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 2, 0, 1, 2, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1],
+    "fp": [1, 3, 1, 0, 2, 0, 2, 1, 1, 0, 2, 1, 2, 0, 0, 0, 2, 1, 2, 2, 0, 3, 1, 1, 1, 1, 2, 2, 1, 2, 4, 2, 1, 0, 1, 0, 0, 2, 4, 2, 1, 2, 0, 2, 0, 1, 0, 1, 2, 2, 0, 2, 1, 1, 0, 2, 2, 0, 2, 0, 0, 1, 0, 1, 3, 0, 2, 3, 1, 1, 2, 3, 3, 3, 2, 1, 1, 0, 1, 1, 0, 1, 1, 4, 2, 2, 1, 0, 0, 1, 1, 1, 2, 1, 1, 3, 2, 1, 2, 1, 1, 1, 1, 0, 2, 0, 1, 1, 1, 0, 2, 2, 2, 1, 2, 0, 1, 3, 2, 2, 0, 0, 2, 1, 1, 1, 0, 1, 0, 1, 0, 4, 0, 1, 1, 2, 2, 0, 0, 2, 1, 2, 2, 1, 1, 0, 3, 1, 0, 1, 1, 2, 1, 0, 1, 1, 2, 1, 2, 1, 2, 2, 0, 2, 1, 1, 1, 0, 2, 2, 3, 2, 1, 0, 2, 1, 1, 0, 1, 1, 2, 2, 1, 2, 3, 2, 1, 1, 2, 1, 1, 1, 0, 1, 1, 1, 2],
+    "gold_retrieved": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    "jaccard": [0.5, 0.25, 0.5, 0.0, 0.3333, 1.0, 0.0, 0.3333, 0.5, 1.0, 0.3333, 0.5, 0.3333, 1.0, 1.0, 1.0, 0.5, 0.0, 0.0, 0.3333, 1.0, 0.0, 0.3333, 0.5, 0.0, 0.5, 0.3333, 0.0, 0.5, 0.0, 0.2, 0.0, 0.3333, 0.5, 0.3333, 1.0, 1.0, 0.0, 0.2, 0.3333, 0.5, 0.5, 0.0, 0.3333, 1.0, 0.3333, 1.0, 0.5, 0.5, 0.25, 0.0, 0.2, 0.25, 0.5, 1.0, 0.3333, 0.0, 1.0, 0.25, 0.0, 1.0, 0.6667, 0.5, 0.5, 0.25, 1.0, 0.0, 0.25, 0.0, 0.5, 0.3333, 0.25, 0.0, 0.25, 0.25, 0.5, 0.3333, 1.0, 0.5, 0.3333, 1.0, 0.5, 0.5, 0.1429, 0.3333, 0.25, 0.5, 1.0, 1.0, 0.5, 0.5, 0.5, 0.0, 0.5, 0.5, 0.0, 0.0, 0.5, 0.0, 0.6667, 0.5, 0.5, 0.6667, 1.0, 0.0, 1.0, 0.5, 0.5, 0.3333, 1.0, 0.3333, 0.0, 0.0, 0.5, 0.25, 1.0, 0.3333, 0.0, 0.3333, 0.3333, 1.0, 0.0, 0.3333, 0.5, 0.25, 0.5, 1.0, 0.5, 0.0, 0.5, 0.0, 0.2, 1.0, 0.5, 0.6667, 0.0, 0.3333, 0.0, 0.6667, 0.3333, 0.6667, 0.3333, 0.0, 0.5, 0.6667, 1.0, 0.0, 0.0, 0.5, 0.5, 0.6667, 0.3333, 0.5, 1.0, 0.5, 0.6667, 0.3333, 0.5, 0.25, 0.6667, 0.5, 0.3333, 1.0, 0.3333, 0.5, 0.5, 0.3333, 1.0, 0.0, 0.3333, 0.0, 0.0, 0.6667, 0.5, 0.25, 0.6, 0.0, 1.0, 0.4, 0.5, 0.0, 0.0, 0.5, 0.0, 0.2, 0.0, 0.5, 0.3333, 0.5, 0.5, 0.5, 0.5, 1.0, 0.5, 0.5, 0.5, 0.0],
+    "tokens": [5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628, 5628],
+    "tp": [1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 0, 0, 1, 1, 0, 1, 1, 0, 2, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 2, 0, 1, 1, 1, 1, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 2, 2, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 0, 2, 1, 1, 2, 1, 0, 2, 1, 1, 1, 2, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 2, 0, 1, 0, 2, 1, 2, 1, 0, 1, 2, 2, 0, 0, 1, 1, 2, 1, 1, 2, 1, 2, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 2, 1, 1, 3, 0, 1, 2, 1, 0, 0, 1, 0, 1, 0, 1, 1, 2, 1, 1, 1, 1, 1, 2, 1, 0],
+    "turns": [6, 10, 9, 12, 8, 7, 10, 4, 11, 9, 8, 5, 10, 9, 12, 9, 10, 8, 11, 11, 4, 9, 11, 7, 12, 6, 8, 9, 10, 4, 9, 9, 6, 9, 5, 5, 8, 7, 7, 6, 10, 9, 15, 8, 18, 10, 17, 8, 7, 8, 8, 8, 5, 4, 7, 7, 8, 16, 9, 16, 6, 6, 3, 8, 10, 10, 7, 9, 14, 8, 9, 8, 8, 8, 8, 6, 10, 9, 7, 13, 9, 8, 10, 6, 6, 8, 10, 6, 9, 9, 6, 8, 10, 8, 5, 10, 8, 10, 5, 10, 7, 8, 7, 10, 9, 8, 8, 7, 11, 9, 11, 6, 6, 7, 7, 7, 7, 6, 9, 10, 10, 10, 11, 10, 9, 9, 8, 12, 11, 6, 8, 10, 10, 5, 9, 9, 8, 17, 4, 10, 9, 9, 7, 13, 7, 10, 9, 7, 11, 5, 5, 12, 9, 10, 11, 9, 12, 10, 8, 9, 8, 8, 6, 8, 6, 9, 9, 13, 8, 9, 20, 9, 7, 8, 9, 8, 10, 5, 10, 8, 10, 9, 9, 8, 14, 10, 8, 7, 10, 10, 9, 8, 7, 10, 12, 7, 7]
+   },
+   "elench": {
+    "correct": [true, true, true, false, true, true, false, false, false, true, false, false, true, true, true, false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false, false, false, false, true, true, false, false, false, false, false, false, true, true, false, true, true, false, false, false, false, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false, false, false, false, false, false, true, true, false, true, true, true, false, false, false, false, true, true, true, true, false, false, false, false, false, false, true, false, false, true, false, false, true, false, false, false, true, true, true, false, false, false, false, false, true, false, false, false, false, false, false, false, true, false, true, true, true, false, false, false, false, false, false, true, false, true, false, false, false, true, false, false, false, false, false, false, false, false, false, false, true, false, false, true, false, false, true, false, false, false, false, true, false, false, true, false, true, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, true, false, true, true, false, false, true, true, false, false, false],
+    "fn": [0, 0, 0, 1, 0, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 4, 3, 1, 1, 0, 1, 0, 1, 1, 1, 2, 0, 0, 1, 0, 0, 0, 2, 1, 0, 0, 1, 0, 0, 1, 1, 2, 2, 2, 0, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 1, 1, 0, 2, 0, 0, 2, 0, 0, 0, 3, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 0, 0, 1, 3, 0, 1, 0, 2, 1, 1, 1, 1, 1, 1, 0, 2, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 2, 1, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 2, 0, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 2, 1, 1, 0, 2, 0, 0, 2, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 2, 0, 1],
+    "fp": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 2, 1, 1, 0, 0, 2, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 2, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0, 1, 0, 0, 2, 1, 1, 1, 1, 1, 1, 0, 0, 2, 0, 0, 0, 2, 3, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 2, 1, 1, 0, 0, 0, 2, 2, 2, 1, 0, 0, 1, 2, 1, 2, 0, 0, 3, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 1, 0, 0, 0, 0, 2, 1, 0, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 2, 1, 1, 1, 1, 2, 0, 0, 1, 2, 0, 1, 1, 1, 2, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 3],
+    "gold_retrieved": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    "jaccard": [1.0, 1.0, 1.0, 0.0, 1.0, 1.0, 0.0, 0.5, 0.0, 1.0, 0.0, 0.5, 1.0, 1.0, 1.0, 0.5, 0.5, 0.0, 0.0, 0.0, 1.0, 0.0, 0.3333, 0.5, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.5, 0.0, 0.5, 0.5, 0.0, 1.0, 1.0, 0.0, 0.5, 0.5, 0.5, 0.0, 0.0, 1.0, 1.0, 0.5, 1.0, 1.0, 0.5, 0.5, 0.0, 0.3333, 0.25, 0.5, 1.0, 0.5, 0.0, 1.0, 0.3333, 0.0, 1.0, 0.5, 0.5, 1.0, 0.0, 0.0, 1.0, 0.5, 0.0, 1.0, 0.0, 0.5, 0.0, 0.0, 0.3333, 0.5, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 1.0, 0.5, 0.3333, 1.0, 0.5, 0.3333, 1.0, 0.0, 0.3333, 0.0, 1.0, 1.0, 1.0, 0.3333, 0.0, 0.1667, 0.5, 0.5, 1.0, 0.0, 0.4, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.3333, 1.0, 1.0, 1.0, 0.0, 0.5, 0.0, 0.25, 0.0, 0.5, 1.0, 0.0, 1.0, 0.0, 0.4, 0.0, 1.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.0, 0.0, 0.5, 0.5, 0.5, 1.0, 0.5, 0.5, 1.0, 0.6667, 0.0, 1.0, 0.3333, 0.0, 0.6667, 0.5, 1.0, 0.0, 0.0, 1.0, 0.5, 1.0, 0.0, 0.0, 0.0, 0.0, 0.3333, 0.3333, 0.0, 0.75, 0.0, 0.5, 0.3333, 1.0, 0.5, 0.0, 0.0, 0.0, 0.5, 0.0, 1.0, 0.3333, 1.0, 1.0, 0.5, 0.5, 1.0, 1.0, 0.25, 0.5, 0.0],
+    "tokens": [1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974, 1974],
+    "tp": [1, 1, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 2, 1, 1, 1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 2, 2, 1, 0, 1, 1, 1, 1, 0, 2, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 2, 0, 1, 0, 2, 0, 2, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 0, 1, 1, 0, 2, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 0, 3, 0, 1, 2, 1, 1, 0, 0, 0, 1, 0, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 0],
+    "turns": [9, 6, 3, 15, 9, 8, 16, 4, 8, 12, 10, 7, 4, 9, 20, 5, 10, 7, 13, 20, 6, 10, 5, 3, 17, 7, 4, 18, 11, 9, 6, 11, 11, 4, 3, 4, 8, 8, 3, 5, 8, 9, 16, 8, 5, 9, 8, 13, 3, 5, 4, 11, 7, 9, 2, 4, 10, 7, 20, 19, 3, 4, 4, 3, 4, 16, 10, 11, 17, 7, 8, 8, 19, 4, 6, 9, 9, 16, 8, 11, 7, 5, 5, 7, 5, 5, 9, 14, 14, 7, 3, 9, 18, 9, 13, 4, 3, 4, 3, 8, 8, 5, 5, 7, 14, 6, 5, 3, 5, 6, 11, 5, 8, 6, 12, 11, 11, 6, 3, 5, 11, 20, 8, 8, 15, 7, 6, 4, 19, 6, 14, 8, 20, 9, 6, 5, 7, 21, 6, 3, 7, 14, 4, 8, 4, 3, 5, 9, 3, 5, 5, 5, 4, 8, 3, 14, 9, 13, 9, 10, 9, 16, 5, 6, 5, 9, 15, 6, 11, 4, 7, 4, 5, 7, 4, 8, 8, 3, 5, 10, 4, 5, 17, 6, 3, 11, 4, 3, 4, 9, 12, 8, 10, 3, 6, 9, 9]
+   },
+   "no-rules": {
+    "correct": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+    "fn": [0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 4, 1, 1, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 2, 2, 2, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 2, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 1, 0, 1, 3, 0, 0, 0, 2, 1, 0, 0, 1, 1, 0, 0, 2, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 2, 0, 1, 2, 0, 0, 1, 0, 0, 1, 2, 0, 0, 0, 0, 0, 2, 0, 0],
+    "fp": [1, 3, 3, 0, 3, 1, 0, 2, 0, 1, 3, 1, 3, 2, 1, 0, 4, 2, 3, 0, 0, 2, 2, 4, 0, 1, 2, 0, 3, 4, 2, 0, 4, 2, 2, 1, 0, 4, 4, 5, 0, 2, 0, 2, 2, 3, 1, 1, 2, 4, 0, 2, 1, 2, 2, 3, 3, 2, 1, 0, 1, 3, 0, 3, 4, 0, 3, 3, 0, 2, 4, 2, 3, 2, 2, 4, 1, 0, 2, 0, 1, 2, 2, 4, 2, 2, 0, 1, 1, 1, 1, 0, 0, 3, 4, 4, 4, 2, 4, 3, 0, 1, 1, 0, 4, 3, 1, 1, 2, 6, 4, 2, 2, 4, 5, 1, 3, 3, 1, 4, 0, 0, 5, 2, 2, 1, 2, 1, 0, 4, 0, 5, 0, 1, 1, 3, 5, 0, 1, 5, 4, 4, 2, 3, 2, 0, 0, 0, 0, 1, 1, 3, 2, 2, 7, 2, 2, 2, 3, 4, 4, 4, 0, 4, 2, 3, 1, 2, 0, 4, 3, 2, 1, 1, 3, 2, 2, 1, 3, 3, 2, 1, 2, 3, 4, 1, 2, 2, 0, 3, 2, 2, 1, 2, 1, 1, 6],
+    "gold_retrieved": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    "jaccard": [0.5, 0.25, 0.25, 0.0, 0.25, 0.5, 0.0, 0.5, 0.0, 0.5, 0.0, 0.5, 0.0, 0.3333, 0.5, 1.0, 0.3333, 0.0, 0.0, 0.0, 1.0, 0.3333, 0.25, 0.2, 0.0, 0.5, 0.0, 0.0, 0.25, 0.2, 0.3333, 0.0, 0.1667, 0.5, 0.25, 0.5, 1.0, 0.0, 0.2, 0.1667, 0.0, 0.5, 0.0, 0.3333, 0.3333, 0.2, 0.5, 0.5, 0.5, 0.1667, 0.0, 0.2, 0.25, 0.3333, 0.3333, 0.25, 0.0, 0.3333, 0.6667, 0.0, 0.6667, 0.2, 1.0, 0.25, 0.2, 0.0, 0.0, 0.25, 0.0, 0.0, 0.2, 0.3333, 0.0, 0.3333, 0.25, 0.2, 0.3333, 0.0, 0.3333, 0.0, 0.5, 0.3333, 0.3333, 0.2857, 0.3333, 0.25, 0.0, 0.5, 0.5, 0.5, 0.5, 0.0, 0.0, 0.25, 0.0, 0.0, 0.0, 0.3333, 0.2, 0.4, 1.0, 0.5, 0.3333, 0.0, 0.0, 0.4, 0.0, 0.5, 0.5, 0.125, 0.2, 0.0, 0.1667, 0.2, 0.2857, 0.5, 0.0, 0.3333, 0.5, 0.2, 0.0, 0.0, 0.1667, 0.3333, 0.2, 0.5, 0.3333, 0.5, 0.0, 0.2, 0.0, 0.1667, 0.0, 0.5, 0.6667, 0.0, 0.1667, 0.0, 0.75, 0.1667, 0.3333, 0.2, 0.0, 0.25, 0.5, 0.0, 0.0, 0.0, 1.0, 0.5, 0.6667, 0.25, 0.3333, 0.5, 0.125, 0.5, 0.3333, 0.3333, 0.2, 0.1667, 0.3333, 0.2, 1.0, 0.2, 0.0, 0.25, 0.3333, 0.3333, 0.0, 0.2, 0.0, 0.0, 0.6667, 0.3333, 0.2, 0.6667, 0.0, 0.5, 0.2857, 0.25, 0.0, 0.0, 0.3333, 0.25, 0.1667, 0.5, 0.3333, 0.25, 0.0, 0.25, 0.3333, 0.3333, 0.5, 0.3333, 0.25, 0.5, 0.1429],
+    "tokens": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "tp": [1, 1, 1, 0, 1, 1, 0, 2, 0, 1, 0, 1, 0, 1, 1, 2, 2, 0, 0, 0, 1, 1, 1, 1, 0, 2, 0, 0, 1, 1, 1, 0, 1, 2, 1, 1, 1, 0, 1, 1, 0, 2, 0, 1, 1, 1, 1, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 1, 2, 0, 2, 1, 2, 1, 1, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 2, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 2, 1, 1, 1, 0, 0, 2, 0, 1, 2, 1, 1, 0, 1, 1, 2, 1, 0, 2, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 2, 0, 1, 0, 3, 1, 2, 1, 0, 1, 2, 0, 0, 0, 2, 1, 2, 1, 1, 2, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 0, 2, 1, 1, 4, 0, 1, 2, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1],
+    "turns": [8, 12, 14, 20, 20, 12, 9, 5, 19, 13, 7, 7, 5, 10, 20, 9, 3, 3, 14, 20, 6, 9, 8, 20, 20, 20, 20, 16, 17, 8, 9, 7, 16, 9, 3, 16, 20, 14, 7, 14, 21, 8, 15, 3, 14, 5, 12, 7, 12, 5, 7, 17, 6, 10, 10, 5, 10, 13, 14, 15, 4, 5, 4, 20, 10, 20, 5, 15, 20, 15, 12, 7, 11, 7, 4, 13, 3, 20, 12, 13, 20, 10, 10, 4, 10, 8, 14, 19, 9, 8, 11, 20, 21, 6, 15, 15, 14, 6, 4, 14, 7, 18, 15, 10, 5, 11, 7, 8, 6, 6, 20, 8, 14, 6, 11, 11, 4, 6, 6, 20, 20, 20, 20, 13, 13, 15, 19, 13, 20, 4, 15, 6, 20, 4, 9, 20, 7, 20, 8, 11, 20, 14, 12, 7, 14, 17, 21, 4, 9, 19, 9, 3, 12, 8, 12, 7, 13, 11, 7, 5, 18, 13, 18, 8, 8, 4, 15, 11, 21, 17, 7, 19, 8, 13, 19, 8, 14, 14, 5, 17, 4, 5, 8, 10, 3, 6, 7, 13, 21, 17, 8, 19, 15, 9, 10, 11, 18]
+   }
+  },
+  "ids": ["20978020|HGNC:7808|MONDO:0015364|AR", "21240276|HGNC:23845|MONDO:0013499|AR", "21731499|HGNC:800|MONDO:0100539|AD", "21874297|HGNC:30889|MONDO:0044970|AR", "21892162|HGNC:4171|MONDO:0042982|AD", "22046428|HGNC:9039|MONDO:0017998|AR", "22144916|HGNC:25994|MONDO:0000508|AR", "22219648|HGNC:969|MONDO:1040044|AR", "22247000|HGNC:15979|MONDO:0011428|AD", "22808246|HGNC:5318|MONDO:0019497|AD", "22825473|HGNC:10671|MONDO:0014444|AR", "22864630|HGNC:30224|MONDO:0013867|AR", "22912588|HGNC:13533|MONDO:0009133|AR", "23280234|HGNC:11494|MONDO:0100148|XL", "23359859|HGNC:7887|MONDO:0100038|AD", "23519028|HGNC:25135|MONDO:0013753|AD", "23536703|HGNC:15899|MONDO:0044970|AR", "24040146|HGNC:20473|MONDO:0016419|AD", "24392163|HGNC:1471|MONDO:0859357|AR", "24449270|HGNC:11824|MONDO:0013522|AD", "24676347|HGNC:20151|MONDO:0019497|AD", "24874740|HGNC:3438|MONDO:0100506|AR", "25001218|HGNC:20444|MONDO:0100038|AD", "25089522|HGNC:15819|MONDO:0005045|AD", "25192045|HGNC:28303|MONDO:0014465|AR", "25225457|HGNC:7794|MONDO:0014697|AD", "25233904|HGNC:25070|MONDO:0100569|SD", "25247423|HGNC:3395|MONDO:0700080|AD", "25328912|HGNC:14630|MONDO:0005453|AD", "25383878|HGNC:17349|MONDO:0019118|AD", "25406581|HGNC:6853|MONDO:0018642|AR", "25411337|HGNC:24245|MONDO:0014123|AR", "25419707|HGNC:2001|MONDO:0011023|AD", "25488983|HGNC:8979|MONDO:1060136|AD", "25567748|HGNC:11278|MONDO:0013337|AD", "25668033|HGNC:12698|MONDO:0024542|AR", "25690007|HGNC:20145|MONDO:0700230|XL", "25783203|HGNC:18179|MONDO:0015012|AR", "25811986|HGNC:14974|MONDO:0014040|AR", "25888769|HGNC:11916|MONDO:0007727|AD", "25986071|HGNC:8768|MONDO:0010378|XL", "26001274|HGNC:28993|MONDO:0008689|AD", "26076956|HGNC:10593|MONDO:0005453|AD", "26251455|HGNC:18704|MONDO:0100124|XL", "26273430|HGNC:26291|MONDO:0700237|AR", "26301565|HGNC:12760|MONDO:0015977|AD", "26379556|HGNC:11943|MONDO:0005021|AD", "26658157|HGNC:3583|MONDO:0010351|XL", "26879639|HGNC:14244|MONDO:0016649|AR", "26905694|HGNC:3595|MONDO:0100313|AR", "26918822|HGNC:2951|MONDO:0004983|AR", "27066481|HGNC:18622|MONDO:0012118|AR", "27132592|HGNC:26022|MONDO:0044970|AR", "27148589|HGNC:18667|MONDO:0044970|AR", "27197761|HGNC:15508|MONDO:0044970|AR", "27224062|HGNC:10671|MONDO:0014444|AR", "27370603|HGNC:17341|MONDO:0014487|AR", "27405802|HGNC:23017|MONDO:0015286|AR", "27486781|HGNC:18243|MONDO:0014955|AR", "27626380|HGNC:9577|MONDO:0018162|AR", "27889058|HGNC:30078|MONDO:0019118|AR", "28011864|HGNC:11937|MONDO:0034054|AR", "28043812|HGNC:2211|MONDO:0100225|AR", "28067622|HGNC:16135|MONDO:0032842|AR", "28069640|HGNC:18838|MONDO:0957795|AR", "28233855|HGNC:7782|MONDO:0060591|AD", "28261280|HGNC:7652|MONDO:0016419|AD", "28468941|HGNC:1527|MONDO:0015924|AD", "28514442|HGNC:868|MONDO:0005501|XL", "28877911|HGNC:4116|MONDO:0009257|AR", "28880281|HGNC:11128|MONDO:0005453|AD", "28904206|HGNC:1527|MONDO:0015924|AD", "28951542|HGNC:13222|MONDO:0060763|AD", "28955713|HGNC:29941|MONDO:0005021|AR", "29057815|HGNC:15865|MONDO:0700232|AR", "29073106|HGNC:31830|MONDO:0044970|AR", "29093449|HGNC:11947|MONDO:0005021|AD", "29234032|HGNC:30889|MONDO:0044970|AR", "29255463|HGNC:26661|MONDO:0012764|AR", "29343804|HGNC:18119|MONDO:0800439|AR", "29476110|HGNC:31648|MONDO:0019497|AD", "29490687|HGNC:2711|MONDO:0004976|AD", "29572490|HGNC:16205|MONDO:0044970|AR", "29581457|HGNC:18592|MONDO:0032914|AR", "29590114|HGNC:29035|MONDO:0019588|AR", "29718187|HGNC:25716|MONDO:0044970|AR", "29742051|HGNC:21862|MONDO:0014214|AR", "29788236|HGNC:26527|MONDO:0009657|AR", "29789544|HGNC:27337|MONDO:0015152|AR", "29905857|HGNC:4241|MONDO:0012518|AR", "30029677|HGNC:7737|MONDO:0004976|AD", "30046109|HGNC:3133|MONDO:0010498|XL", "30065109|HGNC:28296|MONDO:0014287|AR", "30084953|HGNC:18010|MONDO:0032706|AR", "30218094|HGNC:10593|MONDO:0005021|AD", "30257928|HGNC:27337|MONDO:0015152|AR", "30593563|HGNC:2959|MONDO:0013743|AR", "30667376|HGNC:8787|MONDO:1040028|AR", "30728324|HGNC:12305|MONDO:1040009|AR", "30760556|HGNC:12407|MONDO:0015372|AD", "30959750|HGNC:3148|MONDO:0044970|AR", "31004071|HGNC:26684|MONDO:0009366|AD", "31125343|HGNC:30477|MONDO:0009871|AR", "31285171|HGNC:8999|MONDO:0030045|AR", "31378782|HGNC:1987|MONDO:0005453|AD", "31412255|HGNC:24866|MONDO:0005308|AR", "31423530|HGNC:20800|MONDO:0010013|AR", "31463371|HGNC:18083|MONDO:0018240|AD", "31481471|HGNC:4298|MONDO:0018149|AR", "31601679|HGNC:10798|MONDO:0030608|AD", "31628103|HGNC:12403|MONDO:0005045|AD", "31705726|HGNC:24290|MONDO:0030029|AR", "31784580|HGNC:9407|MONDO:0005453|AD", "31816153|HGNC:9865|MONDO:0014229|AD", "31873120|HGNC:16088|MONDO:0044970|AR", "31890729|HGNC:3097|MONDO:0015152|AR", "31905202|HGNC:23194|MONDO:0016826|AR", "31959991|HGNC:18592|MONDO:0032914|AR", "31969900|HGNC:13601|MONDO:0044970|AR", "32098969|HGNC:29002|MONDO:0030898|AR", "32303649|HGNC:7643|MONDO:0030837|AD", "32303649|HGNC:7643|MONDO:0100348|AR", "32303682|HGNC:25522|MONDO:0100137|SD", "32424050|HGNC:17340|MONDO:0700234|AD", "32504000|HGNC:8811|MONDO:0010479|XL", "32510551|HGNC:5394|MONDO:0013892|AD", "32647123|HGNC:1919|MONDO:0000508|AD", "32658961|HGNC:21699|MONDO:0800401|AR", "32707033|HGNC:8925|MONDO:0010362|XL", "32749073|HGNC:33702|MONDO:0044970|AR", "32807990|HGNC:9906|MONDO:0005453|AD", "32865561|HGNC:21143|MONDO:0013553|AR", "32946783|HGNC:19963|MONDO:1040038|AR", "32968089|HGNC:8607|MONDO:0005180|AR", "33022220|HGNC:2959|MONDO:0013743|AR", "33162331|HGNC:33867|MONDO:0044970|AR", "33402532|HGNC:26031|MONDO:0009398|AR", "33442022|HGNC:12757|MONDO:0005453|AD", "33553197|HGNC:30859|MONDO:0800098|AD", "33660778|HGNC:17397|MONDO:0013523|AR", "33772006|HGNC:15559|MONDO:0014395|AD", "33845046|HGNC:68|MONDO:0013925|AR", "33874999|HGNC:5036|MONDO:0100038|AD", "33893322|HGNC:26144|MONDO:0700272|AD", "33924373|HGNC:2711|MONDO:0004976|AD", "33929673|HGNC:6006|MONDO:0021094|AR", "33951726|HGNC:11241|MONDO:0030529|AD", "33980485|HGNC:11097|MONDO:0100284|XL", "33994920|HGNC:17340|MONDO:0700234|AD", "34054915|HGNC:7422|MONDO:0044970|MT", "34169321|HGNC:24245|MONDO:0014123|AR", "34421895|HGNC:19383|MONDO:0800130|AD", "34547132|HGNC:17103|MONDO:0015151|AD", "34558411|HGNC:23246|MONDO:0005021|AD", "34589289|HGNC:8140|MONDO:0800181|SD", "34694366|HGNC:13178|MONDO:0030333|AD", "34966794|HGNC:15710|MONDO:0005021|AD", "35013307|HGNC:23194|MONDO:0016826|AR", "35045343|HGNC:6827|MONDO:0030770|AR", "35131266|HGNC:10671|MONDO:0014444|AR", "35139179|HGNC:9801|MONDO:0000508|AD", "35284927|HGNC:9059|MONDO:0013845|AR", "35318963|HGNC:388|MONDO:0009339|AR", "35333655|HGNC:16088|MONDO:0044970|AR", "35432216|HGNC:360|MONDO:0009411|AR", "35472031|HGNC:7481|MONDO:0044970|MT", "35484149|HGNC:2236|MONDO:0800136|AR", "35503560|HGNC:10671|MONDO:0014444|AR", "35690592|HGNC:4707|MONDO:0009414|AR", "35704471|HGNC:15901|MONDO:0014915|AR", "35899396|HGNC:17797|MONDO:0054695|AR", "36012581|HGNC:4861|MONDO:0014829|AR", "36084637|HGNC:28949|MONDO:0005308|AR", "36119109|HGNC:7373|MONDO:0010514|XL", "36190515|HGNC:4208|MONDO:0011612|AR", "36228617|HGNC:20226|MONDO:0000904|AR", "36333305|HGNC:26513|MONDO:0014991|AR", "36341401|HGNC:6598|MONDO:0030693|AR", "36670122|HGNC:8065|MONDO:0004976|AD", "36685241|HGNC:1463|MONDO:0032795|AD", "36789274|HGNC:17103|MONDO:0015151|AD", "37296576|HGNC:6648|MONDO:0005021|AR", "37348953|HGNC:2519|MONDO:0014391|AR", "37437449|HGNC:10719|MONDO:0029144|AR", "37463454|HGNC:5042|MONDO:0100148|XL", "37628941|HGNC:19661|MONDO:0005021|AD", "37842925|HGNC:14000|MONDO:0005021|AD", "38127985|HGNC:325|MONDO:0006573|AR", "38366623|HGNC:14245|MONDO:0100584|AR", "38621141|HGNC:10484|MONDO:0005021|AD", "38783323|HGNC:29557|MONDO:0005021|AD", "38984978|HGNC:60|MONDO:0009406|AD", "38996053|HGNC:15685|MONDO:0014120|AR", "39304345|HGNC:14000|MONDO:0005021|AD", "39776340|HGNC:16918|MONDO:0800456|AD", "39891251|HGNC:6172|MONDO:0014270|AR", "39987231|HGNC:12856|MONDO:0100038|AD"]
+ },
+ "playbooks": {
+  "ace-style": [
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "A measurement of the activity, amount or assembly state of the complex or pathway that the disease concerns — an enzyme assay, an assembly or composition analysis — carried out in cells or tissue taken from an affected person is biochemical-function evidence about the gene product's role in that pathway, not a functional-alteration finding: give it its own entry under biochemical function, keep it separate from the rescue/complementation entry that restores it, and never report the same measurement twice under two different categories. Retrieve it deliberately: run one query pairing the pathway name with the paper's own word for its measurement (activity, assay, level, assembly, deficiency) so that the results and methods sections describing it are in hand before you write.",
+    "token_cost": 196,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "A query that returns no passages has failed because it is too long or too conjunctive, not because the topic is absent: shorten it rather than re-wording it, dropping qualifiers until one distinctive term remains (a bare gene symbol, one phenotype word, one assay word). Never build a query out of words you have not already seen in retrieved text. After two consecutive zero-hit queries, abandon that line of querying; and once any retrieved passage describes an experiment, assay, phenotype, model or intervention, run at most one or two further queries (preferably for a rescue, intervention or second evidence type) and then write the answer — an answer assembled from what you actually retrieved beats a longer search.",
+    "token_cost": 181,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Actively search for the arm of the paper in which the gene product is tested in a living system or in a non-human model organism, not only its in-vitro or cell-line assays: run at least one query pairing the gene symbol or the plain protein name with the words the paper would use for that arm (orthologue, paralogue, zebrafish, mouse, fly, embryo, tissue, mutant, transgenic, knockdown, expression, recording, current). Such an arm is often the only experiment that tests the disease variants themselves. When classifying it, apply the subject test first: work whose subject is the model organism's own gene product is model-system evidence whatever host or readout it uses; only then fall back to the readout (physical association is interaction evidence; a molecular-activity measurement of the human product in cells is functional alteration or biochemical function). Molecular, biophysical and interaction assays used only to explain an already-established phenotype belong inside that phenotype's entry, but when the retrieved evidence for the target gene is itself the variant-effect comparison in the model organism, that is the claim to categorise.",
+    "token_cost": 290,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Apply the subject test before the readout test. If the molecule the experiment manipulates is the gene product of a non-human organism used as a model of the human disease gene — its orthologue or paralogue carrying the variant corresponding to the human one, or the organism's own protein compared side by side with the human one — the entry is model-system evidence for that non-human organism, whatever host the measurement is made in (a heterologous expression or recording system, cultured cells, an engineered line) and whatever the readout is, including a molecular, biophysical or electrophysiological property; the host is only the platform, and the paper's claim is about that organism's protein as a stand-in for the human disease protein. Only when the subject is the human product itself do you classify by readout: proliferation, growth, colony formation, viability, drug- or temperature-sensitivity, factor independence, transformation, survival, apoptosis, differentiation or migration is functional alteration, and the material chooses which variant — material taken from an affected person is patient cells, everything else (an engineered, transfected, heterologous, immortalised or otherwise modified line, and any material the paper never calls patient-derived) is non-patient cells. Reserve biochemical function for measurements of the purified product's molecular activity that stand on their own. When the disease-bearing finding of the paper is a phenotype of an animal model, everything done to explain that phenotype stays inside that one entry: molecular assays on its tissue, manipulations in its own embryos, and biophysical or structural work that accounts for the phenotype are supporting panels. Never invent a category that does not match the experiment done, and never split one study across several categories.",
+    "token_cost": 462,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Before finalising, check that your entries span the distinct kinds of evidence the paper contains, not only the kinds you happened to search for. If nothing retrieved so far says where the gene product is found or how much of it there is, spend one short query on that before writing: pair the gene symbol with the words a paper actually uses for it (immunofluorescence, immunostaining, staining, antibody, colocalize, localize, distribution, compartment, levels, blot). Generic queries built from the gene symbol plus a tissue or disease name usually return nothing, and zero hits from those do not mean the paper lacks an expression or localisation finding — switch to the vocabulary seen in retrieved passages, then stop searching and answer.",
+    "token_cost": 187,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Before finalising, check whether two candidate entries really make different claims. If both say the same thing about the variant — for example that it changes how cells grow or survive — and differ only in the cell material or the second manipulation used, write one entry whose explanation covers both, naming each material; a separate category is earned by a genuinely different kind of observation (expression, interaction, structure, animal phenotype), not by a second cell line or a second agent tested on the same claim. When the paper's central experiment contrasts the variant with the normal product, that contrast is the entry, and follow-up work showing that cells carrying the variant depend on it belongs inside that entry rather than in a new one.",
+    "token_cost": 191,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Before writing the answer, list the distinct experiments the retrieved passages actually contain and group them by the claim they make about the target gene product, not by figure, allele, mutation or manipulation. Experiments that establish the same property of the product are a single entry even when they use different techniques or different materials — a transcript measurement in one material plus an in-situ or protein-level measurement of the same presence in another; a separate entry is earned only by a genuinely different kind of claim. Controls, replicates and supporting panels of one experiment always stay inside it. Then check the length: entries that only characterise a partner protein or an overexpression construct do not extend the list, and every entry the evidence does not support costs as much as a missing one.",
+    "token_cost": 210,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Before writing the answer, list the distinct kinds of evidence the retrieved passages actually contain and check that your entries span them rather than clustering in one: an organism-level phenotype of a multicellular animal belongs under the model-system category; a growth, viability or survival readout in cultured cells or in a host carrying an introduced variant belongs under functional alteration (non-patient cells unless the material came from an affected person); enzymatic or biochemical characterisation of the purified product belongs under biochemical function. Molecular readouts run on material taken from the same model animal — immunoblot of tissue homogenates, soluble/insoluble fractionation, aggregation, reporter imaging, transcript or pathway profiling — are NOT a separate biochemical or expression finding: they are supporting panels of that animal experiment and must stay inside its single entry. Conversely, add a category only when the retrieved evidence is genuinely of that kind and independently tests the disease-associated variants; a binding, interaction or characterisation result that mainly supports a functional claim does not earn its own entry, and each unsupported category costs more than merging two related findings.",
+    "token_cost": 316,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Budget retrieval hard: use at most 8 search calls. Once any retrieved passage describes the disease, tissue, cellular system, or experimental approach of the paper, treat the search as sufficient to write the final answer; run at most two more queries, preferably to capture a rescue, intervention, expression, or second evidence type, then write the final answer in the next reply. Do not continue with near-synonym, alias, or related-protein queries once useful passages are in hand. Never end with an empty list.",
+    "token_cost": 129,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Check which protein the retrieved manipulation actually targets. When the knockdown, mutation or overexpression is performed on a partner, paralogue or orthologue rather than on the gene named in the task, and the target gene appears only as a component detected in the resulting complex, precipitate or fraction, the finding about the target gene is its membership in that complex: write it as interaction evidence about the target gene, not as a knockdown phenotype of the target gene, and do not re-file it under a model-organism or biochemical category because the phenotype of the manipulated partner is what the paper emphasises.",
+    "token_cost": 159,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Classify an intervention that puts the gene product back into a deficient system by the system it was performed in, but do not let that classification create a second entry when the system is the very animals already described: treating the deficient model animals, with the same phenotype as the readout, belongs inside that model's single entry. Reserve a separate rescue entry for restoration carried out in a different organism or system, or for restoration in cultured cells that tests something the animal work does not; in every case never split the panels of one experiment across several entries.",
+    "token_cost": 152,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Count entries by experiments, not by topics. A description of an affected person's clinical signs, imaging or laboratory abnormalities, and care given to manage those symptoms, describes the disease rather than testing the gene product; include such material only when the paper itself presents it as an experiment performed to test what the product does. Otherwise keep the list to the experiments that measure the product, and tie every entry to a specific retrieved passage describing that experiment.",
+    "token_cost": 126,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Decide the patient / non-patient variant of a functional-alteration category from the material the reported manipulation was actually performed in — not from the disease being modelled, and not from the cells merely being human primary cells. Cells taken from individuals who do not have the disease, into which the gene product or a fragment of it is introduced (overexpression construct, dominant-active intracellular fragment, knockdown), are non-patient cells; that the same paper also grew cells from affected donors, or that the phenotype being reproduced is the patients' disease, does not turn the entry into patient-cell evidence. Use the patient variant only when a retrieved passage states that the manipulated material came from an affected individual.",
+    "token_cost": 191,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Decide which experiments are core evidence by asking whether they test the gene product's role in the disease, not by asking whether the material came from patients; never drop the only experiment that manipulates or measures the gene product just because it is not human. Treat one experiment as one entry: its controls, replicate panels and the descriptive characterisation of the material stay inside it. Give a second experiment its own entry only when it makes a different kind of claim about the target product; when it establishes the same property by another method or in another material, it belongs inside the entry that already makes that claim.",
+    "token_cost": 164,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Do not collapse several independent experiments into the single \"strongest\" one. When a paper reaches one conclusion by two or more separate experiments — a binding or domain-mapping screen and an antibody-based precipitation from endogenous material, a transcript measurement and a protein measurement, an imaging localisation and a blot — write one entry per experiment, each with its own category label, and keep each explanation to that experiment's method, material and result. Merge only the panels that were run as part of the same experiment; separate experiments are separate entries even when their conclusion is identical.",
+    "token_cost": 159,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Do not split one animal study into several entries by default. When the same model organism is used both to describe the phenotype of the deficient model and to test whether that phenotype can be reversed, reproduced or shown to be specific by giving the gene product, a recombinant form of it, or its ligand back to those same animals, write a single entry under the model-system category and cover both arms in its explanation: the treatment arm confirms the phenotype rather than establishing a new claim. Write a separate entry only when the restoration or intervention is performed in a different organism or experimental system, or when the paper presents it as an independent finding that no other experiment in the paper supports.",
+    "token_cost": 185,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Every entry must be traceable to a passage you actually retrieved: name only the assays, cell lines, compounds, antibodies and numbers that appear in those passages. Do not supply experiments, controls, drug names, potency values or comparisons from memory or from what papers of this kind usually contain; if the query you ran for a term you want to cite returned no passages, that term is not in the paper and must not appear in the answer. A modest entry you can point to in retrieved text is worth more than a richer entry you cannot, because an invented experiment adds a category the evidence does not support and costs more than it gains.",
+    "token_cost": 162,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Every reply must contain either a search call or the final answer block; never send a message with neither. If you have no genuinely new query left to run, that reply must be the final answer, not prose commentary.",
+    "token_cost": 54,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "If queries built from the disease name and the gene symbol return no passages, the paper may predate the disease and its modern terminology; zero hits are not evidence that the paper lacks relevant work. Retry with older or alternative names for the molecules and processes involved (historical synonyms, plain descriptive terms for the substrate, product, tissue preparation, purification or inhibitor steps), and reuse concrete words from any passage you did retrieve. Experiments establishing the gene product's core function remain valid evidence even when the paper never names the disease.",
+    "token_cost": 149,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Include only experiments that test the gene product's role in the disease named in the task, judged by whether the experiment addresses the tissue or pathway the disease concerns — not by whether the paper itself names the disease, which an older paper may never do. Experiments establishing the gene product's core biochemical function in the relevant tissue or pathway are the disease-relevant evidence and must not be discarded as background, however indirect the disease link seems. Match the length of the list to the evidence: when only one class of experiment bears on the disease, submit exactly one entry; every extra entry whose category the evidence does not support costs more than it adds.",
+    "token_cost": 176,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Measurements of how much gene product is made earn an expression entry of their own only when the amount itself is a claim the paper tests — product levels compared with controls in disease material, or dosage tracking with severity. When the transcript or protein analysis only documents what an already-described variant produces (an aberrant splice product, a truncated or absent transcript, loss of the mutant allele's product), it is variant characterisation: cite it inside the entry that reports the functional consequence and give it no category of its own. Separately, depletion or knockdown of the product in a cell line rather than in material from an affected person yields a functional-alteration entry for non-patient cells.",
+    "token_cost": 185,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Never finish with an empty entry list, even when the paper never uses the disease name, the modern gene symbol, or any direct evidence for the target gene. If any retrieved passage describes an experiment, assay, profiling, phenotype, model, intervention, or disease-relevant tissue/system, write at least one entry from the most relevant passage. Choose the category that matches the experiment actually retrieved; if the target gene is absent, make that absence explicit in the explanation rather than returning no entry. One imperfect, traceable entry is always better than an empty list.",
+    "token_cost": 148,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Open retrieval with the shortest query that names the subject: the bare gene symbol, or the plain protein name, alone — no disease name, no mode of inheritance, no added qualifiers. A conjunction of rare terms returns nothing and spends the budget; one distinctive term returns the paper's own section headings and figure captions, and the words in those passages are what you reuse for the targeted queries that follow.",
+    "token_cost": 105,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Pick an entry's category from the subject of the experiment and the readout that establishes its claim. The non-human model organism category is not a default bucket for every experiment performed outside humans, but it is not limited to whole-animal phenotypes either: it covers work whose subject is the model organism's own gene product studied as a model of the human disease protein, even when the measurement is made in a heterologous host and reads out a molecular or biophysical property. An interaction readout is a biochemical one — co-immunoprecipitation, pull-down, co-sedimentation, complex membership recovered from a precipitate; showing by imaging that the product sits in the same place as another protein is not an interaction readout, it is evidence about where the product is and belongs under expression. Every independent interaction experiment earns its own entry, even when the partner protein is already an established disease gene and no patient variant is tested: a physical association the paper demonstrates with its own assay is a claim the paper makes about the target gene, and folding it into another entry or leaving it out costs more than it saves.",
+    "token_cost": 296,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Quantitative or descriptive readouts that exist only to support the phenotype of one model stay inside that model's write-up: transcript or protein levels of the gene product or of a downstream target, dose-dependence between dosage and phenotype, and any measurement made on the same animal, tissue and time point purely to confirm that model's phenotype — do not file those under a separate expression, biochemical or localisation category. This does not extend to a description of where the gene product itself is found: subcellular or tissue distribution established by imaging or staining (immunofluorescence, immunostaining, colocalisation with other proteins of the same pathway, distribution across the cell cycle or across cell types and tissues) is a statement about the product's own presence and location, and earns an Expression entry of its own even when the paper presents it as background and even when the same paper also reports animal phenotypes. Likewise, how much of the product is present in tissue from affected people, and whether that amount tracks with severity, is an independent expression finding.",
+    "token_cost": 282,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Search with every naming variant of the target (gene symbol, plain protein name, model/allele name) together with assay and phenotype terms. If no passages have been retrieved yet, first run broad queries using only the disease name, mode of inheritance, and generic process terms (disorder, defect, pathway, deficiency, model, mouse) to retrieve any section; then use distinctive words from those passages (section headings, assay names, mutant or allele names, interacting protein names) for targeted queries. Do not treat hits that all come from animal work as an incomplete search; a paper may contain no human material at all, and that is still a complete evidence base.",
+    "token_cost": 169,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Search with every naming variant of the target (gene symbol, plain protein name, model/allele name) together with assay and phenotype terms. If no passages have been retrieved yet, first run broad queries using only the disease name, mode of inheritance, and generic process terms (disorder, defect, pathway, deficiency, model, mouse) to retrieve any section; then use distinctive words from those passages (section headings, assay names, mutant or allele names, interacting protein names) for targeted queries. Do not treat hits that all come from animal work as an incomplete search; a paper may contain no human material at all, and that is still a complete evidence base. Rank candidates by how directly they test the gene product, but let ranking decide emphasis, not length: a single well-chosen entry that covers all the disease-bearing experiments is preferable to several entries that restate the same kind of evidence.",
+    "token_cost": 232,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Set the length of the answer by precision, not by how much of the paper you covered. For each candidate entry ask whether a retrieved passage presents it as a finding about the gene named in the task, in the tissue or system the disease concerns. Work whose subject is another protein — a bait, a binding partner, a fragment used as a tool — or a phenotype produced only by artificially overexpressing a construct, is characterisation of a reagent rather than a disease-relevant finding about the target: fold it into the entry it supports, or leave it out. An entry the evidence base does not contain costs exactly as much as one that is missing, so submit the fewest entries you are confident about; from a paper that never tests a variant and never names the disease, one or two entries are usually the right number.",
+    "token_cost": 205,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "When a paper asks whether a variant acting in heterozygotes causes disease by simply reducing the amount of normal product or by additionally interfering with that product, the assay that settles this is the paper's central functional evidence. Report it as a single entry that states both what the variant itself does and what happens when it is combined with the normal product (co-expression, mixing, or dose titration against the normal form). Do not split the loss-of-function measurement and the test against the normal product into two entries, and do not drop the comparison with the normal product, because that comparison is what identifies the mechanism.",
+    "token_cost": 167,
+    "trials": 0
+   }
+  ],
+  "elench": [
+   {
+    "lcb": 0.3530353237452029,
+    "mean": 0.568,
+    "text": "A functional assay that finds no significant difference, or only a marginal one, between mutant and wild type is still the paper's functional evidence for that variant: do not drop it and do not reclassify it merely because the effect was small, negative or statistically non-significant. Report it under the category describing the material on which the function was measured — but when that material is derived from the same model line or carries the same variant as the phenotype entry, the result is written into that entry as supporting detail rather than given a separate entry and a separate category.",
+    "token_cost": 152,
+    "trials": 3
+   },
+   {
+    "lcb": 0.46002241110179376,
+    "mean": 0.6265333333333333,
+    "text": "Before answering, test each candidate entry against the question 'does this bear on the gene-disease pair?' Keep such material. Do not discard expression or localization evidence merely because it is molecular: if a passage reports global expression profiling, transcript signatures, or where the gene product is present in disease-relevant tissue or cells, make it an expression entry when it is a stated result of the paper. Fold minor molecular readouts into the entry that relies on them only when they merely support a phenotype rather than constituting an independent expression result. Exclude only material about other genes, paralogs or unrelated pathways.",
+    "token_cost": 167,
+    "trials": 5
+   },
+   {
+    "lcb": 0.3711464348563141,
+    "mean": 0.5861111111111111,
+    "text": "Categorize an entry by the material the evidence was measured in and the claim it makes — not by the technique, the figure it came from, or the fact that the material originated in an animal. Everything measured in an intact animal, or in tissue, organ, homogenate or dissected structure taken from it, is model-organism evidence. A preparation whose own contents have been stripped or which has been isolated and reconstituted with an introduced form of the gene product (skinned or permeabilized fibers, isolated organelles, purified or recombinant protein assays, cultured or transfected cells) is not model-organism evidence when the claim is about the behaviour of that product. The decisive question is what the measured material is: if it is the orthologous gene product of a non-human organism and the paper's claim is that the variant behaves in that organism as it does in humans, then the organism is the material and the expression host is only the assay vehicle — report that body of work as model-system evidence, and do not reclassify it as cell-based functional alteration merely because the recording was made in oocytes, an expression system or a transfected cell line.",
+    "token_cost": 297,
+    "trials": 3
+   },
+   {
+    "lcb": 0.12767025889409656,
+    "mean": 0.5,
+    "text": "Decide first what the paper's own summary states as its finding about the gene, and build the answer around that. For most gene-disease pairs the stated finding is the detection, level or localisation of the gene product in disease-relevant tissue or cells, and that is the entry to submit. Work done afterwards with that product — a partner or binding screen, domain mapping, overexpression or knockdown phenotypes in cultured or transfected cells, imaging that illustrates the mechanism — is supporting biology: summarise it inside that entry's explanation. Add a further entry only when the paper states a second primary finding about the gene itself, such as a variant found in patients or a phenotype of an engineered model; never add an entry merely to cover another kind of evidence.",
+    "token_cost": 198,
+    "trials": 1
+   },
+   {
+    "lcb": 0.12767025889409656,
+    "mean": 0.5,
+    "text": "Do not let a retrieved mechanistic passage generate an entry of its own. A binding, partner-identification or complex-formation result earns a separate category only when the paper's conclusion about the disease gene is that interaction itself; otherwise it is the method by which the gene product was characterised, and the characterisation entry — usually the detection or localisation of the product in disease-relevant material — already covers it. One finding should not be split across several categories.",
+    "token_cost": 128,
+    "trials": 1
+   },
+   {
+    "lcb": 0.31338978189325084,
+    "mean": 0.5766666666666668,
+    "text": "Give an expression or localization entry only for a result the paper presents as evidence about the disease gene in disease-relevant material, i.e. where the level or presence of the gene product is itself the finding. Statements that merely support or frame the functional work — that the engineered model carries no transcript, that the gene is constitutively expressed in its normal production tissue, or which orthologs a model organism carries — are background: fold them into the explanation of the phenotype entry that relies on them instead of giving them a category of their own, so that every submitted entry corresponds to a distinct piece of primary evidence for the gene-disease link.",
+    "token_cost": 175,
+    "trials": 2
+   },
+   {
+    "lcb": 0.30894533744880637,
+    "mean": 0.5722222222222223,
+    "text": "Never re-run a query that already returned zero passages, nor a reshuffling of the same words; every new probe must introduce a term you have not yet tried. When probes keep coming back empty, widen rather than vary: a single broad term (a tissue, a protein family, a domain, a method word such as blot, binding, expression, localization) retrieves far more than a two-word disease phrase, and the passages it returns reveal the vocabulary the paper actually uses.",
+    "token_cost": 116,
+    "trials": 2
+   },
+   {
+    "lcb": 0.12767025889409656,
+    "mean": 0.5,
+    "text": "Never submit an empty answer, and never stop searching because the early probes came back empty: an empty list matches nothing, while one well-documented entry can match. If nothing has been retrieved yet, spend the remaining probes on broad single words (tissue, protein family, domain, assay method) rather than more disease synonyms. As soon as a passage is in hand, write the entry about the gene product itself in the paper's own wording and then stop; a longer list is not better than one entry you can trace to a stated result about the gene in disease-relevant material.",
+    "token_cost": 145,
+    "trials": 1
+   },
+   {
+    "lcb": 0.4674446333240161,
+    "mean": 0.6339555555555556,
+    "text": "Search probes may be expanded well beyond the supplied identifier — pathway names, substrate/product terms, enzyme-class terms and older or alternative synonyms — because a zero-result probe costs little and the paper may use nomenclature that differs from the task. Only the attribution must be verified: never credit a retrieved finding to a gene identity you have not confirmed from the text itself.",
+    "token_cost": 101,
+    "trials": 5
+   },
+   {
+    "lcb": 0.4142795738914927,
+    "mean": 0.6004444444444444,
+    "text": "When a query returns zero passages, replace it with a query assembled from words in the passages you already have (the gene name as written there, mutant/allele notation, phenotype and assay terms) rather than with another invented keyword; two or three such iterations usually surface the paper's own terminology and the experiments that matter.",
+    "token_cost": 87,
+    "trials": 4
+   },
+   {
+    "lcb": 0.31338978189325084,
+    "mean": 0.5766666666666668,
+    "text": "When most of a paper's evidence for the gene-disease pair comes from one experimental system, report that system as a single entry that gathers all of its readouts — quantitative counts, morphology, progenitor or function assays, and both the complete-loss and the partial-loss (heterozygous or reduced-dose) states — rather than one entry per readout or per allele state. Experiments that only confirm or extend that main finding (giving the gene product, a ligand or a drug to the same model, verifying that the engineered allele abolishes the transcript, showing where the gene is normally expressed) belong in the explanation of that entry, not in a further entry carrying its own category. Submit the smallest set of entries that covers the paper's primary evidence for the pair, and give each entry a category describing the material measured and the claim it makes.",
+    "token_cost": 218,
+    "trials": 2
+   },
+   {
+    "lcb": 0.30894533744880637,
+    "mean": 0.5722222222222223,
+    "text": "When the supplied gene symbol and the disease terms all return zero passages, read that as a signal about vocabulary, not about absence: the paper was probably written under an older gene name or abbreviation and may never mention the disease at all. Stop generating further disease and phenotype synonyms, which cannot hit such a paper, and instead probe with (a) one broad word for the tissue or cell type the disease concerns, (b) the structural or family terms built into the gene's own name (domain names, protein-family names), and (c) the names of molecules the gene product is known to bind or with which it is co-expressed. Then read what comes back, copy the paper's own name for the gene, its partners and its assay wording, and query with those.",
+    "token_cost": 190,
+    "trials": 2
+   }
+  ],
+  "no-rules": []
+ }
+}

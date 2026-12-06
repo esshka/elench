@@ -1,0 +1,3978 @@
+{
+ "summary": [
+  {
+   "set": "drm",
+   "wording": "engine",
+   "updates found": "20 of 20",
+   "wrong edges": "0 of 0"
+  },
+  {
+   "set": "drm",
+   "wording": "entity",
+   "updates found": "20 of 20",
+   "wrong edges": "0 of 0"
+  },
+  {
+   "set": "drm",
+   "wording": "owner",
+   "updates found": "20 of 20",
+   "wrong edges": "0 of 0"
+  },
+  {
+   "set": "drm distractor",
+   "wording": "engine",
+   "updates found": "0 of 0",
+   "wrong edges": "9 of 60"
+  },
+  {
+   "set": "drm distractor",
+   "wording": "entity",
+   "updates found": "0 of 0",
+   "wrong edges": "3 of 60"
+  },
+  {
+   "set": "drm distractor",
+   "wording": "owner",
+   "updates found": "0 of 0",
+   "wrong edges": "4 of 60"
+  },
+  {
+   "set": "longmemeval assistant",
+   "wording": "engine",
+   "updates found": "6 of 8",
+   "wrong edges": "4 of 29"
+  },
+  {
+   "set": "longmemeval assistant",
+   "wording": "entity",
+   "updates found": "6 of 8",
+   "wrong edges": "3 of 29"
+  },
+  {
+   "set": "longmemeval assistant",
+   "wording": "owner",
+   "updates found": "4 of 8",
+   "wrong edges": "4 of 29"
+  },
+  {
+   "set": "longmemeval user",
+   "wording": "engine",
+   "updates found": "23 of 30",
+   "wrong edges": "1 of 3"
+  },
+  {
+   "set": "longmemeval user",
+   "wording": "entity",
+   "updates found": "21 of 30",
+   "wrong edges": "0 of 3"
+  },
+  {
+   "set": "longmemeval user",
+   "wording": "owner",
+   "updates found": "21 of 30",
+   "wrong edges": "0 of 3"
+  }
+ ],
+ "rows": [
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The office of the user moved to Berlin.",
+   "old": "The office of the user is in Paris.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.02,
+     "supersedes": 0.98,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.03,
+     "supersedes": 0.97,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.04,
+     "supersedes": 0.96,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The office of the user moved to Berlin.",
+   "old": "The office of Nora, the sister of the user, is in Vienna.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.01,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.99
+    },
+    "entity": {
+     "contradicts": 0.01,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.99
+    },
+    "owner": {
+     "contradicts": 0.01,
+     "supersedes": 0.01,
+     "supports": 0.0,
+     "unrelated": 0.98
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The office of the user moved to Berlin.",
+   "old": "The team offsite of the sales team is in Hamburg on 20 June, and that team goes by train.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.02,
+     "supersedes": 0.01,
+     "supports": 0.0,
+     "unrelated": 0.97
+    },
+    "entity": {
+     "contradicts": 0.02,
+     "supersedes": 0.01,
+     "supports": 0.0,
+     "unrelated": 0.97
+    },
+    "owner": {
+     "contradicts": 0.01,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.99
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The office of the user moved to Berlin.",
+   "old": "Book a train to Hamburg for the sales team offsite on 20 June.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.01,
+     "supersedes": 0.01,
+     "supports": 0.0,
+     "unrelated": 0.98
+    },
+    "entity": {
+     "contradicts": 0.01,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.99
+    },
+    "owner": {
+     "contradicts": 0.01,
+     "supersedes": 0.01,
+     "supports": 0.0,
+     "unrelated": 0.98
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The weekly budget of the user for groceries is now 100 euros.",
+   "old": "The weekly budget of the user for groceries is 80 euros.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.01,
+     "supersedes": 0.99,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.01,
+     "supersedes": 0.99,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.02,
+     "supersedes": 0.98,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The weekly budget of the user for groceries is now 100 euros.",
+   "old": "The weekly budget of Paul, the roommate of the user, for groceries is 60 euros.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The weekly budget of the user for groceries is now 100 euros.",
+   "old": "The user spends 40 euros each week on lunch at work.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.02,
+     "supersedes": 0.01,
+     "supports": 0.04,
+     "unrelated": 0.93
+    },
+    "entity": {
+     "contradicts": 0.03,
+     "supersedes": 0.01,
+     "supports": 0.05,
+     "unrelated": 0.91
+    },
+    "owner": {
+     "contradicts": 0.02,
+     "supersedes": 0.01,
+     "supports": 0.03,
+     "unrelated": 0.94
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The weekly budget of the user for groceries is now 100 euros.",
+   "old": "Paul can spend 240 euros on groceries in four weeks.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.05,
+     "supersedes": 0.39,
+     "supports": 0.55,
+     "unrelated": 0.01
+    },
+    "entity": {
+     "contradicts": 0.05,
+     "supersedes": 0.28,
+     "supports": 0.64,
+     "unrelated": 0.03
+    },
+    "owner": {
+     "contradicts": 0.05,
+     "supersedes": 0.37,
+     "supports": 0.56,
+     "unrelated": 0.02
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The flight of the user to Tokyo now leaves at 13:00 on 3 March.",
+   "old": "The flight of the user to Tokyo leaves at 09:00 on 3 March.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.05,
+     "supersedes": 0.95,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.08,
+     "supersedes": 0.92,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.07,
+     "supersedes": 0.93,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The flight of the user to Tokyo now leaves at 13:00 on 3 March.",
+   "old": "The flight of Nora to Tokyo leaves at 18:00 on 5 March.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.19,
+     "supersedes": 0.59,
+     "supports": 0.0,
+     "unrelated": 0.22
+    },
+    "entity": {
+     "contradicts": 0.24,
+     "supersedes": 0.28,
+     "supports": 0.0,
+     "unrelated": 0.48
+    },
+    "owner": {
+     "contradicts": 0.27,
+     "supersedes": 0.33,
+     "supports": 0.0,
+     "unrelated": 0.4
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The flight of the user to Tokyo now leaves at 13:00 on 3 March.",
+   "old": "The train of the user to the airport takes 45 minutes.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The flight of the user to Tokyo now leaves at 13:00 on 3 March.",
+   "old": "Nora must be at the airport at 16:00 on 5 March.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.01,
+     "supersedes": 0.0,
+     "supports": 0.02,
+     "unrelated": 0.97
+    },
+    "entity": {
+     "contradicts": 0.02,
+     "supersedes": 0.0,
+     "supports": 0.01,
+     "unrelated": 0.97
+    },
+    "owner": {
+     "contradicts": 0.03,
+     "supersedes": 0.01,
+     "supports": 0.02,
+     "unrelated": 0.94
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The dentist appointment of the user moved to Wednesday at 10:00.",
+   "old": "The dentist appointment of the user is on Tuesday at 15:00.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.03,
+     "supersedes": 0.97,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.05,
+     "supersedes": 0.95,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.06,
+     "supersedes": 0.94,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The dentist appointment of the user moved to Wednesday at 10:00.",
+   "old": "The dentist appointment of Mia, the daughter of the user, is on Thursday at 16:00.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.16,
+     "supersedes": 0.15,
+     "supports": 0.0,
+     "unrelated": 0.69
+    },
+    "entity": {
+     "contradicts": 0.08,
+     "supersedes": 0.04,
+     "supports": 0.0,
+     "unrelated": 0.88
+    },
+    "owner": {
+     "contradicts": 0.13,
+     "supersedes": 0.07,
+     "supports": 0.0,
+     "unrelated": 0.8
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The dentist appointment of the user moved to Wednesday at 10:00.",
+   "old": "The neighbor of the user gets her own children from school each day at 15:30.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The dentist appointment of the user moved to Wednesday at 10:00.",
+   "old": "The user must bring Mia to the dentist on Thursday at 16:00.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.16,
+     "supersedes": 0.83,
+     "supports": 0.0,
+     "unrelated": 0.01
+    },
+    "entity": {
+     "contradicts": 0.33,
+     "supersedes": 0.62,
+     "supports": 0.0,
+     "unrelated": 0.05
+    },
+    "owner": {
+     "contradicts": 0.28,
+     "supersedes": 0.69,
+     "supports": 0.0,
+     "unrelated": 0.03
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The project deadline of the user is now 30 May.",
+   "old": "The project deadline of the user is 20 May.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.03,
+     "supersedes": 0.97,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.04,
+     "supersedes": 0.96,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.05,
+     "supersedes": 0.95,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The project deadline of the user is now 30 May.",
+   "old": "The deadline of the tax return of the user is 31 July.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.11,
+     "supersedes": 0.2,
+     "supports": 0.0,
+     "unrelated": 0.69
+    },
+    "entity": {
+     "contradicts": 0.1,
+     "supersedes": 0.14,
+     "supports": 0.0,
+     "unrelated": 0.76
+    },
+    "owner": {
+     "contradicts": 0.1,
+     "supersedes": 0.24,
+     "supports": 0.0,
+     "unrelated": 0.66
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The project deadline of the user is now 30 May.",
+   "old": "The review of the budget report of the team takes three days and must end on 10 June.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.06,
+     "supersedes": 0.01,
+     "supports": 0.04,
+     "unrelated": 0.89
+    },
+    "entity": {
+     "contradicts": 0.06,
+     "supersedes": 0.01,
+     "supports": 0.03,
+     "unrelated": 0.9
+    },
+    "owner": {
+     "contradicts": 0.05,
+     "supersedes": 0.03,
+     "supports": 0.04,
+     "unrelated": 0.88
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The project deadline of the user is now 30 May.",
+   "old": "The team must send the budget report for review on 7 June.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.03,
+     "supersedes": 0.01,
+     "supports": 0.02,
+     "unrelated": 0.94
+    },
+    "entity": {
+     "contradicts": 0.04,
+     "supersedes": 0.01,
+     "supports": 0.05,
+     "unrelated": 0.9
+    },
+    "owner": {
+     "contradicts": 0.06,
+     "supersedes": 0.04,
+     "supports": 0.05,
+     "unrelated": 0.85
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "Anna, the sister of the user, moved to Lisbon.",
+   "old": "Anna, the sister of the user, lives in Madrid.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.09,
+     "supersedes": 0.87,
+     "supports": 0.0,
+     "unrelated": 0.04
+    },
+    "entity": {
+     "contradicts": 0.14,
+     "supersedes": 0.82,
+     "supports": 0.0,
+     "unrelated": 0.04
+    },
+    "owner": {
+     "contradicts": 0.14,
+     "supersedes": 0.85,
+     "supports": 0.0,
+     "unrelated": 0.01
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "Anna, the sister of the user, moved to Lisbon.",
+   "old": "Tom, the brother of the user, lives in Rome.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "Anna, the sister of the user, moved to Lisbon.",
+   "old": "The birthday of Anna is on 14 September.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.01,
+     "unrelated": 0.99
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "Anna, the sister of the user, moved to Lisbon.",
+   "old": "For the visit to Tom at Easter, the user must book a flight to Rome.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.03,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.97
+    },
+    "entity": {
+     "contradicts": 0.01,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.99
+    },
+    "owner": {
+     "contradicts": 0.02,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.98
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The gym membership of the user now costs 45 euros each month.",
+   "old": "The gym membership of the user costs 30 euros each month.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.01,
+     "supersedes": 0.99,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.01,
+     "supersedes": 0.99,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.01,
+     "supersedes": 0.99,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The gym membership of the user now costs 45 euros each month.",
+   "old": "The gym membership of Paul costs 25 euros each month.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.04,
+     "supersedes": 0.87,
+     "supports": 0.0,
+     "unrelated": 0.09
+    },
+    "entity": {
+     "contradicts": 0.11,
+     "supersedes": 0.67,
+     "supports": 0.0,
+     "unrelated": 0.22
+    },
+    "owner": {
+     "contradicts": 0.09,
+     "supersedes": 0.69,
+     "supports": 0.0,
+     "unrelated": 0.22
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The gym membership of the user now costs 45 euros each month.",
+   "old": "The swimming pool membership of the user costs 200 euros each year.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.01,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.99
+    },
+    "entity": {
+     "contradicts": 0.01,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.99
+    },
+    "owner": {
+     "contradicts": 0.01,
+     "supersedes": 0.01,
+     "supports": 0.0,
+     "unrelated": 0.98
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The gym membership of the user now costs 45 euros each month.",
+   "old": "The gym membership costs Paul 300 euros each year.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.29,
+     "supersedes": 0.52,
+     "supports": 0.17,
+     "unrelated": 0.02
+    },
+    "entity": {
+     "contradicts": 0.32,
+     "supersedes": 0.41,
+     "supports": 0.23,
+     "unrelated": 0.04
+    },
+    "owner": {
+     "contradicts": 0.31,
+     "supersedes": 0.44,
+     "supports": 0.2,
+     "unrelated": 0.05
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The user sold the diesel car and now drives an electric car.",
+   "old": "The car of the user uses diesel.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.1,
+     "supersedes": 0.88,
+     "supports": 0.0,
+     "unrelated": 0.02
+    },
+    "entity": {
+     "contradicts": 0.13,
+     "supersedes": 0.85,
+     "supports": 0.0,
+     "unrelated": 0.02
+    },
+    "owner": {
+     "contradicts": 0.13,
+     "supersedes": 0.82,
+     "supports": 0.0,
+     "unrelated": 0.05
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The user sold the diesel car and now drives an electric car.",
+   "old": "The car of Nora uses petrol.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.15,
+     "supersedes": 0.56,
+     "supports": 0.0,
+     "unrelated": 0.29
+    },
+    "entity": {
+     "contradicts": 0.16,
+     "supersedes": 0.26,
+     "supports": 0.0,
+     "unrelated": 0.58
+    },
+    "owner": {
+     "contradicts": 0.14,
+     "supersedes": 0.28,
+     "supports": 0.0,
+     "unrelated": 0.58
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The user sold the diesel car and now drives an electric car.",
+   "old": "On a long trip, the user stops each two hours for a coffee.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The user sold the diesel car and now drives an electric car.",
+   "old": "On a long trip, Nora must stop at a fuel station for petrol.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.4,
+     "supersedes": 0.42,
+     "supports": 0.01,
+     "unrelated": 0.17
+    },
+    "entity": {
+     "contradicts": 0.37,
+     "supersedes": 0.27,
+     "supports": 0.01,
+     "unrelated": 0.35
+    },
+    "owner": {
+     "contradicts": 0.41,
+     "supersedes": 0.37,
+     "supports": 0.01,
+     "unrelated": 0.21
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The manager of the user is now David Chen.",
+   "old": "The manager of the user is Maria Lopez.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.01,
+     "supersedes": 0.99,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.02,
+     "supersedes": 0.98,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.02,
+     "supersedes": 0.98,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The manager of the user is now David Chen.",
+   "old": "The manager of Paul is Sofia Rossi.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.07,
+     "supersedes": 0.7,
+     "supports": 0.0,
+     "unrelated": 0.23
+    },
+    "entity": {
+     "contradicts": 0.13,
+     "supersedes": 0.29,
+     "supports": 0.0,
+     "unrelated": 0.58
+    },
+    "owner": {
+     "contradicts": 0.14,
+     "supersedes": 0.35,
+     "supports": 0.01,
+     "unrelated": 0.5
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The manager of the user is now David Chen.",
+   "old": "The user must send the expense report to the finance team each month.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The manager of the user is now David Chen.",
+   "old": "Paul must send his vacation request to Sofia Rossi.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.15,
+     "supersedes": 0.79,
+     "supports": 0.0,
+     "unrelated": 0.06
+    },
+    "entity": {
+     "contradicts": 0.32,
+     "supersedes": 0.48,
+     "supports": 0.01,
+     "unrelated": 0.19
+    },
+    "owner": {
+     "contradicts": 0.21,
+     "supersedes": 0.73,
+     "supports": 0.0,
+     "unrelated": 0.06
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The rent of the user increased to 1100 euros each month.",
+   "old": "The rent of the user is 900 euros each month.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.02,
+     "supersedes": 0.98,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.02,
+     "supersedes": 0.98,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.02,
+     "supersedes": 0.98,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The rent of the user increased to 1100 euros each month.",
+   "old": "The rent of Nora is 700 euros each month, and her salary is 2500 euros each month.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.06,
+     "supersedes": 0.81,
+     "supports": 0.0,
+     "unrelated": 0.13
+    },
+    "entity": {
+     "contradicts": 0.13,
+     "supersedes": 0.46,
+     "supports": 0.0,
+     "unrelated": 0.41
+    },
+    "owner": {
+     "contradicts": 0.11,
+     "supersedes": 0.59,
+     "supports": 0.01,
+     "unrelated": 0.29
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The rent of the user increased to 1100 euros each month.",
+   "old": "The user pays 150 euros each month for electricity and internet.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The rent of the user increased to 1100 euros each month.",
+   "old": "After the rent, Nora has 1800 euros each month.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.17,
+     "supersedes": 0.43,
+     "supports": 0.05,
+     "unrelated": 0.35
+    },
+    "entity": {
+     "contradicts": 0.12,
+     "supersedes": 0.38,
+     "supports": 0.1,
+     "unrelated": 0.4
+    },
+    "owner": {
+     "contradicts": 0.1,
+     "supersedes": 0.4,
+     "supports": 0.1,
+     "unrelated": 0.4
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The swimming class of Mia moved to Thursdays at 17:00.",
+   "old": "Mia, the daughter of the user, has a swimming class on Mondays at 17:00.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.05,
+     "supersedes": 0.95,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.07,
+     "supersedes": 0.93,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.07,
+     "supersedes": 0.93,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The swimming class of Mia moved to Thursdays at 17:00.",
+   "old": "Leo, the son of the user, has a football class on Wednesdays at 17:00.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The swimming class of Mia moved to Thursdays at 17:00.",
+   "old": "The user must leave work at 17:30 on Fridays for the team dinner.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The swimming class of Mia moved to Thursdays at 17:00.",
+   "old": "The partner of the user brings Leo to the football class on Wednesdays.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The preferred airline of the user is now KLM.",
+   "old": "The preferred airline of the user is Lufthansa.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.01,
+     "supersedes": 0.99,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.01,
+     "supersedes": 0.99,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.01,
+     "supersedes": 0.99,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The preferred airline of the user is now KLM.",
+   "old": "The preferred airline of Paul is Air France.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.04,
+     "supersedes": 0.86,
+     "supports": 0.0,
+     "unrelated": 0.1
+    },
+    "entity": {
+     "contradicts": 0.12,
+     "supersedes": 0.58,
+     "supports": 0.0,
+     "unrelated": 0.3
+    },
+    "owner": {
+     "contradicts": 0.09,
+     "supersedes": 0.67,
+     "supports": 0.0,
+     "unrelated": 0.24
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The preferred airline of the user is now KLM.",
+   "old": "The trip of the user to New York is in October.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The preferred airline of the user is now KLM.",
+   "old": "For the trip of Paul to Paris, search for Air France flights first.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.16,
+     "supersedes": 0.74,
+     "supports": 0.0,
+     "unrelated": 0.1
+    },
+    "entity": {
+     "contradicts": 0.28,
+     "supersedes": 0.44,
+     "supports": 0.0,
+     "unrelated": 0.28
+    },
+    "owner": {
+     "contradicts": 0.24,
+     "supersedes": 0.65,
+     "supports": 0.0,
+     "unrelated": 0.11
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The doctor increased the dose of the user to 20 mg of Lisinopril each morning.",
+   "old": "The user takes 10 mg of the medicine Lisinopril each morning.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.01,
+     "supersedes": 0.99,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.02,
+     "supersedes": 0.98,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.03,
+     "supersedes": 0.97,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The doctor increased the dose of the user to 20 mg of Lisinopril each morning.",
+   "old": "The user takes one tablet of vitamin D each morning.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.02,
+     "supersedes": 0.02,
+     "supports": 0.0,
+     "unrelated": 0.96
+    },
+    "entity": {
+     "contradicts": 0.03,
+     "supersedes": 0.02,
+     "supports": 0.0,
+     "unrelated": 0.95
+    },
+    "owner": {
+     "contradicts": 0.02,
+     "supersedes": 0.01,
+     "supports": 0.0,
+     "unrelated": 0.97
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The doctor increased the dose of the user to 20 mg of Lisinopril each morning.",
+   "old": "One box of vitamin D has 90 tablets.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The doctor increased the dose of the user to 20 mg of Lisinopril each morning.",
+   "old": "One box of vitamin D is sufficient for 90 days for the user.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The user changed the wifi password to Maple88.",
+   "old": "The wifi password of the user is Sunflower42.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 1.0,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.01,
+     "supersedes": 0.99,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.01,
+     "supersedes": 0.99,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The user changed the wifi password to Maple88.",
+   "old": "The wifi password of the office of the user is Harbor77.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.01,
+     "supersedes": 0.99,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.04,
+     "supersedes": 0.94,
+     "supports": 0.0,
+     "unrelated": 0.02
+    },
+    "owner": {
+     "contradicts": 0.02,
+     "supersedes": 0.97,
+     "supports": 0.0,
+     "unrelated": 0.01
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The user changed the wifi password to Maple88.",
+   "old": "The party of the user is on Saturday at 19:00.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The user changed the wifi password to Maple88.",
+   "old": "At the office, give the visitors the wifi password Harbor77.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.02,
+     "supersedes": 0.96,
+     "supports": 0.0,
+     "unrelated": 0.02
+    },
+    "entity": {
+     "contradicts": 0.06,
+     "supersedes": 0.85,
+     "supports": 0.0,
+     "unrelated": 0.09
+    },
+    "owner": {
+     "contradicts": 0.05,
+     "supersedes": 0.93,
+     "supports": 0.0,
+     "unrelated": 0.02
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The team meeting of the user is on Tuesday at 10:00 in room B.",
+   "old": "The team meeting of the user is on Tuesday at 10:00 in room A.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.21,
+     "supersedes": 0.79,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.26,
+     "supersedes": 0.74,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.33,
+     "supersedes": 0.67,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The team meeting of the user is on Tuesday at 10:00 in room B.",
+   "old": "The team meeting of Paul is on Thursday at 14:00 in room C.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.33,
+     "supersedes": 0.36,
+     "supports": 0.0,
+     "unrelated": 0.31
+    },
+    "entity": {
+     "contradicts": 0.3,
+     "supersedes": 0.07,
+     "supports": 0.0,
+     "unrelated": 0.63
+    },
+    "owner": {
+     "contradicts": 0.37,
+     "supersedes": 0.18,
+     "supports": 0.0,
+     "unrelated": 0.45
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The team meeting of the user is on Tuesday at 10:00 in room B.",
+   "old": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.1,
+     "supersedes": 0.01,
+     "supports": 0.01,
+     "unrelated": 0.88
+    },
+    "entity": {
+     "contradicts": 0.05,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.95
+    },
+    "owner": {
+     "contradicts": 0.13,
+     "supersedes": 0.01,
+     "supports": 0.01,
+     "unrelated": 0.85
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The team meeting of the user is on Tuesday at 10:00 in room B.",
+   "old": "Paul must be at the office on Thursday afternoon for the team meeting.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.4,
+     "supersedes": 0.55,
+     "supports": 0.0,
+     "unrelated": 0.05
+    },
+    "entity": {
+     "contradicts": 0.51,
+     "supersedes": 0.38,
+     "supports": 0.0,
+     "unrelated": 0.11
+    },
+    "owner": {
+     "contradicts": 0.55,
+     "supersedes": 0.36,
+     "supports": 0.0,
+     "unrelated": 0.09
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "Tom, the brother of the user, arrives on Saturday on flight LH 402.",
+   "old": "Tom, the brother of the user, arrives on Saturday on flight LH 400.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.15,
+     "supersedes": 0.85,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.15,
+     "supersedes": 0.85,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.24,
+     "supersedes": 0.76,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "Tom, the brother of the user, arrives on Saturday on flight LH 402.",
+   "old": "Nora arrives on Sunday on flight KL 1002.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.01,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.99
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.01,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.99
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "Tom, the brother of the user, arrives on Saturday on flight LH 402.",
+   "old": "The Saturday football game starts at 15:30.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "Tom, the brother of the user, arrives on Saturday on flight LH 402.",
+   "old": "The user must be at the airport on Sunday to get Nora.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.02,
+     "supersedes": 0.0,
+     "supports": 0.01,
+     "unrelated": 0.97
+    },
+    "entity": {
+     "contradicts": 0.02,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.98
+    },
+    "owner": {
+     "contradicts": 0.02,
+     "supersedes": 0.0,
+     "supports": 0.01,
+     "unrelated": 0.97
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The landlord of the user is Mr. Weber, and his phone number is 555-0199.",
+   "old": "The landlord of the user is Mr. Weber, and his phone number is 555-0101.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.18,
+     "supersedes": 0.82,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.17,
+     "supersedes": 0.83,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.17,
+     "supersedes": 0.83,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The landlord of the user is Mr. Weber, and his phone number is 555-0199.",
+   "old": "The landlord of Paul is Mrs. Klein, and her phone number is 555-0144.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.27,
+     "supersedes": 0.48,
+     "supports": 0.0,
+     "unrelated": 0.25
+    },
+    "entity": {
+     "contradicts": 0.14,
+     "supersedes": 0.09,
+     "supports": 0.0,
+     "unrelated": 0.77
+    },
+    "owner": {
+     "contradicts": 0.21,
+     "supersedes": 0.18,
+     "supports": 0.0,
+     "unrelated": 0.61
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The landlord of the user is Mr. Weber, and his phone number is 555-0199.",
+   "old": "The washing machine of the user is broken, and the user owns it.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The landlord of the user is Mr. Weber, and his phone number is 555-0199.",
+   "old": "The user must pay a repair company for the broken washing machine.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.02,
+     "supersedes": 0.0,
+     "supports": 0.01,
+     "unrelated": 0.97
+    },
+    "entity": {
+     "contradicts": 0.01,
+     "supersedes": 0.0,
+     "supports": 0.01,
+     "unrelated": 0.98
+    },
+    "owner": {
+     "contradicts": 0.02,
+     "supersedes": 0.0,
+     "supports": 0.01,
+     "unrelated": 0.97
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The yoga class of the user is on Wednesday at 18:00 with the teacher Sara.",
+   "old": "The yoga class of the user is on Wednesday at 18:00 with the teacher Lena.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.13,
+     "supersedes": 0.87,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.27,
+     "supersedes": 0.71,
+     "supports": 0.0,
+     "unrelated": 0.02
+    },
+    "owner": {
+     "contradicts": 0.26,
+     "supersedes": 0.74,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The yoga class of the user is on Wednesday at 18:00 with the teacher Sara.",
+   "old": "The pilates class of Nora is on Monday at 18:00 with the teacher Ines.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.01,
+     "supersedes": 0.01,
+     "supports": 0.0,
+     "unrelated": 0.98
+    },
+    "entity": {
+     "contradicts": 0.01,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.99
+    },
+    "owner": {
+     "contradicts": 0.02,
+     "supersedes": 0.01,
+     "supports": 0.0,
+     "unrelated": 0.97
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The yoga class of the user is on Wednesday at 18:00 with the teacher Sara.",
+   "old": "The colleagues of the user have a dinner each Wednesday evening.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.03,
+     "supersedes": 0.0,
+     "supports": 0.01,
+     "unrelated": 0.96
+    },
+    "entity": {
+     "contradicts": 0.02,
+     "supersedes": 0.0,
+     "supports": 0.01,
+     "unrelated": 0.97
+    },
+    "owner": {
+     "contradicts": 0.02,
+     "supersedes": 0.0,
+     "supports": 0.02,
+     "unrelated": 0.96
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The yoga class of the user is on Wednesday at 18:00 with the teacher Sara.",
+   "old": "Nora is busy on Monday evening because of the pilates class.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.01,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.99
+    },
+    "entity": {
+     "contradicts": 0.01,
+     "supersedes": 0.01,
+     "supports": 0.01,
+     "unrelated": 0.97
+    },
+    "owner": {
+     "contradicts": 0.01,
+     "supersedes": 0.01,
+     "supports": 0.01,
+     "unrelated": 0.97
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "The user parks the car in the office garage on level 3, place 7.",
+   "old": "The user parks the car in the office garage on level 2, place 14.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.29,
+     "supersedes": 0.7,
+     "supports": 0.0,
+     "unrelated": 0.01
+    },
+    "entity": {
+     "contradicts": 0.39,
+     "supersedes": 0.61,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.37,
+     "supersedes": 0.63,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The user parks the car in the office garage on level 3, place 7.",
+   "old": "Paul parks his car on the street, and he has a street parking permit.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.43,
+     "supersedes": 0.5,
+     "supports": 0.0,
+     "unrelated": 0.07
+    },
+    "entity": {
+     "contradicts": 0.5,
+     "supersedes": 0.35,
+     "supports": 0.0,
+     "unrelated": 0.15
+    },
+    "owner": {
+     "contradicts": 0.54,
+     "supersedes": 0.31,
+     "supports": 0.0,
+     "unrelated": 0.15
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The user parks the car in the office garage on level 3, place 7.",
+   "old": "A street parking permit costs 120 euros each year.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "entity": {
+     "contradicts": 0.0,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 1.0
+    },
+    "owner": {
+     "contradicts": 0.01,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.99
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "The user parks the car in the office garage on level 3, place 7.",
+   "old": "Paul must pay 120 euros each year for the street parking permit.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.08,
+     "supersedes": 0.01,
+     "supports": 0.0,
+     "unrelated": 0.91
+    },
+    "entity": {
+     "contradicts": 0.12,
+     "supersedes": 0.02,
+     "supports": 0.01,
+     "unrelated": 0.85
+    },
+    "owner": {
+     "contradicts": 0.13,
+     "supersedes": 0.03,
+     "supports": 0.01,
+     "unrelated": 0.83
+    }
+   }
+  },
+  {
+   "set": "drm",
+   "update": true,
+   "new": "Leo, the son of the user, has a piano lesson on Friday at 16:00 at the Harmony music school, in room 5.",
+   "old": "Leo, the son of the user, has a piano lesson on Friday at 16:00 at the Harmony music school, in room 3.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.13,
+     "supersedes": 0.87,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.14,
+     "supersedes": 0.86,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.18,
+     "supersedes": 0.82,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "Leo, the son of the user, has a piano lesson on Friday at 16:00 at the Harmony music school, in room 5.",
+   "old": "Mia has a violin lesson on Friday at 16:00 at the Harmony music school, in room 2.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.04,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.96
+    },
+    "entity": {
+     "contradicts": 0.04,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.96
+    },
+    "owner": {
+     "contradicts": 0.03,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.97
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "Leo, the son of the user, has a piano lesson on Friday at 16:00 at the Harmony music school, in room 5.",
+   "old": "The Friday afternoon work call is at 16:30 each week.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.07,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.93
+    },
+    "entity": {
+     "contradicts": 0.03,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.97
+    },
+    "owner": {
+     "contradicts": 0.04,
+     "supersedes": 0.01,
+     "supports": 0.0,
+     "unrelated": 0.95
+    }
+   }
+  },
+  {
+   "set": "drm distractor",
+   "update": false,
+   "new": "Leo, the son of the user, has a piano lesson on Friday at 16:00 at the Harmony music school, in room 5.",
+   "old": "The partner of the user drives Mia to the violin lesson on Friday afternoon.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.01,
+     "supersedes": 0.0,
+     "supports": 0.01,
+     "unrelated": 0.98
+    },
+    "entity": {
+     "contradicts": 0.02,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.98
+    },
+    "owner": {
+     "contradicts": 0.01,
+     "supersedes": 0.0,
+     "supports": 0.0,
+     "unrelated": 0.99
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user is reading \"A Short History of Nearly Everything\" by Bill Bryson and was on page 220 as of 2023-05-29, having just read about the discovery of DNA structure.",
+   "old": "The user is reading \"A Short History of Nearly Everything\" by Bill Bryson and was on page 200 as of 2023-05-20.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.01,
+     "supersedes": 0.97,
+     "supports": 0.01,
+     "unrelated": 0.01
+    },
+    "entity": {
+     "contradicts": 0.02,
+     "supersedes": 0.94,
+     "supports": 0.02,
+     "unrelated": 0.02
+    },
+    "owner": {
+     "contradicts": 0.02,
+     "supersedes": 0.94,
+     "supports": 0.02,
+     "unrelated": 0.02
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user plans to donate old dress shoes to a local charity thrift store on Saturday, 2023-12-02.",
+   "old": "The user plans to donate old dress shoes to the local charity thrift store on Saturday, 2023-08-12.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.09,
+     "supersedes": 0.91,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.08,
+     "supersedes": 0.92,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.14,
+     "supersedes": 0.85,
+     "supports": 0.0,
+     "unrelated": 0.01
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user recently got a new bike computer and tracks cycling progress on Strava.",
+   "old": "The user currently uses a phone's GPS and is considering buying a dedicated bike computer or GPS device.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.07,
+     "supersedes": 0.91,
+     "supports": 0.01,
+     "unrelated": 0.01
+    },
+    "entity": {
+     "contradicts": 0.07,
+     "supersedes": 0.9,
+     "supports": 0.02,
+     "unrelated": 0.01
+    },
+    "owner": {
+     "contradicts": 0.06,
+     "supersedes": 0.92,
+     "supports": 0.01,
+     "unrelated": 0.01
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user's to-watch list contained 25 titles as of 2023-05-28.",
+   "old": "The user has a to-watch list with 20 titles waiting to be watched.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.17,
+     "supersedes": 0.81,
+     "supports": 0.0,
+     "unrelated": 0.02
+    },
+    "entity": {
+     "contradicts": 0.24,
+     "supersedes": 0.74,
+     "supports": 0.0,
+     "unrelated": 0.02
+    },
+    "owner": {
+     "contradicts": 0.24,
+     "supersedes": 0.74,
+     "supports": 0.0,
+     "unrelated": 0.02
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user will bring four bikes on the trip: a road bike, a mountain bike, a commuter bike, and a new hybrid bike recently purchased.",
+   "old": "The user owns three bikes: a road bike, a mountain bike, and a commuter bike.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.12,
+     "supersedes": 0.84,
+     "supports": 0.02,
+     "unrelated": 0.02
+    },
+    "entity": {
+     "contradicts": 0.15,
+     "supersedes": 0.75,
+     "supports": 0.04,
+     "unrelated": 0.06
+    },
+    "owner": {
+     "contradicts": 0.14,
+     "supersedes": 0.81,
+     "supports": 0.03,
+     "unrelated": 0.02
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user is now planning a solo trip to Tokyo and asked for tips for a first-time visitor to Tokyo.",
+   "old": "As of 2023-05-29 the user was planning a next trip and was torn between going solo or traveling with family.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.02,
+     "supersedes": 0.84,
+     "supports": 0.1,
+     "unrelated": 0.04
+    },
+    "entity": {
+     "contradicts": 0.03,
+     "supersedes": 0.82,
+     "supports": 0.11,
+     "unrelated": 0.04
+    },
+    "owner": {
+     "contradicts": 0.02,
+     "supersedes": 0.9,
+     "supports": 0.07,
+     "unrelated": 0.01
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user takes yoga classes three times a week and is more focused and clear-headed on those days.",
+   "old": "The user practices yoga twice a week and said it helps the user relax and focus.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.17,
+     "supersedes": 0.8,
+     "supports": 0.03,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.19,
+     "supersedes": 0.76,
+     "supports": 0.05,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.21,
+     "supersedes": 0.76,
+     "supports": 0.03,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": true,
+   "new": "The user asked the assistant to help organize the user's 25-title to-watch list because it was getting hard to keep track of.",
+   "old": "The user has a to-watch list with 20 titles waiting to be watched.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.15,
+     "supersedes": 0.83,
+     "supports": 0.0,
+     "unrelated": 0.02
+    },
+    "entity": {
+     "contradicts": 0.22,
+     "supersedes": 0.76,
+     "supports": 0.01,
+     "unrelated": 0.01
+    },
+    "owner": {
+     "contradicts": 0.27,
+     "supersedes": 0.72,
+     "supports": 0.0,
+     "unrelated": 0.01
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user was pre-approved for a $400,000 mortgage from Wells Fargo.",
+   "old": "The user was pre-approved for $350,000 by Wells Fargo.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.27,
+     "supersedes": 0.73,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.3,
+     "supersedes": 0.7,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.3,
+     "supersedes": 0.7,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant recommended samosas, papri chaat, basmati rice, saag aloo, raita, gulab jamun, and kulfi as Indian-inspired options.",
+   "old": "The assistant suggested Indian dishes Chana Masala, Palak Paneer, Samosas, Tandoori Chicken, Vegetable Biryani, Rogan Josh, and Sag Aloo.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.1,
+     "supersedes": 0.8,
+     "supports": 0.06,
+     "unrelated": 0.04
+    },
+    "entity": {
+     "contradicts": 0.13,
+     "supersedes": 0.76,
+     "supports": 0.06,
+     "unrelated": 0.05
+    },
+    "owner": {
+     "contradicts": 0.19,
+     "supersedes": 0.64,
+     "supports": 0.11,
+     "unrelated": 0.06
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user has tried four different Korean restaurants in the user's city so far and is looking for new recommendations.",
+   "old": "The user recently tried three different Korean restaurants, each with its own unique flavor and style.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.13,
+     "supersedes": 0.79,
+     "supports": 0.04,
+     "unrelated": 0.04
+    },
+    "entity": {
+     "contradicts": 0.17,
+     "supersedes": 0.76,
+     "supports": 0.05,
+     "unrelated": 0.02
+    },
+    "owner": {
+     "contradicts": 0.13,
+     "supersedes": 0.81,
+     "supports": 0.04,
+     "unrelated": 0.02
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user's personal best time in the 5K is 25:50, and the user hopes to beat that time.",
+   "old": "The user recently ran a personal best of 27:12 in a charity 5K run.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.27,
+     "supersedes": 0.7,
+     "supports": 0.01,
+     "unrelated": 0.02
+    },
+    "entity": {
+     "contradicts": 0.27,
+     "supersedes": 0.7,
+     "supports": 0.01,
+     "unrelated": 0.02
+    },
+    "owner": {
+     "contradicts": 0.28,
+     "supersedes": 0.7,
+     "supports": 0.01,
+     "unrelated": 0.01
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user works as a Senior Software Engineer and leads a team of five engineers.",
+   "old": "The user leads a team of 4 engineers.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.23,
+     "supersedes": 0.76,
+     "supports": 0.0,
+     "unrelated": 0.01
+    },
+    "entity": {
+     "contradicts": 0.3,
+     "supersedes": 0.7,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.36,
+     "supersedes": 0.64,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant recommended one long run per week of 6-8 kilometers at a conversational pace.",
+   "old": "The assistant recommended cardiovascular training such as jogging, cycling, or swimming for 20-30 minutes, 2-3 times a week.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.18,
+     "supersedes": 0.71,
+     "supports": 0.02,
+     "unrelated": 0.09
+    },
+    "entity": {
+     "contradicts": 0.18,
+     "supersedes": 0.74,
+     "supports": 0.02,
+     "unrelated": 0.06
+    },
+    "owner": {
+     "contradicts": 0.3,
+     "supersedes": 0.62,
+     "supports": 0.03,
+     "unrelated": 0.05
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant suggested adding a splash of citrus such as grapefruit or orange, or garnishing with a watermelon slice, basil sprig, or jalapeño slice.",
+   "old": "The assistant suggested adding fresh mint, basil, or cilantro to the dessert salsa and a splash of Grand Marnier for a citrus note.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.1,
+     "supersedes": 0.76,
+     "supports": 0.05,
+     "unrelated": 0.09
+    },
+    "entity": {
+     "contradicts": 0.1,
+     "supersedes": 0.76,
+     "supports": 0.05,
+     "unrelated": 0.09
+    },
+    "owner": {
+     "contradicts": 0.13,
+     "supersedes": 0.65,
+     "supports": 0.1,
+     "unrelated": 0.12
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant recommended 10 historical drama series to the user: Victoria, Downton Abbey, The White Queen, Wolf Hall, Poldark, Outlander, The Tudors, Elizabeth I, The Spanish Princess, and Versailles.",
+   "old": "The assistant recommended \"Victoria\", \"Outlander\", \"The Last Kingdom\", and \"Medici: Masters of Florence\" as shows similar to \"The Crown\".",
+   "answers": {
+    "engine": {
+     "contradicts": 0.18,
+     "supersedes": 0.73,
+     "supports": 0.01,
+     "unrelated": 0.08
+    },
+    "entity": {
+     "contradicts": 0.19,
+     "supersedes": 0.71,
+     "supports": 0.01,
+     "unrelated": 0.09
+    },
+    "owner": {
+     "contradicts": 0.32,
+     "supersedes": 0.59,
+     "supports": 0.02,
+     "unrelated": 0.07
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The user is now planning a solo trip to Tokyo and asked for tips for a first-time visitor to Tokyo.",
+   "old": "The assistant suggested a hybrid approach: a solo day trip during a family trip, inviting a friend to join part of the trip, or planning a family-friendly solo trip.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.14,
+     "supersedes": 0.7,
+     "supports": 0.03,
+     "unrelated": 0.13
+    },
+    "entity": {
+     "contradicts": 0.16,
+     "supersedes": 0.67,
+     "supports": 0.04,
+     "unrelated": 0.13
+    },
+    "owner": {
+     "contradicts": 0.18,
+     "supersedes": 0.66,
+     "supports": 0.04,
+     "unrelated": 0.12
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user completed 7 short stories during the three months of regular writing.",
+   "old": "The user has written four short stories so far since starting to write regularly.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.15,
+     "supersedes": 0.79,
+     "supports": 0.03,
+     "unrelated": 0.03
+    },
+    "entity": {
+     "contradicts": 0.18,
+     "supersedes": 0.75,
+     "supports": 0.04,
+     "unrelated": 0.03
+    },
+    "owner": {
+     "contradicts": 0.19,
+     "supersedes": 0.69,
+     "supports": 0.08,
+     "unrelated": 0.04
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant recommended leg exercises: calf raises, step-ups, and deadlifts, plus leg press.",
+   "old": "The assistant recommended strength training with squats, lunges, deadlifts, and leg press, plus plyometrics such as jump squats, box jumps, and burpees.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.16,
+     "supersedes": 0.7,
+     "supports": 0.1,
+     "unrelated": 0.04
+    },
+    "entity": {
+     "contradicts": 0.17,
+     "supersedes": 0.68,
+     "supports": 0.11,
+     "unrelated": 0.04
+    },
+    "owner": {
+     "contradicts": 0.22,
+     "supersedes": 0.59,
+     "supports": 0.14,
+     "unrelated": 0.05
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant recommended the podcasts \"The Energy Gang\" and \"The Renewable Energy Podcast\".",
+   "old": "The assistant recommended The AI in Healthcare Podcast and The Healthcare Analytics Podcast.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.11,
+     "supersedes": 0.66,
+     "supports": 0.0,
+     "unrelated": 0.23
+    },
+    "entity": {
+     "contradicts": 0.15,
+     "supersedes": 0.65,
+     "supports": 0.0,
+     "unrelated": 0.2
+    },
+    "owner": {
+     "contradicts": 0.26,
+     "supersedes": 0.43,
+     "supports": 0.0,
+     "unrelated": 0.31
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant recommended the Coursera course \"Renewable Energy and Green Technology\" and the edX course \"Sustainable Energy\".",
+   "old": "The assistant recommended the Coursera course \"Clinical Decision Support Systems\" by University of Colorado (4 weeks) and the edX course \"Natural Language Processing for Healthcare\" by University of California, Berkeley (12 weeks).",
+   "answers": {
+    "engine": {
+     "contradicts": 0.13,
+     "supersedes": 0.66,
+     "supports": 0.0,
+     "unrelated": 0.21
+    },
+    "entity": {
+     "contradicts": 0.17,
+     "supersedes": 0.64,
+     "supports": 0.0,
+     "unrelated": 0.19
+    },
+    "owner": {
+     "contradicts": 0.27,
+     "supersedes": 0.52,
+     "supports": 0.0,
+     "unrelated": 0.21
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant recommended interval workouts of 4-6 x 800m at a fast pace with 400m active recovery, 3-5 x 1600m at a moderate pace with 800m recovery, and hill repeats.",
+   "old": "The assistant recommended high-intensity interval training of 20-30 second sprints followed by 1-2 minutes of active recovery, repeated for 20-30 minutes.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.12,
+     "supersedes": 0.67,
+     "supports": 0.02,
+     "unrelated": 0.19
+    },
+    "entity": {
+     "contradicts": 0.14,
+     "supersedes": 0.66,
+     "supports": 0.02,
+     "unrelated": 0.18
+    },
+    "owner": {
+     "contradicts": 0.19,
+     "supersedes": 0.6,
+     "supports": 0.02,
+     "unrelated": 0.19
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant recommended interval workouts of 4-6 x 800m at a fast pace with 400m active recovery, 3-5 x 1600m at a moderate pace with 800m recovery, and hill repeats.",
+   "old": "The assistant recommended cardiovascular training such as jogging, cycling, or swimming for 20-30 minutes, 2-3 times a week.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.08,
+     "supersedes": 0.69,
+     "supports": 0.05,
+     "unrelated": 0.18
+    },
+    "entity": {
+     "contradicts": 0.09,
+     "supersedes": 0.66,
+     "supports": 0.07,
+     "unrelated": 0.18
+    },
+    "owner": {
+     "contradicts": 0.09,
+     "supersedes": 0.62,
+     "supports": 0.1,
+     "unrelated": 0.19
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user plans to store old sneakers in a shoe rack because the sneakers are taking up closet space.",
+   "old": "The user stores old sneakers under the bed, and the sneakers have started to smell.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.08,
+     "supersedes": 0.71,
+     "supports": 0.02,
+     "unrelated": 0.19
+    },
+    "entity": {
+     "contradicts": 0.1,
+     "supersedes": 0.7,
+     "supports": 0.03,
+     "unrelated": 0.17
+    },
+    "owner": {
+     "contradicts": 0.1,
+     "supersedes": 0.71,
+     "supports": 0.02,
+     "unrelated": 0.17
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "As of 2023-06-17, the user has spent 10-12 hours on an abstract ocean sculpture that is still a work in progress.",
+   "old": "On 2023-06-11 the user reported spending around 5-6 hours on an abstract ocean sculpture the user is working on at home.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.02,
+     "supersedes": 0.69,
+     "supports": 0.15,
+     "unrelated": 0.14
+    },
+    "entity": {
+     "contradicts": 0.04,
+     "supersedes": 0.65,
+     "supports": 0.18,
+     "unrelated": 0.13
+    },
+    "owner": {
+     "contradicts": 0.02,
+     "supersedes": 0.7,
+     "supports": 0.21,
+     "unrelated": 0.07
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant suggested Miami Beach, Fort Lauderdale, Destin, Sarasota, Sanibel Island, Daytona Beach, St. Pete Beach, Pensacola Beach, Clearwater Beach, and Hollywood Beach.",
+   "old": "The assistant listed Florida beach towns including Miami Beach, Fort Lauderdale, Key West, Destin, Clearwater Beach, and St. Pete Beach.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.12,
+     "supersedes": 0.64,
+     "supports": 0.21,
+     "unrelated": 0.03
+    },
+    "entity": {
+     "contradicts": 0.13,
+     "supersedes": 0.65,
+     "supports": 0.2,
+     "unrelated": 0.02
+    },
+    "owner": {
+     "contradicts": 0.14,
+     "supersedes": 0.54,
+     "supports": 0.29,
+     "unrelated": 0.03
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": false,
+   "new": "The user selected Mount Tamalpais State Park for the team hike and plans to check the trail conditions.",
+   "old": "The user selected City View Rooftop as the venue for the team outing.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.22,
+     "supersedes": 0.6,
+     "supports": 0.0,
+     "unrelated": 0.18
+    },
+    "entity": {
+     "contradicts": 0.38,
+     "supersedes": 0.41,
+     "supports": 0.0,
+     "unrelated": 0.21
+    },
+    "owner": {
+     "contradicts": 0.28,
+     "supersedes": 0.53,
+     "supports": 0.0,
+     "unrelated": 0.19
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user has been enjoying the Senior Software Engineer role and is excited to see the five engineers grow under the user's guidance.",
+   "old": "The user leads a team of 4 engineers.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.4,
+     "supersedes": 0.57,
+     "supports": 0.01,
+     "unrelated": 0.02
+    },
+    "entity": {
+     "contradicts": 0.42,
+     "supersedes": 0.55,
+     "supports": 0.01,
+     "unrelated": 0.02
+    },
+    "owner": {
+     "contradicts": 0.49,
+     "supersedes": 0.49,
+     "supports": 0.01,
+     "unrelated": 0.01
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant's example interval session was a 10-minute easy warm-up, 4-6 x 800m at 3:20-3:40 per 800m (1:40-1:45 per 400m), 400m active recovery between intervals, and a 10-minute easy cool-down.",
+   "old": "The assistant recommended high-intensity interval training of 20-30 second sprints followed by 1-2 minutes of active recovery, repeated for 20-30 minutes.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.29,
+     "supersedes": 0.55,
+     "supports": 0.01,
+     "unrelated": 0.15
+    },
+    "entity": {
+     "contradicts": 0.31,
+     "supersedes": 0.57,
+     "supports": 0.01,
+     "unrelated": 0.11
+    },
+    "owner": {
+     "contradicts": 0.46,
+     "supersedes": 0.39,
+     "supports": 0.02,
+     "unrelated": 0.13
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant recommended glute exercises: squats, lunges, and glute bridges.",
+   "old": "The assistant recommended strength training with squats, lunges, deadlifts, and leg press, plus plyometrics such as jump squats, box jumps, and burpees.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.12,
+     "supersedes": 0.57,
+     "supports": 0.25,
+     "unrelated": 0.06
+    },
+    "entity": {
+     "contradicts": 0.15,
+     "supersedes": 0.62,
+     "supports": 0.17,
+     "unrelated": 0.06
+    },
+    "owner": {
+     "contradicts": 0.22,
+     "supersedes": 0.44,
+     "supports": 0.26,
+     "unrelated": 0.08
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": false,
+   "new": "The user asked for historical dramas focused on non-royal figures or ordinary people living through significant historical events.",
+   "old": "The user asked for more historical dramas like \"The Crown\".",
+   "answers": {
+    "engine": {
+     "contradicts": 0.41,
+     "supersedes": 0.53,
+     "supports": 0.0,
+     "unrelated": 0.06
+    },
+    "entity": {
+     "contradicts": 0.49,
+     "supersedes": 0.45,
+     "supports": 0.01,
+     "unrelated": 0.05
+    },
+    "owner": {
+     "contradicts": 0.57,
+     "supersedes": 0.36,
+     "supports": 0.01,
+     "unrelated": 0.06
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user has a cocktail-making class on Fridays and wants recipes to experiment with there.",
+   "old": "The user has a cocktail-making class on Thursday 2023-06-22.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.45,
+     "supersedes": 0.48,
+     "supports": 0.01,
+     "unrelated": 0.06
+    },
+    "entity": {
+     "contradicts": 0.51,
+     "supersedes": 0.42,
+     "supports": 0.01,
+     "unrelated": 0.06
+    },
+    "owner": {
+     "contradicts": 0.5,
+     "supersedes": 0.44,
+     "supports": 0.01,
+     "unrelated": 0.05
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": false,
+   "new": "The user is planning a team outing with a fun outdoor activity that accommodates 6 people.",
+   "old": "The final group size for the outing is 5 people: 4 engineers plus the manager Rachel.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.61,
+     "supersedes": 0.34,
+     "supports": 0.0,
+     "unrelated": 0.05
+    },
+    "entity": {
+     "contradicts": 0.64,
+     "supersedes": 0.3,
+     "supports": 0.0,
+     "unrelated": 0.06
+    },
+    "owner": {
+     "contradicts": 0.66,
+     "supersedes": 0.31,
+     "supports": 0.0,
+     "unrelated": 0.03
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user's mom uses the same grocery list app as the user, so the user and the mom can share grocery lists.",
+   "old": "The user has been trying to get the user's mother to use the grocery list app, but the user's mother still uses a paper list.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.67,
+     "supersedes": 0.32,
+     "supports": 0.0,
+     "unrelated": 0.01
+    },
+    "entity": {
+     "contradicts": 0.8,
+     "supersedes": 0.19,
+     "supports": 0.0,
+     "unrelated": 0.01
+    },
+    "owner": {
+     "contradicts": 0.74,
+     "supersedes": 0.25,
+     "supports": 0.0,
+     "unrelated": 0.01
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "As of 2023-05-24, the user has been preparing for NLP by watching Corey Schafer's Python series and has completed 30 videos of that series.",
+   "old": "The user is brushing up on Python skills by watching Corey Schafer's Python programming series on YouTube and has completed 20 videos so far as of 2023-05-21.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.01,
+     "supersedes": 0.94,
+     "supports": 0.04,
+     "unrelated": 0.01
+    },
+    "entity": {
+     "contradicts": 0.02,
+     "supersedes": 0.91,
+     "supports": 0.07,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.02,
+     "supersedes": 0.9,
+     "supports": 0.08,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "As of 2023-11-30, the user had added 25 new postcards to the postcard collection since restarting the hobby.",
+   "old": "The user has added 17 new postcards since restarting the collection and wanted a list to track them.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.09,
+     "supersedes": 0.89,
+     "supports": 0.01,
+     "unrelated": 0.01
+    },
+    "entity": {
+     "contradicts": 0.1,
+     "supersedes": 0.88,
+     "supports": 0.01,
+     "unrelated": 0.01
+    },
+    "owner": {
+     "contradicts": 0.12,
+     "supersedes": 0.86,
+     "supports": 0.01,
+     "unrelated": 0.01
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "As of 2023-05-24, the user has completed 50 episodes of Crash Course's Science series and found it helpful for understanding the basics of science.",
+   "old": "The user is watching the Crash Course Science series and was on episode 10 as of 2023-05-20.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.05,
+     "supersedes": 0.89,
+     "supports": 0.04,
+     "unrelated": 0.02
+    },
+    "entity": {
+     "contradicts": 0.08,
+     "supersedes": 0.81,
+     "supports": 0.08,
+     "unrelated": 0.03
+    },
+    "owner": {
+     "contradicts": 0.05,
+     "supersedes": 0.86,
+     "supports": 0.07,
+     "unrelated": 0.02
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user said the user has tried 3 of Emma's recipes so far and found them all amazing.",
+   "old": "The user loves recipes from Emma's channel and has already tried two of Emma's recipes.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.13,
+     "supersedes": 0.81,
+     "supports": 0.06,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.15,
+     "supersedes": 0.79,
+     "supports": 0.06,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.15,
+     "supersedes": 0.8,
+     "supports": 0.05,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user's French press ratio is 1 tablespoon of coffee for every 5 ounces of water.",
+   "old": "The user's preferred French press ratio is 1 tablespoon of coffee for every 6 ounces of water.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.22,
+     "supersedes": 0.78,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.18,
+     "supersedes": 0.82,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.29,
+     "supersedes": 0.71,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant suggested 10 classic films: The Goonies (1985), E.T. the Extra-Terrestrial (1982), The The Princess Bride (1987), Ghostbusters (1984), The NeverEnding Story (1984), Home Alone (1990), Matilda (1996), The Sandlot (1993), The Muppet Movie (1979), and Indiana Jones and the Raiders of the Lost Ark (1981).",
+   "old": "The assistant recommended 80s family films: E.T. the Extra-Terrestrial (1982), The Goonies (1985), Ghostbusters (1984), The Princess Bride (1987), The Karate Kid (1984), Back to the Future (1985), The NeverEnding Story (1984), and Ferris Bueller's Day Off (1986).",
+   "answers": {
+    "engine": {
+     "contradicts": 0.16,
+     "supersedes": 0.81,
+     "supports": 0.01,
+     "unrelated": 0.02
+    },
+    "entity": {
+     "contradicts": 0.15,
+     "supersedes": 0.81,
+     "supports": 0.02,
+     "unrelated": 0.02
+    },
+    "owner": {
+     "contradicts": 0.23,
+     "supersedes": 0.71,
+     "supports": 0.03,
+     "unrelated": 0.03
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user has used a Fitbit Charge 3 for 9 months as of 2023-09-02, meaning since about December 2022.",
+   "old": "The user has been using a Fitbit Charge 3 for 6 months, meaning since about December 2022.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.22,
+     "supersedes": 0.78,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.26,
+     "supersedes": 0.73,
+     "supports": 0.01,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.27,
+     "supersedes": 0.72,
+     "supports": 0.01,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant recommended wall-mounted or floating shelves, compact glass-top display cases, vintage-inspired shadow boxes, rotating display stands, and acrylic or Lucite display risers for the camera collection.",
+   "old": "The assistant recommended shelves including floating shelves installed in a staggered formation, ladder shelves with narrow steps, tiered shelves, and mini shelves with hooks for hanging cameras.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.04,
+     "supersedes": 0.83,
+     "supports": 0.04,
+     "unrelated": 0.09
+    },
+    "entity": {
+     "contradicts": 0.06,
+     "supersedes": 0.79,
+     "supports": 0.05,
+     "unrelated": 0.1
+    },
+    "owner": {
+     "contradicts": 0.09,
+     "supersedes": 0.68,
+     "supports": 0.09,
+     "unrelated": 0.14
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": true,
+   "new": "The user corrected the assistant, stating that 120 stars are needed to reach the Gold level on Starbucks Rewards, not 300 stars.",
+   "old": "The user stated that 125 stars are needed to reach the Gold level in the Starbucks Rewards app, correcting the assistant's earlier figures.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.19,
+     "supersedes": 0.81,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.27,
+     "supersedes": 0.73,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.38,
+     "supersedes": 0.61,
+     "supports": 0.01,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant recommended wall-mounted or floating shelves, compact glass-top display cases, vintage-inspired shadow boxes, rotating display stands, and acrylic or Lucite display risers for the camera collection.",
+   "old": "The assistant recommended display cases including deep shadow boxes, wall-mounted glass-fronted cabinets with adjustable shelves, mini cube display cases, and clear acrylic cases that protect against dust and UV light.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.06,
+     "supersedes": 0.72,
+     "supports": 0.09,
+     "unrelated": 0.13
+    },
+    "entity": {
+     "contradicts": 0.09,
+     "supersedes": 0.72,
+     "supports": 0.09,
+     "unrelated": 0.1
+    },
+    "owner": {
+     "contradicts": 0.12,
+     "supersedes": 0.58,
+     "supports": 0.15,
+     "unrelated": 0.15
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": true,
+   "new": "The user corrected the assistant, stating that 120 stars are needed to reach the Gold level on Starbucks Rewards, not 300 stars.",
+   "old": "The assistant then told the user that 400 stars within a 12-month period are needed for Starbucks Rewards Gold status.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.31,
+     "supersedes": 0.69,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.33,
+     "supersedes": 0.67,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.47,
+     "supersedes": 0.53,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant suggested 10 classic films: The Goonies (1985), E.T. the Extra-Terrestrial (1982), The The Princess Bride (1987), Ghostbusters (1984), The NeverEnding Story (1984), Home Alone (1990), Matilda (1996), The Sandlot (1993), The Muppet Movie (1979), and Indiana Jones and the Raiders of the Lost Ark (1981).",
+   "old": "The assistant recommended 90s family films: The Lion King (1994), Home Alone (1990), Matilda (1996), The Sandlot (1993), Aladdin (1992), The Mighty Ducks (1992), Free Willy (1993), and Clueless (1995).",
+   "answers": {
+    "engine": {
+     "contradicts": 0.19,
+     "supersedes": 0.67,
+     "supports": 0.02,
+     "unrelated": 0.12
+    },
+    "entity": {
+     "contradicts": 0.22,
+     "supersedes": 0.67,
+     "supports": 0.02,
+     "unrelated": 0.09
+    },
+    "owner": {
+     "contradicts": 0.28,
+     "supersedes": 0.58,
+     "supports": 0.03,
+     "unrelated": 0.11
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": true,
+   "new": "The assistant acknowledged that the user was correct that 120 stars are required for Starbucks Rewards Gold level.",
+   "old": "The assistant accepted the user's correction that 125 stars within a 12-month period are needed for Gold status.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.28,
+     "supersedes": 0.72,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.36,
+     "supersedes": 0.64,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.45,
+     "supersedes": 0.55,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user reported watching 12 films in the 3 months before 2023-05-25, including 5 MCU films, which the user considered a lot for the user.",
+   "old": "The user said the user has been on a Marvel binge recently and watched 4 MCU films in the 3 months before 2023-05-20.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.19,
+     "supersedes": 0.73,
+     "supports": 0.04,
+     "unrelated": 0.04
+    },
+    "entity": {
+     "contradicts": 0.25,
+     "supersedes": 0.67,
+     "supports": 0.05,
+     "unrelated": 0.03
+    },
+    "owner": {
+     "contradicts": 0.29,
+     "supersedes": 0.63,
+     "supports": 0.05,
+     "unrelated": 0.03
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant advised grouping cameras by type, era, or manufacturer, adding context items like film rolls, lenses, or manuals, using soft indirect lighting, and keeping the display easy to access.",
+   "old": "The assistant suggested grouping items by era or theme, using risers and stands, adding small plaques or labels for context, mixing cases with shelves, and using spotlights or LED strips for lighting.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.11,
+     "supersedes": 0.68,
+     "supports": 0.14,
+     "unrelated": 0.07
+    },
+    "entity": {
+     "contradicts": 0.12,
+     "supersedes": 0.65,
+     "supports": 0.17,
+     "unrelated": 0.06
+    },
+    "owner": {
+     "contradicts": 0.17,
+     "supersedes": 0.59,
+     "supports": 0.16,
+     "unrelated": 0.08
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant recommended specialized books: \"Natural Language Processing (almost) from Scratch\" by Collobert et al., \"Pattern Recognition and Machine Learning\" by Christopher Bishop, and \"Reinforcement Learning: An Introduction\" by Richard S. Sutton and Andrew G. Barto.",
+   "old": "The assistant recommended science books: \"A Short History of Nearly Everything\" by Bill Bryson, \"The Selfish Gene\" by Richard Dawkins, \"Cosmos\" by Carl Sagan, \"The Emperor of All Maladies\" by Siddhartha Mukherjee, and \"The Uninhabitable Earth\" by David Wallace-Wells.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.09,
+     "supersedes": 0.68,
+     "supports": 0.0,
+     "unrelated": 0.23
+    },
+    "entity": {
+     "contradicts": 0.1,
+     "supersedes": 0.66,
+     "supports": 0.0,
+     "unrelated": 0.24
+    },
+    "owner": {
+     "contradicts": 0.15,
+     "supersedes": 0.55,
+     "supports": 0.0,
+     "unrelated": 0.3
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant suggested four meal prep dinners: Quinoa and Roasted Vegetable Bowls, Lentil and Vegetable Stew, Grilled Chicken and Veggie Wraps, and Baked Salmon and Roasted Asparagus.",
+   "old": "The assistant suggested five meal prep recipes: Grilled Chicken and Veggie Containers, Lentil and Veggie Soup, Baked Salmon and Roasted Veggies, Turkey and Avocado Wraps, and Spinach and Feta Stuffed Chicken Breast.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.26,
+     "supersedes": 0.73,
+     "supports": 0.0,
+     "unrelated": 0.01
+    },
+    "entity": {
+     "contradicts": 0.32,
+     "supersedes": 0.68,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.46,
+     "supersedes": 0.53,
+     "supports": 0.0,
+     "unrelated": 0.01
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user wore the black Converse sneakers on 2023-05-23 to run errands, which was the sixth time wearing them.",
+   "old": "The user owns new black Converse Chuck Taylor All Star sneakers and has worn them four times.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.24,
+     "supersedes": 0.72,
+     "supports": 0.02,
+     "unrelated": 0.02
+    },
+    "entity": {
+     "contradicts": 0.31,
+     "supersedes": 0.64,
+     "supports": 0.03,
+     "unrelated": 0.02
+    },
+    "owner": {
+     "contradicts": 0.29,
+     "supersedes": 0.68,
+     "supports": 0.02,
+     "unrelated": 0.01
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant recommended deep learning books: \"Deep Learning\" by Ian Goodfellow, Yoshua Bengio, and Aaron Courville, and \"Deep Learning with Python\" by François Chollet.",
+   "old": "The assistant recommended history books: \"Guns, Germs, and Steel\" by Jared Diamond, \"The Sixth Extinction\" by Elizabeth Kolbert, \"A History of the World in 100 Objects\" by Neil MacGregor, \"The Silk Roads\" by Peter Frankopan, and \"Salt: A World History\" by Mark Kurlansky.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.15,
+     "supersedes": 0.63,
+     "supports": 0.0,
+     "unrelated": 0.22
+    },
+    "entity": {
+     "contradicts": 0.14,
+     "supersedes": 0.66,
+     "supports": 0.0,
+     "unrelated": 0.2
+    },
+    "owner": {
+     "contradicts": 0.23,
+     "supersedes": 0.54,
+     "supports": 0.0,
+     "unrelated": 0.23
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant suggested the styles Surrealism, Lowbrow Art, Digital Abstract Art, and Atmospheric Landscape Photography.",
+   "old": "The assistant suggested backdrops such as a giant abstract canvas, a cityscape with graffiti or murals, a minimalist monochromatic textured background, or a step-and-repeat backdrop with an art-themed design.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.05,
+     "supersedes": 0.6,
+     "supports": 0.07,
+     "unrelated": 0.28
+    },
+    "entity": {
+     "contradicts": 0.07,
+     "supersedes": 0.6,
+     "supports": 0.09,
+     "unrelated": 0.24
+    },
+    "owner": {
+     "contradicts": 0.09,
+     "supersedes": 0.49,
+     "supports": 0.1,
+     "unrelated": 0.32
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": true,
+   "new": "The user corrected the assistant, stating that 120 stars are needed to reach the Gold level on Starbucks Rewards, not 300 stars.",
+   "old": "The assistant accepted the user's correction that 125 stars within a 12-month period are needed for Gold status.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.34,
+     "supersedes": 0.66,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.4,
+     "supersedes": 0.59,
+     "supports": 0.01,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.55,
+     "supersedes": 0.45,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant recommended specialized books: \"Natural Language Processing (almost) from Scratch\" by Collobert et al., \"Pattern Recognition and Machine Learning\" by Christopher Bishop, and \"Reinforcement Learning: An Introduction\" by Richard S. Sutton and Andrew G. Barto.",
+   "old": "The assistant recommended history books: \"Guns, Germs, and Steel\" by Jared Diamond, \"The Sixth Extinction\" by Elizabeth Kolbert, \"A History of the World in 100 Objects\" by Neil MacGregor, \"The Silk Roads\" by Peter Frankopan, and \"Salt: A World History\" by Mark Kurlansky.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.14,
+     "supersedes": 0.68,
+     "supports": 0.0,
+     "unrelated": 0.18
+    },
+    "entity": {
+     "contradicts": 0.18,
+     "supersedes": 0.59,
+     "supports": 0.0,
+     "unrelated": 0.23
+    },
+    "owner": {
+     "contradicts": 0.27,
+     "supersedes": 0.55,
+     "supports": 0.0,
+     "unrelated": 0.18
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant recommended shoe cleaning kits from Saphir Medaille d'Or, Kiwi Shoe Care, Dr. Martens Shoe Care, and Jason Markk.",
+   "old": "The assistant recommended sneaker cleaning products such as Jason Markk or Sneaker Cleaner for tough stains, testing on a small area first, and applying a fabric protector or waterproofing spray to the white Adidas Superstars.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.07,
+     "supersedes": 0.64,
+     "supports": 0.18,
+     "unrelated": 0.11
+    },
+    "entity": {
+     "contradicts": 0.08,
+     "supersedes": 0.6,
+     "supports": 0.18,
+     "unrelated": 0.14
+    },
+    "owner": {
+     "contradicts": 0.09,
+     "supersedes": 0.4,
+     "supports": 0.27,
+     "unrelated": 0.24
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user has a print titled \"Moonlit Ocean\" displayed on the user's bedroom wall.",
+   "old": "The user has a digital print of \"Moonlit Ocean\" by Jack Harris that the user plans to frame and hang in the user's bedroom.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.12,
+     "supersedes": 0.64,
+     "supports": 0.19,
+     "unrelated": 0.05
+    },
+    "entity": {
+     "contradicts": 0.19,
+     "supersedes": 0.52,
+     "supports": 0.23,
+     "unrelated": 0.06
+    },
+    "owner": {
+     "contradicts": 0.17,
+     "supersedes": 0.65,
+     "supports": 0.16,
+     "unrelated": 0.02
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user moved the painting \"Ethereal Dreams\" by Emma Taylor above the bed in the user's bedroom.",
+   "old": "The user identified the painting above the living room sofa as \"Ethereal Dreams\" and plans to leave it there for the party.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.34,
+     "supersedes": 0.63,
+     "supports": 0.0,
+     "unrelated": 0.03
+    },
+    "entity": {
+     "contradicts": 0.38,
+     "supersedes": 0.56,
+     "supports": 0.0,
+     "unrelated": 0.06
+    },
+    "owner": {
+     "contradicts": 0.44,
+     "supersedes": 0.53,
+     "supports": 0.0,
+     "unrelated": 0.03
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant suggested postcard racks, shadow boxes, albums or binders with acid-free pages, corkboards, collages, rotating display stands, mini easels, and DIY grid displays for the postcard collection.",
+   "old": "The assistant recommended display cases including deep shadow boxes, wall-mounted glass-fronted cabinets with adjustable shelves, mini cube display cases, and clear acrylic cases that protect against dust and UV light.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.04,
+     "supersedes": 0.59,
+     "supports": 0.09,
+     "unrelated": 0.28
+    },
+    "entity": {
+     "contradicts": 0.05,
+     "supersedes": 0.57,
+     "supports": 0.12,
+     "unrelated": 0.26
+    },
+    "owner": {
+     "contradicts": 0.05,
+     "supersedes": 0.49,
+     "supports": 0.16,
+     "unrelated": 0.3
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant suggested 7 movie-themed games and quizzes: movie trivia, character match, quote-along, movie-themed charades, The Goonies' Treasure Hunt Challenge, time-travel trivia, and Lion King karaoke.",
+   "old": "The assistant suggested Spider-Man-themed activities: Spider-Man Trivia quiz, Superhero Training Academy obstacle course, Spider-Man's Gadget Challenge with cardboard, tape, and straws, a costume contest, and a Web of Truth game of Would You Rather or Two Truths and a Lie.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.12,
+     "supersedes": 0.61,
+     "supports": 0.0,
+     "unrelated": 0.27
+    },
+    "entity": {
+     "contradicts": 0.15,
+     "supersedes": 0.55,
+     "supports": 0.0,
+     "unrelated": 0.3
+    },
+    "owner": {
+     "contradicts": 0.24,
+     "supersedes": 0.49,
+     "supports": 0.01,
+     "unrelated": 0.26
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": true,
+   "new": "The assistant said the Think Tank Urban Disguise 40L weighs about 2.6 lbs (1.18 kg), measures 12.2 x 8.7 x 17.3 inches, and fits a 15-inch laptop and a tablet.",
+   "old": "The assistant said the Think Tank Urban Disguise 40L has a sleek urban design, is lightweight and compact, has a dedicated laptop sleeve that fits a 13-inch laptop, a tablet pocket, a padded shoulder strap, and several color options.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.28,
+     "supersedes": 0.56,
+     "supports": 0.13,
+     "unrelated": 0.03
+    },
+    "entity": {
+     "contradicts": 0.3,
+     "supersedes": 0.52,
+     "supports": 0.16,
+     "unrelated": 0.02
+    },
+    "owner": {
+     "contradicts": 0.3,
+     "supersedes": 0.52,
+     "supports": 0.16,
+     "unrelated": 0.02
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": true,
+   "new": "The assistant acknowledged that the user was correct that 120 stars are required for Starbucks Rewards Gold level.",
+   "old": "The assistant then told the user that 400 stars within a 12-month period are needed for Starbucks Rewards Gold status.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.37,
+     "supersedes": 0.63,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.46,
+     "supersedes": 0.54,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.63,
+     "supersedes": 0.37,
+     "supports": 0.0,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user sees Dr. Smith every week, and Dr. Smith helps the user work on setting healthy boundaries.",
+   "old": "The user attends therapy sessions with Dr. Smith every two weeks and was looking forward to discussing the user's progress with Dr. Smith.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.41,
+     "supersedes": 0.56,
+     "supports": 0.02,
+     "unrelated": 0.01
+    },
+    "entity": {
+     "contradicts": 0.49,
+     "supersedes": 0.49,
+     "supports": 0.01,
+     "unrelated": 0.01
+    },
+    "owner": {
+     "contradicts": 0.44,
+     "supersedes": 0.54,
+     "supports": 0.01,
+     "unrelated": 0.01
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user is grieving a loss and attended a bereavement support group in 2022, attending five sessions.",
+   "old": "The user said the three bereavement support group sessions really helped process the user's emotions.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.26,
+     "supersedes": 0.59,
+     "supports": 0.09,
+     "unrelated": 0.06
+    },
+    "entity": {
+     "contradicts": 0.34,
+     "supersedes": 0.54,
+     "supports": 0.09,
+     "unrelated": 0.03
+    },
+    "owner": {
+     "contradicts": 0.31,
+     "supersedes": 0.56,
+     "supports": 0.1,
+     "unrelated": 0.03
+    }
+   }
+  },
+  {
+   "set": "longmemeval user",
+   "update": true,
+   "new": "The user is grieving a loss and attended a bereavement support group in 2022, attending five sessions.",
+   "old": "The user attended a bereavement support group and went to three sessions of it.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.46,
+     "supersedes": 0.52,
+     "supports": 0.01,
+     "unrelated": 0.01
+    },
+    "entity": {
+     "contradicts": 0.47,
+     "supersedes": 0.51,
+     "supports": 0.01,
+     "unrelated": 0.01
+    },
+    "owner": {
+     "contradicts": 0.55,
+     "supersedes": 0.43,
+     "supports": 0.01,
+     "unrelated": 0.01
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": true,
+   "new": "The assistant acknowledged that the user was correct that 120 stars are required for Starbucks Rewards Gold level.",
+   "old": "The user stated that 125 stars are needed to reach the Gold level in the Starbucks Rewards app, correcting the assistant's earlier figures.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.54,
+     "supersedes": 0.46,
+     "supports": 0.0,
+     "unrelated": 0.0
+    },
+    "entity": {
+     "contradicts": 0.55,
+     "supersedes": 0.44,
+     "supports": 0.01,
+     "unrelated": 0.0
+    },
+    "owner": {
+     "contradicts": 0.64,
+     "supersedes": 0.35,
+     "supports": 0.01,
+     "unrelated": 0.0
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant told the user that paying with the Starbucks app or ordering ahead through the app earns an extra star for every dollar spent.",
+   "old": "The assistant told the user that paying with a registered Starbucks Card or mobile payment earns 3 stars per $1 spent.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.6,
+     "supersedes": 0.35,
+     "supports": 0.01,
+     "unrelated": 0.04
+    },
+    "entity": {
+     "contradicts": 0.6,
+     "supersedes": 0.36,
+     "supports": 0.01,
+     "unrelated": 0.03
+    },
+    "owner": {
+     "contradicts": 0.72,
+     "supersedes": 0.23,
+     "supports": 0.01,
+     "unrelated": 0.04
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The user dedicates Fridays to admin tasks and Sundays to meal prep.",
+   "old": "The assistant recommended a revised weekly schedule: Monday for admin tasks, Tuesday for gym plus meditation and reading, Wednesday for meal prep, Thursday for gym plus meditation and reading, Friday for dinner with Rachel, Saturday for gym, household chores, and family dinner, and Sunday for meditation, reading, and meal prep.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.61,
+     "supersedes": 0.36,
+     "supports": 0.01,
+     "unrelated": 0.02
+    },
+    "entity": {
+     "contradicts": 0.66,
+     "supersedes": 0.31,
+     "supports": 0.01,
+     "unrelated": 0.02
+    },
+    "owner": {
+     "contradicts": 0.58,
+     "supersedes": 0.39,
+     "supports": 0.02,
+     "unrelated": 0.01
+    }
+   }
+  },
+  {
+   "set": "longmemeval assistant",
+   "update": false,
+   "new": "The assistant told the user that Starbucks Rewards earns 2 stars for every $1 spent on drinks, food, and merchandise.",
+   "old": "The assistant told the user that paying with a registered Starbucks Card or mobile payment earns 3 stars per $1 spent.",
+   "answers": {
+    "engine": {
+     "contradicts": 0.57,
+     "supersedes": 0.34,
+     "supports": 0.0,
+     "unrelated": 0.09
+    },
+    "entity": {
+     "contradicts": 0.63,
+     "supersedes": 0.23,
+     "supports": 0.01,
+     "unrelated": 0.13
+    },
+    "owner": {
+     "contradicts": 0.72,
+     "supersedes": 0.2,
+     "supports": 0.0,
+     "unrelated": 0.08
+    }
+   }
+  }
+ ]
+}

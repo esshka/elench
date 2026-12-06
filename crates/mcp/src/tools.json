@@ -1,0 +1,201 @@
+{
+  "instructions": "Elench is a memory with versions. It keeps facts, conclusions made from facts (derived memories) and rules. Use it for state that continues after this turn. Examples are a plan that must stay correct when its facts change, facts for a later session, and rules for many turns. Do not use it for a note that only this turn uses. Do the steps in this order: 1. Record the facts of a session with one `elench_ingest_batch` call. 2. Record each conclusion or plan with `elench_add_derived`. Give the ids of the items that it uses. 3. When a fact changes, record the new fact. Then call `elench_recompute_dirty`. 4. Before a plan, call `elench_build_context_lock`. Use only the items in `active_nodes`. To examine the memory, call `elench_list_dirty`, `elench_list_nodes` and `elench_get_node`. These three tools change nothing.",
+  "tools": [
+    {
+      "name": "elench_ingest_fact",
+      "description": "This tool adds one source fact and writes a generation. The engine compares the fact with a small number of older items on the same subject. A fact that it replaces stays in the history, and each derived memory that depends on the replaced fact becomes dirty. A fact with an earlier event time than a fact that it contradicts is the old value, not the update. The result has `id`, `generation`, `edges` and `dirtied`. For many facts, use `elench_ingest_batch`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string", "description": "One fact as a full sentence." },
+          "source": { "type": "string", "description": "The source of the fact, for example `user` or a file path." },
+          "event_time": { "type": "integer", "description": "Unix seconds of the time when the fact became true. Default: the time of the call. A fact replaces a different fact only if its event time is later." },
+          "trust": { "type": "number", "description": "Trust in the source, 0 to 1. Default: 1." },
+          "relate": { "type": "boolean", "description": "`false` adds the fact with no comparison with older items. Default: true." },
+          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." }
+        },
+        "required": ["text", "source"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_ingest_batch",
+      "description": "This tool adds the facts in their order and writes one generation for all of them. Use it for the facts of one session. Then the store stays small. If one fact gives an error, the engine adds no fact. Facts with the same event time do not replace each other. If a fact and its update are in one batch, give an `event_time` to each of them. The result has `generation` and one entry in `facts` for each fact, with `id`, `edges` and `dirtied`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "facts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": { "type": "string", "description": "One fact as a full sentence." },
+                "source": { "type": "string", "description": "The source of the fact, for example `user` or a file path." },
+                "event_time": { "type": "integer", "description": "Unix seconds of the time when the fact became true. Default: the time of the call. A fact replaces a different fact only if its event time is later." },
+                "trust": { "type": "number", "description": "Trust in the source, 0 to 1. Default: 1." },
+                "relate": { "type": "boolean", "description": "`false` adds the fact with no comparison with older items. Default: true." }
+              },
+              "required": ["text", "source"],
+              "additionalProperties": false
+            }
+          },
+          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." }
+        },
+        "required": ["facts"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_add_derived",
+      "description": "This tool adds a derived memory: a conclusion, a plan or a summary that you made from other items. `manifest_ids` are the ids of the items that it uses. When a newer item replaces one of them, the derived memory becomes dirty. A dirty derived memory stays out of each context until you call `elench_recompute_dirty`. The result has `id` and `generation`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string", "description": "The conclusion as a full sentence." },
+          "manifest_ids": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The hexadecimal ids of the facts and derived memories that the conclusion uses. One id or more."
+          },
+          "event_time": { "type": "integer", "description": "Unix seconds of the conclusion. Default: the time of the call." },
+          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." }
+        },
+        "required": ["text", "manifest_ids"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_recompute_dirty",
+      "description": "This tool builds each dirty derived memory again from its current dependencies. A new text that means the same keeps the id (`kept`). A new text that means a different thing makes a new item, which replaces the old one (`replaced`). The result also has `unchanged` and `generation`, which is null if no item was dirty.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_build_context_lock",
+      "description": "This tool selects the context for one task: the most useful facts, derived memories and rules. Each selected item is current, and no two selected items contradict each other. The tool changes nothing. `active_nodes` has `id`, `kind`, `text` and `replaces` (the items that the item replaced). `dropped_conflicts` has each pair of items that contradict each other, as `kept` and `dropped`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "compact_state": { "type": "string", "description": "A short description of the current task state. It selects the rules." },
+          "query": { "type": "string", "description": "The question or the task. It selects the facts and the derived memories." },
+          "max_tokens": { "type": "integer", "minimum": 0, "description": "The token budget of the context. Default: no budget." },
+          "now": { "type": "integer", "description": "Unix seconds for the age of an item. Default: the time of the call." },
+          "history_depth": { "type": "integer", "minimum": 0, "description": "The number of levels in each `replaces` list. Default: 1." }
+        },
+        "required": ["compact_state", "query"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_add_rule",
+      "description": "This tool adds a rule to the playbook: a general instruction for tasks of one kind. The result has `id` and `generation`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string", "description": "The rule as one instruction." },
+          "token_cost": { "type": "integer", "minimum": 0, "description": "The size of the rule in tokens. Default: the number of characters divided by 4, rounded up." },
+          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." }
+        },
+        "required": ["text"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_rules",
+      "description": "This tool gives the active rules of the playbook in `rules`, sorted by id. Each rule has `id`, `text`, `trials`, `mean`, `lcb` and `token_cost`. `lcb` is the lower limit of the estimated value of the rule.",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
+    },
+    {
+      "name": "elench_prune_rules",
+      "description": "This tool retires the active rules with the lowest `lcb`, `max_rules` at most. It retires only a rule with `min_trials` trials or more and a mean below 0.5. A retired rule stays in the history. No tool of this server gives a rule a trial. The trials come from the rule evolution of the engine (`evolve_rules_step`). The result has `retired` and `generation`, which is null if the engine retired no rule.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "max_rules": { "type": "integer", "minimum": 0, "description": "The highest number of rules to retire." },
+          "min_trials": { "type": "integer", "minimum": 0, "description": "A rule with fewer trials stays." },
+          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." }
+        },
+        "required": ["max_rules", "min_trials"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_rollback",
+      "description": "This tool moves the head to the generation `target_gen` and loads the state of that generation. The engine erases no generation, so a rollback to a later generation is possible. To go back one change, use the `head_generation` that `elench_graph_stats` gave before that change. Do not calculate the head minus 1: after an earlier rollback, that generation is not the state before the last change. To cancel a rollback, call this tool with the head that `elench_graph_stats` gave before the rollback. The result has `head_generation`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target_gen": { "type": "integer", "minimum": 0, "description": "The number of a stored generation." }
+        },
+        "required": ["target_gen"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_graph_stats",
+      "description": "This tool gives the counts of the current state: `head_generation`, `nodes`, `facts`, `derived`, `rules`, `retired`, `edges`, `dirty` (derived memories that wait for a rebuild) and `superseded`.",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
+    },
+    {
+      "name": "elench_cache_stats",
+      "description": "This tool gives the counts of the answer cache from the start of the server. `hits` is the number of model answers that the server read from the cache. `misses` is the number of model calls that the server made.",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
+    },
+    {
+      "name": "elench_list_dirty",
+      "description": "This tool gives the derived memories that wait for a rebuild in `dirty`, sorted by id. Each one has `id`, `text`, `timestamp`, `manifest_ids` (the items that it uses), `superseded_dependencies` (the items of the manifest that a newer item replaced) and `dirty_dependencies` (the items of the manifest that wait for a rebuild). The tool changes nothing. To build these derived memories again, call `elench_recompute_dirty`.",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
+    },
+    {
+      "name": "elench_get_node",
+      "description": "This tool gives all data of one item: `id`, `kind`, `text`, `superseded`, `edges` (each edge has `from`, `to` and `kind`) and `replaces` (the items that the item replaced). A fact also has `source`, `timestamp` and `trust`. A derived memory also has `timestamp`, `dirty` and `manifest_ids`. A rule also has `trials`, `mean`, `lcb`, `token_cost` and `retired`. The tool changes nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": { "type": "string", "description": "The hexadecimal id of the item." },
+          "history_depth": { "type": "integer", "minimum": 0, "description": "The number of levels in the `replaces` list. Default: 1." }
+        },
+        "required": ["node_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_list_nodes",
+      "description": "This tool gives a list of items in `nodes`: the newest item first, then in id order. A rule has no time, so the rules come last. Each item has `id`, `kind`, `text`, `timestamp` (null for a rule) and `superseded`. A retired rule is in the list. For all data of one item, call `elench_get_node`. The tool changes nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string", "description": "`fact`, `derived` or `rule`. Default: all kinds." },
+          "include_superseded": { "type": "boolean", "description": "`true` adds the items that a newer item replaced. Default: false." },
+          "limit": { "type": "integer", "minimum": 0, "description": "The highest number of items. Default: 50." }
+        },
+        "additionalProperties": false
+      }
+    }
+  ],
+  "resources": [
+    {
+      "uri": "elench://graph/stats",
+      "name": "Graph stats",
+      "description": "The counts of the current state, as `elench_graph_stats` gives them.",
+      "mimeType": "application/json"
+    },
+    {
+      "uri": "elench://rules",
+      "name": "Active rules",
+      "description": "The active rules of the playbook, as `elench_rules` gives them.",
+      "mimeType": "application/json"
+    },
+    {
+      "uri": "elench://graph/dirty",
+      "name": "Dirty derived memories",
+      "description": "The derived memories that wait for a rebuild, as `elench_list_dirty` gives them.",
+      "mimeType": "application/json"
+    }
+  ]
+}

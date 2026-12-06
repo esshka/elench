@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elench: deterministic memory and context engine for LLM agents</title>
+<meta name="description" content="Elench keeps the memory of an LLM agent consistent when facts change, and gives each model call a consistent, recorded context.">
+<meta name="color-scheme" content="light dark">
+<script>
+  // Before the first paint, so that the page does not flash the wrong theme.
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem("elench-theme"); } catch (e) {}
+    var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="./styles.css">
+<script src="./demo.js" defer></script>
+<script src="./app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <div class="frame bar-row">
+    <a class="wordmark" href="#top" aria-label="elench, top of page"><span class="wm-mark" aria-hidden="true"></span>elench</a>
+    <nav aria-label="Sections">
+      <ul class="nav-links">
+        <li><a href="#failure-modes">Failure modes</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#demo">Debugger</a></li>
+        <li><a href="#benchmarks">Benchmarks</a></li>
+        <li><a href="#origins">Origins</a></li>
+      </ul>
+    </nav>
+    <p class="status mono" aria-label="Test status"><span class="dot" aria-hidden="true"></span><span data-fill="status">333 offline tests</span></p>
+    <button class="icon-btn" type="button" aria-label="Use dark theme" data-theme-toggle>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13"/><path d="M3.5 16.5L16.5 3.5V16.5Z"/></svg>
+    </button>
+    <a class="repo mono" data-repo-link href="#" aria-disabled="true" title="No git remote is set. Set one, then run python3 docs/build_data.py.">GitHub</a>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero" id="top" aria-labelledby="hero-h">
+  <div class="frame hero-grid">
+    <div class="hero-text">
+      <p class="spec-id mono">SPEC · ELENCH · MEMORY AND CONTEXT ENGINE</p>
+      <h1 id="hero-h">Deterministic memory and context engine for LLM agents.</h1>
+      <p class="lead">
+        Elench treats agent memory and prompt rules as a build system treats its
+        inputs. Each state is an immutable version. A changed fact marks the
+        conclusions that depend on it as stale, and a rebuild stops when the
+        meaning does not change. Before each model call, a solver selects a
+        context with no conflict and records it.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="#demo">Open the debugger</a>
+        <a class="btn" href="#benchmarks">Read the benchmarks</a>
+      </div>
+    </div>
+
+    <figure class="inspector" aria-labelledby="insp-cap">
+      <figcaption class="insp-head mono" id="insp-cap">
+        <span>context.lock</span>
+        <span>VERSION 4</span>
+        <span class="state state-ok">CONSISTENT</span>
+      </figcaption>
+      <div class="insp-panes">
+        <div class="insp-pane">
+          <p class="pane-label mono">SELECTED</p>
+          <ul class="insp-list">
+            <li><span class="nid mono">P2</span><span class="txt">Book a train to Berlin.</span><span class="state state-ok mono">KEPT</span></li>
+            <li><span class="nid mono">F2</span><span class="txt">The office moved to Berlin.</span><span class="state state-ok mono">KEPT</span></li>
+            <li class="out"><span class="nid mono">P1</span><span class="txt">Book a train to Paris.</span><span class="state state-drop mono">DROPPED</span></li>
+            <li class="out"><span class="nid mono">F1</span><span class="txt">The office is in Paris.</span><span class="state state-drop mono">DROPPED</span></li>
+          </ul>
+        </div>
+        <div class="insp-pane">
+          <p class="pane-label mono">RULES CHECKED</p>
+          <ul class="insp-list rules-list">
+            <li><span class="txt">A replaced item stays out</span><span class="state state-drop mono">2 OUT</span></li>
+            <li><span class="txt">A plan goes in with its facts</span><span class="state state-ok mono">MET</span></li>
+            <li><span class="txt">Two conflicting items never go in together</span><span class="state state-keep mono">NONE</span></li>
+          </ul>
+        </div>
+      </div>
+      <p class="insp-foot">The context of the debugger scenario below, after the office moved. Each kept item names the item that it replaced.</p>
+    </figure>
+  </div>
+
+  <div class="frame">
+    <dl class="ledger" aria-label="Measured results">
+      <div class="cell">
+        <dt class="mono">SOLVE TIME</dt>
+        <dd><span class="v" data-fill="ledger.lock">1.1 ms</span><span class="n" data-fill="ledger.lockNote">graph of 900 facts</span></dd>
+      </div>
+      <div class="cell">
+        <dt class="mono">CONCLUSIONS AFTER AN UPDATE</dt>
+        <dd><span class="v" data-fill="ledger.drm">14/14 vs 6/14</span><span class="n" data-fill="ledger.drmNote">Elench vs RAG</span></dd>
+      </div>
+      <div class="cell">
+        <dt class="mono">RULE SET SIZE</dt>
+        <dd><span class="v" data-fill="ledger.race">3–5× smaller</span><span class="n" data-fill="ledger.raceNote">than with no gate</span></dd>
+      </div>
+      <div class="cell">
+        <dt class="mono">AGENT TASK, TEST SET</dt>
+        <dd><span class="v" data-fill="ledger.gdv">–</span><span class="n" data-fill="ledger.gdvNote">Jaccard, rules vs no rules</span></dd>
+      </div>
+    </dl>
+  </div>
+</section>
+
+<section class="section failure" id="failure-modes" aria-labelledby="fail-h">
+  <div class="frame">
+    <header class="sec-head">
+      <h2 id="fail-h">Two failure modes of usual agent memory</h2>
+      <p>Usual memory is append-only retrieval plus a static prompt. Below, the same situation goes through each design.</p>
+    </header>
+
+    <div class="diff-block">
+      <h3 class="diff-title"><span class="mono">FAILURE 1</span> Stale derived state</h3>
+      <p class="diff-situation">The agent made the plan <em>book a train to Paris</em> from the fact <em>the office is in Paris</em>. Then the office moves to Berlin.</p>
+      <div class="diff">
+        <div class="trace trace-bad">
+          <p class="trace-head mono"><span>APPEND-ONLY RAG · CONTEXT</span><span class="state state-drop">CONFLICT</span></p>
+          <ol class="trace-lines mono">
+            <li class="add"><span class="sig">+</span>The office moved to Berlin.<span class="why">new fact</span></li>
+            <li class="bad"><span class="sig">!</span>Book a train to Paris.<span class="why">old plan, still retrieved</span></li>
+          </ol>
+          <p class="trace-out">The model gets a new fact and an old plan that contradicts it. It often repeats the old plan.</p>
+        </div>
+        <div class="trace trace-good">
+          <p class="trace-head mono"><span>ELENCH · CONTEXT.LOCK</span><span class="state state-ok">CONSISTENT</span></p>
+          <ol class="trace-lines mono">
+            <li class="add"><span class="sig">+</span>The office moved to Berlin.<span class="why">replaces the old fact</span></li>
+            <li class="add"><span class="sig">+</span>Book a train to Berlin.<span class="why">rebuilt from the new fact</span></li>
+            <li class="del"><span class="sig">−</span>Book a train to Paris.<span class="why">stale, stays out</span></li>
+          </ol>
+          <p class="trace-out">The plan records its source fact. When the fact is replaced, the plan is rebuilt before it is used again.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="diff-block">
+      <h3 class="diff-title"><span class="mono">FAILURE 2</span> Context inflation and noisy rules</h3>
+      <p class="diff-situation">A playbook of rules edits itself after each task. The same 40 training tasks, with and without a gate.</p>
+      <div class="diff">
+        <div class="trace trace-bad">
+          <p class="trace-head mono"><span>SELF-EDITING PLAYBOOK · NO GATE</span><span class="state state-warn">UNBOUNDED</span></p>
+          <div class="rule-ticks" data-ticks="ace-style" aria-hidden="true"></div>
+          <p class="trace-meta mono" data-fill="fm.ace">– rules · – tokens in each context</p>
+          <p class="trace-out">Each edit that can be applied stays. Self-reflection is a weak signal for which rule to remove.</p>
+        </div>
+        <div class="trace trace-good">
+          <p class="trace-head mono"><span>ELENCH · GATED RULE POOL</span><span class="state state-ok">GATED</span></p>
+          <div class="rule-ticks" data-ticks="elench" aria-hidden="true"></div>
+          <p class="trace-meta mono" data-fill="fm.elench">– rules · – tokens in each context</p>
+          <p class="trace-out">A rule gets a value from runs with it and without it. An edit stays only if the task scores higher.</p>
+        </div>
+      </div>
+      <p class="honest" data-fill="fm.honest">On this test, no rule set was more accurate than no rules. The gate made the rule set smaller, not more accurate.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section how" id="how" aria-labelledby="how-h">
+  <div class="frame">
+    <header class="sec-head sec-head-split">
+      <h2 id="how-h">Four build-system principles, in one pipeline</h2>
+      <p>Each stage gives one guarantee. The stages run in this order for each change and each model call.</p>
+    </header>
+    <ol class="pipeline">
+      <li class="stage">
+        <p class="stage-no mono">STAGE 1</p>
+        <h3>Snapshots</h3>
+        <p>Each change writes a new, immutable version of the memory, as in Nix.</p>
+        <p class="guarantee"><span class="mono">GUARANTEE</span>A rollback takes one step and erases nothing.</p>
+      </li>
+      <li class="stage">
+        <p class="stage-no mono">STAGE 2</p>
+        <h3>Dependencies</h3>
+        <p>Conclusions record their sources. A replaced fact marks them stale. A stale conclusion is rebuilt when it is read, and the rebuild stops when the meaning stays the same.</p>
+        <p class="guarantee"><span class="mono">GUARANTEE</span>No stale conclusion goes into a context.</p>
+      </li>
+      <li class="stage">
+        <p class="stage-no mono">STAGE 3</p>
+        <h3>Solver</h3>
+        <p>Before each model call, a solver selects the most useful set of facts, conclusions and rules that has no conflict. It records the selection.</p>
+        <p class="guarantee"><span class="mono">GUARANTEE</span>No replaced item and no conflicting pair in the context.</p>
+      </li>
+      <li class="stage">
+        <p class="stage-no mono">STAGE 4</p>
+        <h3>Rule gate</h3>
+        <p>A rule gets a value from runs with it and without it. A change to the rules stays only if the task scores higher.</p>
+        <p class="guarantee"><span class="mono">GUARANTEE</span>The rule set grows only with evidence.</p>
+      </li>
+    </ol>
+    <div class="roles">
+      <p class="roles-label mono">TWO MODEL ROLES</p>
+      <div class="role"><h3>Fast judge</h3><p>Gives short, calibrated answers: does a fact replace another, does a rebuild mean the same, does a rule apply.</p></div>
+      <div class="role"><h3>Writer</h3><p>A larger model rebuilds conclusions and writes rule edits.</p></div>
+      <div class="role"><h3>Kept answers</h3><p>Each model answer is kept. A second run of the same experiment gives the same result.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section debugger" id="demo" aria-labelledby="demo-h">
+  <div class="frame">
+    <header class="sec-head sec-head-split">
+      <h2 id="demo-h">Memory and solver debugger</h2>
+      <p>One scenario in five steps. Watch the graph, the stale set and the selected context. Select a saved version to look at it.</p>
+    </header>
+
+    <div class="dbg">
+      <div class="dbg-toolbar">
+        <ol class="stepper" role="tablist" aria-label="Debugger steps" data-stepper>
+          <li role="presentation"><button role="tab" type="button" id="step-1" aria-controls="demo-panel" aria-selected="true"><span class="mono">01</span> Learn</button></li>
+          <li role="presentation"><button role="tab" type="button" id="step-2" aria-controls="demo-panel" aria-selected="false" tabindex="-1"><span class="mono">02</span> Update</button></li>
+          <li role="presentation"><button role="tab" type="button" id="step-3" aria-controls="demo-panel" aria-selected="false" tabindex="-1"><span class="mono">03</span> Rebuild</button></li>
+          <li role="presentation"><button role="tab" type="button" id="step-4" aria-controls="demo-panel" aria-selected="false" tabindex="-1"><span class="mono">04</span> Solve</button></li>
+          <li role="presentation"><button role="tab" type="button" id="step-5" aria-controls="demo-panel" aria-selected="false" tabindex="-1"><span class="mono">05</span> Rollback</button></li>
+        </ol>
+        <div class="variant" role="group" aria-label="Result of the rebuild" data-variant-group>
+          <span class="variant-label mono">REBUILD RESULT</span>
+          <button type="button" data-variant="changed" aria-pressed="true">Meaning changed</button>
+          <button type="button" data-variant="cosmetic" aria-pressed="false">Meaning kept</button>
+        </div>
+      </div>
+
+      <div class="dbg-body" id="demo-panel" role="tabpanel" aria-labelledby="step-1" tabindex="0">
+        <div class="dbg-graph">
+          <svg class="graph" viewBox="0 0 640 330" role="img" aria-labelledby="graph-title graph-desc" data-graph>
+            <title id="graph-title">Memory graph</title>
+            <desc id="graph-desc" data-graph-desc></desc>
+          </svg>
+          <ul class="legend mono" aria-label="Legend">
+            <li><i class="lg-replaces"></i>replaces</li>
+            <li><i class="lg-depends"></i>depends on</li>
+            <li><i class="lg-stale"></i>stale</li>
+            <li><i class="lg-in"></i>in context</li>
+            <li><i class="lg-kept"></i>id kept</li>
+          </ul>
+        </div>
+        <aside class="readout" aria-label="Solver readout" aria-live="polite" data-readout></aside>
+      </div>
+
+      <div class="timeline" aria-label="Saved versions">
+        <span class="tl-label mono">SAVED VERSIONS</span>
+        <div class="tl-track" data-timeline></div>
+        <span class="tl-hint" data-timeline-hint></span>
+      </div>
+
+      <div class="dbg-foot">
+        <div class="narrative" data-demo-text></div>
+        <div class="dbg-nav">
+          <button class="btn" type="button" data-step-prev>Previous</button>
+          <span class="mono step-count" data-step-count>1 / 5</span>
+          <button class="btn btn-primary" type="button" data-step-next>Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section dossier" id="benchmarks" aria-labelledby="bench-h">
+  <div class="frame">
+    <header class="sec-head">
+      <h2 id="bench-h">Evaluation dossier</h2>
+      <p>Each result is one run with fixed model versions. For three of the four suites, the rule for a real difference was written before the run. Null results stay in the report.</p>
+    </header>
+    <p class="load-error" data-load-error hidden>The benchmark data did not load. Serve the folder over HTTP: <code>python3 -m http.server -d docs</code>.</p>
+
+    <div class="table-wrap">
+      <table class="summary" data-summary>
+        <caption class="mono">SUMMARY</caption>
+        <thead><tr><th scope="col">ID</th><th scope="col">Question</th><th scope="col">Result</th><th scope="col">Status</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <article class="entry" id="b-01" aria-labelledby="b1-h">
+      <div class="entry-meta">
+        <p class="entry-id mono">B-01</p>
+        <h3 id="b1-h">Conclusions after a fact changes</h3>
+        <dl class="facts" data-facts="drm"></dl>
+      </div>
+      <div class="entry-body">
+        <div class="charts" data-chart="drm"></div>
+        <ul class="findings" data-findings="drm"></ul>
+      </div>
+    </article>
+
+    <article class="entry" id="b-02" aria-labelledby="b2-h">
+      <div class="entry-meta">
+        <p class="entry-id mono">B-02</p>
+        <h3 id="b2-h">Long histories</h3>
+        <dl class="facts" data-facts="lme"></dl>
+      </div>
+      <div class="entry-body">
+        <div class="charts" data-chart="lme"></div>
+        <ul class="findings" data-findings="lme"></ul>
+      </div>
+    </article>
+
+    <article class="entry" id="b-03" aria-labelledby="b3-h">
+      <div class="entry-meta">
+        <p class="entry-id mono">B-03</p>
+        <h3 id="b3-h">Rule evolution, one turn</h3>
+        <dl class="facts" data-facts="race"></dl>
+      </div>
+      <div class="entry-body">
+        <div class="charts" data-chart="race"></div>
+        <ul class="findings" data-findings="race"></ul>
+      </div>
+    </article>
+
+    <article class="entry" id="b-04" aria-labelledby="b4-h">
+      <div class="entry-meta">
+        <p class="entry-id mono">B-04</p>
+        <h3 id="b4-h">Rule evolution, search agent</h3>
+        <dl class="facts" data-facts="gdv"></dl>
+      </div>
+      <div class="entry-body">
+        <div class="charts" data-chart="gdv"></div>
+        <div class="verdict" data-gdv-verdict="no-rules"></div>
+        <div class="verdict" data-gdv-verdict="ace-style"></div>
+        <ul class="findings" data-findings="gdv"></ul>
+      </div>
+    </article>
+
+    <details class="drawer">
+      <summary><span class="mono">METHOD AND OPEN LIMITS</span></summary>
+      <div class="drawer-body">
+        <div>
+          <h4 class="mono">METHOD</h4>
+          <ul>
+            <li>Model versions are fixed for each run. A model alias that can move is not accepted.</li>
+            <li>Each model answer is kept. A second run of the same experiment reads the kept answers and gives the same result.</li>
+            <li>Each arm of a suite gets the same questions, the same retrieval and the same models.</li>
+            <li>The rule for a real difference was written before the run, for B-02, B-03 and B-04.</li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="mono">OPEN LIMITS</h4>
+          <ul>
+            <li>The thresholds of the engine are not calibrated yet.</li>
+            <li>The B-01 suite is our own and small. The public benchmark for it is not released.</li>
+            <li>Model answers near a threshold can change between runs.</li>
+            <li>In B-03, no rule set was better than no rules.</li>
+            <li>B-04 has one training run for each arm and one test run. An interval does not cover a second training.</li>
+            <li>The B-04 numbers do not compare with the RACE paper: the model, the input (text only) and the scorer are different.</li>
+          </ul>
+        </div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="section origins" id="origins" aria-labelledby="orig-h">
+  <div class="frame">
+    <header class="sec-head sec-head-split">
+      <h2 id="orig-h">Origins</h2>
+      <p>Elench puts the ideas of two papers into one engine.</p>
+    </header>
+    <div class="table-wrap">
+      <table class="biblio">
+        <thead><tr><th scope="col">Key</th><th scope="col">Reference</th><th scope="col">Elench takes</th><th scope="col">ID</th></tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row" class="mono">DUNE</th>
+            <td>Ma et al. <em>DUNE: Keeping Derived Memories Consistent with Changing Facts.</em></td>
+            <td>The evidence graph, and the propagation of an update to the memories derived from it.</td>
+            <td class="mono"><a href="https://arxiv.org/abs/2612.03740">arXiv:2612.03740</a></td>
+          </tr>
+          <tr>
+            <th scope="row" class="mono">RACE</th>
+            <td>Chen et al. <em>RACE: Rule-evolving Agentic Context Engineering.</em></td>
+            <td>The rule pool, and the value of a rule from runs with it and without it.</td>
+            <td class="mono"><a href="https://arxiv.org/abs/2612.03366">arXiv:2612.03366</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="frame footer-row mono">
+    <span class="wordmark"><span class="wm-mark" aria-hidden="true"></span>elench</span>
+    <span>Each number on this page comes from a benchmark run.</span>
+    <a data-repo-link href="#" aria-disabled="true">GitHub</a>
+  </div>
+</footer>
+</body>
+</html>

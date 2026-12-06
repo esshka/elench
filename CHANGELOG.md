@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to Elench are recorded in this file.
+
+The format is [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
+Versions use [SemVer](https://semver.org/).
+The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-06
+
+The first public version. The design is in [README.md](README.md).
+
+### Added
+- **core**: Content-addressed node ids (BLAKE3), the evidence graph with `Supports`, `Contradicts`, `DependsOn` and `Supersedes` edges, and the rule bandit.
+- **solver**: `solve` selects the candidates of a `context.lock` with the maximum total weight. A token budget is optional.
+- **store**: Immutable generations of the graph in one `redb` file, rollback to an earlier generation, and the API cache.
+- **runtime**: The engine: ingest of facts, lazy recompute of derived memories, the context lock, rule evolution and rollback. Clients for Jev, for System 1 and System 2 on a server with the OpenAI chat completions API, and for embeddings. BM25 retrieval, and optional hybrid retrieval with embeddings.
+- **py**: Python module `elench` with the classes `Engine` and `ApiCache`, and the MCP server `elench_mcp.py`.
+- **mcp**: The program `elench-mcp`: a Model Context Protocol server for the engine, with 14 tools and 3 resources.

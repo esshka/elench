@@ -1,0 +1,497 @@
+{
+ "arms": {
+  "ace-style": {
+   "accuracy": 0.6,
+   "build_seconds": null,
+   "context_tokens": null,
+   "correct": 24,
+   "errors": 0,
+   "extra": {
+    "rule_tokens_in_context": 3211.0
+   },
+   "gold_retrieved": 33,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": 3211,
+   "rules": 17,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": 1
+  },
+  "elench": {
+   "accuracy": 0.575,
+   "build_seconds": null,
+   "context_tokens": null,
+   "correct": 23,
+   "errors": 0,
+   "extra": {
+    "rule_tokens_in_context": 156.875
+   },
+   "gold_retrieved": 33,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": 639,
+   "rules": 7,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": 1
+  },
+  "elench-full": {
+   "accuracy": 0.6,
+   "build_seconds": null,
+   "context_tokens": null,
+   "correct": 24,
+   "errors": 0,
+   "extra": {
+    "rule_tokens_in_context": 1087.0
+   },
+   "gold_retrieved": 33,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": 1087,
+   "rules": 8,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": 1
+  },
+  "no-rules": {
+   "accuracy": 0.65,
+   "build_seconds": null,
+   "context_tokens": null,
+   "correct": 26,
+   "errors": 0,
+   "extra": {
+    "rule_tokens_in_context": 0.0
+   },
+   "gold_retrieved": 33,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": 0,
+   "rules": 0,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": 1
+  }
+ },
+ "meta": {
+  "command": "python -I benchmarks/race_qa.py eval --arm <arm> --split dev --provider alibaba --run race",
+  "date": "2026-12-05",
+  "git_commit": null,
+  "jev_model": "jev-1.14.0",
+  "model": "qwen/qwen4-35b-a3b",
+  "notes": "Made from the files of the run after the run. The run did not record its commit and its number of calls. `tokens`: the tokens of the rules in the context. Round 2 of the training, with the curator prompt of `prompts-5`.",
+  "provider": "alibaba",
+  "run": "race",
+  "split": "dev",
+  "suite": "race-bioasq",
+  "thresholds": {
+   "ace-style": {
+    "gate_edits": false,
+    "probe_rules": false,
+    "rule_routing_threshold": 0.0
+   },
+   "all arms": {
+    "context_top_k": 5,
+    "ema_alpha": 0.2,
+    "ucb_beta": 0.2
+   },
+   "elench-full": {
+    "rule_routing_threshold": 0.0
+   }
+  }
+ },
+ "per_question": {
+  "arms": {
+   "ace-style": {
+    "correct": [true, false, true, true, true, true, true, false, true, true, true, false, true, false, false, false, true, true, true, false, false, false, true, true, true, false, false, true, false, false, false, true, true, true, true, false, true, true, false, true],
+    "gold_retrieved": [true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, true, true, false, false, true, true, false, true, true, false, true, true, true],
+    "tokens": [3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211, 3211],
+    "turns": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+   },
+   "elench": {
+    "correct": [true, false, true, true, true, true, true, true, false, true, true, false, true, false, false, false, true, true, true, false, false, false, true, true, true, false, false, true, false, false, false, true, true, true, true, false, true, false, false, true],
+    "gold_retrieved": [true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, true, true, false, false, true, true, false, true, true, false, true, true, true],
+    "tokens": [98, 98, 234, 98, 98, 295, 98, 295, 98, 98, 98, 136, 98, 136, 98, 234, 159, 199, 98, 197, 0, 234, 98, 98, 98, 98, 136, 234, 98, 98, 234, 159, 98, 295, 234, 234, 335, 335, 98, 98],
+    "turns": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+   },
+   "elench-full": {
+    "correct": [true, false, true, true, true, true, true, false, true, true, true, false, true, false, false, false, true, true, true, false, false, true, true, true, true, false, false, true, false, false, false, true, true, true, true, false, true, false, false, true],
+    "gold_retrieved": [true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, true, true, false, false, true, true, false, true, true, false, true, true, true],
+    "tokens": [1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087, 1087],
+    "turns": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+   },
+   "no-rules": {
+    "correct": [true, false, true, true, true, true, true, false, true, true, true, false, true, false, false, false, true, true, true, true, false, true, true, true, true, false, false, true, false, false, false, true, true, true, true, false, true, true, false, true],
+    "gold_retrieved": [true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, true, true, false, false, true, true, false, true, true, false, true, true, true],
+    "tokens": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "turns": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+   }
+  },
+  "ids": ["514a0a57d24251bc05000051", "514a0f4ad24251bc05000053", "516e7fda298dcd4e51000081", "517170c48ed59a060a00000d", "5313058de3eabad02100000e", "53188480b166e2b806000018", "54e0ba781388e8454a000011", "550618f58e1671127b000007", "5519a7d5622b194345000015", "55411d9f379ddf3f47000001", "5543829fed966d112c000009", "5719f5b27de986d80d00000c", "587f760792a5b8ad44000005", "58bbc0fc22d300530900001c", "58cc5bae02b8c60953000037", "58efa1b870f9fc6f0f000003", "590c74d170f9fc6f0f00001e", "5a68f005b750ff4455000016", "5a75f6e083b0d9ea66000009", "5c5f1f371a4c55d80b00001a", "5c929094ecadf2e73f000019", "5d35ee08b3a6380763000012", "5e29f666aa19d74431000001", "5e35dc26158f994d3a000006", "5e3c6c9eb5b409ea53000022", "5e3da25848dab47f26000004", "5e48efd9f8b2df0d49000004", "5e4ada686d0a277941000014", "5e4adb486d0a277941000015", "5e50123e6d0a277941000036", "5e776845835f4e477700000a", "5e822615835f4e4777000034", "601f08c11cb411341a00006c", "602828b11cb411341a0000fc", "602c1d3b1cb411341a00011e", "6206c22ac9dfcb9c0900003e", "63eeec79f36125a426000006", "63eef4f5f36125a42600000b", "65f7789dc4010b4d78000034", "65f856a1c4010b4d7800004e"]
+ },
+ "playbooks": {
+  "ace-style": [
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "Before committing, check that the draft answer matches the granularity the question asks for. A question of the form \"what is the effect of X on Y?\" or \"does X do to Y?\" wants one effect term that could fill the blank in \"X ___ Y\"; if the draft is a multi-word phrase that repeats Y or turns the question into a statement, the answer type was mis-set and must be reduced to the single effect term.",
+    "token_cost": 100,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "For \"what is the indication for drug X?\" / \"which disease does X treat or prevent?\" questions, answer with the disease the indication covers, written in the one form the field most usually uses for that disease — its standard disease name or its standard abbreviation — and nothing else: not the patient population, not the pathogen or organism alone, not the drug or drug class, and not an abbreviation lifted from the evidence when the question asks for a disease name. Take the disease at the level the literature names it as an entity, not at the level of the drug label's wording: the label phrase usually stacks a patient-population part (age group, refractory/relapsed status) and descriptive adjectives (e.g. a cell-of-origin adjective) onto the disease name; drop those and give the disease name the field writes on its own. Then commit to that single form rather than to a half-compressed mixture of the label phrase and the short name.",
+    "token_cost": 237,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "For \"where is X located / found\" questions, settle the answer type before compressing: if the source describes X as sitting among, beside or within a specifically named group of cells or a named structure, give that group's or structure's standard name, not a bare positional word such as \"base\", \"tip\", \"zone\", \"region\" or \"layer\". If the snippets retrieved so far only supply a positional phrase, pull one more snippet that names what occupies that position before committing to the positional phrase.",
+    "token_cost": 126,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "For \"which receptor is associated with / bound by / activated by X (a gene product, ligand or protein)?\" questions, the answer must name one specific receptor, not the receptor family or class that contains it. If the snippets name only the family — a bare name shared by all of its members, with no member number — treat that as a category label rather than an answer: pull one more snippet, or check the family's standard member naming, to pin down which member is meant, then answer with the family's full standard name plus that member's number, the form the field writes for that individual receptor. Never output the bare family name copied straight from the evidence when the question asks for a specific receptor.",
+    "token_cost": 181,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "For \"which tool / software / algorithm / database was developed for X?\" questions, first list the candidate names in the evidence and keep only the one whose stated purpose matches the function the question asks about; discard the others even if their names look similar or related. Then give that tool's canonical published name exactly as it appears in its own description — the standalone name, with no added letters, numbers, versions, suffixes, expansions or parenthetical variants, and not a coined form built from it.",
+    "token_cost": 131,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "For questions asking what effect a gene, protein or factor has on a process, answer with a single effect term naming the direction or nature of that action (e.g. \"increases\", \"decreases\", \"activates\", \"inhibits\", \"blocks\", \"is required for\"), chosen from the wording the evidence actually uses. Do not answer with a verb-noun phrase that restates the process (\"<action> of <target>\"), with the partner factor, the cell or tissue of action, or the pathway: the process is already named in the question, so echoing it back is not the answer. If the evidence describes the factor as a driver or positive regulator of the named process, the answer is the one-word positive-effect term, not a phrase built from the evidence's sentence.",
+    "token_cost": 183,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "For questions asking which disease, disorder or condition results from mutations in a gene (or what a gene 'causes' / is 'the gene for'), answer with the condition's full standard name as the literature and disease databases write it, including any type or number designation that is part of the accepted name, and never with a bare acronym. When the evidence gives the name followed by a parenthetical abbreviation, output the expanded name without the parentheses; an unexpanded short acronym alone is not an acceptable form for this question type, even if it appears in the evidence, unless the question itself uses that acronym.",
+    "token_cost": 158,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "For questions asking which gene is involved in a condition — including superlative forms such as \"the most / most frequently / most commonly mutated gene in a disease\" — first settle which gene the evidence actually puts forward for that condition, then output its standard gene symbol: not the protein product's name, not a descriptive full name, and no number, isoform or other qualifier that is not part of the symbol. Rank the candidates only by what the evidence says about the queried condition: a gene the evidence mainly ties to a different disease, subtype or phenotype is a distractor even when it is the best-known gene of that disease family, and a candidate the evidence does name as a cause of the queried condition should not be waved away as merely \"one possible\" cause when nothing in the evidence ranks it below the others.",
+    "token_cost": 211,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "For questions of the form \"What does X measure?\" / \"What is measured by X?\" / \"Which quantity does test X report?\", where X is a named technique, monitoring method, instrument, assay or scale, the answer is the analyte or quantity being measured, written in the plainest form the field uses for it: the bare substance, parameter or property name. Do not carry over qualifiers that describe where, when or how the sample is obtained or which phase or stage of a process it comes from (sample source, body site or specimen, cycle phase, time point, condition of the patient); those belong to one particular measurement setting, not to what the technique measures. When the evidence offers both a general analyte and a narrower measured variant, a specimen-specific form, or a parenthetical abbreviation, output the general analyte's full standard name, with no parentheses, no abbreviation and no added qualifier.",
+    "token_cost": 228,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "For questions of the form \"What is X?\" where X is a specific named entity (a protein, enzyme, gene, drug, compound, structure, method, system or named marker), first identify the answer type the question wants. If the evidence defines X with a distinctive functional descriptor that is the usual way the field refers to X, answer with that descriptor as a compact noun phrase, not with X's own name. Bare class nouns such as \"machine learning approach\", \"deep learning algorithm\", \"tool\", \"system\" or \"method\" are category labels, not answers: they apply to many entities and drop the identity the question asks about. A generic descriptor is acceptable only when it includes the functional qualifier that makes it distinct (for example, what the entity predicts, measures, treats or does), and the question is not explicitly asking for a kind, type or class. Before committing, test the draft: if it is a common-noun phrase that could describe many entities, replace it with the entity's own name or with the evidence's distinctive functional descriptor; keep qualifiers that belong to the accepted description and add no parentheses. This rule governs only questions that ask what X is or what X is for; it never licenses adding qualifiers to, or substituting a descriptive phrase for, the answer of a question that asks what X measures, where the answer is the measured analyte or quantity itself in its plainest standard form.",
+    "token_cost": 358,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "For questions of the form \"what is condition/disease X?\" — where X is a disease or condition whose accepted name is a category plus a distinguishing qualifier — answer with that compact disease name, keeping the qualifier that makes it a distinct entity (typical age of onset, severity, chronicity, subtype or underlying cause). Do not answer with the bare category alone, and do not reword the evidence's descriptive phrasing about severity or onset as \"a form of ...\" or \"a syndrome of ...\". This rule covers diseases and conditions only: it never licenses substituting an entity's functional class for its own name when the question asks what a named molecule, gene, drug or structure is.",
+    "token_cost": 173,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "For questions of the form \"with which disease/cancer/condition is X (a gene, marker, protein or finding) associated / lost / mutated?\", answer with the general disease name the literature uses for that association. Do not narrow it to a subtype that the evidence mentions only as the setting in which the marker was found (e.g. a paediatric, poorly differentiated, sporadic or familial variant): qualifiers of age of onset, differentiation or case-series wording are not part of the answer unless the question itself asks for that specific variant.",
+    "token_cost": 137,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "For superlative or \"most / commonest / leading / main\" questions, take the ranking from the evidence rather than from outside knowledge: do not answer with the entity you happen to know is the biggest or best-known in that field unless the evidence supports that. If the evidence states no explicit frequency or ranking, choose the candidate it presents in the most direct, defining connection with the queried condition, and treat candidates it links to some other condition, or mentions only in passing, as distractors.",
+    "token_cost": 131,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "When asked for a benefit, advantage, or risk, answer with the effect itself rather than the disease, pathogen, or mechanism involved. If the evidence says a condition protects against or confers resistance to something, give the standard effect phrase, such as \"resistance to <X>\" or \"<X> resistance\", not <X> alone.",
+    "token_cost": 79,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "When compressing a multi-qualifier name, do not stop halfway: choose either the entity's full standard name or the short form the field actually uses for it, and check that the string you are about to output is a form people really write. A string that keeps some of the source's qualifiers and drops others — a blend of the source's descriptive wording and the short form — is not a recognised name and should be discarded before answering.",
+    "token_cost": 111,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "When the prompt requires a single name, term or number, do a final compression pass: strip redundant qualifiers, species, parentheses and alternative wording, and keep the form the field most commonly uses. Compression must not change the category of the answer (place, cell type, molecule, disease, number), and must not reduce a specifically named structure or cell population to a generic positional word. Before deleting any qualifier, test whether the shortened term still names the same entity: if the qualifier (age or stage of onset, severity, chronicity, subtype, anatomical site, cause) is what separates it from the wider category AND the question is asking about that specific entity, it must be kept — never compress down to the bare category word. The test runs the other way too: if the question asks broadly which disease, cancer or condition something is linked to, or names only the general disease, give the general disease name the field uses and drop qualifiers that were imported from the evidence's description of one variant or case series. Also recast the kept content as the plain standard noun phrase the field uses (\"<qualifier> <category>\") instead of leaving a descriptive copula phrase copied from the defining sentence (\"a form of <category>\", \"a type of <category>\"). \"Shortest\" is only a tie-breaker between equally common forms — never drop or add numeric suffixes, paralog numbers or prefixes that belong to the accepted name, and do not just copy an abbreviation from inside the evidence if the surrounding text or the question's own wording points to a different, more widely used form. An abbreviation lifted from the evidence is not automatically the most usual form: if the entity is a named disease or condition that the literature writes out as a full descriptive name (often with a type or number designation), give that full name with no parentheses rather than the bare acronym, unless the question itself uses the acronym. This keep-the-qualifier test applies only when the question itself names the specific entity being asked about; when the question asks what a technique, test, instrument or assay measures, or what a reported value indicates, qualifiers describing the sample source, site, phase, stage or timing are not identity-separating and must be dropped, leaving the plain analyte or parameter name.",
+    "token_cost": 590,
+    "trials": 0
+   },
+   {
+    "lcb": 0.5,
+    "mean": 0.5,
+    "text": "When the question names a specific drug, therapy, vaccine or compound, first pin down from the evidence what that entity actually is (its class and what it is indicated for) before answering; anchor on the entity's own description rather than on a similar-sounding name, a related agent, or the class label.",
+    "token_cost": 77,
+    "trials": 0
+   }
+  ],
+  "elench": [
+   {
+    "lcb": -1.0174271293851465,
+    "mean": 0.5,
+    "text": "Apply the gene-symbol rule (standard human symbol, all capitals, no trailing digit) only when the question asks for a gene's own name or symbol; if it asks what a gene encodes or produces, answer with the molecule or product, not the symbol.",
+    "token_cost": 61,
+    "trials": 1
+   },
+   {
+    "lcb": -0.5174271293851465,
+    "mean": 1.0,
+    "text": "Before finalizing, match the draft to the requested format: one name, term, or number in its most usual form. Prefer the plain canonical name of the entity over a qualified or narrowed variant; keep a modifier only when the question's own wording asks for that distinction. Drop leading articles, parentheses, abbreviations, alternative names, and sampling-, staging-, or context qualifiers.",
+    "token_cost": 98,
+    "trials": 1
+   },
+   {
+    "lcb": -0.5174271293851465,
+    "mean": 1.0,
+    "text": "For \"what is X / what is X used for\" questions, answer with the source's short descriptive phrase of what X does, never X's own name or a synonym. For \"what does X measure / detect / indicate\" questions, answer with the measured quantity or substance alone in its plain, most-usual name: drop qualifiers that describe the sampling condition, timing, or physical state of what is measured, and drop generic tails such as \"levels\", \"concentration\", or \"values\". Either way give one bare phrase with no article, no parentheses, and no second name.",
+    "token_cost": 136,
+    "trials": 1
+   },
+   {
+    "lcb": -0.5174271293851465,
+    "mean": 1.0,
+    "text": "When a question asks which disease or condition a named drug, device, or procedure treats, answer with the specific subtype or subset that its indication actually names, not the broader parent category; keep every distinguishing modifier (anatomical site, histologic type, molecular subtype) the indication specifies, and drop only staging, line of therapy, biomarker, and patient-population qualifiers.",
+    "token_cost": 101,
+    "trials": 1
+   },
+   {
+    "lcb": -0.5174271293851465,
+    "mean": 1.0,
+    "text": "When a source characterizes a named entity both by its technique class (e.g. \"machine learning approach\", \"deep learning algorithm\") and by the task it performs, the expected answer is the task description plus a generic head noun such as approach, method, technique, or strategy — not the technique class alone, and not the entity's own name.",
+    "token_cost": 86,
+    "trials": 1
+   },
+   {
+    "lcb": -0.05608696162615534,
+    "mean": 0.8200000000000001,
+    "text": "When asked for a benefit, advantage, or risk, answer with the effect itself rather than the disease, pathogen, or mechanism involved. If the evidence says a condition protects against or confers resistance to something, give the standard effect phrase, such as \"resistance to <X>\" or \"<X> resistance\", not <X> alone.",
+    "token_cost": 79,
+    "trials": 3
+   },
+   {
+    "lcb": -0.5174271293851465,
+    "mean": 1.0,
+    "text": "When the prompt already names the variable being affected (\"effect of X on Y\"), the answer is only the single word stating the direction or nature of the change, in the form the prompt asks for; do not repeat the variable name, do not return a verb-plus-object phrase, and do not use past tense or a noun phrase.",
+    "token_cost": 78,
+    "trials": 1
+   }
+  ],
+  "elench-full": [
+   {
+    "lcb": -0.17069655279613583,
+    "mean": 0.8200000000000001,
+    "text": "\"What is X?\" / \"What are X?\" where X is the name of a specific entity is a definition question: the answer must say what X is, not repeat X's name. Give one noun phrase built as [the modifiers the context uses to state what X does or achieves] + [the head noun the context uses for the kind of thing X is] (approach, method, technique, algorithm, system, tool, etc.). Take that characterization from the context's most prominent statement of X's purpose — the title, heading or opening summary — rather than from a generic class label in the defining sentence. Drop X's own name, since the question already supplies it, and drop any appositive, clause or parenthetical joining descriptor to name. A multi-word noun phrase still counts as \"one term\"; the one-word format instruction never forces you back to the entity's own name, and a qualifier-stripped generic class is as wrong as returning the name.",
+    "token_cost": 226,
+    "trials": 3
+   },
+   {
+    "lcb": -0.71593676432625,
+    "mean": 1.0,
+    "text": "Before answering, locate the exact sentence in the context that states the relation the question asks about, and take the answer from it. But extract only the component of that sentence's phrase that is the kind of thing the question names (species, gene, chemical, protein, person, etc.): if the phrase is a compound such as a pathogen 'in' a host, a drug 'for' a condition, or a member 'of' a group, give the part matching the requested type, not the whole compound. If that sentence names only a broad category while the question asks about one specific member of it (e.g. which disease a particular drug treats, which gene a particular variant affects), the sentence is not sufficient evidence for the required granularity: answer with the specific entity, naming it from domain knowledge, instead of falling back on the coarse category the context happens to mention.",
+    "token_cost": 218,
+    "trials": 1
+   },
+   {
+    "lcb": -0.3133505221423939,
+    "mean": 0.9,
+    "text": "Check the granularity of your candidate answer against what the question targets. If your answer would also be correct for a whole family of similar questions — a bare disease family, a bare class or category name, a bare genus — it is too coarse, and the question is asking for one specific entity within it. Name that specific entity in its most usual form, even when the context only supplies the broader category.",
+    "token_cost": 105,
+    "trials": 2
+   },
+   {
+    "lcb": -0.2706965527961358,
+    "mean": 0.7200000000000001,
+    "text": "For questions asking which entity is \"most\" something (most common, most mutated, most associated), take the ranking from the supplied context, not from general familiarity with the field. If the context names a different entity than the one you would expect from prior knowledge, answer the entity the context supports.",
+    "token_cost": 80,
+    "trials": 3
+   },
+   {
+    "lcb": -0.3133505221423939,
+    "mean": 0.9,
+    "text": "For questions of the form \"what disease/condition can drug X treat\" (or the reverse), the answer is the specific approved indication — the particular disease or tumour subtype the drug is registered for — not the wider disease category the drug's drug class or the surrounding text refers to. Verify the indication against your own knowledge of the drug before answering.",
+    "token_cost": 93,
+    "trials": 2
+   },
+   {
+    "lcb": -0.17069655279613583,
+    "mean": 0.8200000000000001,
+    "text": "For questions of the form \"what is the effect of X on Y\", answer with one verb in the third-person singular present tense that states the direction of the effect — the form used to state a general, standing relation — rather than copying the past-tense verb, noun, or gerund form that the source sentence happens to use. Match the tense implied by the question, not the tense of the quoted observation.",
+    "token_cost": 101,
+    "trials": 3
+   },
+   {
+    "lcb": -0.71593676432625,
+    "mean": 1.0,
+    "text": "Normalization may change only the surface form of an answer you have already chosen (spelling, capitalization, abbreviation vs. full name, symbol vs. word, common vs. technical term); it must never substitute an entity from memory, and it never decides whether the answer should be the queried entity's name or a description of what that entity is. For questions asking what a test, technique, or procedure measures, choose the quantity or substance measured, not a description of the sample or episode. If the context gives a modifier plus that quantity/substance, drop the modifier unless the question explicitly asks for it or the modifier is inseparable from the standard term; prefer the bare name or standard abbreviation over a longer descriptive variant.",
+    "token_cost": 191,
+    "trials": 1
+   },
+   {
+    "lcb": -0.2706965527961358,
+    "mean": 0.7200000000000001,
+    "text": "When the source characterizes a factor with a distinctive label (e.g. calling it a \"driver\" or \"key regulator\" of a process), do not quote that label; restate the relation in the ordinary, most conventional wording used to state such effects, since the question asks for the most usual form.",
+    "token_cost": 73,
+    "trials": 3
+   }
+  ],
+  "no-rules": []
+ },
+ "trajectory": {
+  "ace-style": [
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 1, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 2, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 3, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 4, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 79, "rules": 1, "step": 5, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 79, "rules": 1, "step": 6, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 79, "rules": 1, "step": 7, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 226, "rules": 3, "step": 8, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 226, "rules": 3, "step": 9, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 226, "rules": 3, "step": 10, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 226, "rules": 3, "step": 11, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 377, "rules": 4, "step": 12, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 537, "rules": 6, "step": 13, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 713, "rules": 7, "step": 14, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 961, "rules": 8, "step": 15, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 961, "rules": 8, "step": 16, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 961, "rules": 8, "step": 17, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 961, "rules": 8, "step": 18, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 1187, "rules": 9, "step": 19, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 1187, "rules": 9, "step": 20, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 1187, "rules": 9, "step": 21, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 1187, "rules": 9, "step": 22, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 1187, "rules": 9, "step": 23, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 1318, "rules": 10, "step": 24, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 1318, "rules": 10, "step": 25, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 1318, "rules": 10, "step": 26, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 1583, "rules": 11, "step": 27, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 1789, "rules": 12, "step": 28, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 2034, "rules": 13, "step": 29, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 2288, "rules": 14, "step": 30, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 2288, "rules": 14, "step": 31, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 2469, "rules": 15, "step": 32, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 2469, "rules": 15, "step": 33, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 2469, "rules": 15, "step": 34, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 2787, "rules": 16, "step": 35, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 2812, "rules": 16, "step": 36, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 2812, "rules": 16, "step": 37, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 2812, "rules": 16, "step": 38, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 2812, "rules": 16, "step": 39, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "ungated", "playbook_tokens": 3211, "rules": 17, "step": 40, "v_pre": 0.0, "val_accuracy": null}
+  ],
+  "elench": [
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 1, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 2, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 0, "rules": 0, "step": 3, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 4, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 79, "rules": 1, "step": 5, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 79, "rules": 1, "step": 6, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 79, "rules": 1, "step": 7, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 79, "rules": 1, "step": 8, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 79, "rules": 1, "step": 9, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 79, "rules": 1, "step": 10, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 79, "rules": 1, "step": 11, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 162, "rules": 2, "step": 12, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 162, "rules": 2, "step": 13, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 162, "rules": 2, "step": 14, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 162, "rules": 2, "step": 15, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 162, "rules": 2, "step": 16, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 162, "rules": 2, "step": 17, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 162, "rules": 2, "step": 18, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 162, "rules": 2, "step": 19, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 162, "rules": 2, "step": 20, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 134, "rules": 2, "step": 21, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 134, "rules": 2, "step": 22, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 134, "rules": 2, "step": 23, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 134, "rules": 2, "step": 24, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 134, "rules": 2, "step": 25, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 134, "rules": 2, "step": 26, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 134, "rules": 2, "step": 27, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 134, "rules": 2, "step": 28, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 134, "rules": 2, "step": 29, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 134, "rules": 2, "step": 30, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 134, "rules": 2, "step": 31, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "error", "playbook_tokens": 134, "rules": 2, "step": 32, "v_pre": null, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 134, "rules": 2, "step": 33, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 305, "rules": 4, "step": 34, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 419, "rules": 5, "step": 35, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 525, "rules": 6, "step": 36, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 502, "rules": 6, "step": 37, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 453, "rules": 6, "step": 38, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 577, "rules": 7, "step": 39, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 639, "rules": 7, "step": 40, "v_pre": 0.0, "val_accuracy": null}
+  ],
+  "elench-full": [
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 1, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 2, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 0, "rules": 0, "step": 3, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 4, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 79, "rules": 1, "step": 5, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 79, "rules": 1, "step": 6, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 79, "rules": 1, "step": 7, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 79, "rules": 1, "step": 8, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 55, "rules": 1, "step": 9, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 55, "rules": 1, "step": 10, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 36, "rules": 1, "step": 11, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 36, "rules": 1, "step": 12, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 36, "rules": 1, "step": 13, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 36, "rules": 1, "step": 14, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 36, "rules": 1, "step": 15, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 0, "rules": 0, "step": 16, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 17, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 18, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 19, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 20, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 21, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 22, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 23, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 24, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 25, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 0, "rules": 0, "step": 26, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 0, "rules": 0, "step": 27, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 190, "rules": 3, "step": 28, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 190, "rules": 3, "step": 29, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 413, "rules": 6, "step": 30, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 296, "rules": 4, "step": 31, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "not_better", "playbook_tokens": 296, "rules": 4, "step": 32, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 380, "rules": 4, "step": 33, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 481, "rules": 5, "step": 34, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 668, "rules": 6, "step": 35, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 699, "rules": 6, "step": 36, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 699, "rules": 6, "step": 37, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "no_edit", "playbook_tokens": 699, "rules": 6, "step": 38, "v_pre": 1.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 983, "rules": 8, "step": 39, "v_pre": 0.0, "val_accuracy": null},
+   {"outcome": "accepted", "playbook_tokens": 1087, "rules": 8, "step": 40, "v_pre": 0.0, "val_accuracy": null}
+  ]
+ }
+}

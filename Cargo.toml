@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+publish = false
+
+[workspace.dependencies]
+elench-core = { path = "crates/core" }
+elench-solver = { path = "crates/solver" }
+elench-store = { path = "crates/store" }
+elench-runtime = { path = "crates/runtime" }
+
+blake3 = "1.8"
+futures = "0.3"
+governor = "0.10"
+petgraph = "0.8"
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+pyo3 = { version = "0.30", features = ["abi3-py310"] }
+redb = "5"
+reqwest = { version = "0.13", default-features = false, features = ["http2", "json", "rustls"] }
+rustsat = "0.7"
+rustsat-cadical = "0.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"

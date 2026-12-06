@@ -1,0 +1,1802 @@
+[
+ {
+  "set": "control: supports",
+  "new": "The user said the user would call ahead and check the thrift store website before dropping off the dress shoes on Saturday 2023-12-02.",
+  "old": "The user plans to donate old dress shoes to a local charity thrift store on Saturday 2023-12-02.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.01,
+   "supports": 0.96,
+   "unrelated": 0.02
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user is looking for historical drama recommendations.",
+  "old": "The user added \"Poldark\", \"Outlander\", \"Medici: Masters of Florence\", and \"The White Queen\" to a watchlist for later.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.96,
+   "unrelated": 0.04
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user recorded postcard PC002, 'Vintage Beach Scene', dated 1950s, published by Colourpicture Publishers, condition near mint, acquired about July 2023 from eBay.",
+  "old": "The assistant asked for postcard title or description, date, publisher, condition, acquisition date, acquisition source, and a unique identifier, and supplied a seven-column table template.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.01,
+   "supports": 0.83,
+   "unrelated": 0.15
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user wanted the movie marathon to include classic movies from the user's childhood.",
+  "old": "The user wants to re-watch classic films from the user's childhood during the family movie marathon.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.02,
+   "contradicts": 0.03,
+   "supports": 0.94,
+   "unrelated": 0.01
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user's friend Rachel recently moved back to the suburbs, so the user wanted a destination not too far from a major city.",
+  "old": "The user said the user will ask Rachel about her neighborhood and her favorite spots in Chicago.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.05,
+   "contradicts": 0.12,
+   "supports": 0.55,
+   "unrelated": 0.28
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user asked how to achieve a weathered, driftwood-like, ocean-worn effect on the sculpture.",
+  "old": "As of 2023-06-11, the user is planning a series of sculptures inspired by the ocean and wants to experiment with different materials and finishes.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.94,
+   "unrelated": 0.05
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user proposed data sharing and collaboration among researchers, clinicians, and patients, plus investment in data, as ways to address AI challenges in rare disease diagnosis.",
+  "old": "The user identified the lack of data on rare diseases, the need for high-quality standardized annotated data, and the interpretability/explainability of AI models as the main challenges in AI-based rare disease diagnosis.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.06,
+   "contradicts": 0.0,
+   "supports": 0.49,
+   "unrelated": 0.45
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user plans to temporarily move the \"Moonlit Ocean\" print by Jack Harris from the bedroom to the party area for visual interest.",
+  "old": "The user is planning to host an art-themed party with several art stations where guests can create their own art pieces.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.73,
+   "unrelated": 0.27
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "On 2023-06-17 the user said they were thinking of creating a sculpture inspired by the sunset and asked for tips on capturing the colors and texture of the sky in clay.",
+  "old": "As of 2023-06-11, the user is planning to create a new art piece inspired by the sunset on the beach.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.22,
+   "contradicts": 0.01,
+   "supports": 0.73,
+   "unrelated": 0.04
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user initially said the group would be 5 engineers plus a manager (6 people), then corrected this to 4 engineers plus Rachel.",
+  "old": "The user leads a team of 4 engineers in the user's new role as Senior Software Engineer.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.1,
+   "contradicts": 0.1,
+   "supports": 0.71,
+   "unrelated": 0.09
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user chose sentient books as the magical element the user finds most fascinating for the story.",
+  "old": "The user agreed that magical or supernatural elements could add intrigue to the mysterious library story.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.04,
+   "contradicts": 0.0,
+   "supports": 0.91,
+   "unrelated": 0.05
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user is planning to apply NLP to a personal project focused on text analysis and sentiment analysis.",
+  "old": "The user is working on a project involving text analysis and sentiment analysis.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.19,
+   "contradicts": 0.06,
+   "supports": 0.7,
+   "unrelated": 0.05
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user chose Fort Myers Beach as the destination for the trip with friends.",
+  "old": "On 2023-05-26 the user asked the assistant for suggestions of easily reachable Florida beach towns for a trip with friends.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.06,
+   "contradicts": 0.01,
+   "supports": 0.56,
+   "unrelated": 0.37
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user attended a speed networking event organized by the local chamber of commerce and met Tom, a marketing expert.",
+  "old": "On 2023-05-21 the user asked the assistant to help create a spreadsheet to track contacts and the events where the user met them.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.75,
+   "unrelated": 0.25
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user goes to the gym four times a week and has been consistent with the gym routine.",
+  "old": "The assistant recommended a revised weekly schedule: Monday for admin tasks, Tuesday for gym plus meditation and reading, Wednesday for meal prep, Thursday for gym plus meditation and reading, Friday for dinner with Rachel, Saturday for gym, household chores, and family dinner, and Sunday for meditation, reading, and meal prep.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.02,
+   "contradicts": 0.02,
+   "supports": 0.9,
+   "unrelated": 0.06
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user attends weekly networking meetings organized by BNI, where the user met several entrepreneurs and small business owners.",
+  "old": "On 2023-05-21 the user asked the assistant to help create a spreadsheet to track contacts and the events where the user met them.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.78,
+   "unrelated": 0.22
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user reported feeling more confident about setting healthy boundaries after the session with Dr. Smith.",
+  "old": "The user had a session with Dr. Smith during the week of 2023-11-03 about setting healthy boundaries.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.89,
+   "unrelated": 0.11
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user plans to try the Paloma and the Tequila Sour at the cocktail-making class on Friday, 2023-07-07.",
+  "old": "The user has a cocktail-making class every Friday and uses it to experiment with new recipes.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.96,
+   "unrelated": 0.04
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user decided to save The NeverEnding Story for a later time because the user thought it might be too intense for younger kids in the user's family.",
+  "old": "The user wants to re-watch classic films from the user's childhood during the family movie marathon.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.03,
+   "contradicts": 0.03,
+   "supports": 0.49,
+   "unrelated": 0.45
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user is considering a century ride soon and plans to use the road bike for it.",
+  "old": "The user uses the road bike for long weekend rides, the mountain bike for trail rides, and the commuter bike for daily commutes.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.95,
+   "unrelated": 0.05
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user's Sundays are dedicated writing days, and the user's routine involves waking up early, making a cup of coffee, and sitting at a desk with a blank page.",
+  "old": "The user is working on several writing projects at once: short stories, a journal, and a memoir.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.56,
+   "unrelated": 0.44
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user met Alex, the founder of a new startup in the edtech space, and discussed a shared passion for education.",
+  "old": "The user met Alex, the founder of a new startup in the edtech space, at the startup mixer at WeWork on 2023-02-15.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.85,
+   "unrelated": 0.14
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user found the 2022 bereavement support group helpful for processing emotions and feeling less alone in grief.",
+  "old": "The user attended a bereavement support group and went to three sessions of it.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.7,
+   "unrelated": 0.29
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user said the user would go meditate and journal after the conversation.",
+  "old": "The user practices self-care activities including meditation and journaling.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.98,
+   "unrelated": 0.02
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user decided to raise the boundary topic with the partner calmly, using \"I\" statements, anticipating the partner's concerns, and responding thoughtfully.",
+  "old": "The user wants to set boundaries with the user's partner about social commitments, because the partner invites the user to many events while the user sometimes wants to stay home and relax.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.14,
+   "contradicts": 0.0,
+   "supports": 0.84,
+   "unrelated": 0.02
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user said the facilitator of the bereavement support group was kind and understanding, and the other group members were going through similar experiences.",
+  "old": "The user attended a bereavement support group and went to three sessions of it.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.81,
+   "unrelated": 0.19
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user's dinner party menu also includes Middle Eastern falafel.",
+  "old": "As of 2023-09-30, the user was planning a dinner party and asked for menu help.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.6,
+   "unrelated": 0.39
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user said the user would try the recommended apps, techniques, journaling prompts, and books.",
+  "old": "The user asked for journaling prompts and reflection exercises to identify triggers and work through childhood trauma.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.07,
+   "contradicts": 0.01,
+   "supports": 0.77,
+   "unrelated": 0.15
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user sees Dr. Smith every week, and Dr. Smith helps the user work on setting healthy boundaries.",
+  "old": "Dr. Smith suggested that the user learn to say \"no\" and set healthy boundaries.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.93,
+   "unrelated": 0.06
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user described the team as relatively active and wanting a moderate trail with scenic views.",
+  "old": "On 2023-05-11 the user asked for suggestions for a team outing for the user's engineers in the city.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.01,
+   "supports": 0.65,
+   "unrelated": 0.33
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user has played tennis casually for a few years.",
+  "old": "The user is thinking about signing up for a tennis tournament on May 6, 2023, which would be the user's first real tournament.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.01,
+   "supports": 0.82,
+   "unrelated": 0.16
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user is considering seeking out a therapist or counselor for guidance and support.",
+  "old": "The user is grieving the loss of the user's grandmother and is going through a tough time.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.54,
+   "unrelated": 0.46
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user has been experimenting with basil in cocktails lately and believes basil pairs well with tequila.",
+  "old": "The assistant suggested six tequila summer cocktail ideas: Cucumber Lime Refresher, Watermelon Basil Margarita, Jalapeño Pineapple Spritz, Grapefruit Ginger Fizz, Cantaloupe Agua Fresca, and Spicy Mango Mule.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.89,
+   "unrelated": 0.11
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user said the user would check out the cobbler options and the shoe cleaning kit suggestions.",
+  "old": "The assistant advised matching a leather cleaning kit to the leather type, such as full-grain, suede, or nubuck, and checking kit contents, brand reputation, and reviews.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.01,
+   "supports": 0.73,
+   "unrelated": 0.25
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user is working on three projects: a marketing campaign, a report, and website updates.",
+  "old": "On 2023-11-30 the user said they felt overwhelmed with work projects and asked the assistant to help prioritize tasks and build a weekly schedule.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.74,
+   "unrelated": 0.25
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user plays recreational soccer with coworkers, with games every two weeks.",
+  "old": "The user is planning a fitness schedule for the next few weeks as of 2023-05-25.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.01,
+   "supports": 0.63,
+   "unrelated": 0.36
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user planned to ask the seller to cover an additional 1% of the purchase price, which is $3,250, toward closing costs.",
+  "old": "The user is purchasing a house for $325,000.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.93,
+   "unrelated": 0.07
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user wants to re-watch classic films from the user's childhood during the family movie marathon.",
+  "old": "The user is planning a movie marathon with the user's family over the long weekend in May 2023, around the session date of 2023-05-20.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.72,
+   "unrelated": 0.27
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user recently read a book about intermittent fasting and was inspired to try intermittent fasting to see how it affects energy levels and overall health.",
+  "old": "The user prefers non-fiction books, especially health and wellness topics such as nutrition, fitness, and mindfulness.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.98,
+   "unrelated": 0.02
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user estimated each of the three tasks would take around 2-3 days to complete.",
+  "old": "The user is working on three projects: a marketing campaign, a report, and website updates.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.74,
+   "unrelated": 0.26
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user decided to start organizing the postcard collection by theme.",
+  "old": "The assistant suggested grouping items by era or theme, using risers and stands, adding small plaques or labels for context, mixing cases with shelves, and using spotlights or LED strips for lighting.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.02,
+   "contradicts": 0.0,
+   "supports": 0.93,
+   "unrelated": 0.05
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user reported feeling more confident about setting healthy boundaries after the session with Dr. Smith.",
+  "old": "The assistant explained that setting boundaries with a partner maintains individuality, prevents resentment, encourages communication, and respects each partner's needs.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.88,
+   "unrelated": 0.12
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user is interested in artificial intelligence in medical diagnosis and asked about recent breakthroughs and notable applications.",
+  "old": "The user is learning about AI-powered medical diagnosis and asked for online resources and articles on 2023-05-20.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.26,
+   "contradicts": 0.01,
+   "supports": 0.44,
+   "unrelated": 0.29
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user chose to try the brown butter sage sauce for the Trader Joe's cauliflower gnocchi.",
+  "old": "The user chose Brown Butter Sage Sauce to serve with the cauliflower gnocchi.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 1.0,
+   "unrelated": 0.0
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user asked for display case or shelf recommendations for the vintage camera collection that would not take up too much space.",
+  "old": "On 2023-08-11 the user asked for space-saving display case and shelf ideas for a small collection of vintage cameras and postcards.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.06,
+   "contradicts": 0.01,
+   "supports": 0.92,
+   "unrelated": 0.01
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user has been experimenting with basil in cocktails lately and believes basil pairs well with tequila.",
+  "old": "The user asked for inspiration for a new refreshing summer cocktail recipe that incorporates tequila.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.83,
+   "unrelated": 0.16
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user considered using natural materials such as seashells and driftwood in the abstract ocean sculpture.",
+  "old": "The assistant recommended drybrushing, impasto, scraping, and sanding for the weathered driftwood texture on the sculpture.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.01,
+   "supports": 0.54,
+   "unrelated": 0.44
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user said the facilitator of the bereavement support group was kind and understanding, and the other group members were going through similar experiences.",
+  "old": "The user is grieving the loss of the user's grandmother and is going through a tough time.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.86,
+   "unrelated": 0.14
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user chose the cardboard box cityscape option for the DIY backdrop.",
+  "old": "The assistant gave four backdrop options: cardboard box cityscape, paper roll skyscrapers, cityscape mural, and individual building facades.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.02,
+   "contradicts": 0.01,
+   "supports": 0.52,
+   "unrelated": 0.45
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user plans to gather items that remind the user of the grandmother, add photos and mementos, and organize them in a way that feels right to the user.",
+  "old": "The user chose to create a memory box to honor the user's grandmother, based on the assistant's memorial ideas.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.98,
+   "unrelated": 0.01
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user was choosing between the Hugger Mugger ParaMat and the Manduka eKO SuperLite yoga mat.",
+  "old": "The user is trying to get more into yoga and follows Adriene's yoga videos on YouTube.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.66,
+   "unrelated": 0.34
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user decided to store out-of-season shoes in storage bins to free up space on the shoe rack.",
+  "old": "The assistant described shoe rack organization methods: by type, by color, by occasion, by frequency of use, and a hybrid approach.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.04,
+   "contradicts": 0.01,
+   "supports": 0.5,
+   "unrelated": 0.45
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user decided to focus the family trip planning on Paris.",
+  "old": "The user traveled to Paris with the user's family in April 2023 and said the trip was amazing and the user's kids loved it.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.02,
+   "supports": 0.65,
+   "unrelated": 0.32
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user plans to set up a project environment for NLP tasks, including installing libraries and tools.",
+  "old": "The assistant recommended the Python NLP libraries NLTK, spaCy, TextBlob, OpenNLP, Stanford CoreNLP (used through pycorenlp), VADER Sentiment, and Gensim.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.68,
+   "unrelated": 0.31
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The final movie marathon lineup discussed was The Lion King, Back to the Future, and The Goonies.",
+  "old": "The user added The Goonies to the movie marathon list after the assistant described The Goonies.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.02,
+   "contradicts": 0.01,
+   "supports": 0.77,
+   "unrelated": 0.2
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user decided to add a \"Company\" column and a \"Last Contacted\" column to the contact tracker spreadsheet.",
+  "old": "The assistant's contact tracker template used columns: Name, Email, Phone, Event, Date, Notes, Follow-up Date, with optional columns Industry/Profession, Company, Social Media, and Tags.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.15,
+   "contradicts": 0.05,
+   "supports": 0.45,
+   "unrelated": 0.35
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user asked to swap the website updates task on Wednesday with the report writing task.",
+  "old": "The user is working on three projects: a marketing campaign, a report, and website updates.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.7,
+   "unrelated": 0.29
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "As of 2023-09-30, the user was planning a dinner party and asked for menu help.",
+  "old": "The assistant recommended a falafel spice blend of cumin, coriander, paprika, and cayenne pepper, plus all-purpose flour or panko for coating.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.56,
+   "unrelated": 0.44
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user practices self-care activities including meditation and journaling.",
+  "old": "The user practices self-care activities including yoga and meditation, which have been helping with the user's anxiety levels.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.23,
+   "contradicts": 0.03,
+   "supports": 0.52,
+   "unrelated": 0.22
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user had a session with Dr. Smith during the week of 2023-11-03 about setting healthy boundaries.",
+  "old": "The user wants to set boundaries with the user's partner about social commitments, because the partner invites the user to many events while the user sometimes wants to stay home and relax.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.88,
+   "unrelated": 0.11
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user is grieving a loss and attended a bereavement support group in 2022, attending five sessions.",
+  "old": "As of 2023-10-30, the user is trying to get back into a daily routine after a tough few months.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.73,
+   "unrelated": 0.27
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user said the user will ask Rachel about her neighborhood and her favorite spots in Chicago.",
+  "old": "The user said the user will ask Rachel which Chicago neighborhood she lives in, then narrow down accommodation options.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.13,
+   "contradicts": 0.02,
+   "supports": 0.63,
+   "unrelated": 0.22
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user considered adding texture to the sunset sculpture by combining fabric and clay.",
+  "old": "On 2023-06-17 the user said they were thinking of creating a sculpture inspired by the sunset and asked for tips on capturing the colors and texture of the sky in clay.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.09,
+   "contradicts": 0.02,
+   "supports": 0.63,
+   "unrelated": 0.26
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user's top priority is managing the user's workload and meeting deadlines without burning out.",
+  "old": "The assistant gave boundary-setting tips including recognizing personal limits, identifying values, practicing \"no\" in low-stakes situations, using the 3Rs (Reflect, Respond, Renegotiate), offering alternatives, being firm but polite, remembering that \"no\" is a complete sentence, preparing for pushback, celebrating each \"no\", and seeking support.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.02,
+   "contradicts": 0.01,
+   "supports": 0.62,
+   "unrelated": 0.35
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user plans to set up a photo station with fun props and art-themed backdrops at the party.",
+  "old": "The user is planning to host an art-themed party with several art stations where guests can create their own art pieces.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.01,
+   "supports": 0.56,
+   "unrelated": 0.42
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user is working on three projects: a marketing campaign, a report, and website updates.",
+  "old": "On 2023-08-11 the user told the assistant the user felt overwhelmed with work tasks and asked for help prioritizing them by urgency and importance.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.56,
+   "unrelated": 0.43
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user planned a post-workout smoothie reward on Saturday, 2023-08-19.",
+  "old": "The user goes to the gym on Tuesdays, Thursdays, and Saturdays, and does not work out on Mondays, Wednesdays, or Fridays.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.01,
+   "supports": 0.75,
+   "unrelated": 0.24
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user is considering buying a new tripod and asked for a comparison of Gitzo and Really Right Stuff tripods.",
+  "old": "The user has been looking at Gitzo and Really Right Stuff tripods.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.03,
+   "contradicts": 0.0,
+   "supports": 0.95,
+   "unrelated": 0.02
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user estimated each of the three tasks would take around 2-3 days to complete.",
+  "old": "On 2023-11-30 the user said they felt overwhelmed with work projects and asked the assistant to help prioritize tasks and build a weekly schedule.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.58,
+   "unrelated": 0.42
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user said the facilitator of the bereavement support group was kind and understanding, and the other group members were going through similar experiences.",
+  "old": "The user is grieving a loss and attended a bereavement support group in 2022, attending five sessions.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.85,
+   "unrelated": 0.15
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user wants to stop at bike shops along the route to check out local cycling scenes.",
+  "old": "The assistant suggested using Strava, Ride with GPS, or MapMyRide, and contacting local bike shops or cycling clubs for more routes.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.02,
+   "contradicts": 0.01,
+   "supports": 0.9,
+   "unrelated": 0.07
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user plans to find a cobbler by checking online reviews and asking friends for recommendations.",
+  "old": "The user owns brown leather boots with a loose heel and is worried the heel will break off.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.79,
+   "unrelated": 0.21
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user's Sundays are dedicated writing days, and the user's routine involves waking up early, making a cup of coffee, and sitting at a desk with a blank page.",
+  "old": "The user said the user likes the idea of a writing calendar.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.75,
+   "unrelated": 0.24
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user decided to begin the memoir with the chapter \"The Spark\".",
+  "old": "The assistant proposed memoir sections titled \"The Spark\", \"The First Steps\", \"The 7-Story Sprint\", \"Lessons Learned\", \"The Power of Routine\", \"Overcoming Obstacles\", \"The Role of Feedback\", \"The Writing Community\", and \"The Future of My Writing\".",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.05,
+   "contradicts": 0.01,
+   "supports": 0.6,
+   "unrelated": 0.34
+  }
+ },
+ {
+  "set": "control: supports",
+  "new": "The user has dinner with Rachel on Friday 2023-06-02.",
+  "old": "The user asked the assistant to help plan the user's week and assign specific tasks to specific days.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.01,
+   "supports": 0.6,
+   "unrelated": 0.38
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user said the user will check out \"The OA\" at some point but will focus on \"The Haunting of Hill House\" first.",
+  "old": "\"The Haunting of Hill House\" was created by Mike Flanagan and follows the Crain family in a haunted mansion, dealing with trauma, grief, and mental health.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.03,
+   "unrelated": 0.97
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user got remote flash triggers from a workshop and has been getting great portrait shots with the remote flash triggers.",
+  "old": "The user has been looking at Gitzo and Really Right Stuff tripods.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user set a Tokyo accommodation budget of around $30-50 per night.",
+  "old": "The user asked for a comparison of traveling with family versus traveling solo.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user plans to donate old dress shoes to a local charity thrift store on Saturday 2023-12-02.",
+  "old": "The user asked for suggestions for a good cobbler to polish and condition the user's old sneakers.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.07,
+   "contradicts": 0.09,
+   "supports": 0.0,
+   "unrelated": 0.84
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user said the user enjoys a new painting hanging above the user's living room sofa.",
+  "old": "The user asked for art supply storage ideas to organize an art box and make the most out of the space.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user uses meditation to set intentions and focus on goals for the day.",
+  "old": "On 2023-08-11 the user told the assistant the user felt overwhelmed with work tasks and asked for help prioritizing them by urgency and importance.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.04,
+   "unrelated": 0.96
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user plans to start with Khan Academy's Linear Algebra Course and then move on to Coursera's Linear Algebra Specialization.",
+  "old": "The assistant recommended linear algebra resources including Khan Academy's Linear Algebra Course, MIT OpenCourseWare's Linear Algebra, Gilbert Strang's free online textbook, and 3Blue1Brown's Linear Algebra Series.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.03,
+   "contradicts": 0.01,
+   "supports": 0.32,
+   "unrelated": 0.64
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user has no dietary restrictions but prefers healthier options with lean proteins and vegetables.",
+  "old": "The user has dinner with Rachel on Friday 2023-06-02.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user planned to try a new tea blend over the weekend of 2023-07-01 to 2023-07-02.",
+  "old": "The user signed up for a coffee subscription service in January 2023.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.02,
+   "supports": 0.0,
+   "unrelated": 0.98
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user's French press ratio is 1 tablespoon of coffee for every 5 ounces of water.",
+  "old": "The assistant described Angels' Cup as sending four 1-ounce bags of mystery coffee each month with different roast levels and origins.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user received the first shipment of coffee beans from the subscription on 2023-02-10.",
+  "old": "The user decided to try the Kenyan coffee first.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.1,
+   "unrelated": 0.9
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user has been using a Fitbit Charge 3 for 6 months, meaning since about December 2022.",
+  "old": "The assistant noted that YogaGlo features over 4,000 classes and that Down Dog, YogaGlo, Alo Moves, Omstars, and Gaia are subscription-based with free trials, while Pocket Yoga and Yoga Studio are one-time purchases.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user has written four short stories so far since starting to write regularly.",
+  "old": "The user said the user likes the idea of a writing calendar.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.12,
+   "unrelated": 0.88
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user plans to make cauliflower gnocchi as a side dish for the dinner party.",
+  "old": "The user chose Lemon Garlic Chicken Breast with Roasted Vegetables as the main course for the dinner party.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.02,
+   "supports": 0.06,
+   "unrelated": 0.91
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user decided to save The NeverEnding Story for a later time because the user thought it might be too intense for younger kids in the user's family.",
+  "old": "The user plans to add DIY signs reading 'Spider-Man's Neighborhood' and 'Queens, NY' to the photo booth for authenticity.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user decided to make falafel as one of the Middle Eastern options and asked how to make it crispy outside and fluffy inside.",
+  "old": "The assistant suggested offering banchan such as kimchi, pickled radish, and seasoned spinach, and pairing the meal with Korean beers like Cass or Hite.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.08,
+   "contradicts": 0.09,
+   "supports": 0.0,
+   "unrelated": 0.83
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user especially liked the reminder to review priorities and commitments on a weekly basis.",
+  "old": "The assistant gave the user an example script asking the partner to limit social commitments to one or two events per week so the user has downtime to recharge.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.02,
+   "contradicts": 0.02,
+   "supports": 0.43,
+   "unrelated": 0.53
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user does street and travel photography, as well as portraits and landscapes.",
+  "old": "The assistant recommended the Nikon MC-36a Multi-Function Remote Cord as a wired remote compatible with the Nikon D5600.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.99
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user said the user will take a taxi or ride-hailing service when carrying a lot of cooking class ingredients and equipment.",
+  "old": "The user follows the development of electric vehicles and sustainable energy solutions.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user met Alex, the founder of a new startup in the edtech space, and discussed a shared passion for education.",
+  "old": "The user met David, a friend, at the same WeWork startup mixer on 2023-02-15, and David introduced the user to colleagues from Google.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.07,
+   "contradicts": 0.06,
+   "supports": 0.01,
+   "unrelated": 0.86
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user plans to use the portable massage roller before reading, to loosen the neck and shoulders that get tense from looking at screens all day.",
+  "old": "The user asked whether the user should also get a yoga strap to go with the new Hugger Mugger ParaMat.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user sees Dr. Smith every week, and Dr. Smith helps the user work on setting healthy boundaries.",
+  "old": "The assistant gave the user an example script asking the partner to limit social commitments to one or two events per week so the user has downtime to recharge.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.01,
+   "supports": 0.33,
+   "unrelated": 0.65
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user is considering upgrading the road bike to carbon fiber wheels but decided to do more research and consider the budget before deciding.",
+  "old": "The user has already ridden 2,000 miles on the road bike's current wheels.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.99
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user plans to organize the user's closet over the weekend of 2023-12-02 to 2023-12-03.",
+  "old": "The user asked the same sandals and closet-organization question twice in the 2023-11-30 session, and the assistant noted the repetition and recapped the earlier answers.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.02,
+   "contradicts": 0.01,
+   "supports": 0.25,
+   "unrelated": 0.72
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user needs to set up cable and TV services, electricity service, and gas service in the 78749 zip code.",
+  "old": "The assistant advised the user to highlight the cumulative credit total, stay flexible, and put any credit agreement in writing in the contract or an addendum.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user asked for advice on prioritizing tasks and staying organized for the week ahead.",
+  "old": "The user's weekly tasks include meal prep, admin tasks, reading, meditation, workouts, household chores, and social commitments.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.33,
+   "unrelated": 0.66
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user is excited about the backyard of the new home.",
+  "old": "The user is buying a new home and was finalizing a budget as of 2023-08-11.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.22,
+   "unrelated": 0.78
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user is considering taking an online course on Data Science with Python.",
+  "old": "The user prefers books about science, history, or self-improvement.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.04,
+   "unrelated": 0.96
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user spent 20 minutes cleaning the white Adidas Superstars with a toothbrush and soap.",
+  "old": "The assistant advised checking a cobbler's reputation and experience with leather heel repairs, getting a quote, comparing prices, and asking about turnaround time and rush services.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.01,
+   "supports": 0.0,
+   "unrelated": 0.99
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user decided to try staying in social hostels and joining food tours or cooking classes.",
+  "old": "The user wishes they had set aside more time on the Hawaii trip to explore Waikiki and do some shopping.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.01,
+   "supports": 0.0,
+   "unrelated": 0.98
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "\"Outlander\" is based on Diana Gabaldon's novels and follows a World War II nurse who travels to 18th-century Scotland.",
+  "old": "\"The Haunting of Hill House\" was created by Mike Flanagan and follows the Crain family in a haunted mansion, dealing with trauma, grief, and mental health.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.01,
+   "supports": 0.0,
+   "unrelated": 0.99
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user's Task 1 was 'Finish project report' with a deadline of the end of the week, to finalize the report and send it to the manager for review.",
+  "old": "The assistant recommended the Eisenhower Matrix with four quadrants: Urgent & Important (Do First), Important but Not Urgent (Schedule), Urgent but Not Important (Delegate), Not Urgent or Important (Delete).",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.05,
+   "unrelated": 0.95
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user asked for advice on prioritizing tasks and staying organized for the week ahead.",
+  "old": "The user goes to the gym four times a week and has been consistent with the gym routine.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user's to-watch list contained 25 titles as of 2023-05-28.",
+  "old": "On 2023-05-22 the user asked the assistant for Netflix TV show recommendations similar to \"Stranger Things\" and \"The Crown\".",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.06,
+   "unrelated": 0.94
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "On 2023-06-17 the user said they were thinking of creating a sculpture inspired by the sunset and asked for tips on capturing the colors and texture of the sky in clay.",
+  "old": "The user asked how to achieve a weathered, driftwood-like, ocean-worn effect on the sculpture.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.03,
+   "contradicts": 0.02,
+   "supports": 0.01,
+   "unrelated": 0.94
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user's mom uses the same grocery list app as the user, so they can share grocery lists.",
+  "old": "The user chose Lemon Garlic Chicken Breast with Roasted Vegetables as the main course for the dinner party.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user plans to try the Paloma and the Tequila Sour at the cocktail-making class on Friday, 2023-07-07.",
+  "old": "The user is planning a dinner party menu on 2023-06-16 and asked for appetizers that pair with spicy mango margaritas.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.02,
+   "supports": 0.0,
+   "unrelated": 0.97
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The City View Rooftop events manager for corporate bookings is named Samantha.",
+  "old": "The user chose City View Rooftop as the venue for the team outing.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.05,
+   "unrelated": 0.95
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user wants to set boundaries with the user's partner about social commitments, because the partner invites the user to many events while the user sometimes wants to stay home and relax.",
+  "old": "The user attends therapy sessions with Dr. Smith every two weeks and was looking forward to discussing the user's progress with Dr. Smith.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user is considering joining online forums or social media communities focused on grief, loss, and mental health.",
+  "old": "The user is considering seeking out a therapist or counselor for guidance and support.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.06,
+   "contradicts": 0.0,
+   "supports": 0.11,
+   "unrelated": 0.83
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user decided to look into vegan cooking classes in Barcelona and in Rome.",
+  "old": "The user planned to try new recipes during the weekend of 27-28 May 2023.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.98
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user intends to try the new Indian restaurant in the user's neighborhood.",
+  "old": "The user's dinner party menu also includes Middle Eastern falafel.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.02,
+   "supports": 0.01,
+   "unrelated": 0.96
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user decided to focus the family trip planning on Paris.",
+  "old": "The assistant suggested a hybrid approach: taking a solo day trip while traveling with family, inviting a friend or family member for part of the trip, or planning a family-friendly solo trip.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.15,
+   "contradicts": 0.05,
+   "supports": 0.06,
+   "unrelated": 0.74
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user chose the Watermelon Basil Margarita as the recipe to try.",
+  "old": "The user chose grilled jerk chicken with mango salsa as the main course for the dinner party.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.01,
+   "supports": 0.0,
+   "unrelated": 0.98
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user is interested in memoirs.",
+  "old": "The user said the three bereavement support group sessions really helped process the user's emotions.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user's French press ratio is 1 tablespoon of coffee for every 5 ounces of water.",
+  "old": "The user planned to brew a fresh pot of coffee in the morning using new coffee beans.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.49,
+   "unrelated": 0.51
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user plans to start with Khan Academy's Linear Algebra Course and then move on to Coursera's Linear Algebra Specialization.",
+  "old": "The user is taking a course on Coursera and wants to supplement the learning with books on data science and machine learning.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.13,
+   "contradicts": 0.06,
+   "supports": 0.17,
+   "unrelated": 0.64
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user recorded postcard PC003, 'Eiffel Tower at Night', dated 1960s, publisher unknown, condition used with a slight crease, acquired about June 2023 from a Local Antique Shop.",
+  "old": "The user recorded postcard PC001, '1920s Paris Postcard', dated 1920s, publisher unknown, condition excellent with minor wear on edges, acquired about June 2023 from a Local Antique Shop.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.02,
+   "supports": 0.01,
+   "unrelated": 0.96
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user said the user was considering including The Lion King and Back to the Future in the movie marathon.",
+  "old": "The user said the user has been on a Marvel binge recently and watched 4 MCU films in the 3 months before 2023-05-20.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.01,
+   "supports": 0.0,
+   "unrelated": 0.99
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user follows the development of electric vehicles and sustainable energy solutions.",
+  "old": "The user planned to try new recipes during the weekend of 27-28 May 2023.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "As of 2023-05-24, the user has been preparing for NLP by watching Corey Schafer's Python series and has completed 30 videos of that series.",
+  "old": "The user chose to use spaCy for the text analysis and sentiment analysis project.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.04,
+   "unrelated": 0.96
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user prefers a park or nature reserve within a 30-45 minute drive from the city center.",
+  "old": "On 2023-05-11 the user asked for suggestions for a team outing for the user's engineers in the city.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.0,
+   "supports": 0.2,
+   "unrelated": 0.79
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user asked whether rose tea pairs well with shortbread cookies.",
+  "old": "The assistant recommended Kenyan coffee, Ethiopian Yirgacheffe, Colombian Gesha, Guatemalan Antigua, and Rwanda Bourbon as beans that pair well with citrus notes.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user is grieving a loss and attended a bereavement support group in 2022, attending five sessions.",
+  "old": "The assistant recommended the American Psychological Association (APA), the National Alliance for Grieving Children, the Dougy Center for Grieving Children & Families, and the Hospice Foundation of America as grief resources.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.11,
+   "unrelated": 0.89
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "\"The White Queen\" is based on Philippa Gregory's novels and follows Elizabeth Woodville, who marries King Edward IV during the Wars of the Roses.",
+  "old": "\"Medici: Masters of Florence\" is an Italian-British historical drama about the Medici family in 15th-century Florence, featuring Dustin Hoffman and Richard Madden.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.01,
+   "supports": 0.0,
+   "unrelated": 0.99
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user is thinking of buying a new laptop.",
+  "old": "The user said the user would check the local grocery store's website to see what is on sale that week.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user is considering buying a wide-angle lens, such as a 14-24mm or a 16-35mm, to complement the 70-200mm zoom lens.",
+  "old": "The user is considering buying a remote shutter release.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.04,
+   "contradicts": 0.01,
+   "supports": 0.0,
+   "unrelated": 0.95
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user is interested in exploring applications of AI in education and AI-powered edtech solutions.",
+  "old": "The user has a startup and is working on its marketing strategy.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.99
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user wore the black Converse sneakers on 2023-05-23 to run errands, which was the sixth time wearing them.",
+  "old": "The user said the black Converse Chuck Taylor All Star sneakers are comfortable and pair well with jeans and dresses.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.11,
+   "unrelated": 0.89
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user uses a portable massage roller for relaxation, muscle recovery after workouts, and relieving stress and tension.",
+  "old": "The assistant suggested ten tips including scheduling the step goal as a non-negotiable appointment, starting with a smaller goal of 5,000 or 7,000 steps instead of 10,000, taking a 10-15 minute walk after breakfast or lunch, finding an accountability buddy, mixing up the routine, rewarding yourself, tracking progress in the Fitbit app, listening to music or podcasts, getting fresh air, and being kind to yourself.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user has a therapist and said having a therapist to talk to has been really helpful.",
+  "old": "The user's Task 2 was 'Respond to client email' with a deadline of 2023-08-11, replying to the client about the project timeline.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user has a cocktail-making class every Friday and uses it to experiment with new recipes.",
+  "old": "The assistant suggested the user offer drinks other than spicy mango margaritas at the dinner party to cater to different tastes, and offered to suggest pairing ideas or recipes.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.32,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The road trip is about 10 days long, and the user wants to dedicate at least 3-4 days to cycling.",
+  "old": "The user is planning a long road trip from San Francisco to New York City, scheduled for next month (November 2023), as of the session date 2023-10-10.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.02,
+   "supports": 0.46,
+   "unrelated": 0.51
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user agreed that magical or supernatural elements could add intrigue to the mysterious library story.",
+  "old": "The assistant recommended prompt sources including Writing.com, Reddit's r/WritingPrompts, the Writing Prompt Generator app, theme challenges such as Flash Fiction Day, personal challenges, and single word or phrase prompts.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.99
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user has been feeling overwhelmed with commitments lately.",
+  "old": "The user practices self-care activities including yoga and meditation, which have been helping with the user's anxiety levels.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.12,
+   "unrelated": 0.88
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user asked on 2023-09-02 for tips to improve sleep quality because of ongoing sleep issues.",
+  "old": "The user asked for tips on staying motivated to reach the daily step goal on lazy Sundays.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.01,
+   "contradicts": 0.03,
+   "supports": 0.0,
+   "unrelated": 0.96
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user plans to spend around 5-7 days in Barcelona and in Rome.",
+  "old": "The user decided to look into vegan cooking classes in Barcelona and in Rome.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.14,
+   "unrelated": 0.86
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user has a cocktail-making class every Friday and uses it to experiment with new recipes.",
+  "old": "The user has been experimenting with jerk seasoning lately and likes the flavor jerk seasoning adds to chicken.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user signed up for a coffee subscription service in January 2023.",
+  "old": "The user decided to try the Kenyan coffee first.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.04,
+   "unrelated": 0.96
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user chose sentient books as the magical element the user finds most fascinating for the story.",
+  "old": "The assistant specifically named Google Calendar, Writing.com, Google Drive, Dropbox, Evernote, OneNote, Simplenote, Trello, Asana, Scrivener, Pinterest, Pocket, and Raindrop.io as tools to consider.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user uses meditation to set intentions and focus on goals for the day.",
+  "old": "The assistant categorized Task 2 (respond to client email) as Urgent & Important and recommended the user do it first.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user is considering buying the Google Pixel 6 after watching an Unbox Therapy review.",
+  "old": "The user planned to try new recipes during the weekend of 27-28 May 2023.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user got remote flash triggers from a workshop and has been getting great portrait shots with the remote flash triggers.",
+  "old": "The user has been having issues with an old 18-55mm kit lens and has been relying on manual focus lately.",
+  "same_time": false,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.0,
+   "unrelated": 1.0
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user plans to reach out to Samantha to ask about the Corporate Team Building Package and any corporate discounts.",
+  "old": "City View Rooftop also offers a Food and Beverage Package with catering and a dedicated bartender, plus a Customized Event Package.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.99
+  }
+ },
+ {
+  "set": "control: unrelated",
+  "new": "The user follows the development of electric vehicles and sustainable energy solutions.",
+  "old": "The user asked the assistant for vegan dessert recipe suggestions.",
+  "same_time": true,
+  "stored": {
+   "supersedes": 0.0,
+   "contradicts": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.99
+  }
+ }
+]

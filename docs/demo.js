@@ -215,11 +215,11 @@
       case 1: return "<h3>Learn and derive</h3><p>The agent learns the fact F1, <em>" + esc(TEXT.f1) + "</em> Then it makes the plan P1 from it: <em>" + esc(TEXT.d1) + "</em></p>" +
         "<p>P1 records that it depends on F1. Each change is saved as a new version that never changes: versions 1 and 2.</p>";
       case 2: return "<h3>Fact update</h3><p>A new fact F2 arrives: <em>" + esc(f2) + "</em> The engine finds that it replaces F1.</p>" +
-        "<p>P1 depends on F1, so P1 becomes <strong>stale</strong>. Nothing is rebuilt yet: a stale item is rebuilt only when it is needed.</p>";
+        "<p>P1 depends on F1, so P1 becomes <strong>stale</strong>. Nothing is rebuilt at this step: a stale item is rebuilt only when the agent asks.</p>";
       case 3: return state.variant === "changed"
         ? "<h3>Rebuild: the meaning changed</h3><p>The engine writes the plan again from F2 and compares the meaning. The meaning changed, so the new plan gets a <strong>new id</strong>, P2, and replaces P1. Items that depend on P1 are rebuilt in turn.</p>"
         : "<h3>Rebuild: the meaning is the same</h3><p>The update was cosmetic. The rewrite means the same, so the plan <strong>keeps its id</strong>, P1, and now depends on F2. Items that depend on P1 see no change and are not rebuilt: the chain stops here.</p>";
-      case 4: return "<h3>Solve the context</h3><p>Before the model call, the solver selects the most useful set with no conflict. A replaced or stale item stays out, and a plan goes in only with its facts. The selection is recorded as <strong>context.lock</strong>.</p>";
+      case 4: return "<h3>Solve the context</h3><p>Before the model call, the solver selects the most useful set with no conflict. A replaced or stale item stays out, and a plan goes in only with its facts. The result is the <strong>context.lock</strong>: the version, the selected items and the dropped conflicts.</p>";
       case 5: return "<h3>Rollback</h3><p>One step makes version 2 the current version again. Nothing is erased: versions 3 and 4 stay saved, and you can select them below.</p>";
     }
   }

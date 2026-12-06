@@ -21,7 +21,7 @@ LONGMEMEVAL = "longmemeval-s20-knowledge-update.json"
 RACE_TEST = "race-bioasq-race-test.json"
 GDV = "gdvbench-gdv-arms-2-test.json"
 
-# The drm_mini files keep fractions only. The question counts are in benchmarks/README.md
+# The drm_mini files keep fractions only. The question counts are in benchmarks/NOTEBOOK.md
 # ("Distractor run"): 20 scenarios, 14 of them updates and 6 cosmetic.
 DRM_COUNTS = {
     "SourceUpdate": 20,
@@ -31,11 +31,10 @@ DRM_COUNTS = {
     "old conclusion in context": 14,
 }
 
-# Numbers that no result file has. Lock times: README.md (900 facts,
-# 7164 edges, 10 candidates). Store sizes: benchmarks/README.md (s-probe, s-probe2).
+# Numbers that no result file has. Lock time: README.md (900 facts,
+# 7164 edges, 10 candidates). Store sizes: benchmarks/NOTEBOOK.md (s-probe, s-probe2).
 MEASURED_ELSEWHERE = {
     "lock_ms_after": {"value": 1.1},
-    "lock_ms_before": {"value": 10.9},
     "lock_graph": {"facts": 900},
     "store_mb_fact_generations": {"value": 143},
     "store_mb_session_generations": {"value": 8.9},
@@ -119,7 +118,7 @@ def gdv(data):
         values, rows = data["arms"][arm], per[arm]
         extra = values["extra"]
         assert [tp + fn for tp, fn in zip(rows["tp"], rows["fn"])] == gold, f"{arm}: other curator entries"
-        # An error row has the score 0: the rule of benchmarks/README.md for the test set.
+        # An error row has the score 0: the rule of benchmarks/NOTEBOOK.md for the test set.
         scores = [score or 0 for score in rows["jaccard"]]
         arms.append({
             "arm": arm,
@@ -139,7 +138,7 @@ def gdv(data):
     for name in GDV_PAIRS:
         pair = data["comparisons"][name]
         low, high = pair["interval_95"]
-        # The rule of benchmarks/README.md ("The rule for the test set").
+        # The rule of benchmarks/NOTEBOOK.md ("The rule for the test set").
         if pair["mean"] >= GDV_GAP and low > 0:
             verdict = "higher"
         elif pair["mean"] <= -GDV_GAP and high < 0:

@@ -238,9 +238,6 @@
   "lock_ms_after": {
    "value": 1.1
   },
-  "lock_ms_before": {
-   "value": 10.9
-  },
   "store_mb_fact_generations": {
    "value": 143
   },
@@ -288,10 +285,10 @@
    }
   ]
  },
- "repo_url": null,
+ "repo_url": "https://github.com/esshka/elench",
  "rust_tests": {
   "ignored": 6,
-  "offline": 333,
-  "total": 339
+  "offline": 398,
+  "total": 404
  }
 }

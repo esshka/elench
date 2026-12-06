@@ -24,8 +24,9 @@ The design is in [README.md](README.md). Read it first.
    `#[ignore]` can.
 6. **Model versions are pinned.** The version is in the client config and in
    the cache key. Do not use a "latest" alias. Increase the prompt-set version
-   of a client when you change one of its prompts. A prompt of a method with a
-   new name needs no increase: the method name is in the cache key.
+   of a client when you change one of its prompts. For a prompt of a method
+   with a new name, no increase is necessary: the method name is in the cache
+   key.
 7. **Stored generations are immutable.** A change writes a new generation.
 8. **Do not use `salsa` for nodes that do I/O.** It is synchronous. The lazy
    recompute is our own graph walk with a dirty flag.
@@ -58,9 +59,9 @@ VIRTUAL_ENV="$PWD/.venv" .venv/bin/maturin develop --uv
 
 For a benchmark, use `maturin develop --release --uv`.
 
-One Python test compares the Python MCP server with the program `elench-mcp`.
-It uses the build that `cargo test --workspace` makes, so run the Rust gate
-first. If the test is skipped, the two servers are not compared.
+Two Python tests compare the Python MCP server with the program `elench-mcp`.
+They use the newest build in `target/debug` or `target/release`, so run the
+Rust gate first. If the tests are skipped, the two servers are not compared.
 
 A change to `benchmarks/` is completed only when its offline tests pass:
 
@@ -124,7 +125,7 @@ Put a flag before the crate name when it applies.
 
 | Flag | Use it when | The entry must also tell |
 | --- | --- | --- |
-| `BREAKING` | A public Rust or Python API changes in an incompatible way | How to change the calling code |
+| `BREAKING` | A public Rust or Python API changes in an incompatible way | How to change the code that calls the API |
 | `FORMAT` | The way a `NodeId`, an `api_cache` key, a stored snapshot or `context.lock` is encoded or derived changes | Which stored data becomes stale, and what to do with it |
 
 `FORMAT` has its own flag because it makes the API cache and the stored
@@ -143,7 +144,8 @@ not `FORMAT`. It is a normal `Changed` entry.
 
 1. Rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and add a new empty
    `## [Unreleased]` above it.
-2. Set the same version in the workspace `Cargo.toml`.
+2. Set the same version in the workspace `Cargo.toml` and in
+   `plugin/plugin.json`.
 3. Tag the commit `vX.Y.Z`.
 
 Version number:

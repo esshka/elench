@@ -21,9 +21,9 @@ manager treat their data:
   snapshot, each node id is a BLAKE3 hash, and a rollback selects an earlier
   generation.
 - **Lazy incremental recompute**, as in Salsa. An update marks the dependent
-  derived memories dirty. A dirty node is rebuilt only when it is read, and a
-  **semantic early cutoff** stops the cascade when the new output means the
-  same as the old one.
+  derived memories dirty. A dirty node stays out of each context, and it is
+  rebuilt only when the caller asks. A **semantic early cutoff** stops the
+  cascade when the new output means the same as the old one.
 - **Weighted MaxSAT** for `context.lock`. Before each LLM call, the engine
   solves for the consistent set of facts, derived memories and rules that has
   the highest weight.
@@ -31,7 +31,7 @@ manager treat their data:
 > **Status.** All six crates are implemented and tested.
 > [benchmarks](benchmarks/README.md) has the results of the benchmark runs:
 > LongMemEval, a small suite of our own for derived memories, BioASQ,
-> PaperSearchQA and GDVBench. DRM-Bench is not public at this time. See [Roadmap](#roadmap) and
+> PaperSearchQA and GDVBench. DRM-Bench is not public at this time. See
 > [Open points](#open-points).
 
 ## Origins
@@ -47,13 +47,6 @@ Elench puts the ideas of two papers into one architecture.
   rule at a time, with tree-structured rollouts, a UCB-guided leave-out
   valuation and gated acceptance. Elench takes the rule pool and its
   valuation.
-
-Benchmark targets for Elench:
-
-| Layer | Benchmark | Metrics |
-| --- | --- | --- |
-| Graph | DRM-Bench | `SourceUpdate` and `DerivedUpdate` accuracy |
-| Rules | PaperSearchQA, BioASQ | Accuracy and token compression |
 
 ## Two oracles
 
@@ -85,16 +78,18 @@ not in `[0, 1]`, and it divides the four edge probabilities by their sum. It
 rejects four edge probabilities with a sum below 0.5, because a division by a
 low sum makes a low probability high. Its version has the client kind
 (`openai-s1`), a prompt-set version, the server URL, the model id and
-`extra_body`. It rejects an empty model id.
+`extra_body`. It rejects an empty model id. The sections below say Jev for
+System 1.
 
 `OpenAiEmbeddingClient` rejects an empty model id too. It rejects a response
-if a vector has a different length from the other vectors, or a value that is
-not a finite number. Its version has the client kind (`openai-embed`), the
+with an empty vector, or with a value that is not a finite number. It also
+rejects a vector with a length that is different from `dimensions` or from
+the other vectors. Its version has the client kind (`openai-embed`), the
 server URL, the model id and `dimensions`.
 
-The two clients try a request again after a connection error, an error while
-the body is read, a timeout (one time), and the statuses 408, 429, 500, 502,
-503, 504 and 529.
+Each client tries a request again after a connection error, an error while
+the body is read, or a timeout (one time). It also tries again after the
+statuses 408, 429, 500, 502, 503, 504 and 529.
 
 ## Workspace
 
@@ -110,14 +105,14 @@ elench/
     └── mcp/          # elench-mcp      MCP server for agents
 ```
 
-| Crate | State | Planned dependencies |
-| --- | --- | --- |
-| `elench-core` | Implemented | `blake3`, `petgraph`, `serde`, `thiserror` (in use) |
-| `elench-solver` | Implemented | `rustsat`, `rustsat-cadical` (in use) |
-| `elench-store` | Implemented | `redb`, `postcard` (in use) |
-| `elench-runtime` | Implemented | `tokio`, `reqwest`, `governor`, `futures` (in use) |
-| `elench-py` | Implemented | `pyo3` (in use), built with `maturin` |
-| `elench-mcp` | Implemented | `serde_json`, `tokio` (in use) |
+| Crate | Primary dependencies |
+| --- | --- |
+| `elench-core` | `blake3`, `petgraph`, `serde` |
+| `elench-solver` | `rustsat`, `rustsat-cadical` |
+| `elench-store` | `redb`, `postcard` |
+| `elench-runtime` | `tokio`, `reqwest`, `governor`, `futures` |
+| `elench-py` | `pyo3`, built with `maturin` |
+| `elench-mcp` | `serde_json`, `tokio` |
 
 `elench-core` and `elench-solver` are pure: no network, no file I/O, no async.
 
@@ -161,8 +156,9 @@ offset that the loader refuses. Correct the built file with:
     .venv/lib/python3.13/site-packages/elench/elench.abi3.so
 ```
 
-One Python test calls the real Jev API with the key from `.env`. It makes three
-small paid requests, and it runs only on request:
+One Python test calls the real Jev API with the key from the variable
+`TYPESAFE_API_KEY` or from `.env`. It makes three small paid requests, and it
+runs only on request:
 
 ```bash
 ELENCH_LIVE_JEV=1 .venv/bin/pytest -k live_jev
@@ -233,10 +229,11 @@ Many engines of one process can use one `ApiCache`. The answers stay when an
 engine store is erased, and a second experiment with different thresholds
 makes no new call for the same question. Only one process can have the file
 open. `cache.close()` releases the file, after each engine that uses the cache
-is closed too.
+is closed too. `with elench.ApiCache(path) as cache:` closes the cache at the
+end.
 
-`Engine.with_mocks(store_path, tables)` makes an engine that answers from
-tables and makes no network call. The Python tests use it. With the key
+`Engine.with_mocks(store_path, tables=None, thresholds=None)` makes an engine
+that answers from tables and makes no network call. The Python tests use it. With the key
 `embeddings` in the tables (a list of `[text, vector]`), the engine uses the
 hybrid retriever with these vectors.
 
@@ -254,18 +251,20 @@ hybrid retriever with these vectors.
 | `prune_rules(max_rules, min_trials, gen_time)` | `retired` (rule ids), `generation` |
 | `rollback(target_gen)` | `None` |
 | `head_generation()` | a number or `None` |
-| `graph_stats()` | counts of nodes, edges, superseded nodes and retired rules. `dirty` is the number of nodes that wait for a rebuild |
+| `graph_stats()` | `head_generation`, and the counts `nodes`, `facts`, `derived`, `rules`, `retired`, `edges` and `superseded`. `dirty` is the number of nodes that wait for a rebuild |
 | `dirty_derived()` | the derived memories that wait for a rebuild, sorted by id: `id`, `text`, `timestamp`, `manifest_ids`, `superseded_dependencies` and `dirty_dependencies` for each |
 | `get_node(node_id, history_depth=1)` | all data of one node: `id`, `kind`, `text`, the fields of its kind, `superseded`, `edges` and `replaces` |
 | `list_nodes(kind=None, include_superseded=False, limit=50)` | the nodes, the newest first, then in id order: `id`, `kind`, `text`, `timestamp` and `superseded` for each. A rule has no time, so the rules come last. `kind` is `fact`, `derived` or `rule` |
 | `cache_stats()` | `hits` and `misses` of the API cache that the engine uses |
+| `llm_usage()` | `calls`, `prompt_tokens`, `completion_tokens`, `reasoning_tokens` and `cost` of the System 2 requests of the engine. An answer from the cache is not in the sums |
 | `close()` | `None`. It releases the store file. `with Engine.with_http(...) as engine:` closes the engine at the end |
 
 Rules of the binding:
 
-- Each result is a plain dict or list. A node id is 64 hexadecimal characters.
-- Each method releases the GIL while it works. Calls on one engine run one
-  after the other.
+- Each result is a plain dict, a list, a number or `None`. A node id is 64
+  hexadecimal characters.
+- Each method that can take time releases the GIL while it works. Calls on
+  one engine run one after the other.
 - `evaluator` is a callable `(answer, steps) -> float` in `[0, 1]`. It must
   not call its engine. An exception in it comes back to the caller.
 - `compact_state` routes the rules. `query` retrieves the facts. `now` is
@@ -293,23 +292,29 @@ elench-mcp --help                              # all flags and variables
 | `elench_recompute_dirty` | Builds the stale conclusions again |
 | `elench_build_context_lock` | Selects the context for one task. It changes nothing. |
 | `elench_add_rule`, `elench_rules`, `elench_prune_rules` | The playbook of rules |
-| `elench_rollback` | Moves the head to an earlier generation |
+| `elench_rollback` | Moves the head to a stored generation |
 | `elench_graph_stats`, `elench_cache_stats` | Counts |
 | `elench_list_dirty`, `elench_get_node`, `elench_list_nodes` | Show the stale conclusions, one item with all its data, and a list of items. They change nothing. |
 
-- Each result is the JSON value of the Python method with the same name, as
-  text and as `structuredContent`. A bad call is a result with `isError`.
+- Each result is the JSON value of the Python method that the tool calls,
+  as text and as `structuredContent`. A list is in an object (`rules`,
+  `dirty`, `nodes`), and `elench_rollback` gives `head_generation`. A bad
+  call is a result with `isError`.
 - The resources `elench://graph/stats`, `elench://rules` and
   `elench://graph/dirty` give the same values as their tools.
-- The Python server writes a number with an exponent in the form of Python
-  (`1e-07`), and `elench-mcp` writes `1e-7`. The two are the same value. All
-  other bytes of the answers are the same.
+- The two servers can write a small number in different forms. The Python
+  server writes `1e-07` and `5e-05`, and `elench-mcp` writes `1e-7` and
+  `0.00005`. The values are the same. All other bytes of the answers are
+  the same.
 - A call that gives no time uses the time of the call.
-- Without `--mock`, the variables `TYPESAFE_API_KEY`, `LLM_API_KEY` and
-  `ELENCH_LLM_MODEL` are necessary.
+- Without `--mock`, `ELENCH_LLM_MODEL` and a key for System 2 are necessary.
+  The key is `LLM_API_KEY`. If it has no value, the key is
+  `OPEN_ROUTER_API_KEY`, then `OPENAI_API_KEY`. `TYPESAFE_API_KEY` is
+  necessary only if System 1 is Jev.
 - With `ELENCH_S1_MODEL`, System 1 is a model on a server with the OpenAI chat
   completions API, and `TYPESAFE_API_KEY` is not necessary. The defaults are
-  the key and the server of System 2. `ELENCH_S1_EXTRA_BODY` is a JSON object
+  the key and the server of System 2. `ELENCH_S1_MODE` (`jev` or `openai`)
+  selects System 1 directly. `ELENCH_S1_EXTRA_BODY` is a JSON object
   that goes into each System 1 request. System 1 does not get the object of
   `ELENCH_LLM_EXTRA_BODY`, because the two servers can be different.
 - With `ELENCH_EMBED_MODEL`, the retrieval uses BM25 and the embeddings of a
@@ -343,6 +348,9 @@ A node id is the BLAKE3 hash of the immutable content of the node:
 | `DerivedMemory` | text, timestamp | dirty flag, manifest |
 | `Rule` | text | trials, mean reward, token cost, retired flag |
 
+The kind of the node is in the id too. Thus a fact and a rule with the same
+text have different ids.
+
 State is not in the id because early cutoff must keep the id of a derived
 memory when its manifest changes. If the id changed, each dependent would
 change too, and the cascade would not stop.
@@ -358,10 +366,10 @@ Edges: `Supports`, `Contradicts`, `DependsOn`, `Supersedes`.
 
 Ingest of a new fact (`ingest_fact`):
 
-1. A `CandidateRetriever` selects the top-K nodes. The default is BM25. See
+1. A `CandidateRetriever` selects the top-K nodes. See
    [Retrieval](#retrieval).
 2. Jev classifies each pair as `Supports | Contradicts | Supersedes |
-   Unrelated`. All pairs go in one Jev request.
+   Unrelated`. All pairs go in one Jev call.
 3. The engine adds an edge:
    - `Supersedes`, if `Supersedes` plus `Contradicts` is `conflict_threshold`
      (0.9) or more, `Supersedes` is `supersedes_min` (0.5) or more, and the
@@ -371,15 +379,16 @@ Ingest of a new fact (`ingest_fact`):
      A derived memory gets no `Supersedes` edge from a fact: it goes out of
      date through its dependencies, and a rebuild replaces it.
    - If not, `Supports`, if it is the best class and has `edge_threshold`
-     (0.5) or more, or `Contradicts`, if it is the best class and has
-     `contradicts_threshold` (0.8) or more. The second value is higher,
-     because a `Contradicts` edge takes one of its two nodes out of a context.
+     (0.5) or more.
+   - If not, `Contradicts`, if it is the best class and has
+     `contradicts_threshold` (0.8) or more. This value is higher, because a
+     `Contradicts` edge takes one of its two nodes out of a context.
 4. If a candidate fact has a later event time than the new fact, the
    `Supersedes` edge goes from the candidate to the new fact.
 5. The engine writes a new generation.
 
 `ingest_batch` does steps 1 to 4 for each fact of a list, in the order of the
-list, and then writes one generation for the full list. The graph is the same
+list. Then it writes one generation for the full list. The graph is the same
 as after one `ingest_fact` for each fact. Use it for a session of facts: one
 generation holds the full graph, so one generation for each fact makes the
 store large.
@@ -398,8 +407,8 @@ Rules that the graph enforces:
 - `Supports` and `Contradicts` can make cycles.
 - `Supersedes(new, old)` marks each direct and indirect dependent of `old`
   dirty.
-- A derived memory is marked dirty when it gets a `DependsOn` edge to a
-  superseded or dirty node.
+- A derived memory and all its dependents are marked dirty when it gets a
+  `DependsOn` edge to a superseded or dirty node.
 - `replace_manifest` replaces all `DependsOn` edges of a derived memory in
   one step.
 - `clear_dirty` refuses a node that has a dirty or superseded dependency.
@@ -443,17 +452,14 @@ language. It is optional, and an `EmbeddingOracle` is necessary for it:
    Equal scores are in id order.
 
 The search compares the query with the vector of each node. It uses no index
-and no vector database. The vectors are in memory and in the API cache: a
-generation does not hold them, and a node id does not change.
+and no vector database. The vectors are in memory: a generation does not hold
+them.
 
 The scores of the hybrid retriever are near to each other. A context divides
 each score by the best score. If the best node is first in the two lists, a
 node at rank 10 in the two lists has the weight 0.87. A node at rank 1 in one
 list has the weight 0.5. BM25 scores have a larger range. Thus, with the
 hybrid retriever, `conflict_recency_margin` (0.1) includes more conflicts.
-
-The newer of two facts that contradict gets the higher weight if the two
-facts are in the two lists at near ranks.
 
 ### `context.lock`
 
@@ -466,9 +472,10 @@ one boolean variable: true means "in the context".
 | `Supersedes(new, old)` | `!old` |
 | `DependsOn(derived, fact)` | `!derived \| fact` |
 
-Each node also gets a soft clause. Its weight comes from recency, trust, the
-rule LCB and the Jev routing probability. The solver takes integer weights, so
-the score in `[0, 1]` is scaled to an integer.
+Each candidate with a weight above 0 also gets a soft clause. The weight of a
+fact or a derived memory comes from relevance, trust and recency. The weight
+of a rule comes from its LCB and the Jev routing probability. The solver takes
+integer weights, so the score in `[0, 1]` is scaled to an integer.
 
 More hard rules:
 
@@ -513,16 +520,18 @@ Valuation of a rule, as implemented in `elench-core`:
   the score with the rule, `v_sub` is the score without it.
 - Mean: a rule with no trials has the neutral mean 0.5. `RewardEstimator`
   selects the update. `SampleMean` is the default. `Ema { alpha }` is the
-  moving average `mean = (1 - alpha) * mean + alpha * q`.
+  moving average `mean = (1 - alpha) * mean + alpha * q`. The first reward of
+  a rule sets its mean.
 - Bounds: `mean ± beta * sqrt(ln(T + 1) / max(1, trials))`. `T` is the sum of
-  trials over the pool.
-- The next rule to probe has the highest UCB. A tie goes to the smallest id.
+  trials over all active rules.
+- The next rules to probe are the rules with no trial, then the rules with
+  the highest UCB. A tie goes to the smallest id.
 
 Routing at run time (`build_context_lock`):
 
 - An active rule is a rule that is not superseded and not retired.
 - Jev gives each active rule a probability that it applies to the current
-  state. All rules go in one Jev request. The rule weight is that probability
+  state. All rules go in one Jev call. The rule weight is that probability
   times the rule LCB. A rule below the routing threshold gets weight 0.
 - A fact or a derived memory gets the weight `relevance * trust * recency`.
   The trust of a derived memory is the lowest trust of the facts that it
@@ -542,49 +551,57 @@ one run with deterministic decoding (temperature 0), as in RACE. Thus a
 difference of two scores is an effect of the rules, not of the sampling.
 Some models give different runs for an equal request at temperature 0. For
 them, `eval_runs` makes each score the mean of some runs, which run at the
-same time, and `min_gain` is the gain that the gate of step 5 needs.
+same time. `min_gain` is the lowest gain that the gate of step 5 accepts.
 
-Without a runner, one System 2 call makes a run. A task of many model calls
-(an agent with tools) needs a runner of the caller: `TaskRunner` in Rust, or
-the `runner` callable in Python. The engine gives it the context text, the
-task, the decoding and a prefix, and gets the steps and the answer. A step
-has a short `text` (for the evaluator, the curator and Jev) and a `state`
-(what the runner needs to continue after the step). With a prefix, a run
-continues after these steps of an earlier run: the sample runs of step 3
-start from some of the first steps of the measured run, so the runs of a
-step are a tree. Each run goes into the API cache with the version text of
-the runner, which must name each thing that can change a run. A runner must
-not call the engine that calls it.
+Without a runner, one System 2 call makes a run. For a task of many model
+calls (an agent with tools), a runner of the caller is necessary: `TaskRunner`
+in Rust, or the `runner` callable in Python. The engine gives it the context
+text, the task, the decoding and a prefix, and gets the steps and the answer.
+A step has a short `text` (for the evaluator, the curator and Jev) and a
+`state` (the data that the runner uses to continue after the step). A runner
+must not call the engine that calls it.
+
+With a prefix, a run continues after these steps of an earlier run. The
+sample runs of step 3 start from some of the first steps of the measured run.
+Thus the runs of a step are a tree. In Python, each run goes into the API
+cache with the version text of the runner. The text must name each thing that
+can change a run. In Rust, `CachedRunner` does this for a runner.
 
 1. The engine solves a `ContextLock` for the task. The task runs one time
    with that context: rules, facts and derived memories. Its score is `v_pre`.
-2. The engine selects a group of rules from the `M` rules of that context:
-   `max(1, floor(sqrt(M)))` rules, first the rules with no trial, then the
-   rules with the highest UCB. It solves the context again without the group,
-   and the task runs one time. Each rule of the group gets the same leave-out
-   reward. The bonus of the UCB uses the trials of all active rules.
+2. The engine selects a group of `max(1, floor(sqrt(M)))` rules from the `M`
+   rules of that context. The rules with no trial come first, then the rules
+   with the highest UCB. The engine solves the context again without the
+   group, and the task runs one time. Each rule of the group gets the same
+   leave-out reward.
 3. If the task is not solved (`v_pre` below 1), the task runs
-   `rollout_branches` times more as sample runs: the branch number is part
+   `rollout_branches` times more as sample runs. The branch number is part
    of each request, so the runs are different. These runs are evidence only.
    A solved task gets no sample run.
 4. The evidence is a text with the task, the goal, and each run with its
    steps, its answer and its score. Equal first steps of all runs show one
-   time. Jev scores each different step one time, all in one request.
-   System 2 gets the evidence and the rules, and gives edits: `Add`,
-   `Replace` or `Retire`. A retired rule stays in the graph, but it is not
-   active, and its text cannot come back as a new rule.
+   time. Jev scores each different step one time, all in one call.
+   System 2 gets the evidence and the rules of the context of step 1, and
+   gives edits: `Add`, `Replace` or `Retire`. It cannot edit a different
+   rule. A retired rule stays in the graph, but it is not active, and its
+   text cannot come back as a new rule.
 5. The edits go to a copy of the graph. The engine solves the context on the
-   copy and the task runs one time. The copy becomes a new generation only if the
-   task scores higher with it (`v_post > v_pre`). A new rule of an accepted
-   edit starts with one trial and the mean `clip(0.5 + 0.5 (v_post - v_pre))`. Edits that make the token
-   cost of the active rules lower are kept also on an equal score above 0, so
-   a rule that does not help can be retired. The curator gets only the rules
-   of the context of step 1, and it cannot edit a different rule. If not, the
-   edits are dropped. They are never written, so no rollback is necessary.
+   copy and the task runs one time. The copy becomes a new generation if the
+   task scores higher with it (`v_post > v_pre`). Edits that make the token
+   cost of the active rules lower are kept also if the score is not lower
+   and is above 0. Thus a rule that does not help can be retired. In each
+   other case, the edits are dropped. They are never written, so no rollback
+   is necessary. A new rule of an accepted edit starts with one trial and the
+   mean `clip(0.5 + 0.5 * (v_post - v_pre), 0, 1)`.
 6. After edits that are not kept, System 2 gets them with the reason and
-   tries again: `curator_tries` times at most (default 3). A solved task gets
-   one try, because only a shorter playbook can be kept for it. The loop
-   stops when System 2 gives no edit, or the edits of an earlier try.
+   tries again. One step asks System 2 `curator_tries` times at most
+   (default 3). A solved task gets one try, because only a shorter playbook
+   can be kept for it. The loop stops when System 2 gives no edit, or the
+   edits of an earlier try.
+
+The reward update of step 2 is stored also when the edits of step 5 are
+dropped. An edit that cannot be applied is a result, not an error, because the
+cache gives the same edit again on a retry.
 
 The contexts of these runs give a rule the weight `ucb * routing`, not
 `lcb * routing`. The LCB of a rule with few trials is below 0, so with the LCB
@@ -596,11 +613,7 @@ number, and the engine retires that many active rules with the lowest LCB. The
 RACE paper does this on a finished playbook and calls the LCB a coarse guide
 for it. Two limits are ours: a rule with fewer trials than `min_trials` stays,
 and a rule with a mean of 0.5 or more stays. A mean of 0.5 is no evidence
-against a rule: it is also the result when each run failed.
-
-The reward update of step 3 is stored in the two cases. An edit that cannot be
-applied is a result, not an error, because the cache gives the same edit again
-on a retry.
+against a rule: it is also the result when each run has the score 0.
 
 ### Engine
 
@@ -627,7 +640,8 @@ The store is one `redb` file with three tables:
 
 A generation holds the graph, an optional `ContextLock`, the number of its
 parent and a timestamp. The caller gives the timestamp: the store has no
-clock.
+clock. The engine stores no `ContextLock`: `build_context_lock` gives the lock
+to the caller.
 
 The stored bytes are `postcard` with one format-version byte in front. They
 are the same for the same graph content: the insertion order has no effect.
@@ -658,20 +672,6 @@ computer:
 | `commit_generation`, 2000 nodes | 33 ms |
 | `generation` (read and restore), 2000 nodes | 4 ms |
 
-## Roadmap
-
-1. **Workspace and `elench-core`.** Done.
-2. **`elench-solver`.** Done.
-3. **`elench-store`.** Done.
-4. **`elench-runtime`.** Done.
-5. **`elench-py`.** Done.
-6. **Before the benchmarks.** Done: Jev batches, a retired state for rules,
-   the full context in the evolution runs, and a test of the System 2 client
-   on a real server.
-7. **Benchmarks.** The scripts for LongMemEval and for a small suite for
-   derived memories are in [benchmarks](benchmarks/README.md). DRM-Bench is
-   not public at this time.
-
 ## Open points
 
 - **Exact token budget.** The budget step is greedy. A budget as a SAT
@@ -682,16 +682,15 @@ computer:
 - **Thresholds.** The edge, early cutoff and rule routing thresholds are not
   calibrated.
 - **System 1 on a general model.** `OpenAiSystem1Client` ran against a local
-  test server only. Its values are the estimates of a general model, and the
-  thresholds of the engine come from Jev answers.
+  test server only. The thresholds of the engine come from Jev answers.
 - **Hybrid retrieval.** `min_cosine` (0.25) and `rrf_k` (60) are not
   calibrated. The range of the cosine similarity is different for each
   embedding model. `OpenAiEmbeddingClient` ran against a local test server
   only, and no benchmark used the hybrid retriever.
 - **System 2 client.** `OpenAiCompatClient` ran against one real server only:
-  OpenRouter with `qwen/qwen4-35b-a3b`, from Rust and from Python. The three
-  jobs took 4 s. It always sends a strict JSON schema and a seed, and some
-  providers do not accept them.
+  OpenRouter with `qwen/qwen4-35b-a3b`, from Rust and from Python. It always
+  sends a strict JSON schema and a seed, and some providers do not accept
+  them.
 - **One model id, many providers.** OpenRouter sends one model id to different
   providers. They use different quantizations, so their answers can be
   different. The cache key has the options of `extra_body`, not the provider
@@ -701,10 +700,11 @@ computer:
   below 0. In a test with two rules, the rule that was not probed stayed out
   of the served context for 12 evolution steps. With `ucb_beta = 0.3`, the
   good rule and the neutral rule stayed in, and the harmful rule dropped out
-  after one probe. The benchmarks use 0.3. The default is 1.0.
+  after one probe. The benchmarks use 0.2 or 0.3. The default is 1.0.
 - **A rule that is never routed stays.** The curator can edit only the rules
-  of the task context, and `retire_lowest_lcb_rules` needs trials. A rule that
-  is never in a context gets no trial, so it is never retired.
+  of the task context, and `retire_lowest_lcb_rules` retires only a rule
+  with trials. A rule that is never in a context gets no trial, so it is
+  never retired.
 - **Evolution task.** An `EvalTask` has no state text and no token budget.
   The query routes the rules, and the context of a run has no limit.
 - **No stop for a call in progress.** Ctrl-C in Python does not stop a method
@@ -714,14 +714,14 @@ computer:
   and Jev has a limit of 64k tokens for each request.
 - **Jev answers change.** Two equal calls gave 0.96 and 0.95. Use the cache
   for each run that must be repeatable.
-- **A conflict keeps the newer fact only if the weights are close.** For two
-  facts with different event times that contradict, the newer fact gets the
-  higher weight if the older fact is ahead by `conflict_recency_margin` (0.1)
-  or less. With a larger difference, the more relevant fact stays. The value
-  is not calibrated.
-- **Edges of a rebuilt memory.** Only `ingest_fact` asks Jev for `Supports`
-  and `Contradicts` edges. A derived memory that `recompute` makes gets none,
-  so a contradiction with it is not found.
+- **A conflict keeps the newer fact only if the weights are close.** The
+  limit is `conflict_recency_margin` (0.1): see [Rules](#rules). With a
+  larger difference, the more relevant fact stays. The value is not
+  calibrated.
+- **Edges of a rebuilt memory.** Only an ingest (`ingest_fact` or
+  `ingest_batch`) asks Jev for `Supports` and `Contradicts` edges. A derived
+  memory that `recompute` makes gets none, so a contradiction with it is not
+  found.
 - **One generation holds the full graph.** With `ingest_fact`, a history of
   910 facts made a store file of 143 MB. Use `ingest_batch` for long
   histories. Generations do not share their nodes on disk.

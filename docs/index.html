@@ -37,11 +37,11 @@
         <li><a href="#origins">Origins</a></li>
       </ul>
     </nav>
-    <p class="status mono" aria-label="Test status"><span class="dot" aria-hidden="true"></span><span data-fill="status">333 offline tests</span></p>
+    <p class="status mono" aria-label="Test status"><span class="dot" aria-hidden="true"></span><span data-fill="status">398 offline tests</span></p>
     <button class="icon-btn" type="button" aria-label="Use dark theme" data-theme-toggle>
       <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13"/><path d="M3.5 16.5L16.5 3.5V16.5Z"/></svg>
     </button>
-    <a class="repo mono" data-repo-link href="#" aria-disabled="true" title="No git remote is set. Set one, then run python3 docs/build_data.py.">GitHub</a>
+    <a class="repo mono" data-repo-link href="https://github.com/esshka/elench">GitHub</a>
   </div>
 </header>
 
@@ -57,7 +57,7 @@
         inputs. Each state is an immutable version. A changed fact marks the
         conclusions that depend on it as stale, and a rebuild stops when the
         meaning does not change. Before each model call, a solver selects a
-        context with no conflict and records it.
+        context with no conflict.
       </p>
       <div class="actions">
         <a class="btn btn-primary" href="#demo">Open the debugger</a>
@@ -82,11 +82,11 @@
           </ul>
         </div>
         <div class="insp-pane">
-          <p class="pane-label mono">RULES CHECKED</p>
+          <p class="pane-label mono">RULES EXAMINED</p>
           <ul class="insp-list rules-list">
             <li><span class="txt">A replaced item stays out</span><span class="state state-drop mono">2 OUT</span></li>
             <li><span class="txt">A plan goes in with its facts</span><span class="state state-ok mono">MET</span></li>
-            <li><span class="txt">Two conflicting items never go in together</span><span class="state state-keep mono">NONE</span></li>
+            <li><span class="txt">Two items in conflict never go in together</span><span class="state state-keep mono">NONE</span></li>
           </ul>
         </div>
       </div>
@@ -98,7 +98,7 @@
     <dl class="ledger" aria-label="Measured results">
       <div class="cell">
         <dt class="mono">SOLVE TIME</dt>
-        <dd><span class="v" data-fill="ledger.lock">1.1 ms</span><span class="n" data-fill="ledger.lockNote">graph of 900 facts</span></dd>
+        <dd><span class="v" data-fill="ledger.lock">1.1 ms</span><span class="n" data-fill="ledger.lockNote">10 candidates, graph of 900 facts</span></dd>
       </div>
       <div class="cell">
         <dt class="mono">CONCLUSIONS AFTER AN UPDATE</dt>
@@ -110,7 +110,7 @@
       </div>
       <div class="cell">
         <dt class="mono">AGENT TASK, TEST SET</dt>
-        <dd><span class="v" data-fill="ledger.gdv">–</span><span class="n" data-fill="ledger.gdvNote">Jaccard, rules vs no rules</span></dd>
+        <dd><span class="v" data-fill="ledger.gdv">+0.189</span><span class="n" data-fill="ledger.gdvNote">Jaccard, rules vs no rules</span></dd>
       </div>
     </dl>
   </div>
@@ -142,7 +142,7 @@
             <li class="add"><span class="sig">+</span>Book a train to Berlin.<span class="why">rebuilt from the new fact</span></li>
             <li class="del"><span class="sig">−</span>Book a train to Paris.<span class="why">stale, stays out</span></li>
           </ol>
-          <p class="trace-out">The plan records its source fact. When the fact is replaced, the plan is rebuilt before it is used again.</p>
+          <p class="trace-out">The plan records its source fact. When the fact is replaced, the plan stays out of each context until it is rebuilt.</p>
         </div>
       </div>
     </div>
@@ -154,14 +154,14 @@
         <div class="trace trace-bad">
           <p class="trace-head mono"><span>SELF-EDITING PLAYBOOK · NO GATE</span><span class="state state-warn">UNBOUNDED</span></p>
           <div class="rule-ticks" data-ticks="ace-style" aria-hidden="true"></div>
-          <p class="trace-meta mono" data-fill="fm.ace">– rules · – tokens in each context</p>
+          <p class="trace-meta mono" data-fill="fm.ace">17 rules · 3,211 tokens · 3,211 rule tokens in each context</p>
           <p class="trace-out">Each edit that can be applied stays. Self-reflection is a weak signal for which rule to remove.</p>
         </div>
         <div class="trace trace-good">
           <p class="trace-head mono"><span>ELENCH · GATED RULE POOL</span><span class="state state-ok">GATED</span></p>
           <div class="rule-ticks" data-ticks="elench" aria-hidden="true"></div>
-          <p class="trace-meta mono" data-fill="fm.elench">– rules · – tokens in each context</p>
-          <p class="trace-out">A rule gets a value from runs with it and without it. An edit stays only if the task scores higher.</p>
+          <p class="trace-meta mono" data-fill="fm.elench">7 rules · 639 tokens · 161 rule tokens in each context</p>
+          <p class="trace-out">A rule gets a value from runs with it and without it. An edit stays only if the task scores higher, or if the rules become shorter and the score is not lower.</p>
         </div>
       </div>
       <p class="honest" data-fill="fm.honest">On this test, no rule set was more accurate than no rules. The gate made the rule set smaller, not more accurate.</p>
@@ -185,24 +185,24 @@
       <li class="stage">
         <p class="stage-no mono">STAGE 2</p>
         <h3>Dependencies</h3>
-        <p>Conclusions record their sources. A replaced fact marks them stale. A stale conclusion is rebuilt when it is read, and the rebuild stops when the meaning stays the same.</p>
+        <p>Conclusions record their sources. A replaced fact marks them stale. A stale conclusion stays out of each context until the agent asks for a rebuild. The rebuild stops when the meaning stays the same.</p>
         <p class="guarantee"><span class="mono">GUARANTEE</span>No stale conclusion goes into a context.</p>
       </li>
       <li class="stage">
         <p class="stage-no mono">STAGE 3</p>
         <h3>Solver</h3>
-        <p>Before each model call, a solver selects the most useful set of facts, conclusions and rules that has no conflict. It records the selection.</p>
-        <p class="guarantee"><span class="mono">GUARANTEE</span>No replaced item and no conflicting pair in the context.</p>
+        <p>Before each model call, a solver selects the most useful set of facts, conclusions and rules that has no conflict. The result names the memory version and each conflict that was dropped.</p>
+        <p class="guarantee"><span class="mono">GUARANTEE</span>No replaced item and no pair in conflict in the context.</p>
       </li>
       <li class="stage">
         <p class="stage-no mono">STAGE 4</p>
         <h3>Rule gate</h3>
-        <p>A rule gets a value from runs with it and without it. A change to the rules stays only if the task scores higher.</p>
+        <p>A rule gets a value from runs with it and without it. A change to the rules stays only if the task scores higher, or if the rules become shorter and the score is not lower.</p>
         <p class="guarantee"><span class="mono">GUARANTEE</span>The rule set grows only with evidence.</p>
       </li>
     </ol>
     <div class="roles">
-      <p class="roles-label mono">TWO MODEL ROLES</p>
+      <p class="roles-label mono">TWO MODEL ROLES AND A CACHE</p>
       <div class="role"><h3>Fast judge</h3><p>Gives short, calibrated answers: does a fact replace another, does a rebuild mean the same, does a rule apply.</p></div>
       <div class="role"><h3>Writer</h3><p>A larger model rebuilds conclusions and writes rule edits.</p></div>
       <div class="role"><h3>Kept answers</h3><p>Each model answer is kept. A second run of the same experiment gives the same result.</p></div>
@@ -272,7 +272,7 @@
   <div class="frame">
     <header class="sec-head">
       <h2 id="bench-h">Evaluation dossier</h2>
-      <p>Each result is one run with fixed model versions. For three of the four suites, the rule for a real difference was written before the run. Null results stay in the report.</p>
+      <p>Each result is one run with pinned model versions. For three of the four suites, the rule for a real difference was written before the run. Null results stay in the report.</p>
     </header>
     <p class="load-error" data-load-error hidden>The benchmark data did not load. Serve the folder over HTTP: <code>python3 -m http.server -d docs</code>.</p>
 
@@ -340,9 +340,9 @@
         <div>
           <h4 class="mono">METHOD</h4>
           <ul>
-            <li>Model versions are fixed for each run. A model alias that can move is not accepted.</li>
+            <li>Model versions are pinned for each run. The client of the fast judge refuses a model alias that can move.</li>
             <li>Each model answer is kept. A second run of the same experiment reads the kept answers and gives the same result.</li>
-            <li>Each arm of a suite gets the same questions, the same retrieval and the same models.</li>
+            <li>Each arm of a suite gets the same questions and the same models. The arms with retrieval get the same retrieval.</li>
             <li>The rule for a real difference was written before the run, for B-02, B-03 and B-04.</li>
           </ul>
         </div>
@@ -395,8 +395,8 @@
 <footer class="footer">
   <div class="frame footer-row mono">
     <span class="wordmark"><span class="wm-mark" aria-hidden="true"></span>elench</span>
-    <span>Each number on this page comes from a benchmark run.</span>
-    <a data-repo-link href="#" aria-disabled="true">GitHub</a>
+    <span>Each measured result on this page comes from a file in the repository.</span>
+    <a data-repo-link href="https://github.com/esshka/elench">GitHub</a>
   </div>
 </footer>
 </body>

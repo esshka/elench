@@ -3,7 +3,7 @@
 Elench is a memory with versions for agents. This plugin gives an agent the
 Elench tools through the Model Context Protocol (MCP), and one rule.
 
-The server tells the agent how to use the tools: the order of the steps is in
+The server tells the agent how to use the tools. The order of the steps is in
 its instructions, and each tool has its own text. Thus the plugin has no skill.
 
 | File | Content |
@@ -50,11 +50,12 @@ that the tools work, but a new fact replaces no old fact.
 | Variable | Necessary | Content |
 | --- | --- | --- |
 | `ELENCH_STORE` | No | The memory file. Default: `elench.redb` in the folder where the server starts. Give an absolute path, and use one file for each project. The server makes the folder of the file. |
-| `TYPESAFE_API_KEY` | Yes, if `ELENCH_S1_MODEL` has no value | The key for Jev, the fast judge model |
-| `LLM_API_KEY` | Yes | The key for the writer model |
+| `TYPESAFE_API_KEY` | Yes, if the judge model is Jev | The key for Jev, the fast judge model |
+| `LLM_API_KEY` | Yes | The key for the writer model. With no value, the server reads `OPEN_ROUTER_API_KEY`, then `OPENAI_API_KEY` |
 | `ELENCH_LLM_MODEL` | Yes | A pinned id of the writer model |
 | `ELENCH_LLM_BASE_URL` | No | Default: `https://api.openai.com/v1` |
 | `ELENCH_S1_MODEL` | No | A pinned id of a judge model on a server with the OpenAI chat completions API. With a value, the server does not use Jev |
+| `ELENCH_S1_MODE` | No | `jev` or `openai`: the judge model. Default: `openai` if `ELENCH_S1_MODEL` has a value, `jev` if not |
 | `ELENCH_S1_API_KEY` | No | The key for that judge model. Default: the key for the writer model |
 | `ELENCH_S1_BASE_URL` | No | The server of that judge model. Default: the value of `ELENCH_LLM_BASE_URL` |
 | `ELENCH_S1_EXTRA_BODY` | No | A JSON object that goes into each request to that judge model, for an option that only one server has |
@@ -67,7 +68,8 @@ that the tools work, but a new fact replaces no old fact.
 If you have no key for Jev, set `ELENCH_S1_MODEL`. Do not set
 `TYPESAFE_API_KEY`. The answers of a general model are not calibrated as the
 answers of Jev are. The configuration for Antigravity has the Jev key only.
-With no key for Jev, use the configuration for Claude Code or for Cursor.
+With no key for Jev, use the configuration for Claude Code or for Cursor, and
+replace `TYPESAFE_API_KEY` with `ELENCH_S1_MODEL`.
 
 `elench-mcp --help` shows all variables.
 

@@ -124,7 +124,7 @@
     var m = d.measured_elsewhere;
     fill("status", fmt(d.rust_tests.offline) + " offline tests");
     fill("ledger.lock", fmt(m.lock_ms_after.value, 1) + " ms");
-    fill("ledger.lockNote", "graph of " + fmt(m.lock_graph.facts) + " facts; " + fmt(m.lock_ms_before.value, 1) + " ms before");
+    fill("ledger.lockNote", "10 candidates, graph of " + fmt(m.lock_graph.facts) + " facts");
     if (d.drm) {
       var e = arm(d.drm.arms, "elench").DerivedUpdate, r = arm(d.drm.arms, "rag").DerivedUpdate;
       fill("ledger.drm", e.correct + "/" + e.total + " <small>vs</small> " + r.correct + "/" + r.total);
@@ -196,15 +196,11 @@
       chart("Memory file, one long history", [
         { label: "Version per fact", value: m.store_mb_fact_generations.value, text: fmt(m.store_mb_fact_generations.value) + " MB" },
         { label: "Version per session", value: m.store_mb_session_generations.value, text: fmt(m.store_mb_session_generations.value, 1) + " MB", tone: "hi" }
-      ], null, fmt(m.store_mb_fact_generations.value) + " MB") +
-      chart("Time to solve a context, " + fmt(m.lock_graph.facts) + " facts", [
-        { label: "Before", value: m.lock_ms_before.value, text: fmt(m.lock_ms_before.value, 1) + " ms" },
-        { label: "Now", value: m.lock_ms_after.value, text: fmt(m.lock_ms_after.value, 1) + " ms", tone: "hi" }
-      ], null, fmt(m.lock_ms_before.value, 1) + " ms");
+      ], null, fmt(m.store_mb_fact_generations.value) + " MB");
     findings("lme", [
       ["null", "RAG is correct in " + rag.correct + " of " + rag.total + " and Elench in " + e.correct + " of " + e.total + ". The facts have dates, so the model selects the newest value without help. The value of Elench is in conclusions made from facts (B-01), not in the retrieval of single facts."],
       ["eng", "One saved version for each session, not for each fact, took the memory file of one history from " + fmt(m.store_mb_fact_generations.value) + " MB to " + fmt(m.store_mb_session_generations.value, 1) + " MB."],
-      ["eng", "The solver now reads only the links of the items that it can select. On a graph of " + fmt(m.lock_graph.facts) + " facts, " + fmt(m.lock_ms_before.value, 1) + " ms became " + fmt(m.lock_ms_after.value, 1) + " ms, with the same results."]
+      ["eng", "The solver reads only the links of the items that it can select. On a graph of " + fmt(m.lock_graph.facts) + " facts, a context of 10 candidates takes " + fmt(m.lock_ms_after.value, 1) + " ms."]
     ]);
     return { id: "B-02", q: "Do long histories of source facts need the graph?", res: "RAG " + rag.correct + "/" + rag.total + " · Elench " + e.correct + "/" + e.total, tags: ["null", "eng"] };
   }

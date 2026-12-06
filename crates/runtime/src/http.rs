@@ -1,4 +1,4 @@
-//! One POST with a rate limit, a concurrency limit and retries. The two real clients use it.
+//! One POST with a rate limit, a concurrency limit and retries. Each real client uses it.
 
 use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};

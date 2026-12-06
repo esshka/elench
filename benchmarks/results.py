@@ -360,7 +360,7 @@ ROUND_2 = "Round 2 of the training, with the curator prompt of `prompts-5`."
 
 
 def export():
-    """Each file, and the numbers of `benchmarks/README.md` as a check."""
+    """Each file, and the numbers of `benchmarks/NOTEBOOK.md` as a check."""
     files = [
         (export_drm(), {"full": 40, "rag-facts-only": 30, "rag": 32, "elench": 40}),
         (export_longmemeval(), {"rag-k5": 20, "elench-k5": 19, "elench-history-k5": 19, "rag-k10": 20, "elench-k10": 19, "elench-history-k10": 19}),
@@ -371,7 +371,7 @@ def export():
     for result, correct in files:
         for name, count in correct.items():
             if result["arms"][name]["correct"] != count:
-                raise SystemExit(f"{result['meta']['run']} {name}: {result['arms'][name]['correct']} correct, but the README has {count}")
+                raise SystemExit(f"{result['meta']['run']} {name}: {result['arms'][name]['correct']} correct, but the notebook has {count}")
         print(write(result).relative_to(common.ROOT.parent))
 
 

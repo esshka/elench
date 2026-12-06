@@ -6,5 +6,5 @@ call, it selects a context with no conflict and records it.
 
 This branch holds the announcement page only: <https://esshka.github.io/elench/>.
 The source code is on the branch
-[`main`](https://github.com/esshka/elench/tree/main). To ask for a pilot or the
-full benchmark report, open an issue.
+[`main`](https://github.com/esshka/elench/tree/main), with the full benchmark
+report in the folder `benchmarks/`. To ask for a pilot, open an issue.

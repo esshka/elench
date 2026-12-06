@@ -734,3 +734,7 @@ computer:
 
 Rules for code changes and for the changelog are in [AGENTS.md](AGENTS.md).
 Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+Elench has the [MIT license](LICENSE).

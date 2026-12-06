@@ -141,7 +141,7 @@ def solve(engine, mode, item, facts, args, store, done, history):
 
     started = time.monotonic()
     lock = engine.build_context_lock(
-        item["question"], item["question"], args.max_tokens, epoch(item["question_date"])
+        item["question"], item["question"], args.context_tokens, epoch(item["question_date"])
     )
     stats = engine.graph_stats()
     # A fact of a session with the answer: with no such fact, the retriever missed, and
@@ -275,7 +275,7 @@ def main():
     parser.add_argument("--provider", default="", help="one OpenRouter provider slug, such as alibaba")
     parser.add_argument("--top-k", default="10", help="facts in one context: a comma list gives one result for each")
     parser.add_argument("--jev-rate", type=int, default=12, help="Jev requests in one second, for all workers together")
-    parser.add_argument("--max-tokens", type=int, default=None, help="token budget of one context")
+    parser.add_argument("--context-tokens", type=int, default=None, help="token budget of one context")
     parser.add_argument("--thresholds", type=json.loads, default={}, help="JSON dict of engine thresholds")
     parser.add_argument("--run", default="pilot", help="the name of the folder in benchmarks/runs")
     parser.add_argument("--workers", type=int, default=4)

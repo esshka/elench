@@ -5,6 +5,7 @@
 
 import json
 import pathlib
+import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -463,3 +464,16 @@ def test_the_engine_gets_the_reasoning_switch_and_the_token_limit(monkeypatch):
     # No limit and no switch: the request of a run from before them, with its cache keys.
     assert seen[1]["extra_body"] == common.provider_options("alibaba")
 
+
+def test_each_script_starts():
+    """Two options with one name stop a script before it does work."""
+    folder = pathlib.Path(__file__).resolve().parent
+    scripts = [
+        path
+        for path in sorted(folder.glob("*.py"))
+        if not path.name.startswith("test_") and "argparse" in path.read_text()
+    ]
+    assert folder / "longmemeval.py" in scripts
+    for script in scripts:
+        done = subprocess.run([sys.executable, "-I", str(script), "--help"], capture_output=True, text=True)
+        assert done.returncode == 0, f"{script.name}: {done.stderr[-300:]}"

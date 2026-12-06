@@ -93,6 +93,19 @@
   .proof-cell p { color: var(--muted); font-size: 0.92rem; margin: 0; }
   .proof-cell .src { display: block; margin-top: 10px; font: 500 0.7rem var(--mono); color: var(--faint); letter-spacing: 0.04em; }
 
+  /* The 20-scenario suite */
+  .suite { margin-top: 44px; border: 1px solid var(--line-strong); background: var(--surface); }
+  .suite-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 24px; padding: 20px 22px; border-bottom: 1px solid var(--line-strong); }
+  .suite-head h3 { font-size: 1.3rem; }
+  .suite-head p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+  .suite-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .suite-grid li { padding: 16px 22px; border-bottom: 1px solid var(--line); min-width: 0; }
+  .suite-grid li:not(:nth-child(3n+1)) { border-left: 1px solid var(--line); }
+  .suite-grid b { display: block; font: 600 1.15rem/1.2 var(--head); letter-spacing: -0.02em; margin-bottom: 4px; }
+  .suite-grid span { font-size: 0.88rem; color: var(--muted); }
+  .suite-limit { margin: 0; padding: 12px 22px; font-size: 0.86rem; color: var(--muted); }
+  .suite-limit strong { color: var(--amber-ink); font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.06em; margin-right: 6px; }
+
   /* Fit */
   .fit-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 64px); margin-top: 36px; }
   .uses { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-strong); }
@@ -152,11 +165,15 @@
     .proof-cell:nth-child(3) { padding-left: 0; border-left: 0; }
     .proof-cell:nth-child(n+3) { border-top: 1px solid var(--line-strong); margin-top: 18px; }
     .matrix { grid-template-columns: 1fr; }
+    .suite-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .suite-grid li:not(:nth-child(3n+1)) { border-left: 0; }
+    .suite-grid li:nth-child(even) { border-left: 1px solid var(--line); }
     .side-el { order: -1; }
   }
   @media (max-width: 720px) {
     .ann-chip { display: none; }
-    .proof-grid, .tracks, .deploy, .cause { grid-template-columns: 1fr; }
+    .proof-grid, .tracks, .deploy, .cause, .suite-head, .suite-grid { grid-template-columns: 1fr; }
+    .suite-grid li:nth-child(even) { border-left: 0; }
     .cause > div + div { border-left: 0; border-top: 1px solid var(--line-strong); }
     .side-el .case { grid-template-columns: 1fr; gap: 8px; }
     .deploy li:nth-child(even) { border-left: 0; }
@@ -275,10 +292,10 @@
         <span class="src">OUR 20-SCENARIO SUITE</span>
       </div>
       <div class="proof-cell">
-        <p class="proof-num" data-fill="fp">−61% <small>false positives</small></p>
+        <p class="proof-num" data-fill="fp">−69% <small>false positives</small></p>
         <h3>Rules that must pay for their place</h3>
-        <p data-fill="fpText">A search agent with up to 20 turns: 12 gated rules cut false positives from 213 to 84. Mean Jaccard went from 0.291 to 0.478; 58 inputs better, 11 worse.</p>
-        <span class="src">GDVBENCH · DEV SET ONLY</span>
+        <p data-fill="fpText">A search agent with up to 20 turns, on 197 test inputs: 12 evolved rules cut false positives from 398 to 122. Mean Jaccard went from 0.270 to 0.459; 100 inputs better, 33 worse.</p>
+        <span class="src">GDVBENCH · TEST SET · ONE RUN</span>
       </div>
       <div class="proof-cell">
         <p class="proof-num" data-fill="lockBig">1.1 ms</p>
@@ -286,6 +303,21 @@
         <p data-fill="lockText">Time to solve a context on a graph of 900 facts. Each memory state is a saved version, and a rollback takes one step.</p>
         <span class="src">RELEASE BUILD · ONE COMPUTER</span>
       </div>
+    </div>
+    <div class="suite">
+      <div class="suite-head">
+        <h3>How our 20-scenario suite tests Elench</h3>
+        <p>The public benchmark for this problem is not released yet, so we built a suite with the same two measures: is the answer about the fact correct, and is the answer about the conclusion correct. It is small, but it is built to make retrieval fail the way it fails in real agents.</p>
+      </div>
+      <ul class="suite-grid">
+        <li><b>20 scenarios, 40 questions</b><span>Each scenario has a fact, a conclusion made from it, and a later update. One question asks about the fact, one about the conclusion.</span></li>
+        <li><b>42 look-alike distractors</b><span>Each scenario also gets facts and conclusions about other persons and things, often with the same kind of attribute, such as a gym membership or a wifi password.</span></li>
+        <li><b>Only 5 places in the context</b><span>The retriever must choose. The full history is the upper bound, at 771 tokens for each question.</span></li>
+        <li><b>A fair A/B test</b><span>RAG and Elench get the same facts, the same retriever, the same context size, the same answer model and the same judge. Only the dependency records differ.</span></li>
+        <li><b>Real models, fixed versions</b><span>Each answer comes from real model calls with fixed versions. A second run on the same stores gives the same numbers.</span></li>
+        <li><b>Made harder on purpose</b><span>In the first version, with no distractors, RAG was correct in 14 of 14. We added the distractors so that the test can show a difference.</span></li>
+      </ul>
+      <p class="suite-limit"><strong>LIMITS</strong>We wrote the suite, and it is small. On new stores, a result can change by one scenario between runs: 14 of 14 in one run of the first version, 13 of 14 in the next.</p>
     </div>
   </div>
 </section>
@@ -375,11 +407,11 @@
           </div>
         </div>
         <div class="case">
-          <p class="big" data-fill="mGdv">−61% <small>false positives · Jaccard 0.291 → 0.478</small></p>
+          <p class="big" data-fill="mGdv">−69% <small>false positives · Jaccard 0.270 → 0.459</small></p>
           <div>
             <h3>Multi-turn tool and search agents <span class="state state-ok">PASS</span></h3>
-            <p data-fill="mGdvText">With no rules, the agent named too many experiments: 213 false positives. Only rules that passed the gate stayed: 12 rules cut false positives to 84. 58 inputs better, 11 worse. Paired difference +0.187, 95 % CI [0.122, 0.252]: a real gain by the rule written before the training.</p>
-            <span class="scope">GDVBENCH · DEV SET ONLY · UP TO 20 TURNS</span>
+            <p data-fill="mGdvText">With no rules, the agent named too many experiments: 398 false positives. After the training, 12 rules cut them to 122. Paired difference +0.189, 95 % CI [0.139, 0.239]: a real gain by the rule written before the run. The gain is precision; recall went down from 0.64 to 0.52. With the gate off, the score was not different (+0.033, the interval has 0), but the rule set was 2.9× larger: 5,628 tokens against 1,974.</p>
+            <span class="scope">GDVBENCH · TEST SET · 197 INPUTS · ONE RUN</span>
           </div>
         </div>
         <div class="case">

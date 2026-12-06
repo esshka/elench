@@ -47,6 +47,13 @@
   .ann-cta .btn { padding: 12px 20px; font-size: 0.95rem; }
   .ann-more { font-size: 0.92rem; font-weight: 500; }
 
+  /* Hero graph: a faint layer above the grid, below the content. The mask keeps text contrast. */
+  .ann-hero { position: relative; overflow: hidden; }
+  .ann-hero > .frame { position: relative; z-index: 1; }
+  .hero-dag { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0.9;
+    -webkit-mask-image: linear-gradient(90deg, #000 0, rgba(0, 0, 0, 0.3) 18%, rgba(0, 0, 0, 0.3) 82%, #000 100%);
+    mask-image: linear-gradient(90deg, #000 0, rgba(0, 0, 0, 0.3) 18%, rgba(0, 0, 0, 0.3) 82%, #000 100%); }
+
   /* Simulator */
   .sim { margin: 0; background: var(--surface); border: 1px solid var(--line-strong); }
   [data-fill="lock"] { white-space: nowrap; }
@@ -213,6 +220,7 @@
 <main id="main">
 
 <section class="ann-band ann-hero" aria-labelledby="hero-h">
+  <canvas class="hero-dag" aria-hidden="true" data-hero-dag></canvas>
   <div class="frame ann-hero-grid">
     <div>
       <p class="ann-kicker">MEMORY AND CONTEXT INFRASTRUCTURE FOR PRODUCTION LLM AGENTS</p>
@@ -439,6 +447,165 @@
   <span>Each number on this page comes from a benchmark run. Based on the DUNE and RACE papers.</span>
 </footer>
 
+<script>
+  // Hero graph: a fixed dependency graph on the 24 px grid. One cycle shows an update,
+  // the stale signal, the rebuild of the direct dependents, and an early cutoff.
+  (function () {
+    var canvas = document.querySelector("[data-hero-dag]");
+    if (!canvas || !canvas.getContext) return;
+    var hero = canvas.parentNode, ctx = canvas.getContext("2d"), root = document.documentElement;
+    var G = 24, CYCLE = 5600, SEED = 20261206;
+    var reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    var g = null, col = {}, mode = "rag", hover = null, visible = true, running = false, frame = 0, lastW = 0;
+
+    function rng(seed) { // mulberry32: the same seed gives the same graph
+      return function () {
+        seed = (seed + 0x6D2B79F5) | 0;
+        var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    function snap(v) { return Math.round(v / G) * G; }
+    function route(a, b) { // horizontal, then a 45 degree or a 90 degree bend, then horizontal
+      var dx = b.x - a.x, dy = b.y - a.y, ady = Math.abs(dy);
+      if (dx <= 0) return [[a.x, a.y], [a.x + G, a.y], [a.x + G, b.y], [b.x, b.y]];
+      if (!dy) return [[a.x, a.y], [b.x, b.y]];
+      if (ady <= dx - 2 * G) { var xa = a.x + snap((dx - ady) / 2); return [[a.x, a.y], [xa, a.y], [xa + ady, b.y], [b.x, b.y]]; }
+      var xm = a.x + snap(dx / 2);
+      return [[a.x, a.y], [xm, a.y], [xm, b.y], [b.x, b.y]];
+    }
+
+    function build(w, h) {
+      var r = rng(SEED), layers = w < 640 ? 4 : w < 1000 ? 6 : 9, max = w < 640 ? 3 : 4;
+      var cols = Math.floor(w / G), rows = Math.floor(h / G), nodes = [], edges = [], byLayer = [];
+      for (var L = 0; L < layers; L++) {
+        var x = Math.round(2 + (cols - 4) * L / (layers - 1)) * G, n = 2 + Math.floor(r() * (max - 1)), used = {};
+        byLayer[L] = [];
+        for (var k = 0; k < n; k++) {
+          var row, tries = 0;
+          do { row = 2 + Math.floor(r() * (rows - 4)); } while ((used[row] || used[row - 1] || used[row + 1]) && ++tries < 30);
+          used[row] = 1;
+          var node = { x: x, y: row * G, id: nodes.length, up: [], down: [] };
+          nodes.push(node); byLayer[L].push(node);
+        }
+      }
+      for (L = 1; L < layers; L++) byLayer[L].forEach(function (b) {
+        var near = byLayer[L - 1].slice().sort(function (p, q) { return Math.abs(p.y - b.y) - Math.abs(q.y - b.y); });
+        near.slice(0, r() < 0.45 ? 2 : 1).forEach(function (a) { edges.push({ a: a, b: b, path: route(a, b) }); a.down.push(b); b.up.push(a); });
+      });
+      // The update: a source with a grandchild, its direct dependents, one cutoff node, and the old version.
+      var src = byLayer[0].concat(byLayer[1]).filter(function (n) { return n.down.some(function (c) { return c.down.length; }); })[0] || nodes[0];
+      var kids = src.down, first = kids.filter(function (c) { return c.down.length; })[0] || kids[0];
+      var cut = first && first.down[0], lay = byLayer.filter(function (l) { return l.indexOf(src) >= 0; })[0];
+      var old = lay.filter(function (n) { return n !== src; }).sort(function (p, q) { return Math.abs(p.y - src.y) - Math.abs(q.y - src.y); })[0] || null, stale = old && old.down.filter(function (c) { return kids.indexOf(c) < 0; })[0];
+      var conflicts = old ? [[old, src]].concat(stale && first ? [[stale, first]] : []) : [];
+      return { nodes: nodes, edges: edges, src: src, kids: kids, first: first, cut: cut, old: old, stale: stale, conflicts: conflicts };
+    }
+
+    function colors() {
+      var cs = getComputedStyle(root);
+      ["line", "line-strong", "cobalt", "crimson", "teal", "amber"].forEach(function (k) { col[k] = cs.getPropertyValue("--" + k).trim(); });
+    }
+    function resize() {
+      var w = hero.clientWidth, h = hero.clientHeight, dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!g || w !== lastW) g = build(w, h); // a new height only (the card of the simulator grows) keeps the nodes in place
+      lastW = w;
+      if (!running) draw(null);
+    }
+    function poly(p, color, alpha, dash) {
+      ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.setLineDash(dash || []);
+      ctx.beginPath();
+      p.forEach(function (q, i) { ctx[i ? "lineTo" : "moveTo"](q[0] + 0.5, q[1] + 0.5); }); // half pixel: sharp 1 px lines
+      ctx.stroke();
+    }
+    function arrow(b, color, alpha) {
+      ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(b.x - 9.5, b.y - 2.5); ctx.lineTo(b.x - 6.5, b.y + 0.5); ctx.lineTo(b.x - 9.5, b.y + 3.5); ctx.stroke();
+    }
+    function square(n, fill, alpha, ring) { // sharp squares, as the mark of the word mark
+      ctx.globalAlpha = alpha; ctx.fillStyle = fill; ctx.fillRect(n.x - 3, n.y - 3, 7, 7);
+      if (ring) { ctx.strokeStyle = fill; ctx.setLineDash([]); ctx.strokeRect(n.x - 5.5 - ring, n.y - 5.5 - ring, 12 + 2 * ring, 12 + 2 * ring); }
+    }
+    function along(p, f) { // the point at the fraction f of the length of a path
+      var len = 0, seg = [];
+      for (var i = 1; i < p.length; i++) { var d = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); seg.push(d); len += d; }
+      var t = f * len;
+      for (i = 1; i < p.length; i++) {
+        if (t <= seg[i - 1]) { var u = seg[i - 1] ? t / seg[i - 1] : 0; return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * u, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * u]; }
+        t -= seg[i - 1];
+      }
+      return p[p.length - 1];
+    }
+    function linked(n) { // the dependency edges up from n and down from n
+      var set = {}, walk = function (m, dir) { m[dir].forEach(function (o) { set[dir === "up" ? o.id + ">" + m.id : m.id + ">" + o.id] = 1; walk(o, dir); }); };
+      walk(n, "up"); walk(n, "down");
+      return set;
+    }
+
+    // ph is the phase of the cycle, from 0 to 1. null draws the end state, with no motion.
+    function draw(ph) {
+      var w = hero.clientWidth, h = hero.clientHeight, end = ph === null;
+      ctx.clearRect(0, 0, w, h);
+      if (!g) return;
+      var on = function (a, b) { return end || (ph >= a && ph < b); }, after = function (a) { return end || (ph >= a && ph < 0.94); };
+      var fade = end ? 1 : ph < 0.94 ? 1 : (1 - ph) / 0.06, dim = mode === "elench";
+      var lit = hover ? linked(hover) : {}, gone = function (n) { return dim && (n === g.old || n === g.stale); };
+      g.edges.forEach(function (e) {
+        var key = e.a.id + ">" + e.b.id, rebuilt = e.a === g.src && after(0.36), a = gone(e.a) || gone(e.b) ? 0.12 : 0.5;
+        var c = rebuilt ? col.cobalt : lit[key] ? col.cobalt : col["line-strong"], al = rebuilt ? 0.75 * fade + a * (1 - fade) : lit[key] ? 0.7 : a;
+        poly(e.path, c, al); arrow(e.b, c, al);
+      });
+      if (mode === "rag") g.conflicts.forEach(function (p) { poly(route(p[0], p[1]), col.crimson, 0.55, [3, 3]); });
+      if (!end && ph >= 0.12 && ph < 0.36) g.kids.forEach(function (k) { // the stale signal on each outgoing edge
+        var q = along(route(g.src, k), (ph - 0.12) / 0.24); ctx.globalAlpha = 0.9; ctx.fillStyle = col.amber; ctx.fillRect(Math.round(q[0]) - 2, Math.round(q[1]) - 2, 5, 5);
+      });
+      if (!end && g.cut && ph >= 0.42 && ph < 0.6) {
+        var q = along(route(g.first, g.cut), (ph - 0.42) / 0.18); ctx.globalAlpha = 0.9; ctx.fillStyle = col.amber; ctx.fillRect(Math.round(q[0]) - 2, Math.round(q[1]) - 2, 5, 5);
+      }
+      g.nodes.forEach(function (n) {
+        var c = col["line-strong"], al = gone(n) ? 0.2 : 0.75, ring = 0;
+        if (hover === n) { c = col.cobalt; al = 0.9; }
+        if (n === g.src) { c = col.amber; al = on(0, 0.12) ? 1 : 0.85 * fade + al * (1 - fade); ring = on(0, 0.12) && !end ? 1 + 6 * (ph / 0.12) : 0; }
+        if (g.kids.indexOf(n) >= 0 && after(0.36)) { c = col.cobalt; al = 0.9 * fade + al * (1 - fade); ring = 0.5; }
+        if (n === g.cut && after(0.6)) { c = col.teal; al = 0.9 * fade + al * (1 - fade); ring = on(0.6, 0.72) && !end ? 1 + 5 * ((ph - 0.6) / 0.12) : 0.5; }
+        square(n, c, al, ring);
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    function tick(now) { draw((now % CYCLE) / CYCLE); frame = requestAnimationFrame(tick); }
+    function sync() { // run the loop only when it can be seen and motion is allowed
+      var want = !reduced.matches && visible && !document.hidden;
+      if (want && !running) { running = true; frame = requestAnimationFrame(tick); }
+      if (!want && running) { running = false; cancelAnimationFrame(frame); }
+      if (!running) draw(null);
+    }
+    function readMode() {
+      var b = hero.querySelector('[data-sim] [data-mode][aria-pressed="true"]');
+      mode = b ? b.dataset.mode : "rag";
+      if (!running) draw(null);
+    }
+
+    colors(); readMode(); resize();
+    new MutationObserver(function () { colors(); if (!running) draw(null); }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    new MutationObserver(readMode).observe(hero.querySelector("[data-sim]"), { attributes: true, subtree: true, attributeFilter: ["aria-pressed"] });
+    if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe(hero); else addEventListener("resize", resize);
+    if (window.IntersectionObserver) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; sync(); }).observe(hero);
+    document.addEventListener("visibilitychange", sync);
+    if (reduced.addEventListener) reduced.addEventListener("change", sync);
+    hero.addEventListener("pointermove", function (e) { // mouse only: a touch has no hover
+      if (e.pointerType !== "mouse" || !running || !g) return;
+      var r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = null, bd = 30;
+      g.nodes.forEach(function (n) { var d = Math.hypot(n.x - x, n.y - y); if (d < bd) { bd = d; best = n; } });
+      hover = best;
+    });
+    hero.addEventListener("pointerleave", function () { hover = null; });
+    sync();
+  })();
+</script>
 <script>
   // Theme, the example switch and the contact link.
   (function () {

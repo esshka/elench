@@ -128,59 +128,16 @@
   .proof-cell p { color: var(--muted); font-size: 0.92rem; margin: 0; }
   .proof-cell .src { display: block; margin-top: 10px; font: 500 0.7rem var(--mono); color: var(--faint); letter-spacing: 0.04em; }
 
-  /* Our own test */
-  .suite { margin-top: 44px; border: 1px solid var(--line-strong); background: var(--surface); }
-  .suite-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 24px; padding: 20px 22px; border-bottom: 1px solid var(--line-strong); }
-  .suite-head h3 { font-size: 1.3rem; }
-  .suite-head p { margin: 0; color: var(--muted); font-size: 0.94rem; }
-  .suite-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .suite-grid li { padding: 16px 22px; border-bottom: 1px solid var(--line); min-width: 0; }
-  .suite-grid li:not(:nth-child(3n+1)) { border-left: 1px solid var(--line); }
-  .suite-grid b { display: block; font: 600 1.15rem/1.2 var(--head); letter-spacing: -0.02em; margin-bottom: 4px; }
-  .suite-grid span { font-size: 0.88rem; color: var(--muted); }
-  .suite-limit { margin: 0; padding: 12px 22px; font-size: 0.86rem; color: var(--muted); }
-  .suite-limit strong { color: var(--amber-ink); font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.06em; margin-right: 6px; }
-
   /* Fit */
-  .fit-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 64px); margin-top: 36px; }
-  .uses { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-strong); }
-  .uses li { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--line-strong); }
-  .uses .no { font: 600 0.8rem var(--mono); color: var(--cobalt); padding-top: 4px; }
-  .uses h3 { font-size: 1.2rem; margin-bottom: 8px; }
-  .uses p { margin: 0; color: var(--muted); }
-  .uses .gives { display: block; margin-top: 8px; font: 500 0.78rem var(--mono); color: var(--teal); }
-  .dropin { background: var(--surface); border: 1px solid var(--line-strong); align-self: start; }
-  .dropin h3 { font-size: 1.2rem; padding: 18px 20px 0; }
-  .dropin > p { padding: 6px 20px 0; margin: 0; color: var(--muted); font-size: 0.92rem; }
-  .steps { list-style: none; margin: 14px 0 0; padding: 0 20px; counter-reset: step; }
-  .steps li { counter-increment: step; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 0.93rem; }
-  .steps li::before { content: counter(step, decimal-leading-zero); font: 600 0.74rem var(--mono); color: var(--cobalt); padding-top: 3px; }
-  .deploy { list-style: none; margin: 16px 0 0; padding: 0; border-top: 1px solid var(--line-strong); display: grid; grid-template-columns: 1fr 1fr; }
-  .deploy li { padding: 11px 16px 12px 20px; border-top: 1px solid var(--line); font-size: 0.86rem; color: var(--muted); }
-  .deploy li:nth-child(-n+2) { border-top: 0; }
-  .deploy li:nth-child(even) { border-left: 1px solid var(--line); }
-  .deploy b { display: block; font: 600 0.66rem var(--mono); letter-spacing: 0.08em; color: var(--ink); margin-bottom: 2px; }
-
-  /* Decision matrix */
-  .matrix { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: 20px; margin-top: 32px; align-items: start; }
-  .side { min-width: 0; }
-  .side-label { font: 600 0.68rem var(--mono); letter-spacing: 0.08em; margin: 0; padding: 12px 18px; border-bottom: 1px solid var(--line-strong); }
-  .side-rag { border: 1px solid var(--line-strong); background: var(--ground); }
-  .side-rag .side-label { color: var(--muted); }
-  .side-el { border: 2px solid var(--cobalt); background: var(--surface); }
-  .side-el .side-label { color: var(--cobalt-ink); background: var(--cobalt); border-bottom: 0; }
-  .case { padding: 16px 18px; border-top: 1px solid var(--line); }
-  .side-label + .case { border-top: 0; }
-  .case h3 { font-size: 1rem; margin-bottom: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .case .fig { font: 600 0.84rem var(--mono); color: var(--ink); margin: 0 0 6px; }
-  .case p { margin: 0; font-size: 0.88rem; color: var(--muted); }
-  .side-el .case { display: grid; grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); gap: 18px; }
-  .side-el .big { font: 700 clamp(1.6rem, 2.6vw, 2.1rem)/1.05 var(--head); letter-spacing: -0.03em; color: var(--cobalt); margin: 0; }
-  .side-el .big small { display: block; font: 500 0.78rem var(--body); letter-spacing: 0; color: var(--muted); margin-top: 6px; }
-  .side-el .scope { display: block; margin-top: 8px; font: 600 0.66rem var(--mono); letter-spacing: 0.06em; color: var(--faint); }
-  .side-el .case h3 { margin-bottom: 6px; }
-  .side-note { margin: 0; padding: 14px 18px; border-top: 1px solid var(--line-strong); font-size: 0.84rem; color: var(--ink); }
-  .side-link { display: block; padding: 14px 18px; border-top: 1px solid var(--line); font-weight: 500; font-size: 0.92rem; }
+  .uses { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 2px solid var(--ink); }
+  .uses li { padding: 20px 24px 6px 0; min-width: 0; }
+  .uses li + li { padding-left: 24px; border-left: 1px solid var(--line-strong); }
+  .uses .no { display: block; font: 600 0.8rem var(--mono); color: var(--cobalt); margin-bottom: 8px; }
+  .uses h3 { font-size: 1.15rem; margin-bottom: 8px; }
+  .uses p { margin: 0; color: var(--muted); font-size: 0.93rem; }
+  .uses .gives { display: block; margin-top: 10px; font: 500 0.78rem var(--mono); color: var(--teal); }
+  .boundary { margin: 28px 0 0; padding: 12px 16px; border-left: 3px solid var(--line-strong); color: var(--muted); font-size: 0.95rem; }
+  .boundary strong { color: var(--ink); }
 
   /* Contact */
   .ann-contact { background: var(--surface); border-bottom: 0; }
@@ -195,25 +152,18 @@
 
   @media (max-width: 1080px) {
     .ann-links { display: none; }
-    .ann-hero-grid, .fit-grid { grid-template-columns: 1fr; }
+    .ann-hero-grid { grid-template-columns: 1fr; }
     .proof-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .proof-cell:nth-child(3) { padding-left: 0; border-left: 0; }
     .proof-cell:nth-child(n+3) { border-top: 1px solid var(--line-strong); margin-top: 18px; }
-    .matrix, .hard-body { grid-template-columns: 1fr; }
+    .hard-body { grid-template-columns: 1fr; }
     .hard-body > div + div { border-left: 0; border-top: 1px solid var(--line-strong); }
-    .suite-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .suite-grid li:not(:nth-child(3n+1)) { border-left: 0; }
-    .suite-grid li:nth-child(even) { border-left: 1px solid var(--line); }
-    .side-el { order: -1; }
   }
   @media (max-width: 720px) {
     .ann-chip { display: none; }
-    .proof-grid, .tracks, .deploy, .cause, .suite-head, .suite-grid { grid-template-columns: 1fr; }
-    .suite-grid li:nth-child(even) { border-left: 0; }
+    .proof-grid, .tracks, .cause, .uses { grid-template-columns: 1fr; }
     .cause > div + div { border-left: 0; border-top: 1px solid var(--line-strong); }
-    .side-el .case { grid-template-columns: 1fr; gap: 8px; }
-    .deploy li:nth-child(even) { border-left: 0; }
-    .deploy li:nth-child(2) { border-top: 1px solid var(--line); }
+    .uses li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--line-strong); }
     .proof-cell, .proof-cell + .proof-cell { padding-left: 0; border-left: 0; }
     .proof-cell + .proof-cell { border-top: 1px solid var(--line-strong); margin-top: 18px; }
     .track + .track { border-left: 0; border-top: 1px solid var(--line-strong); }
@@ -392,21 +342,7 @@
         <span class="src">RELEASE BUILD · ONE COMPUTER</span>
       </div>
     </div>
-    <div class="suite">
-      <div class="suite-head">
-        <h3>How our own test checks Elench</h3>
-        <p>The public benchmark for this problem is not released yet, so we built our own test. After a fact changes, it asks two questions: is the answer about the fact correct, and is the answer about the conclusion made from it correct. It is built to make retrieval fail the way it fails in real agents.</p>
-      </div>
-      <ul class="suite-grid">
-        <li><b>A fact, a plan, an update</b><span>Each case has a fact, a conclusion made from it, and a later change of the fact.</span></li>
-        <li><b>Look-alike distractors</b><span>Many facts about other persons and things, often with the same kind of attribute, compete for the context.</span></li>
-        <li><b>A small context</b><span>The retriever must choose. The full history in the prompt is the upper bound.</span></li>
-        <li><b>A fair A/B test</b><span>RAG and Elench get the same facts, the same retrieval, the same answer model and the same judge. Only the dependency records differ.</span></li>
-        <li><b>Real models</b><span>Each answer comes from real model calls with fixed versions. A repeated run gives the same numbers.</span></li>
-        <li><b>Made harder on purpose</b><span>In the first version, RAG was also 100% correct. We made the test harder so that it can show a difference.</span></li>
-      </ul>
-      <p class="suite-limit"><strong>LIMITS</strong>We wrote this test ourselves. A result can change a little between new runs.</p>
-    </div>
+    <p class="boundary"><strong>Elench is for stateful agents.</strong> For dated fact lookup or one-turn questions, plain RAG is enough.</p>
   </div>
 </section>
 
@@ -414,104 +350,26 @@
   <div class="frame">
     <p class="ann-kicker">WHERE ELENCH FITS</p>
     <h2 id="fit-h">Three agent problems that teams pay to solve</h2>
-    <div class="fit-grid">
-      <ol class="uses">
-        <li>
-          <span class="no">01</span>
-          <div>
-            <h3>Long-running operations and support agents</h3>
-            <p>Policies, prices and customer states change. The plans made from them must change too, not sit next to the new facts in retrieval.</p>
-            <span class="gives">→ stale plans are found and rebuilt</span>
-          </div>
-        </li>
-        <li>
-          <span class="no">02</span>
-          <div>
-            <h3>Multi-turn tool and research agents</h3>
-            <p>Prompts that edit themselves grow and get worse. Each rule gets a value from runs with it and without it, and only rules that raise the score stay.</p>
-            <span class="gives" data-fill="raceGives">→ 3–5× smaller rule sets</span>
-          </div>
-        </li>
-        <li>
-          <span class="no">03</span>
-          <div>
-            <h3>Workflows that need an audit</h3>
-            <p>Each memory state is a version that never changes, and each model call has a record of what the model saw. A rollback takes one step and erases nothing.</p>
-            <span class="gives">→ you can see what the agent knew, and when</span>
-          </div>
-        </li>
-      </ol>
-
-      <div class="dropin">
-        <h3>Add it, do not rewrite</h3>
-        <p>Elench sits between your agent and its model calls.</p>
-        <ol class="steps">
-          <li>Connect the engine to your two model endpoints.</li>
-          <li>Add facts as the agent learns them.</li>
-          <li>Add each plan with the facts that it came from.</li>
-          <li>Before each model call, ask the engine for the context.</li>
-          <li>After an update, rebuild the stale plans, or roll back one version.</li>
-        </ol>
-        <ul class="deploy">
-          <li><b>RUST ENGINE, PYTHON MODULE</b>The engine is in Rust. Your code uses it as a Python module.</li>
-          <li><b>YOUR MODELS</b>A fast judgment model API, and an LLM with an OpenAI-compatible API and structured outputs.</li>
-          <li><b>ONE FILE, NO SERVER</b>The memory is one embedded file: 8.9 MB for a history of about 990 facts. No vector database and no service to run.</li>
-          <li><b>REPEATABLE</b><span data-fill="tests">Each model answer is kept, so a run repeats exactly. 333 offline tests.</span></li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="ann-band" aria-labelledby="matrix-h">
-  <div class="frame">
-    <p class="ann-kicker">THE BOUNDARY OF RAG</p>
-    <h2 id="matrix-h">Keep plain RAG for simple lookup. Use Elench where stateful agents break.</h2>
-    <p class="ann-sub">In our runs, Elench gave no gain on dated fact lookup and on one-turn questions. It is for agents that keep plans made from facts, run multi-step tool loops, and must stay consistent over time.</p>
-    <div class="matrix">
-      <div class="side side-rag">
-        <p class="side-label">WHERE PLAIN RAG IS ENOUGH</p>
-        <div class="case">
-          <h3>Single-fact lookup with dates <span class="state state-null">NO GAIN</span></h3>
-          <p class="fig" data-fill="mLme">LongMemEval, 20 questions: RAG 100% · Elench 95%</p>
-          <p data-fill="mLmeText">The model reads the dates and selects the newest fact without help. The one Elench miss asks for the old value, which Elench had replaced.</p>
-        </div>
-        <div class="case">
-          <h3>One-turn document questions <span class="state state-null">NO GAIN</span></h3>
-          <p class="fig" data-fill="mRace">BioASQ, 100 questions: no rules 65% · rule sets 60–63%</p>
-          <p data-fill="mRaceText">For one model call over retrieved passages, rules gave no gain. The correct fact was in the context for 96% of the questions, and rules mostly changed the form of an answer, which exact match does not accept. The gate only made the rule set 3–5× smaller.</p>
-        </div>
-        <p class="side-note">We publish these null results. If your app only does dated lookup or one-turn questions, you do not need Elench.</p>
-      </div>
-
-      <div class="side side-el">
-        <p class="side-label">WHERE RAG BREAKS · ELENCH OPENS A GAP</p>
-        <div class="case">
-          <p class="big" data-fill="mDrm">100% <small>vs 43% for RAG</small></p>
-          <div>
-            <h3>Plans made from changing facts <span class="state state-ok">GAIN</span></h3>
-            <p data-fill="mDrmText">RAG put the stale conclusion into the prompt in 100% of cases and was wrong in 57%. Elench put it in 0%, matched the full history (100% correct) with 6.2× fewer tokens, and skipped the next rebuilds when a rebuild kept the meaning.</p>
-            <span class="scope">OUR OWN TEST</span>
-          </div>
-        </div>
-        <div class="case">
-          <p class="big" data-fill="mGdv">−69% <small>false positives · Jaccard 0.270 → 0.459</small></p>
-          <div>
-            <h3>Multi-turn tool and search agents <span class="state state-ok">PASS</span></h3>
-            <p data-fill="mGdvText">With no rules, the agent named too many experiments: 398 false positives. After the training, 12 rules cut them to 122. Paired difference +0.189, 95 % CI [0.139, 0.239]: a real gain by the rule written before the run. The gain is precision; recall went down from 0.64 to 0.52. With the gate off, the score was not different (+0.033, the interval has 0), but the rule set was 2.9× larger: 5,628 tokens against 1,974.</p>
-            <span class="scope">GDVBENCH · TEST SET · 197 INPUTS · ONE RUN</span>
-          </div>
-        </div>
-        <div class="case">
-          <p class="big" data-fill="mLock">~1 ms <small>to solve a context · one-step rollback</small></p>
-          <div>
-            <h3>A record of each context</h3>
-            <p data-fill="mLockText">RAG keeps no record of why an item entered a prompt. Elench solves a context with no conflict in about 1 ms on a graph of 900 facts, saves each memory state as a version that never changes, and keeps each model answer, so a run repeats exactly.</p>
-            <span class="scope">RELEASE BUILD · ONE COMPUTER</span>
-          </div>
-        </div>
-      </div>
-    </div>
+    <ol class="uses">
+      <li>
+        <span class="no">01</span>
+        <h3>Operations and support agents</h3>
+        <p>Policies, prices and customer states change. The plans made from them must change too.</p>
+        <span class="gives">→ stale plans are found and rebuilt</span>
+      </li>
+      <li>
+        <span class="no">02</span>
+        <h3>Multi-turn tool and research agents</h3>
+        <p>Each rule gets a value from runs with it and without it. Only rules that raise the score stay.</p>
+        <span class="gives">→ the rule set stays small</span>
+      </li>
+      <li>
+        <span class="no">03</span>
+        <h3>Workflows that need an audit</h3>
+        <p>Each memory state is a saved version, and each model call has a record of what the model saw.</p>
+        <span class="gives">→ you can see what the agent knew, and when</span>
+      </li>
+    </ol>
   </div>
 </section>
 

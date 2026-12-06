@@ -250,7 +250,7 @@
     <div>
       <p class="ann-kicker">MEMORY AND CONTEXT INFRASTRUCTURE FOR PRODUCTION LLM AGENTS</p>
       <h1 id="hero-h">Stop agents from acting on stale memory.</h1>
-      <p class="ann-lead">When a fact changes, Elench finds the conclusions that came from it and rebuilds them. Before each model call, it selects a context with no conflict in <span data-fill="lock">1.1 ms</span>, keeps only the prompt rules that raise task scores, and saves a record of what the model saw.</p>
+      <p class="ann-lead">When a fact changes, Elench finds the conclusions that came from it and rebuilds them. Before each model call, it selects a context with no conflict in <span data-fill="lock">about 1 ms</span> on a graph of 900 facts, keeps only the prompt rules that raise task scores, and saves a record of what the model saw.</p>
       <div class="ann-cta">
         <a class="btn btn-primary" href="#contact">Request a pilot</a>
         <a class="btn" href="https://github.com/esshka/elench">Follow on GitHub</a>
@@ -386,7 +386,7 @@
         <span class="src">GDVBENCH · TEST SET · ONE RUN</span>
       </div>
       <div class="proof-cell">
-        <p class="proof-num" data-fill="lockBig">1.1 ms</p>
+        <p class="proof-num" data-fill="lockBig">~1 ms</p>
         <h3>A recorded context for each call</h3>
         <p data-fill="lockText">Time to solve a context on a graph of 900 facts. Each memory state is a saved version, and a rollback takes one step.</p>
         <span class="src">RELEASE BUILD · ONE COMPUTER</span>
@@ -503,10 +503,10 @@
           </div>
         </div>
         <div class="case">
-          <p class="big" data-fill="mLock">1.1 ms <small>to solve a context · one-step rollback</small></p>
+          <p class="big" data-fill="mLock">~1 ms <small>to solve a context · one-step rollback</small></p>
           <div>
             <h3>A record of each context</h3>
-            <p data-fill="mLockText">RAG keeps no record of why an item entered a prompt. Elench solves a context with no conflict in 1.1 ms on a graph of 900 facts, saves each memory state as a version that never changes, and keeps each model answer, so a run repeats exactly.</p>
+            <p data-fill="mLockText">RAG keeps no record of why an item entered a prompt. Elench solves a context with no conflict in about 1 ms on a graph of 900 facts, saves each memory state as a version that never changes, and keeps each model answer, so a run repeats exactly.</p>
             <span class="scope">RELEASE BUILD · ONE COMPUTER</span>
           </div>
         </div>

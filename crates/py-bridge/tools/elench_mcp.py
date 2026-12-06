@@ -414,7 +414,7 @@ class Server:
             return {
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {"tools": {}, "resources": {}},
-                "serverInfo": {"name": "elench", "version": importlib.metadata.version("elench")},
+                "serverInfo": {"name": "elench", "version": importlib.metadata.version("elench-py")},
                 "instructions": DEFINITION["instructions"],
             }
         if method == "ping":

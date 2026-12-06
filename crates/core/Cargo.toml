@@ -3,7 +3,10 @@ name = "elench-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-publish.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+description = "Types of the Elench memory engine: node ids, the evidence graph and the rule bandit"
 
 [dependencies]
 blake3.workspace = true

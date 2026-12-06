@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "elench",
   "displayName": "Elench",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Memory with versions for agents: facts, the plans made from them, and rules. A changed fact marks its plans stale, and each context has no conflict.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

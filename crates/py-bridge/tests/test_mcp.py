@@ -116,7 +116,8 @@ def test_the_handshake_lists_the_tools_and_the_resources(session):
     hello = session.result("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}})
     assert hello["protocolVersion"] == "2025-03-26"
     assert hello["capabilities"] == {"tools": {}, "resources": {}}
-    assert hello["serverInfo"] == {"name": "elench", "version": "0.1.0"}
+    version = re.search(r'^version = "(.+)"', (ROOT / "Cargo.toml").read_text(), re.M).group(1)
+    assert hello["serverInfo"] == {"name": "elench", "version": version}
     assert "elench_build_context_lock" in hello["instructions"]
 
     assert session.server.handle_line('{"jsonrpc":"2.0","method":"notifications/initialized"}') is None

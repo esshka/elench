@@ -29,7 +29,7 @@ manager treat their data:
   the highest weight.
 
 > **Status.** All six crates are implemented and tested.
-> [benchmarks](benchmarks/README.md) has the results of the benchmark runs:
+> [benchmarks](https://github.com/esshka/elench/blob/main/benchmarks/README.md) has the results of the benchmark runs:
 > LongMemEval, a small suite of our own for derived memories, BioASQ,
 > PaperSearchQA and GDVBench. DRM-Bench is not public at this time. See
 > [Open points](#open-points).
@@ -127,11 +127,20 @@ The build script of `pyo3` looks for `python3` on `PATH`. On a computer with
 no Python, set `PYO3_NO_PYTHON=1` and `PYO3_BUILD_EXTENSION_MODULE=1` for the
 `cargo` commands. The Rust tests link nothing against Python.
 
-The full quality gate is in [AGENTS.md](AGENTS.md#quality-gate).
+The full quality gate is in [AGENTS.md](https://github.com/esshka/elench/blob/main/AGENTS.md#quality-gate).
 
 ## Python
 
-`elench-py` builds the Python module `elench`. Build it and do its tests:
+The package `elench-py` on PyPI contains the Python module `elench`:
+
+```bash
+pip install elench-py
+```
+
+If PyPI has no wheel for your platform, `pip` builds the package from source.
+Rust and a C++ compiler are then necessary.
+
+To build the module from the repository and do its tests:
 
 ```bash
 cd crates/py-bridge
@@ -280,7 +289,7 @@ Rules of the binding:
 the answers to stdout.
 
 ```bash
-cargo install --path crates/mcp
+cargo install elench-mcp
 elench-mcp --mock --store /tmp/elench.redb     # no network call, no API key
 elench-mcp --help                              # all flags and variables
 ```
@@ -332,7 +341,7 @@ two servers and compares the bytes of their answers.
 The instructions of the server give the agent the order of the steps, and
 each tool has its own text. No skill is necessary.
 
-The folder [`plugin/`](plugin/README.md) has a plugin for agents: the MCP
+The folder [`plugin/`](https://github.com/esshka/elench/blob/main/plugin/README.md) has a plugin for agents: the MCP
 server configuration and one rule that tells the agent when to call the
 tools. Its README has the setup for Antigravity, Claude Code and Cursor.
 
@@ -732,9 +741,9 @@ computer:
 
 ## Contributing
 
-Rules for code changes and for the changelog are in [AGENTS.md](AGENTS.md).
-Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+Rules for code changes and for the changelog are in [AGENTS.md](https://github.com/esshka/elench/blob/main/AGENTS.md).
+Changes are recorded in [CHANGELOG.md](https://github.com/esshka/elench/blob/main/CHANGELOG.md).
 
 ## License
 
-Elench has the [MIT license](LICENSE).
+Elench has the [MIT license](https://github.com/esshka/elench/blob/main/LICENSE).

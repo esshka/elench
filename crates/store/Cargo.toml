@@ -3,7 +3,10 @@ name = "elench-store"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-publish.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+description = "Stored generations and the API cache of the Elench memory engine"
 
 [dependencies]
 blake3.workspace = true

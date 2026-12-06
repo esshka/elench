@@ -3,7 +3,10 @@ name = "elench-solver"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-publish.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+description = "Selects the context.lock of the Elench memory engine with Weighted MaxSAT"
 
 [dependencies]
 elench-core.workspace = true

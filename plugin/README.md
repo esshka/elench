@@ -16,10 +16,10 @@ its instructions, and each tool has its own text. Thus the plugin has no skill.
 
 There are two servers with the same tools and the same answers. Use one.
 
-**Rust program (recommended).** In the Elench repository:
+**Rust program (recommended).**
 
 ```bash
-cargo install --path crates/mcp
+cargo install elench-mcp
 ```
 
 This puts `elench-mcp` into `~/.cargo/bin`, which must be on `PATH`.

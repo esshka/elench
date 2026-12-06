@@ -8,6 +8,12 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-07
+
+### Added
+- **core**, **solver**, **store**, **runtime**: The crates `elench-core`, `elench-solver`, `elench-store` and `elench-runtime` are on crates.io.
+- **mcp**: `cargo install elench-mcp` installs the server from crates.io.
+- **py**: `pip install elench-py` installs the Python module `elench` from PyPI.
 ## [0.1.0] - 2026-12-06
 
 The first public version. The design is in [README.md](README.md).

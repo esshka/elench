@@ -3,7 +3,10 @@ name = "elench-runtime"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-publish.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+description = "The Elench memory engine: ingest, lazy recompute, context lock, rule evolution and rollback"
 
 [dependencies]
 elench-core.workspace = true

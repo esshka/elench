@@ -2,6 +2,9 @@
 
 A deterministic memory and context engine for LLM agents, written in Rust.
 
+The [announcement page](https://esshka.github.io/elench/) gives a short
+description, two examples and a comparison with other memory systems.
+
 Usual agent memory (append-only retrieval and a static system prompt) has two
 problems:
 

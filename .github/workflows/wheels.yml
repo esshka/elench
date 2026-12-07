@@ -17,13 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Each runner builds for itself. The build script of rustsat-cadical runs the
-        # programs that it compiles, so a build for a different platform does not work.
-        runner: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
     runs-on: ${{ matrix.runner }}
-    env:
-      # aws-lc-sys assembles with NASM on Windows, and the runner has no NASM.
-      AWS_LC_SYS_PREBUILT_NASM: 1
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,6 +40,54 @@ jobs:
           name: wheel-${{ matrix.runner }}
           path: dist
 
+  # CaDiCaL does not compile with the Microsoft compiler. Thus MinGW on Linux builds the
+  # Windows wheel, and test-windows does the tests on Windows.
+  wheel-windows:
+    runs-on: ubuntu-latest
+    container: rust:1-bookworm
+    env:
+      # The build script of rustsat-cadical cannot run the Windows programs that it compiles.
+      CADICAL_RUN_CPP_TESTS: 0
+      CC_x86_64_pc_windows_gnu: x86_64-w64-mingw32-gcc-posix
+      CXX_x86_64_pc_windows_gnu: x86_64-w64-mingw32-g++-posix
+      CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER: x86_64-w64-mingw32-gcc-posix
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+      - run: |
+          apt-get update
+          apt-get install -y g++-mingw-w64-x86-64-posix nasm clang libclang-dev python3-venv
+          rustup target add x86_64-pc-windows-gnu
+          python3 -m venv /venv
+          /venv/bin/pip install "maturin>=1.9.4,<2"
+          # A Windows computer has no libstdc++ DLL. With no import file for the DLL, the
+          # linker puts the static library into the wheel.
+          rm "$(x86_64-w64-mingw32-g++-posix -print-file-name=libstdc++.dll.a)"
+      - run: /venv/bin/maturin build --release --target x86_64-pc-windows-gnu --out dist --manifest-path crates/py-bridge/Cargo.toml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheel-windows
+          path: dist
+
+  test-windows:
+    needs: wheel-windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheel-windows
+          path: dist
+      - run: pip install --no-index --find-links dist elench-py
+      - run: pip install "pytest>=8"
+      - run: pytest crates/py-bridge/tests
+
   sdist:
     runs-on: ubuntu-latest
     steps:
@@ -62,7 +105,7 @@ jobs:
 
   publish:
     if: github.event_name == 'push' || inputs.tag != ''
-    needs: [wheel, sdist]
+    needs: [wheel, test-windows, sdist]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

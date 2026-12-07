@@ -263,6 +263,15 @@ def test_the_distractors_are_fixed_and_start_with_the_group_of_the_scenario():
     assert groups[3]["facts"][0] in context and groups[3]["conclusion"]["text"] in context
 
 
+def test_a_missing_edge_scenario_does_not_declare_the_fact_that_changes():
+    scenarios = drm_mini.load(common.ROOT / "drm_mini.jsonl", [])
+    found = [stored for stored in map(drm_mini.missing_edge, scenarios) if stored]
+    # A conclusion with one source has no such case: its manifest becomes empty.
+    assert [stored["id"] for stored in found] == ["drm-01", "drm-03", "drm-04", "drm-05", "drm-10", "drm-13"]
+    assert all(derived["depends_on"] == ["f1"] for stored in found for derived in stored["derived"])
+    assert scenarios[0]["derived"][0]["depends_on"] == ["f0", "f1"]
+
+
 def test_a_statement_of_the_assistant_is_found_by_its_word():
     assert common.about_assistant("The assistant recommended a road bike.")
     assert common.about_assistant("The user corrected the assistant about the price.")

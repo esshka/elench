@@ -139,6 +139,7 @@ def write(result, merge=False):
 # --- The runs that were completed before this module ---------------------------------
 
 NOT_RECORDED = "Made from the files of the run after the run. The run did not record its commit and its number of calls."
+DRM_NOTES = "Each scenario has two questions. `gold_retrieved`: the new fact is in the context."
 
 
 def old_meta(folder, file, **values):
@@ -180,7 +181,7 @@ def export_drm(run="drm-distract"):
             "tokens": [answers[qid]["context_tokens"] if qid in answers else None for qid in ids],
             "turns": [None] * len(ids),
         }
-    notes = NOT_RECORDED + " Each scenario has two questions. `gold_retrieved`: the new fact is in the context."
+    notes = NOT_RECORDED + " " + DRM_NOTES
     return {
         "meta": old_meta(
             folder,

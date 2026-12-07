@@ -16,6 +16,9 @@ persons and things, and `--top-k` makes the context small. Then the question can
 the old conclusion without the new fact, which is the failure that a rebuild prevents.
 
     python -I benchmarks/drm_mini.py --provider alibaba --distractors 42 --top-k 5
+
+In the mode `elench-missing-edge`, no conclusion declares the fact that changes. It
+shows the result when an agent does not give one of its sources.
 """
 
 import argparse
@@ -28,10 +31,12 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import common  # noqa: E402
+import results  # noqa: E402
 
 # full: all text. rag-facts-only: the engine with no edges and no stored conclusion.
 # rag: the engine with no edges. elench: the engine with edges and rebuilds.
-MODES = ("full", "rag-facts-only", "rag", "elench")
+# elench-missing-edge: as elench, but no conclusion declares the fact that changes.
+MODES = ("full", "rag-facts-only", "rag", "elench", "elench-missing-edge")
 QUESTIONS = (("source", "source_question"), ("derived", "derived_question"))
 
 
@@ -49,6 +54,13 @@ def distractors(scenario, count, pool):
     random.Random(scenario["id"]).shuffle(others)
     own = [group for group in pool if group["id"] == scenario["id"]]
     return (own + others)[: -(-count // 3)]
+
+
+def missing_edge(scenario):
+    """The scenario with no edge from a conclusion to the fact that changes. `None` if a
+    manifest becomes empty: the engine refuses a conclusion with no manifest."""
+    derived = [dict(one, depends_on=[name for name in one["depends_on"] if name != "f0"]) for one in scenario["derived"]]
+    return dict(scenario, derived=derived) if all(one["depends_on"] for one in derived) else None
 
 
 def full_context(scenario, groups=()):
@@ -97,6 +109,10 @@ def build(engine, scenario, groups, conclusions=True):
         "supersedes_to_distractor": sum(
             edge["kind"] == "supersedes" and edge["to"] in other for edge in update["edges"]
         ),
+        # This edge keeps one of the two out of a context. It makes no conclusion dirty.
+        "contradicts_conclusion": any(
+            edge["kind"] == "contradicts" and edge["to"] == ids.get("d0") for edge in update["edges"]
+        ),
         "dirtied": len(update["dirtied"]),
         "replaced": len(rebuilt["replaced"]),
         "kept": len(rebuilt["kept"]),
@@ -108,7 +124,7 @@ def memory(mode, scenario, groups, args, folder, cache):
     thresholds = dict(common.DEFAULT_THRESHOLDS, **args.thresholds)
     if args.top_k:
         thresholds["context_top_k"] = args.top_k
-    if mode != "elench":
+    if not mode.startswith("elench"):
         thresholds["ingest_top_k"] = 0
     store = folder / f"{scenario['id']}-{mode}.redb"
     done = store.with_suffix(".json")
@@ -129,11 +145,14 @@ def run_scenario(scenario, args, reader, judge, folder, cache):
     rows = []
     groups = distractors(scenario, args.distractors, args.pool)
     for mode in args.modes:
+        stored = missing_edge(scenario) if mode == "elench-missing-edge" else scenario
+        if stored is None:
+            continue
         row = {"id": scenario["id"], "kind": scenario["kind"], "mode": mode}
         try:
             engine, labels = None, {}
             if mode != "full":
-                engine, result = memory(mode, scenario, groups, args, folder, cache)
+                engine, result = memory(mode, stored, groups, args, folder, cache)
                 labels = result.pop("labels")
                 row.update(result)
             for name, key in QUESTIONS:
@@ -188,6 +207,7 @@ def summary(rows, modes):
                 ),
                 "supersedes found": common.mean([float(row["supersedes_found"]) for row in done if "supersedes_found" in row]),
                 "supersedes to distractor": sum(row.get("supersedes_to_distractor", 0) for row in done),
+                "contradicts to conclusion": sum(row.get("contradicts_conclusion", False) for row in done),
                 "rebuild calls": sum(row.get("replaced", 0) + row.get("kept", 0) for row in done),
                 "calls saved": sum(row.get("unchanged", 0) for row in done),
                 "context tokens": common.mean([row[name]["context_tokens"] for row in done for name, _ in QUESTIONS]),
@@ -248,6 +268,18 @@ def main():
         if "error" in row:
             print(f"ERROR {row['id']} {row['mode']}: {row['error']}")
     print(f"results: {run}")
+    data = results.export_drm(args.run)
+    data["meta"] = results.meta(
+        suite="drm-mini",
+        run=args.run,
+        model=args.model,
+        provider=args.provider or None,
+        jev_model=results.JEV_MODEL,
+        thresholds=common.DEFAULT_THRESHOLDS | args.thresholds | ({"context_top_k": args.top_k} if args.top_k else {}),
+        command=results.command(),
+        notes=results.DRM_NOTES,
+    )
+    print(f"result: {results.write(data)}")
     return 1 if any("error" in row for row in rows) else 0
 
 

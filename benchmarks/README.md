@@ -59,6 +59,7 @@ Each mode gives a memory text to the same reader prompt and the same judge.
 | `elench` | The engine with Jev edges. A superseded fact and a stale conclusion are not in the context |
 | `elench-history` | Only in `longmemeval.py`: the store and the lock of `elench`. Each fact also shows the facts that it replaced: `- [date] new fact (replaces [date]: old fact)` |
 | `rag-facts-only` | Only in `drm_mini.py`: as `rag`, but no conclusion is stored. The memory has the facts only |
+| `elench-missing-edge` | Only in `drm_mini.py`: as `elench`, but no conclusion declares the fact that changes |
 
 `rag` and `elench` use the same facts, the same retriever and the same
 `context_top_k`. Only the edges are different.
@@ -146,6 +147,24 @@ Then the question about the conclusion can get the old conclusion without the
 new fact. The table has two columns for that, for the update scenarios:
 `new fact in context` and `old conclusion in context`.
 
+### Missing edge
+
+The agent gives the manifest of a conclusion. The engine does not make sure
+that the manifest is full. In the mode `elench-missing-edge`, no conclusion
+declares the first fact. The new value supersedes the first fact, but the
+conclusion does not become dirty.
+
+```bash
+$PY -I benchmarks/drm_mini.py --provider alibaba --distractors 42 --top-k 5 \
+    --modes elench,elench-missing-edge --run drm-missing-edge
+```
+
+The engine refuses an empty manifest. Thus the mode uses only the scenarios
+where the first conclusion has a second fact: 6 of the 14 update scenarios.
+`contradicts to conclusion` counts the scenarios where Jev gave a
+`Contradicts` edge from the new value to the first conclusion. This edge keeps
+one of the two out of a context. It does not make the conclusion dirty.
+
 ## Results
 
 Each run writes to `benchmarks/runs/<run>/` (not in git):
@@ -231,8 +250,9 @@ training steps. A number that a run did not record is `null`. A `git_commit`
 of a run before version 0.1.0 is a commit of a private history: it is not in
 this repository.
 
-`search_qa.py`, `gdv.py`, the `eval` command of `race_qa.py` and the `train`
-and `eval` commands of `gdv_arms.py` write their file at the end of a run.
+`drm_mini.py`, `search_qa.py`, `gdv.py`, the `eval` command of `race_qa.py`
+and the `train` and `eval` commands of `gdv_arms.py` write their file at the
+end of a run.
 `race_qa.py` and `gdv_arms.py` measure one arm in one call, so they add the
 arm to the file of the run. The runs that were completed before had no such
 file. This command makes their files from `benchmarks/runs/`, with no paid

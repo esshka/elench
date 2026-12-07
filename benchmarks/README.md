@@ -161,7 +161,7 @@ $PY -I benchmarks/drm_mini.py --provider alibaba --distractors 42 --top-k 5 \
 
 The engine refuses an empty manifest. Thus the mode uses only the scenarios
 where the first conclusion has a second fact: 6 of the 14 update scenarios.
-`contradicts to conclusion` counts the scenarios where Jev gave a
+`contradicts to conclusion` counts the scenarios where the engine wrote a
 `Contradicts` edge from the new value to the first conclusion. This edge keeps
 one of the two out of a context. It does not make the conclusion dirty.
 
@@ -282,6 +282,7 @@ rules.
 | Result | Section of the notebook |
 | --- | --- |
 | Small suite for derived memories, distractor mode | [Runs with the rule for updates in the engine (2026-12-05)](NOTEBOOK.md#runs-with-the-rule-for-updates-in-the-engine-2026-12-05) |
+| Small suite for derived memories, a conclusion with a missing edge | [A conclusion with a missing edge (2026-12-07)](NOTEBOOK.md#a-conclusion-with-a-missing-edge-2026-12-07) |
 | LongMemEval, 20 full histories | [Full histories with a small context (2026-12-05)](NOTEBOOK.md#full-histories-with-a-small-context-2026-12-05) |
 | Rule evolution on BioASQ, test set | [Rule evolution on BioASQ factoid questions (2026-12-05)](NOTEBOOK.md#rule-evolution-on-bioasq-factoid-questions-2026-12-05) |
 | Rule evolution on GDVBench, test set | [Rule evolution on GDVBench (2026-12-06)](NOTEBOOK.md#rule-evolution-on-gdvbench-2026-12-06) |

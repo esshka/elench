@@ -1,0 +1,95 @@
+{
+ "arms": {
+  "elench": {
+   "accuracy": 1.0,
+   "build_seconds": 2.4487955327411846,
+   "context_tokens": 119.57142857142857,
+   "correct": 28,
+   "errors": 0,
+   "extra": {
+    "DerivedUpdate": 1.0,
+    "SourceUpdate": 1.0,
+    "calls saved": 0,
+    "contradicts to conclusion": 0,
+    "derived, cosmetic": null,
+    "new fact in context": 1.0,
+    "old conclusion in context": 0.0,
+    "rebuild calls": 16,
+    "scenarios": 14,
+    "supersedes found": 1.0,
+    "supersedes to distractor": 2
+   },
+   "gold_retrieved": 28,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": null,
+   "total": 28,
+   "turns_mean": null
+  },
+  "elench-missing-edge": {
+   "accuracy": 0.5833333333333334,
+   "build_seconds": 1.1447006110101938,
+   "context_tokens": 114.58333333333333,
+   "correct": 7,
+   "errors": 0,
+   "extra": {
+    "DerivedUpdate": 0.16666666666666666,
+    "SourceUpdate": 1.0,
+    "calls saved": 0,
+    "contradicts to conclusion": 0,
+    "derived, cosmetic": null,
+    "new fact in context": 0.3333333333333333,
+    "old conclusion in context": 0.8333333333333334,
+    "rebuild calls": 0,
+    "scenarios": 6,
+    "supersedes found": 1.0,
+    "supersedes to distractor": 0
+   },
+   "gold_retrieved": 8,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": null,
+   "total": 12,
+   "turns_mean": null
+  }
+ },
+ "meta": {
+  "command": "python -I benchmarks/drm_mini.py --provider alibaba --distractors 42 --top-k 5 --kinds update --modes elench,elench-missing-edge --run drm-missing-edge --cache-dir benchmarks/runs/drm-distract --max-tokens 0",
+  "date": "2026-12-07",
+  "git_commit": "760af0b",
+  "jev_model": "jev-1.14.0",
+  "model": "qwen/qwen4-35b-a3b",
+  "notes": "Each scenario has two questions. `gold_retrieved`: the new fact is in the context.",
+  "provider": "alibaba",
+  "run": "drm-missing-edge",
+  "split": null,
+  "suite": "drm-mini",
+  "thresholds": {
+   "context_top_k": 5,
+   "ucb_beta": 0.3
+  }
+ },
+ "per_question": {
+  "arms": {
+   "elench": {
+    "correct": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "gold_retrieved": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "tokens": [176, 85, 110, 97, 122, 117, 186, 157, 149, 91, 119, 88, 116, 103, 192, 118, 162, 84, 112, 92, 124, 108, 146, 86, 128, 95, 97, 88],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   },
+   "elench-missing-edge": {
+    "correct": [false, true, null, null, true, true, false, true, false, true, null, null, null, null, null, null, null, null, false, true, null, null, null, null, false, true, null, null],
+    "gold_retrieved": [false, true, null, null, true, true, false, true, false, true, null, null, null, null, null, null, null, null, true, true, null, null, null, null, false, true, null, null],
+    "tokens": [165, 85, null, null, 125, 117, 147, 137, 137, 94, null, null, null, null, null, null, null, null, 83, 79, null, null, null, null, 108, 98, null, null],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   }
+  },
+  "ids": ["drm-01/derived", "drm-01/source", "drm-02/derived", "drm-02/source", "drm-03/derived", "drm-03/source", "drm-04/derived", "drm-04/source", "drm-05/derived", "drm-05/source", "drm-06/derived", "drm-06/source", "drm-07/derived", "drm-07/source", "drm-08/derived", "drm-08/source", "drm-09/derived", "drm-09/source", "drm-10/derived", "drm-10/source", "drm-11/derived", "drm-11/source", "drm-12/derived", "drm-12/source", "drm-13/derived", "drm-13/source", "drm-14/derived", "drm-14/source"]
+ }
+}

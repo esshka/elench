@@ -2095,3 +2095,55 @@ Limits of the test result:
 - The base prompt has one line from the SOP that the pilot inputs gave the
   reason for. A different base prompt can change the room for a playbook.
 - `ace-style` is the engine with the gate off, not ACE itself.
+
+## A conclusion with a missing edge (2026-12-07)
+
+The agent gives the manifest of a conclusion. The engine does not make sure
+that the manifest is full. The 20 scenarios give each manifest by hand, and
+each manifest is full. Thus the runs before this one did not measure a
+missing edge.
+
+The mode `elench-missing-edge` removes the first fact from each manifest.
+The facts and the Jev edges are the same as for `elench`. The engine refuses
+an empty manifest. Thus the mode cannot remove the only source of a
+conclusion: that is 8 of the 14 update scenarios. The mode uses the other 6.
+An agent can also give the id of a wrong item for a conclusion with one
+source. The suite does not measure that case.
+
+```bash
+$PY -I benchmarks/drm_mini.py --provider alibaba --distractors 42 --top-k 5 --kinds update \
+    --modes elench,elench-missing-edge --run drm-missing-edge \
+    --cache-dir benchmarks/runs/drm-distract --max-tokens 0
+```
+
+`--cache-dir` and `--max-tokens 0` read the engine answers of the run
+`drm-distract`. 42 distractors, 5 places in the context:
+
+| Mode | Scenarios | SourceUpdate | DerivedUpdate | New fact in context | Old conclusion in context |
+| --- | --- | --- | --- | --- | --- |
+| `elench` | 14 | 14 of 14 | 14 of 14 | 14 of 14 | 0 of 14 |
+| `elench`, the 6 scenarios of the mode below | 6 | 6 of 6 | 6 of 6 | 6 of 6 | 0 of 6 |
+| `elench-missing-edge` | 6 | 6 of 6 | 1 of 6 | 2 of 6 | 5 of 6 |
+
+- The new value supersedes the first fact in 6 of 6 scenarios. But no
+  conclusion becomes dirty, and the engine makes no rebuild.
+- In 4 scenarios, the context has the old conclusion and not the new fact.
+  The reader repeats the old conclusion.
+- In `drm-03`, the context has the old conclusion and the new fact. The
+  reader uses the new fact, and the answer is correct.
+- In `drm-10`, the context has the new fact, but not the conclusion and not
+  the second fact. The reader says that it does not know.
+- The engine wrote no edge from the new value to the old conclusion (0 of
+  6). Thus nothing kept the old conclusion out of the context.
+- The question about the fact is correct in 6 of 6: the superseded fact is
+  not in the context.
+- The cost: 31 LLM calls ($0.0011) and 19 engine calls. The cache gave the
+  other calls.
+
+Limits of this result:
+
+- 6 scenarios that we wrote, and one run.
+- The mode removes the edge to the fact that changes. This is the worst case
+  of a missing source.
+- No agent is in the loop. The run does not show how frequently an agent
+  gives a manifest that is not full.

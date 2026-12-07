@@ -147,6 +147,9 @@ not `FORMAT`. It is a normal `Changed` entry.
 2. Set the same version in the workspace `Cargo.toml` and in
    `plugin/plugin.json`.
 3. Tag the commit `vX.Y.Z`.
+4. Publish the crates: `cargo publish --workspace`.
+5. Push the tag. The workflow `.github/workflows/wheels.yml` then builds the
+   wheels and uploads them to PyPI as `elench-py`.
 
 Version number:
 

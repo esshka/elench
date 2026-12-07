@@ -1,0 +1,79 @@
+name: Wheels
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: A tag to build and to upload to PyPI. With no tag, the run builds this branch and uploads nothing.
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  wheel:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each runner builds for itself. The build script of rustsat-cadical runs the
+        # programs that it compiles, so a build for a different platform does not work.
+        runner: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    env:
+      # aws-lc-sys assembles with NASM on Windows, and the runner has no NASM.
+      AWS_LC_SYS_PREBUILT_NASM: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: PyO3/maturin-action@v1
+        with:
+          args: --release --out dist --manifest-path crates/py-bridge/Cargo.toml
+          manylinux: 2_28
+          # rustsat-cadical makes its bindings with bindgen, which loads libclang.
+          before-script-linux: dnf install -y clang
+      - run: pip install --no-index --find-links dist elench-py
+      - run: pip install "pytest>=8"
+      - run: pytest crates/py-bridge/tests
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheel-${{ matrix.runner }}
+          path: dist
+
+  sdist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: --out dist --manifest-path crates/py-bridge/Cargo.toml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sdist
+          path: dist
+
+  publish:
+    if: github.event_name == 'push' || inputs.tag != ''
+    needs: [wheel, sdist]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          # A manual run adds files to a release that PyPI already has. A tag push must
+          # upload all its files, so a version that PyPI already has stops it.
+          skip-existing: ${{ github.event_name == 'workflow_dispatch' }}

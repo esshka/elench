@@ -282,6 +282,18 @@ until they change. Opening a generation moves the decoded nodes into
 the graph. The ordered indexes split full pages before insertion. Each
 page holds up to 128 entries. Changes to
 a shared input with many readers can still touch most graph pages.
-These in-memory pages do not change stored snapshots or delta records.
+The current index uses three string pools. One holds document and
+function names, one holds record IDs and function arguments, and one
+holds field names. Each distinct string in a pool gets a 32-bit symbol.
+The index stores those symbols in its keys. Looking up an unknown key
+does not add strings. A batch shares the original pools until it adds
+a string. A discarded batch cannot extend its parent.
+
+Symbols are private to one state. Opening or rolling back a generation
+rebuilds them from the current nodes. Their numbers can change. The
+public API, payloads, hashes, reports and stored snapshots use the
+original strings. The pools do not change text in facts, calculations
+or source tags. A workload with few repeated keys can get less benefit
+because the pools need their own indexes.
 This mode does not infer relations from arbitrary prose or monitor files
 for changes.

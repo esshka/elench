@@ -1,3 +1,4 @@
+use super::index::IndexKey;
 use super::{
     Arc, BTreeSet, Data, EdgeKind, Key, LocalEngine, LocalError, NodeId, Payload, State, Value,
 };
@@ -29,7 +30,7 @@ pub struct LocalBatch {
     // Source fields cannot change after the batch starts. Keep one scalar
     // for repeated reads across outputs without retaining whole documents.
     last_field: Option<(Key, NodeId, Data)>,
-    replacements: Vec<(Key, NodeId)>,
+    replacements: Vec<(IndexKey, NodeId)>,
     pending: Vec<DerivedReplacement>,
 }
 
@@ -59,9 +60,7 @@ impl LocalBatch {
         batch.changed = !edits.is_empty();
         let mut changed = Vec::with_capacity(edits.len());
         for (key, value) in edits {
-            batch
-                .state
-                .fact(key.clone(), Data::Value(value), batch.time)?;
+            batch.state.fact(&key, Data::Value(value), batch.time)?;
             changed.push(key);
         }
         Ok((batch, changed))
@@ -118,7 +117,7 @@ impl LocalBatch {
         let id = if let Some(id) = self.state.current.get(&key) {
             *id
         } else {
-            self.state.fact(key.clone(), default, self.time)?
+            self.state.fact(&key, default, self.time)?
         };
         self.track(id);
         let data = self.state.payload(id)?.data;
@@ -307,8 +306,13 @@ impl LocalBatch {
         } else if let Some(target) = frame.target {
             let item = DerivedReplacement::new(target, text, self.time, inputs);
             let id = item.id();
+            let index_key = self
+                .state
+                .current
+                .resolve(&key)
+                .ok_or(LocalError::InvalidStore)?;
             self.pending.push(item);
-            self.replacements.push((key, id));
+            self.replacements.push((index_key, id));
             if self.pending.len() == UPDATE_LIMIT {
                 self.flush()?;
             }
@@ -318,7 +322,7 @@ impl LocalBatch {
             if let Some(old) = old {
                 graph.add_edge(id, old, EdgeKind::Supersedes)?;
             }
-            self.state.current.insert(key, id);
+            self.state.current.insert(&key, id);
             id
         };
         self.changed = true;

@@ -1,6 +1,7 @@
 //! Ordered index for the graph and local record keys. Entries can be
 //! inserted or updated. Removing a record changes its version in the index.
 
+use std::borrow::Borrow;
 use std::sync::Arc;
 
 type Page<K, V> = Arc<Vec<(K, V)>>;
@@ -31,8 +32,19 @@ impl<K: Ord, V> OrderedIndex<K, V> {
     }
 
     pub fn get(&self, key: &K) -> Option<&V> {
-        let page = self.pages.get(self.page(key))?;
-        let i = page.binary_search_by(|(k, _)| k.cmp(key)).ok()?;
+        self.get_borrowed(key)
+    }
+
+    /// Look up a shared string or other owned key without allocating a copy.
+    pub fn get_borrowed<Q: Ord + ?Sized>(&self, key: &Q) -> Option<&V>
+    where
+        K: Borrow<Q>,
+    {
+        let page = self
+            .boundaries
+            .partition_point(|start| start.borrow() <= key);
+        let page = self.pages.get(page)?;
+        let i = page.binary_search_by(|(k, _)| k.borrow().cmp(key)).ok()?;
         Some(&page[i].1)
     }
 

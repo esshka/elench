@@ -434,3 +434,69 @@ fn pending_results_are_visible_to_reads_and_dirty_queries() {
     assert_eq!(engine.manifest(&plan[1]).unwrap(), plan[..1]);
     assert_eq!(engine.get(&plan[1]).unwrap(), Some(json!(3)));
 }
+
+#[test]
+fn rebuilding_symbol_pools_keeps_ids_reports_and_removed_fields() {
+    let dir = tempfile::tempdir().unwrap();
+    let run = |file: &str, reopen| {
+        let path = dir.path().join(file);
+        let mut engine = LocalEngine::open(&path).unwrap();
+        let data = (0..300)
+            .map(|n| {
+                (
+                    format!("id/{n}"),
+                    BTreeMap::from([("quantity".into(), json!(n)), ("цена".into(), json!(2))]),
+                )
+            })
+            .collect();
+        engine.ingest_document("orders", data).unwrap();
+        let mut batch = engine.batch();
+        for n in 0..300 {
+            let record = format!("id/{n}");
+            batch.begin(Key::output("orders", Some(&record))).unwrap();
+            batch.field("orders", &record, "цена").unwrap();
+            batch.finish(json!(2)).unwrap();
+        }
+        engine.commit(batch).unwrap();
+        if reopen {
+            drop(engine);
+            engine = LocalEngine::open(&path).unwrap();
+        }
+        let report = engine
+            .ingest_document(
+                "orders",
+                rows(json!({"id/2":{"цена":2},"id/3":{"цена":4,"new":true}})),
+            )
+            .unwrap();
+        assert_eq!(report.dirty.len(), 299);
+        assert_eq!(
+            engine
+                .get(&Key::field("orders", "id/2", "quantity"))
+                .unwrap(),
+            None
+        );
+        assert_eq!(
+            engine.get(&Key::field("orders", "id/3", "new")).unwrap(),
+            Some(json!(true))
+        );
+        assert_eq!(
+            engine.get(&Key::output("orders", Some("id/2"))).unwrap(),
+            Some(json!(2))
+        );
+        let recomputed = engine
+            .recompute_dirty(|batch, key| {
+                let Key::Output {
+                    arg: Some(record), ..
+                } = key
+                else {
+                    unreachable!()
+                };
+                Ok(batch.field("orders", record, "цена")?.unwrap_or(json!(0)))
+            })
+            .unwrap();
+        assert_eq!(report.dirty, recomputed.processed);
+        assert!(engine.dirty().unwrap().is_empty());
+        (report.changed, report.dirty, engine.graph().snapshot())
+    };
+    assert_eq!(run("original", false), run("restored", true));
+}

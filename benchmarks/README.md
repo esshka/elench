@@ -675,6 +675,13 @@ In the history report use the `shared` stage for the fee write alone.
 The `order` stage times a separate walk. In the mixed report `shared`
 includes the refresh.
 
+For the [memory comparison](NOTEBOOK.md#compact-graph-and-string-interning),
+build the worker at `e9a78dc`, `63c5f46` and the release with interned
+keys. Run both commands with `--atomic` and separate names, such as
+`--run memory-base`, `--run memory-compact` and `--run memory-intern`.
+Use `peak_mib.edits` for peak memory during mixed edits and
+`stages.open.rss_mib` for memory after opening the initial graph.
+
 For N initial nodes the worker makes N/5 minus one orders. Each has
 three fields (price, units, tag) and two results (subtotal and bill).
 The subtotal reads price and units. The bill reads its subtotal and

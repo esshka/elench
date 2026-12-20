@@ -4002,3 +4002,177 @@ had been applied in memory. Reopening restored the prior generation.
 The retry saved all 16,500 results and their sum. A later deferred
 edit kept the same dirty list across reopen. Recompute and rollback
 restored the expected totals. The document replay checked 6,400 values.
+
+## Compact graph and string interning
+
+2026-12-20. [Trial samples and memory profile](analysis/memory_layout.json).
+[Run instructions](README.md#local-engine-scale). Apple M1 Max with
+32 GiB RAM, Darwin 27.2.0, Rust 1.94.0. Each version used the same
+release worker and the same atomic patch workload.
+
+- Baseline `e9a78dc` used separate lists for incoming and outgoing
+  edges and owned strings in each local key.
+- Compact `63c5f46` put up to four links in shared space in each
+  vertex. It stored the superseded flag in a page mask, split full
+  index pages before adding entries, trimmed node text capacity and
+  moved decoded nodes into the graph on open.
+- Interned kept those changes and used three local string pools.
+  Numeric symbols replace repeated strings only in the current index
+  and its pending replacements. Node payloads keep the original text.
+
+### Process memory
+
+Each build ran five mixed trials and five history trials per size.
+The driver alternated the order of sizes. Builds ran in sequence.
+Each of the 90 trials used a fresh temporary file and three separate
+processes. Peak RSS comes from wait4. RSS after open comes from ps
+before edits. The mixed worker opens the database, checks bills and
+applies all edits. Its peak includes the old and new graph states,
+temporary allocations and database activity. RSS can also include
+memory retained by the allocator. Values are medians in MiB.
+Step percentages compare with the preceding build. Total changes
+compare with the baseline. All percentages use unrounded medians.
+
+| Initial nodes | Stage | Baseline | Compact | Step 1 | Interned | Step 2 | Total change |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | Build peak | 25.12 | 23.22 | -7.6% | 22.66 | -2.4% | -9.8% |
+| 10,000 | After open | 19.38 | 17.45 | -9.9% | 16.34 | -6.4% | -15.6% |
+| 10,000 | Mixed peak | 26.80 | 24.77 | -7.6% | 23.39 | -5.6% | -12.7% |
+| 10,000 | Verification peak | 23.33 | 21.27 | -8.8% | 20.28 | -4.7% | -13.1% |
+| 10,000 | History peak | 20.22 | 18.62 | -7.9% | 17.64 | -5.3% | -12.8% |
+| 100,000 | Build peak | 186.20 | 171.11 | -8.1% | 161.97 | -5.3% | -13.0% |
+| 100,000 | After open | 124.05 | 114.89 | -7.4% | 105.53 | -8.1% | -14.9% |
+| 100,000 | Mixed peak | 194.91 | 183.03 | -6.1% | 170.88 | -6.6% | -12.3% |
+| 100,000 | Verification peak | 158.62 | 156.62 | -1.3% | 147.00 | -6.1% | -7.3% |
+| 100,000 | History peak | 126.05 | 116.02 | -8.0% | 106.42 | -8.3% | -15.6% |
+| 1,000,000 | Build peak | 1,852.00 | 1,698.64 | -8.3% | 1,605.20 | -5.5% | -13.3% |
+| 1,000,000 | After open | 1,228.39 | 1,052.31 | -14.3% | 948.11 | -9.9% | -22.8% |
+| 1,000,000 | Mixed peak | 1,854.20 | 1,622.50 | -12.5% | 1,515.52 | -6.6% | -18.3% |
+| 1,000,000 | Verification peak | 1,470.78 | 1,398.19 | -4.9% | 1,293.89 | -7.5% | -12.0% |
+| 1,000,000 | History peak | 1,225.11 | 1,052.55 | -14.1% | 948.59 | -9.9% | -22.6% |
+
+### Time per operation
+
+Times in milliseconds include the commit. The atomic fee change
+refreshes 1,999, 19,999 or 199,999 bills. Each price affects two
+results. The deferred fee measurement comes after the 20 small
+history writes and a reopen. It leaves the outputs dirty.
+The history write time is the median of all 100 writes per size.
+The timed sections exclude record generation, Python conversion,
+RSS sampling and verification.
+
+| Initial nodes | Operation | Baseline | Compact | Step 1 | Interned | Step 2 | Total change |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | Build | 47.75 | 47.37 | -0.8% | 47.97 | +1.3% | +0.5% |
+| 10,000 | Open | 31.95 | 31.80 | -0.5% | 32.21 | +1.3% | +0.8% |
+| 10,000 | Unchanged price | 0.01 | 0.01 | -9.9% | 0.02 | +68.0% | +51.4% |
+| 10,000 | Unused setting | 4.84 | 4.42 | -8.5% | 4.57 | +3.3% | -5.5% |
+| 10,000 | One price | 5.46 | 4.82 | -11.7% | 5.31 | +10.1% | -2.8% |
+| 10,000 | 20 prices | 5.37 | 5.19 | -3.3% | 5.37 | +3.4% | -0.1% |
+| 10,000 | Atomic fee | 18.18 | 19.20 | +5.6% | 19.04 | -0.8% | +4.7% |
+| 10,000 | Reopen | 38.98 | 38.95 | -0.1% | 39.11 | +0.4% | +0.3% |
+| 10,000 | History write | 4.68 | 4.96 | +6.1% | 4.70 | -5.2% | +0.5% |
+| 10,000 | Deferred fee | 6.79 | 7.36 | +8.3% | 7.17 | -2.5% | +5.6% |
+| 10,000 | Extra walk | 0.09 | 0.10 | +5.8% | 0.12 | +23.5% | +30.7% |
+| 10,000 | History reopen | 33.07 | 33.63 | +1.7% | 33.34 | -0.8% | +0.8% |
+| 100,000 | Build | 341.33 | 344.62 | +1.0% | 358.13 | +3.9% | +4.9% |
+| 100,000 | Open | 270.29 | 240.96 | -10.9% | 255.66 | +6.1% | -5.4% |
+| 100,000 | Unchanged price | 0.02 | 0.02 | -6.1% | 0.03 | +21.7% | +14.3% |
+| 100,000 | Unused setting | 5.81 | 5.87 | +1.1% | 5.98 | +1.9% | +3.0% |
+| 100,000 | One price | 5.32 | 5.50 | +3.4% | 5.69 | +3.4% | +6.9% |
+| 100,000 | 200 prices | 11.80 | 10.32 | -12.6% | 11.09 | +7.5% | -6.0% |
+| 100,000 | Atomic fee | 111.43 | 111.17 | -0.2% | 108.10 | -2.8% | -3.0% |
+| 100,000 | Reopen | 360.76 | 334.19 | -7.4% | 358.25 | +7.2% | -0.7% |
+| 100,000 | History write | 4.64 | 4.74 | +2.0% | 4.55 | -3.8% | -1.9% |
+| 100,000 | Deferred fee | 29.54 | 27.21 | -7.9% | 28.27 | +3.9% | -4.3% |
+| 100,000 | Extra walk | 1.48 | 1.55 | +4.6% | 1.84 | +18.4% | +23.9% |
+| 100,000 | History reopen | 279.59 | 280.33 | +0.3% | 265.87 | -5.2% | -4.9% |
+| 1,000,000 | Build | 4,177.49 | 4,078.46 | -2.4% | 4,138.70 | +1.5% | -0.9% |
+| 1,000,000 | Open | 3,813.20 | 3,927.49 | +3.0% | 3,861.85 | -1.7% | +1.3% |
+| 1,000,000 | Unchanged price | 0.06 | 0.07 | +29.3% | 0.07 | +1.0% | +30.5% |
+| 1,000,000 | Unused setting | 7.39 | 7.30 | -1.1% | 8.69 | +18.9% | +17.6% |
+| 1,000,000 | One price | 5.85 | 5.99 | +2.5% | 6.10 | +1.7% | +4.2% |
+| 1,000,000 | 2,000 prices | 99.31 | 89.41 | -10.0% | 96.97 | +8.5% | -2.4% |
+| 1,000,000 | Atomic fee | 1,449.65 | 1,307.32 | -9.8% | 1,477.11 | +13.0% | +1.9% |
+| 1,000,000 | Reopen | 5,380.56 | 5,052.02 | -6.1% | 4,972.55 | -1.6% | -7.6% |
+| 1,000,000 | History write | 4.99 | 5.05 | +1.4% | 4.93 | -2.4% | -1.0% |
+| 1,000,000 | Deferred fee | 296.00 | 261.41 | -11.7% | 268.68 | +2.8% | -9.2% |
+| 1,000,000 | Extra walk | 24.61 | 23.82 | -3.2% | 23.66 | -0.7% | -3.8% |
+| 1,000,000 | History reopen | 4,239.05 | 4,044.25 | -4.6% | 3,980.21 | -1.6% | -6.1% |
+
+### File allocation
+
+Each cell gives the medians in MiB for the baseline, compact and
+interned versions. Allocation is the number of blocks after reopen.
+
+| Workload | 10,000 nodes | 100,000 nodes | 1,000,000 nodes |
+| --- | ---: | ---: | ---: |
+| Main | 5.00 → 5.00 → 5.00 | 64.00 → 64.00 → 64.00 | 388.35 → 388.35 → 388.35 |
+| History | 4.00 → 4.00 → 4.00 | 48.07 → 48.07 → 48.07 | 256.29 → 256.29 → 256.29 |
+
+### Separate memory profile at one million nodes
+
+A separate diagnostic build counted the live bytes requested from
+the Rust system allocator on allocation, deallocation and successful
+reallocation. The high water mark restarted at each stage. The
+profile used one run per version. The timing and RSS runs above did
+not use the counters. Live heap includes the store and other Rust
+allocations. It excludes allocator overhead and external mappings.
+
+The component estimates use type sizes, vector and string capacities
+and shared allocation headers on this host. The current index estimate
+includes the key strings and pool indexes. It omits extra string buffers
+in the baseline page boundaries. The graph page estimate includes link
+slots and separate lists. The figures below are MiB unless specified.
+
+| Component | Baseline | Compact | Interned |
+| --- | ---: | ---: | ---: |
+| Vertex slot, bytes | 112 | 80 | 80 |
+| Current key, bytes | 72 | 72 | 16 |
+| Graph pages and links after open | 109.65 | 79.25 | 79.25 |
+| Node bodies including shared headers after open | 76.29 | 76.29 | 76.29 |
+| Node text buffers after open | 89.45 | 89.45 | 89.45 |
+| Source tags after open | 8.58 | 8.58 | 8.58 |
+| Node ID index after open | 69.27 | 34.94 | 34.94 |
+| Current index and strings after open | 160.09 | 158.39 | 88.81 |
+| Live heap after build | 884.42 | 728.01 | 661.83 |
+| Live heap after open | 769.61 | 703.18 | 633.44 |
+| Peak heap during the fee change | 1,432.73 | 1,303.35 | 1,211.15 |
+| Live heap after the fee change | 1,001.21 | 932.63 | 860.35 |
+| Live heap after reopen | 977.54 | 891.88 | 821.88 |
+
+The original index held 2,599,998 string components. The final pools
+held 200,010 distinct entries across the three namespaces. This ratio
+depends on the input. Mostly unique names cost more per distinct entry
+and can reduce the benefit. Pool symbols never enter hashes or files.
+
+A preliminary version used three inline links. Its vertex took 72
+bytes and the live heap after open was 696.6 MiB. After the fee edit
+separate lists took 26.9 MiB. Four slots raised live heap after open
+to 703.2 MiB but reduced those lists to 6.3 MiB and the live heap
+after the fee edit from 944.0 to 932.6 MiB. The full series used four.
+
+### Interpretation and checks
+
+At one million initial nodes the mixed peak RSS ranges were
+1,842.19–1,858.77 MiB, 1,622.20–1,640.38 MiB and 1,513.27–1,519.16 MiB.
+The final worker stayed below 1 GiB immediately after the first open
+and in the repeated small writes test. The build, mixed workload and
+reopen after the mixed edits exceeded that level. The mixed workload
+ended with 1,206,004 nodes, including older versions.
+
+The fee change on that graph took 1,361.86–1,496.66 ms at baseline,
+1,278.52–1,351.40 ms with the compact graph and 1,428.95–1,694.83 ms
+with the pools. The compact version had the lowest median. Interning
+cut the mixed peak by another 106.98 MiB but increased the median fee
+time by 13.0% relative to the compact version. The final median was
+1.9% above baseline. The final and baseline ranges overlap. The
+benchmarks do not isolate the time spent in individual pool lookups.
+
+The worker checked generation numbers, output counts and every bill
+after price and fee changes and after reopen. At 100,000 nodes the
+baseline worker opened a database edited by the final worker and
+checked every bill. The reverse combination also passed. Rust tests
+compare the graph snapshots and change reports with and without a
+reopen that rebuilds the symbol pools. They also check copy-on-write
+isolation, both directions of a link and changes across page boundaries.

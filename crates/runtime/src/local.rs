@@ -5,7 +5,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 
-use elench_core::ordered_index::OrderedIndex;
 use elench_core::{EdgeKind, EvidenceGraph, NodeId, NodeKind};
 use elench_solver::{SolveError, solve};
 use elench_store::{Store, StoreError};
@@ -14,7 +13,9 @@ use serde_json::Value;
 use thiserror::Error;
 
 mod batch;
+mod index;
 pub use batch::LocalBatch;
+use index::CurrentIndex;
 #[cfg(test)]
 mod tests;
 
@@ -103,7 +104,7 @@ struct Payload {
 #[derive(Clone, Default)]
 struct State {
     graph: EvidenceGraph,
-    current: OrderedIndex<Key, NodeId>,
+    current: CurrentIndex,
 }
 
 impl State {
@@ -115,7 +116,7 @@ impl State {
     }
 
     fn restore(graph: EvidenceGraph) -> Result<Self, LocalError> {
-        let mut current = OrderedIndex::default();
+        let mut current = CurrentIndex::default();
         for (id, node) in graph.nodes() {
             let payload: Payload =
                 serde_json::from_str(&node.text).map_err(|_| LocalError::InvalidStore)?;
@@ -130,7 +131,7 @@ impl State {
                     if source == SOURCE => {}
                 _ => return Err(LocalError::InvalidStore),
             }
-            if !graph.is_superseded(id)? && current.insert(payload.key, id).is_some() {
+            if !graph.is_superseded(id)? && current.insert(&payload.key, id).is_some() {
                 return Err(LocalError::InvalidStore);
             }
         }
@@ -142,12 +143,12 @@ impl State {
         Ok(serde_json::from_str(&node.text)?)
     }
 
-    fn fact(&mut self, key: Key, data: Data, time: i64) -> Result<NodeId, LocalError> {
+    fn fact(&mut self, key: &Key, data: Data, time: i64) -> Result<NodeId, LocalError> {
         let text = serde_json::to_string(&Payload {
             key: key.clone(),
             data,
         })?;
-        if let Some(&id) = self.current.get(&key) {
+        if let Some(&id) = self.current.get(key) {
             if self.graph.get(id).is_some_and(|old| old.text == text) {
                 return Ok(id);
             }
@@ -190,15 +191,13 @@ impl State {
         }
         // Keep a missing version for a removed field. A later insert must
         // invalidate readers of the default, even after a process restart.
-        for key in self.current.keys() {
-            if matches!(key, Key::Field { document, .. } if document == name) {
-                cells.entry(key.clone()).or_insert(Data::Missing);
-            }
+        for key in self.current.document_fields(name) {
+            cells.entry(key).or_insert(Data::Missing);
         }
         let mut changed = vec![];
         for (key, value) in cells {
             let old = self.current.get(&key).copied();
-            if Some(self.fact(key.clone(), value, time)?) != old {
+            if Some(self.fact(&key, value, time)?) != old {
                 changed.push(key);
             }
         }
@@ -423,7 +422,7 @@ impl LocalEngine {
         records: Records,
     ) -> Result<Vec<(Key, Value)>, LocalError> {
         let rows = Key::rows(document);
-        if !self.state.current.contains_key(&rows) {
+        if self.state.current.get(&rows).is_none() {
             return Err(LocalError::Invalid("unknown document"));
         }
         let mut membership: Option<Vec<String>> = None;

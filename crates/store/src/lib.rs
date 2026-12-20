@@ -1,5 +1,7 @@
 //! Generations of the evidence graph and the API cache, in one `redb` file.
 
+mod adjacency;
+pub use adjacency::{Adjacency, AdjacencyIndex};
 mod cache;
 mod delta;
 mod local_index;
@@ -111,6 +113,7 @@ impl Store {
         lift(write.open_table(META))?;
         lift(write.open_table(API_CACHE))?;
         local_index::init(&write)?;
+        adjacency::init(&write)?;
         lift(write.commit())?;
         Ok(Self {
             db,
@@ -209,6 +212,11 @@ impl Store {
                         base = Some(token);
                     }
                 }
+                if let Some(prev) = parent {
+                    if !adjacency::available(&write, prev)? {
+                        base = None;
+                    }
+                }
                 let prior = parent.filter(|_| base.is_some());
                 local_index::write(
                     &write,
@@ -217,6 +225,7 @@ impl Store {
                     graph.current_nodes_since(base.as_ref()),
                     project,
                 )?;
+                adjacency::write(&write, id, depth, prior, graph, base.as_ref(), project)?;
             }
             lift(meta.insert(HEAD, id))?;
             (id, depth)

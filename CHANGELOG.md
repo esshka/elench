@@ -9,6 +9,9 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **core**: Use `current_adjacency_since` to scan live edges and `has_pending_outputs` to check for dirty outputs.
+- **store**: Local commits save an optional adjacency index. Use `adjacency` to read inputs and `reader_candidates` to find possible readers.
+- **runtime**, **py**: Read a saved manifest without loading the graph. The index takes additional disk space. Old generations remain readable.
 - **core**: Use `current_nodes_since` to scan live nodes or changes from a tracking point.
 - **store**: Save a generation and its optional read index together with `commit_indexed`. Read index pages by key with `local_index` and `indexed_value`.
 - **runtime**: Use `LocalEngine::open_lazy` for indexed reads of fields, row lists and results. Call `load` before operations that need the graph.

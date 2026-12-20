@@ -55,9 +55,9 @@ It needs no network, model, API key or background service. Use a separate
 file for a local store. The engine records reads while your functions run.
 After an edit, it keeps affected outputs out of the context until they are
 current. The store retains the graph, values and dependencies across restarts.
-Python uses the saved index for point reads. Call `engine.load()` to
+Python uses saved indexes for point reads and manifests. Call `engine.load()` to
 load the graph before the first write. Rust callers can use
-`LocalEngine::open_lazy` for indexed point reads.
+`LocalEngine::open_lazy` for indexed point reads and manifests.
 
 ```python
 import elench
@@ -410,7 +410,8 @@ change too, and the cascade would not stop.
 The timestamp is in the id so that a fact or a derived memory that comes again
 with the same text is a new node.
 
-The manifest of a derived memory is stored one time, as its `DependsOn` edges.
+The `DependsOn` edges define the manifest of a derived memory. The local
+store also saves a copy in a disposable index for reads after restart.
 
 ### Evidence graph
 

@@ -389,6 +389,7 @@ def test_indexed_reads_and_explicit_load_after_reopen(tmp_path):
         assert engine.keys("d") == ["a", "b"]
         assert engine.field("d", "a", "x") == 2
         assert engine.get("fee", "b") is None
+        assert engine.manifest("fee", "a")[0]["field"] == "x"
         assert engine.field("d", "b", "x", 3) is None
         assert engine.field("d", "b", "absent", 3) == 3
         with pytest.raises(RuntimeError, match="recompute"):

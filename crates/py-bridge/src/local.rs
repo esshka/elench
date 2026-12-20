@@ -132,7 +132,7 @@ impl Local {
         result(
             py,
             &self
-                .engine(py)?
+                .handle()?
                 .manifest(&Key::output(name, arg))
                 .map_err(error)?,
         )

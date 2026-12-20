@@ -1,8 +1,9 @@
 //! Indexed point reads. Operations on the graph load the original generation.
 
-use elench_store::{IndexedValue, LocalIndex};
+use elench_store::{AdjacencyIndex, IndexedValue, LocalIndex};
 use serde::Deserialize;
 use serde_json::value::RawValue;
+use std::sync::Arc;
 
 use super::{Data, Key, LocalEngine, LocalError, NodeKind, Path, State, Store, Value};
 
@@ -27,10 +28,11 @@ pub(super) fn project(node: &elench_core::Node) -> Option<(&[u8], &[u8])> {
 }
 
 /// An exclusive local handle that reads fields and cached outputs by key.
-/// Call load to access the full engine, including updates and manifests.
+/// Call load to access the full engine, including full updates.
 pub struct LazyLocalEngine {
     engine: LocalEngine,
     index: Option<LocalIndex>,
+    links: Option<Arc<AdjacencyIndex>>,
 }
 
 impl LocalEngine {
@@ -44,7 +46,11 @@ impl LocalEngine {
             None => None,
         };
         let engine = Self::from_store(store, head, index.is_some())?;
-        Ok(LazyLocalEngine { engine, index })
+        Ok(LazyLocalEngine {
+            engine,
+            index,
+            links: None,
+        })
     }
 }
 
@@ -68,8 +74,38 @@ impl LazyLocalEngine {
             self.engine.state = state;
             self.engine.next = next;
             self.index = None;
+            self.links = None;
         }
         Ok(&mut self.engine)
+    }
+
+    fn links(&mut self) -> Result<Option<Arc<AdjacencyIndex>>, LocalError> {
+        if self.index.is_some() && self.links.is_none() {
+            let head = self.engine.head.ok_or(LocalError::InvalidStore)?;
+            self.links = self.engine.store.adjacency_index(head)?.map(Arc::new);
+        }
+        Ok(self.links.clone())
+    }
+
+    /// Read the direct inputs in the same order as the graph.
+    pub fn manifest(&mut self, key: &Key) -> Result<Vec<Key>, LocalError> {
+        if let Some(links) = self.links()? {
+            if let Some(row) = self
+                .engine
+                .store
+                .adjacency(&links, &serde_json::to_vec(key)?)?
+            {
+                if let Ok(keys) = row
+                    .inputs
+                    .iter()
+                    .map(|k| serde_json::from_slice(k))
+                    .collect()
+                {
+                    return Ok(keys);
+                }
+            }
+        }
+        self.load()?.manifest(key)
     }
 
     pub fn get(&mut self, key: &Key) -> Result<Option<Value>, LocalError> {

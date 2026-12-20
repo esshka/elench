@@ -345,6 +345,34 @@ fn edits(
     samples
 }
 
+fn cold(path: &Path, nodes: usize, mode: &str) {
+    let start = Instant::now();
+    let mut handle = LocalEngine::open_lazy(path).unwrap();
+    assert!(!handle.is_loaded());
+    let row = if mode == "manifest" {
+        let inputs = handle.manifest(&output("bill", 0)).unwrap();
+        let elapsed = ms(start);
+        assert!(!handle.is_loaded());
+        assert_eq!(inputs.len(), 2);
+        assert!(inputs.contains(&output("subtotal", 0)));
+        sample_at(path, nodes, Some(2), "cold_manifest", elapsed)
+    } else {
+        let fields = BTreeMap::from([("price".into(), json!(101))]);
+        let report = handle
+            .load()
+            .unwrap()
+            .patch_and_recompute("orders", "R000000", fields, value_for)
+            .unwrap();
+        let elapsed = ms(start);
+        assert_eq!(report.changed.len(), 1);
+        assert_eq!(report.processed.len(), 2);
+        assert_eq!(report.generation, Some(3));
+        assert_eq!(number(handle.get(&output("bill", 0)).unwrap()), 207);
+        sample_at(path, nodes + 3, report.generation, "cold_one", elapsed)
+    };
+    println!("{}", json!([row]));
+}
+
 fn main() {
     let args: Vec<_> = env::args().collect();
     let path = Path::new(&args[1]);
@@ -360,6 +388,9 @@ fn main() {
         _ => panic!("unknown edit mode"),
     };
     assert_eq!(path.exists(), mode != "setup");
+    if matches!(mode, "cold" | "manifest") {
+        return cold(path, nodes, mode);
+    }
     let mut samples = vec![];
     let start = Instant::now();
     let mut handle = LocalEngine::open_lazy(path).unwrap();

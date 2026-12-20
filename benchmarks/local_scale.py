@@ -5,6 +5,7 @@ import json
 import os
 import pathlib
 import platform
+import shutil
 import statistics
 import subprocess
 import sys
@@ -36,7 +37,14 @@ def run(nodes, history, mode):
     phases = ("setup", "history", "diagnose") if history else ("setup", "edits", "verify")
     with tempfile.TemporaryDirectory(prefix="elench-scale-") as folder:
         path = pathlib.Path(folder) / "graph.redb"
-        return [worker(path, nodes, phase, mode) for phase in phases]
+        workers = [worker(path, nodes, "setup", mode)]
+        if not history and mode == "--atomic":
+            copy = path.with_name("cold.redb")
+            shutil.copyfile(path, copy)
+            for phase in ("manifest", "cold"):
+                workers.append(worker(copy, nodes, phase, mode))
+        workers.extend(worker(path, nodes, phase, mode) for phase in phases[1:])
+        return workers
 
 
 def summarize(trials, *, atomic=False):

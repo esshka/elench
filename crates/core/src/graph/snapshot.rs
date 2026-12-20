@@ -40,6 +40,40 @@ impl EvidenceGraph {
     /// Return current nodes for a read index. Limit the scan to edits
     /// when the supplied tracking point belongs to this graph.
     pub fn current_nodes_since(&self, base: Option<&GraphBase>) -> impl Iterator<Item = &Node> {
+        self.current_indices(base).map(|ix| &self.graph[ix])
+    }
+
+    /// Return the outgoing edges of each current node. Both endpoints
+    /// are available without a second lookup by ID.
+    pub fn current_adjacency_since(
+        &self,
+        base: Option<&GraphBase>,
+    ) -> impl Iterator<
+        Item = (
+            NodeId,
+            &Node,
+            impl Iterator<Item = (EdgeKind, NodeId, &Node)>,
+        ),
+    > {
+        self.current_indices(base).map(|ix| {
+            let links = self
+                .graph
+                .outgoing(ix)
+                .iter()
+                .map(|&(to, kind)| (kind, self.id_of(to), &self.graph[to]));
+            (self.id_of(ix), &self.graph[ix], links)
+        })
+    }
+
+    /// Check for pending work without sorting the dirty nodes.
+    #[must_use]
+    pub fn has_pending_outputs(&self) -> bool {
+        self.graph
+            .dirty_indices()
+            .any(|ix| !self.graph.superseded(ix))
+    }
+
+    fn current_indices(&self, base: Option<&GraphBase>) -> impl Iterator<Item = super::NodeIndex> {
         let tracked = self
             .base
             .as_ref()
@@ -54,10 +88,7 @@ impl EvidenceGraph {
             .graph
             .node_indices()
             .take(if tracked { 0 } else { self.len() });
-        edited
-            .chain(all)
-            .filter(|&ix| !self.graph.superseded(ix))
-            .map(|ix| &self.graph[ix])
+        edited.chain(all).filter(|&ix| !self.graph.superseded(ix))
     }
 
     /// Return edited nodes with all their outgoing edges. Other endpoints

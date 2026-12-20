@@ -38,7 +38,7 @@ DRM_COUNTS = {
 DRM_GEN_NOTEBOOK = {
     "wrong_edge_scenarios": 34,
     "missing_edge_no_wrong_edge": {"correct": 24, "total": 74},
-    "manifests_equal": {"correct": 137, "total": 165},
+    "manifests_equal": {"correct": 140, "total": 168},
     "read_by_person": True,
 }
 DRM_GEN_NET = 11

@@ -2515,3 +2515,23 @@ conclusion. Thus the three conditions are true, and the gap of `elench`
 against `rag` is real by the rule. The same 20 scenarios apply to
 `elench-agent-manifest` against `rag`, but `gen-078` is an error row there,
 so 19 apply.
+
+### The 3 error rows with a higher token limit (2026-12-20)
+
+```bash
+$PY -I benchmarks/drm_gen_run.py --provider alibaba --run gen-full --agent-max-tokens 8192
+```
+
+The manifest model got a limit of 8192 tokens for one answer. The limit of
+the engine did not change, so each stored answer was read: the run made 4
+LLM calls ($0.001) and no engine call. The result file of the run now has
+these numbers. The numbers of the first run are in the section above.
+
+- The 3 scenarios (`gen-078`, `gen-123`, `gen-144`) have no error. In each
+  one, the selection of the model is equal to the manifest of the generator,
+  and the answer about the last conclusion is correct.
+- `elench-agent-manifest` has 108 of 108, with 0 error rows. Its pair with
+  `rag` is now the pair of `elench`: 91 higher, 0 lower, 108 scenarios.
+- 140 of the 168 selections are equal to the manifest of the generator
+  (recall 0.96, precision 0.94).
+- No other row changed.

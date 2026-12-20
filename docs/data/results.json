@@ -215,29 +215,29 @@
       "total": 36
      },
      {
-      "correct": 35,
-      "total": 35
+      "correct": 36,
+      "total": 36
      },
      {
-      "correct": 34,
-      "total": 34
+      "correct": 36,
+      "total": 36
      }
     ],
     "calls_made_cosmetic": 31,
     "calls_saved_cosmetic": 29,
-    "context_tokens": 171.04,
-    "errors": 3,
+    "context_tokens": 171.05,
+    "errors": 0,
     "false_invalidations": 0,
-    "rebuilds_of_others": 99,
+    "rebuilds_of_others": 101,
     "stale": {
      "correct": 0,
-     "total": 105
+     "total": 108
     },
     "update": {
-     "correct": 105,
-     "total": 105
+     "correct": 108,
+     "total": 108
     },
-    "wrong_supersedes": 73
+    "wrong_supersedes": 74
    },
    {
     "arm": "elench",
@@ -275,8 +275,8 @@
   "context_top_k": 5,
   "distractors": 42,
   "manifests_equal": {
-   "correct": 137,
-   "total": 165
+   "correct": 140,
+   "total": 168
   },
   "missing_edge_no_wrong_edge": {
    "correct": 24,
@@ -287,11 +287,11 @@
    "elench minus elench-agent-manifest": {
     "ci_high": 0.0,
     "ci_low": 0.0,
-    "equal": 105,
+    "equal": 108,
     "higher": 0,
     "lower": 0,
     "mean": 0.0,
-    "n": 105,
+    "n": 108,
     "verdict": "no real gap"
    },
    "elench minus rag": {
@@ -305,13 +305,13 @@
     "verdict": "higher"
    },
    "elench-agent-manifest minus rag": {
-    "ci_high": 0.9089,
-    "ci_low": 0.7673,
+    "ci_high": 0.9116,
+    "ci_low": 0.7736,
     "equal": 17,
-    "higher": 88,
+    "higher": 91,
     "lower": 0,
-    "mean": 0.8381,
-    "n": 105,
+    "mean": 0.8426,
+    "n": 108,
     "verdict": "higher"
    }
   },

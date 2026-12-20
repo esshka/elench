@@ -7,7 +7,9 @@ use elench_core::derivation::{LockId, Value as Typed};
 use elench_store::bundle;
 use serde::{Deserialize, Serialize};
 
+mod rebuild;
 mod verify;
+pub use rebuild::{Change, Comparison};
 pub use verify::{VerifiedContext, replay, verify};
 
 type Result<T> = std::result::Result<T, LocalError>;
@@ -240,6 +242,13 @@ impl LocalEngine {
         path: impl AsRef<Path>,
         keys: Option<&[Key]>,
     ) -> Result<ContextManifestV1> {
+        let (manifest, blobs) = self.snapshot(keys)?;
+        verify::validate(&manifest, &blobs.data)?;
+        bundle::publish(path.as_ref(), &serde_json::to_vec(&manifest)?, &blobs.data)?;
+        Ok(manifest)
+    }
+
+    fn snapshot(&self, keys: Option<&[Key]>) -> Result<(ContextManifestV1, Blobs)> {
         if self.registry.is_none() {
             return Err(LocalError::Invalid("strict mode required"));
         }
@@ -294,15 +303,13 @@ impl LocalEngine {
             revision: self.lock_revision()?,
             evidence,
             render,
-            objects: blobs.inventory,
+            objects: std::mem::take(&mut blobs.inventory),
         };
         let manifest = ContextManifestV1 {
             id: body.identity()?,
             body,
         };
-        verify::validate(&manifest, &blobs.data)?;
-        bundle::publish(path.as_ref(), &serde_json::to_vec(&manifest)?, &blobs.data)?;
-        Ok(manifest)
+        Ok((manifest, blobs))
     }
 }
 

@@ -79,6 +79,14 @@ fn capture(root: &Path, report: &mut Value) {
     assert_ne!(a.id(), b.id());
     assert_eq!(db.get(&keys[0]).unwrap(), Some(json!(207)));
     report["b"] = json!(b.id());
+    let old = elench_runtime::local::portable::verify(root.join("a"), Some(a.id())).unwrap();
+    let new = elench_runtime::local::portable::verify(root.join("b"), Some(b.id())).unwrap();
+    let current = db.head_generation();
+    let difference = measure(report, "diff_ms", || old.diff(&new));
+    assert_eq!(difference.changes[0].reason, "source");
+    assert!(!old.check_current(&db).unwrap().current());
+    assert!(measure(report, "current_ms", || new.check_current(&db).unwrap()).current());
+    assert_eq!(db.head_generation(), current);
 }
 
 fn main() {
@@ -97,6 +105,25 @@ fn main() {
         "replay" => {
             let raw = measure(&mut report, "replay_ms", || {
                 elench_runtime::local::portable::replay(root.join("a"), None).unwrap()
+            });
+            let context: Value = serde_json::from_slice(&raw).unwrap();
+            assert_eq!(context["active_nodes"][0]["value"], 205);
+        }
+        "rebuild" => {
+            let approved: BTreeMap<_, _> = ["subtotal", "bill"]
+                .map(|name| (definition(name).id().unwrap(), name))
+                .into();
+            let raw = measure(&mut report, "rebuild_ms", || {
+                let a = elench_runtime::local::portable::verify(root.join("a"), None).unwrap();
+                a.rebuild_with(|spec, mut batch, key| {
+                    let Key::Output { name, .. } = key else {
+                        unreachable!()
+                    };
+                    assert_eq!(approved[&spec], name);
+                    let value = calculate(&mut batch, key)?;
+                    Ok((batch, value))
+                })
+                .unwrap()
             });
             let context: Value = serde_json::from_slice(&raw).unwrap();
             assert_eq!(context["active_nodes"][0]["value"], 205);

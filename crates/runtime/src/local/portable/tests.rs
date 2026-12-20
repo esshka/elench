@@ -130,3 +130,85 @@ fn refuse_link_to_valid_data_outside_bundle() {
     std::os::unix::fs::symlink(outside, render).unwrap();
     assert!(verify(&path, None).is_err());
 }
+
+#[test]
+fn historical_200_and_current_300() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    let mut db = order(root);
+    let keys = [Key::output("total", None)];
+    let a = db.capture_context(root.join("a"), Some(&keys)).unwrap();
+    define(&mut db, 3);
+    let b = db.capture_context(root.join("b"), Some(&keys)).unwrap();
+    let head = db.head_generation();
+    let old = verify(root.join("a"), Some(a.id())).unwrap();
+    let new = verify(root.join("b"), Some(b.id())).unwrap();
+    assert!(!old.check_current(&db).unwrap().current());
+    assert!(new.check_current(&db).unwrap().current());
+    let delta = old.diff(&new);
+    assert_eq!(delta.changes[0].reason, "definition");
+    assert!(delta.changes.iter().all(|c| c.key == keys[0]));
+    assert_eq!(db.head_generation(), head);
+    assert_eq!(db.get(&keys[0]).unwrap(), Some(json!(300)));
+    drop(db);
+    fs::remove_file(root.join("db")).unwrap();
+    for (lock, value) in [(old, 200), (new, 300)] {
+        let raw = lock.rebuild().unwrap();
+        assert_eq!(raw, lock.rendered());
+        let ctx: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+        assert_eq!(ctx["active_nodes"][0]["value"], value);
+    }
+}
+
+#[test]
+fn rebuild_missing_and_collection_with_nested_output() {
+    let dir = tempdir().unwrap();
+    let mut db = order(dir.path());
+    let key = Key::output("bill", None);
+    formula::define(
+        &mut db,
+        &key,
+        json!({"op":"add","left":{"op":"output","name":"total"},
+      "right":{"op":"add","left":{"op":"count","document":"orders"},
+      "right":{"op":"field","document":"orders","record":"A","field":"fee","default":5}}}),
+    )
+    .unwrap();
+    let path = dir.path().join("full");
+    let lock = db.capture_context(&path, None).unwrap();
+    let verified = verify(&path, Some(lock.id())).unwrap();
+    assert_eq!(verified.outputs(), 2);
+    assert_eq!(verified.rebuild().unwrap(), verified.rendered());
+}
+
+#[test]
+fn equal_output_records_the_new_definition_and_reused_consumer() {
+    let dir = tempdir().unwrap();
+    let mut db = order(dir.path());
+    let key = Key::output("bill", None);
+    formula::define(&mut db, &key, json!({"op":"output","name":"total"})).unwrap();
+    let export = |db: &LocalEngine, name: &str| {
+        let path = dir.path().join(name);
+        db.capture_context(&path, Some(std::slice::from_ref(&key)))
+            .unwrap();
+        verify(&path, None).unwrap()
+    };
+    let a = export(&db, "a");
+    let field = json!({"op":"field","document":"orders","record":"A","field":"price"});
+    formula::define(
+        &mut db,
+        &Key::output("total", None),
+        json!({"op":"add","left":field,"right":field}),
+    )
+    .unwrap();
+    let b = export(&db, "b");
+    assert_eq!(b.rebuild().unwrap(), b.rendered());
+    let diff = a.diff(&b);
+    assert!(!diff.current());
+    assert_eq!(diff.changes[0].reason, "definition");
+    assert!(diff.changes.iter().all(|c| c.reason != "output"));
+    assert!(
+        diff.changes
+            .iter()
+            .any(|c| c.key == key && c.reason == "evidence")
+    );
+}

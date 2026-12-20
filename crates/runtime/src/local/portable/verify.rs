@@ -16,6 +16,7 @@ use std::{
 
 pub(super) struct Row {
     pub id: NodeId,
+    pub timestamp: i64,
     pub payload: Payload,
     pub inputs: Vec<usize>,
     pub record: Option<RecordId>,
@@ -26,7 +27,7 @@ pub(super) struct Row {
 pub struct VerifiedContext {
     pub(super) manifest: ContextManifestV1,
     pub(super) rows: Vec<Row>,
-    rendered: Vec<u8>,
+    pub(super) rendered: Vec<u8>,
 }
 
 impl VerifiedContext {
@@ -250,6 +251,12 @@ fn check_row(
     }
     let mut row = Row {
         id: node.id(),
+        timestamp: match node.kind {
+            NodeKind::SourceFact { timestamp, .. } | NodeKind::DerivedMemory { timestamp, .. } => {
+                timestamp
+            }
+            NodeKind::Rule { .. } => return Err(INVALID),
+        },
         payload,
         inputs,
         record: None,

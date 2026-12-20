@@ -22,7 +22,6 @@ serde_json = { workspace = true, features = ["raw_value"] }
 thiserror.workspace = true
 tokio.workspace = true
 
-[dev-dependencies]
 tempfile.workspace = true
 
 [lints]

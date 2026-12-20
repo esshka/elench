@@ -13,6 +13,7 @@ The records of the benchmark runs, with all results, are in
 | [`ingest.py`](#autonomous-ingest-offline) | Infer links from document changes and check the stored graph and context. No model or API key |
 | [`structural.py`](#structural-diff-and-automatic-provenance-offline) | Compare row and cell edits with inferred or recorded dependencies. No model or API key |
 | [`local_runtime.py`](#local-engine-replay) | Check the local engine through the installed Python API. No model or API key |
+| [`local_scale.py`](#local-engine-scale) | Measure native writes, recompute, RSS and database growth at 10,000 and 100,000 nodes |
 | `longmemeval.py` | LongMemEval (`xiaowu0162/longmemeval-cleaned` on Hugging Face) |
 | `drm_mini.py` | A small suite for derived memories. It is our own data, not DRM-Bench |
 | `drm_mini.jsonl` | The 20 scenarios of the small suite |
@@ -618,3 +619,45 @@ store, rollback, callbacks and context lock. It checks each manifest
 and visible value against the reference before and after recompute.
 It prints the number of edits, dirty results, callback executions and
 verified values. See the [results](NOTEBOOK.md#local-engine-replay).
+
+## Local engine scale
+
+[Results](NOTEBOOK.md#local-engine-scale). Run from the repository
+root on macOS or Linux with a local Cargo cache and Python 3.10 or later.
+
+```bash
+cargo build --offline --release -p elench-runtime --example local_scale
+PY=crates/py-bridge/.venv/bin/python
+$PY -IB benchmarks/local_scale.py
+$PY -IB benchmarks/local_scale.py --history
+cargo test --offline -p elench-runtime --example local_scale
+```
+
+The Python driver starts a new Rust worker for each phase. Each trial
+uses a temporary redb file. No service, model or API key is necessary.
+The driver alternates the order of graph sizes. Use `--trials N` to
+change the default of five trials. Use `--nodes 10000 100000` to set
+the sizes. Each must be a multiple of five and at least 1,000.
+
+For N initial nodes the worker makes N/5 minus one orders. Each has
+three fields (price, units, tag) and two results (subtotal and bill).
+The subtotal reads price and units. The bill reads its subtotal and
+a common fee. Two collection keys and three settings complete the graph.
+
+- The first process ingests both documents and computes all results
+  in one batch. The second opens the store and applies edits. The
+  third reopens the last generation and verifies every bill.
+- The normal run checks an identical snapshot, an unused setting,
+  one price, about 1% of the prices, then the common fee. Each edit
+  supplies a full snapshot of only the affected document. Time the
+  ingest and the batch that refreshes its dirty outputs separately.
+- The history run changes the unused setting 20 times. After reopening,
+  change the common fee. Time an extra call to `recompute_order` on
+  the dirty graph before any refresh.
+- The driver saves raw samples and summary JSON under
+  `benchmarks/runs/local-scale/` and its `history/` subdirectory.
+  Stage times exclude record generation, RSS measurements and checks.
+  Write times include graph changes and generation commits. The driver
+  uses `wait4` for peak RSS and the worker uses `ps` for current RSS.
+  If the system blocks `ps`, current RSS is null. File length and
+  allocated blocks are separate. Neither measures device write traffic.

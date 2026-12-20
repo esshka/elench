@@ -3460,3 +3460,79 @@ The test reopens each of 32 stores and rolls back before each paired
 edit. A separate Python integration test starts new processes to verify
 that a read of a missing field survives exit and detects a later insert.
 No test in this replay needs an oracle, API cache, model or network.
+
+## Local engine scale
+
+[Commands and graph shape](README.md#local-engine-scale).
+[Main results](analysis/local_scale.json) and
+[history results](analysis/local_history.json). Native Rust 1.94.0,
+release mode, Apple M1 Max, 32 GiB RAM, macOS arm64. Five fresh
+databases per size per test. The tables use medians. Totals use
+the sum within each trial before taking the median. The order of edits
+is fixed. The OS can retain file pages between processes.
+
+### Write and recompute
+
+| Operation | 10,000 nodes | 100,000 nodes |
+| --- | ---: | ---: |
+| Initial load and calculation | 72.94 ms | 1,191.03 ms |
+| Open in a new process | 30.84 ms | 271.73 ms |
+| Submit the same orders, no commit | 14.63 ms | 187.85 ms |
+| Edit an unused setting in a three-field document | 17.43 ms | 78.93 ms |
+| Change one price, ingest only | 23.45 ms | 222.73 ms |
+| Refresh the two affected results | 16.83 ms | 66.51 ms |
+| One price, both stages | 39.95 ms | 293.46 ms |
+| Change 20 or 200 prices, both stages | 34.56 ms | 296.59 ms |
+| Common fee, ingest only | 25.75 ms | 1,405.65 ms |
+| Refresh 1,999 or 19,999 bills | 28.94 ms | 868.77 ms |
+| Common fee, both stages | 54.69 ms | 2,274.42 ms |
+
+The initial graphs have 7,996 and 79,996 dependency edges. At 100,000
+nodes one price edit resubmits 19,999 orders. Its two-result refresh
+takes 12.00 ms to copy the state, 0.19 ms for the calculations and
+graph changes, and 54.23 ms to commit. Each component is a separate
+median. Sending a batch amortizes the scan and generation costs.
+The small batch can cost less than one edit in this sequence because
+redb grows the file in steps. The test does not isolate that effect.
+
+### Memory and retained versions
+
+| Measurement | 10,000 nodes | 100,000 nodes |
+| --- | ---: | ---: |
+| RSS immediately after first open of the populated graph | 17.56 MiB | 107.70 MiB |
+| Peak RSS of the initial build | 29.89 MiB | 197.30 MiB |
+| Peak RSS of the edit process | 66.66 MiB | 416.27 MiB |
+| Allocated file after initial build and reopen | 6.07 MiB | 48.07 MiB |
+| Allocated file after nine generations and reopen | 24.00 MiB | 192.00 MiB |
+| Nodes including old versions at generation nine | 12,064 | 120,604 |
+
+A separate run changed one unused setting 20 times without any derived
+work. The graph gained only 20 nodes. The write time below is the
+median of 100 writes at each size. Other rows are medians of five runs.
+
+| Measurement | 10,000 nodes | 100,000 nodes |
+| --- | ---: | ---: |
+| One setting write | 10.24 ms | 53.09 ms |
+| Peak RSS during the 20 writes | 85.70 MiB | 595.92 MiB |
+| RSS after reopening generation 22 | 58.19 MiB | 428.58 MiB |
+| Allocated file after reopening generation 22 | 46.00 MiB | 368.00 MiB |
+
+RSS includes the allocator and resident database pages. It cannot
+identify a heap leak. The store saves a full snapshot per generation.
+At 100,000 nodes the net allocation grew by about 16 MiB per small
+edit over this interval. Do not extrapolate that average to every write.
+
+### Shared fee diagnostic
+
+After the 20 small writes, a shared fee update took 33.89 and 1,332.15
+ms. Repeating only the graph's order calculation on the same dirty
+state took 14.40 and 1,240.40 ms. This is a separate call, outside
+the update timer. The walk resolves the same shared dependency for
+each bill. A useful next test is to reuse that resolution within one
+walk. For frequent local writes, test smaller document partitions,
+batched writes and incremental storage with periodic full snapshots.
+
+Every run verified graph sizes, dirty counts and bill values. These
+numbers cover the Rust API and local persistence. They exclude Python
+conversion, parsing input files, MaxSAT context selection and network
+calls. All graphs have two calculation levels and one shared fee.

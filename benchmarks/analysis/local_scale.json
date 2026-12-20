@@ -1,0 +1,303 @@
+{
+  "arch": "arm64",
+  "release": "27.2.0",
+  "rust": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+  "sizes": {
+    "10000": {
+      "edit_and_refresh_ms": {
+        "bulk": 34.56,
+        "one": 39.95,
+        "shared": 54.69
+      },
+      "initial_ms": 72.94,
+      "peak_mib": {
+        "edits": 66.66,
+        "setup": 29.89,
+        "verify": 34.73
+      },
+      "stages": {
+        "bulk": {
+          "allocated_mib": 24.27,
+          "file_mib": 24.27,
+          "generation": 6,
+          "max_ms": 25.08,
+          "min_ms": 21.45,
+          "ms": 23.22,
+          "nodes": 10024,
+          "rss_mib": 48.31
+        },
+        "bulk_refresh": {
+          "allocated_mib": 24.27,
+          "clone_ms": 1.17,
+          "commit_ms": 9.76,
+          "compute_ms": 0.42,
+          "file_mib": 24.27,
+          "generation": 7,
+          "max_ms": 11.69,
+          "min_ms": 10.38,
+          "ms": 11.29,
+          "nodes": 10064,
+          "rss_mib": 53.05
+        },
+        "derive": {
+          "allocated_mib": 6.07,
+          "clone_ms": 1.1,
+          "commit_ms": 16.73,
+          "compute_ms": 25.02,
+          "file_mib": 6.07,
+          "generation": 2,
+          "max_ms": 48.22,
+          "min_ms": 41.23,
+          "ms": 44.24,
+          "nodes": 10000,
+          "rss_mib": 29.77
+        },
+        "load": {
+          "allocated_mib": 2.07,
+          "file_mib": 2.07,
+          "generation": 1,
+          "max_ms": 30.32,
+          "min_ms": 27.37,
+          "ms": 28.53,
+          "nodes": 6002,
+          "rss_mib": 17.75
+        },
+        "noop": {
+          "allocated_mib": 6.07,
+          "file_mib": 6.07,
+          "generation": 2,
+          "max_ms": 17.37,
+          "min_ms": 13.56,
+          "ms": 14.63,
+          "nodes": 10000,
+          "rss_mib": 24.59
+        },
+        "one": {
+          "allocated_mib": 12.14,
+          "file_mib": 12.14,
+          "generation": 4,
+          "max_ms": 24.5,
+          "min_ms": 23.12,
+          "ms": 23.45,
+          "nodes": 10002,
+          "rss_mib": 39.58
+        },
+        "one_refresh": {
+          "allocated_mib": 24.27,
+          "clone_ms": 1.29,
+          "commit_ms": 15.43,
+          "compute_ms": 0.08,
+          "file_mib": 24.27,
+          "generation": 5,
+          "max_ms": 19.2,
+          "min_ms": 15.62,
+          "ms": 16.83,
+          "nodes": 10004,
+          "rss_mib": 42.42
+        },
+        "open": {
+          "allocated_mib": 6.07,
+          "file_mib": 6.07,
+          "generation": 2,
+          "max_ms": 31.06,
+          "min_ms": 28.2,
+          "ms": 30.84,
+          "nodes": 10000,
+          "rss_mib": 17.56
+        },
+        "reopen": {
+          "allocated_mib": 24.0,
+          "file_mib": 24.0,
+          "generation": 9,
+          "max_ms": 38.54,
+          "min_ms": 36.57,
+          "ms": 37.24,
+          "nodes": 12064,
+          "rss_mib": 34.45
+        },
+        "shared": {
+          "allocated_mib": 24.27,
+          "file_mib": 24.27,
+          "generation": 8,
+          "max_ms": 26.53,
+          "min_ms": 24.86,
+          "ms": 25.75,
+          "nodes": 10065,
+          "rss_mib": 57.23
+        },
+        "shared_refresh": {
+          "allocated_mib": 24.27,
+          "clone_ms": 1.16,
+          "commit_ms": 12.4,
+          "compute_ms": 15.86,
+          "file_mib": 24.27,
+          "generation": 9,
+          "max_ms": 29.65,
+          "min_ms": 28.69,
+          "ms": 28.94,
+          "nodes": 12064,
+          "rss_mib": 66.52
+        },
+        "small": {
+          "allocated_mib": 12.14,
+          "file_mib": 12.14,
+          "generation": 3,
+          "max_ms": 19.31,
+          "min_ms": 16.89,
+          "ms": 17.43,
+          "nodes": 10001,
+          "rss_mib": 34.39
+        }
+      }
+    },
+    "100000": {
+      "edit_and_refresh_ms": {
+        "bulk": 296.59,
+        "one": 293.46,
+        "shared": 2274.42
+      },
+      "initial_ms": 1191.03,
+      "peak_mib": {
+        "edits": 416.27,
+        "setup": 197.3,
+        "verify": 241.34
+      },
+      "stages": {
+        "bulk": {
+          "allocated_mib": 112.02,
+          "file_mib": 192.27,
+          "generation": 6,
+          "max_ms": 232.87,
+          "min_ms": 219.72,
+          "ms": 223.48,
+          "nodes": 100204,
+          "rss_mib": 321.95
+        },
+        "bulk_refresh": {
+          "allocated_mib": 128.02,
+          "clone_ms": 11.63,
+          "commit_ms": 49.57,
+          "compute_ms": 15.52,
+          "file_mib": 192.27,
+          "generation": 7,
+          "max_ms": 81.95,
+          "min_ms": 65.2,
+          "ms": 76.72,
+          "nodes": 100604,
+          "rss_mib": 354.11
+        },
+        "derive": {
+          "allocated_mib": 48.07,
+          "clone_ms": 10.9,
+          "commit_ms": 76.15,
+          "compute_ms": 868.69,
+          "file_mib": 48.07,
+          "generation": 2,
+          "max_ms": 1023.13,
+          "min_ms": 953.05,
+          "ms": 954.27,
+          "nodes": 100000,
+          "rss_mib": 166.5
+        },
+        "load": {
+          "allocated_mib": 16.07,
+          "file_mib": 16.07,
+          "generation": 1,
+          "max_ms": 240.24,
+          "min_ms": 230.63,
+          "ms": 236.16,
+          "nodes": 60002,
+          "rss_mib": 98.02
+        },
+        "noop": {
+          "allocated_mib": 48.07,
+          "file_mib": 48.07,
+          "generation": 2,
+          "max_ms": 226.57,
+          "min_ms": 184.48,
+          "ms": 187.85,
+          "nodes": 100000,
+          "rss_mib": 176.98
+        },
+        "one": {
+          "allocated_mib": 96.14,
+          "file_mib": 96.14,
+          "generation": 4,
+          "max_ms": 228.72,
+          "min_ms": 212.69,
+          "ms": 222.73,
+          "nodes": 100002,
+          "rss_mib": 243.66
+        },
+        "one_refresh": {
+          "allocated_mib": 112.02,
+          "clone_ms": 12.0,
+          "commit_ms": 54.23,
+          "compute_ms": 0.19,
+          "file_mib": 192.27,
+          "generation": 5,
+          "max_ms": 74.16,
+          "min_ms": 63.25,
+          "ms": 66.51,
+          "nodes": 100004,
+          "rss_mib": 288.0
+        },
+        "open": {
+          "allocated_mib": 48.07,
+          "file_mib": 48.07,
+          "generation": 2,
+          "max_ms": 288.12,
+          "min_ms": 250.09,
+          "ms": 271.73,
+          "nodes": 100000,
+          "rss_mib": 107.7
+        },
+        "reopen": {
+          "allocated_mib": 192.0,
+          "file_mib": 192.0,
+          "generation": 9,
+          "max_ms": 392.17,
+          "min_ms": 359.33,
+          "ms": 369.2,
+          "nodes": 120604,
+          "rss_mib": 241.08
+        },
+        "shared": {
+          "allocated_mib": 144.02,
+          "file_mib": 192.27,
+          "generation": 8,
+          "max_ms": 1429.25,
+          "min_ms": 1344.31,
+          "ms": 1405.65,
+          "nodes": 100605,
+          "rss_mib": 372.47
+        },
+        "shared_refresh": {
+          "allocated_mib": 192.27,
+          "clone_ms": 10.82,
+          "commit_ms": 81.94,
+          "compute_ms": 778.95,
+          "file_mib": 192.27,
+          "generation": 9,
+          "max_ms": 911.89,
+          "min_ms": 846.57,
+          "ms": 868.77,
+          "nodes": 120604,
+          "rss_mib": 416.12
+        },
+        "small": {
+          "allocated_mib": 80.02,
+          "file_mib": 96.14,
+          "generation": 3,
+          "max_ms": 82.19,
+          "min_ms": 75.59,
+          "ms": 78.93,
+          "nodes": 100001,
+          "rss_mib": 237.06
+        }
+      }
+    }
+  },
+  "system": "Darwin",
+  "trials": 5
+}

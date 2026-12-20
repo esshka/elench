@@ -168,7 +168,7 @@ impl Store {
         key: &[u8],
     ) -> Result<Option<Adjacency>, StoreError> {
         let mut result = None;
-        self.visit_links(index, key, |reverse, bytes| {
+        self.visit_links(index, key, false, |reverse, bytes| {
             if reverse {
                 return true;
             }
@@ -187,7 +187,7 @@ impl Store {
         limit: usize,
     ) -> Result<Option<BTreeSet<Vec<u8>>>, StoreError> {
         let mut keys = BTreeSet::new();
-        let complete = self.visit_links(index, key, |reverse, bytes| {
+        let complete = self.visit_links(index, key, true, |reverse, bytes| {
             if reverse {
                 keys.insert(bytes.to_vec());
             }
@@ -200,6 +200,7 @@ impl Store {
         &self,
         index: &AdjacencyIndex,
         key: &[u8],
+        include_readers: bool,
         mut visit: impl FnMut(bool, &[u8]) -> bool,
     ) -> Result<bool, StoreError> {
         let hash = digest(key);
@@ -223,7 +224,10 @@ impl Store {
                         return Ok(false);
                     }
                 }
-                if *end > hash {
+                // Forward entries sort before readers of the same key.
+                // A reverse-only layer can span thousands of pages.
+                // Continue the forward search at its parent immediately.
+                if !include_readers || *end > hash {
                     break;
                 }
             }
@@ -372,6 +376,37 @@ mod tests {
 
     fn project(node: &Node) -> Option<(&[u8], &[u8])> {
         (!node.text.is_empty()).then_some((node.text.as_bytes(), b""))
+    }
+
+    #[test]
+    fn forward_lookup_skips_reverse_only_pages() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path().join("links")).unwrap();
+        let mut graph = EvidenceGraph::new();
+        let a = graph.insert_fact("a", "s", 1, 1.0).unwrap();
+        store.commit_indexed(&mut graph, 1, project).unwrap();
+        for i in 0..1024 {
+            graph.insert_derived(format!("item{i}"), 2, &[a]).unwrap();
+        }
+        let id = store.commit_indexed(&mut graph, 2, project).unwrap();
+        let index = store.adjacency_index(id).unwrap().unwrap();
+        let start = index.0[0]
+            .pages
+            .partition_point(|(last, _)| *last < digest(b"a"));
+        assert_eq!(index.0[0].pages[start + 1].0, digest(b"a"));
+        let tx = store.db.begin_write().unwrap();
+        tx.open_table(PAGES)
+            .unwrap()
+            .insert((id, start as u64 + 2), &b"bad"[..])
+            .unwrap();
+        tx.commit().unwrap();
+        assert_eq!(store.adjacency(&index, b"a").unwrap().unwrap().timestamp, 1);
+        assert!(
+            store
+                .reader_candidates(&index, b"a", 1024)
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]

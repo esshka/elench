@@ -216,6 +216,7 @@ impl LocalEngine {
         key: &Key,
         blobs: &mut Blobs,
         reader: &mut Option<RecordReader>,
+        prior: Option<&archive::Prior>,
     ) -> Result<Execution> {
         if reader.is_none() {
             *reader = Some(self.store.record_reader(self.head.ok_or(INVALID)?)?);
@@ -225,6 +226,11 @@ impl LocalEngine {
             .ok_or(INVALID)?
             .get(&serde_json::to_string(key)?)?
             .ok_or(INVALID)?;
+        if let Some(cache) = prior
+            && let Some(execution) = cache.reuse(id, blobs)?
+        {
+            return Ok(execution);
+        }
         let record = self.store.object("record", id.as_bytes())?;
         let [build_id, _, _, _, _] = array(&record)?;
         let build = self.store.object("build", bytes(build_id)?)?;
@@ -275,6 +281,14 @@ impl LocalEngine {
     }
 
     fn snapshot(&self, keys: Option<&[Key]>) -> Result<(ContextManifestV1, Blobs)> {
+        self.snapshot_with(keys, None)
+    }
+
+    fn snapshot_with(
+        &self,
+        keys: Option<&[Key]>,
+        prior: Option<&archive::Prior>,
+    ) -> Result<(ContextManifestV1, Blobs)> {
         if self.registry.is_none() {
             return Err(LocalError::Invalid("strict mode required"));
         }
@@ -306,7 +320,7 @@ impl LocalEngine {
                 return Err(INVALID);
             }
             let execution = if matches!(payload.key, Key::Output { .. }) {
-                Some(self.execution(&payload.key, &mut blobs, &mut records)?)
+                Some(self.execution(&payload.key, &mut blobs, &mut records, prior)?)
             } else {
                 None
             };

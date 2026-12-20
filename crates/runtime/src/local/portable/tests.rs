@@ -244,3 +244,45 @@ fn indexed_selection_matches_eager_and_falls_back_for_dirty_outputs() {
     ));
     assert!(!root.join("bad").exists());
 }
+
+#[test]
+fn incremental_save_checks_records_when_values_stay_equal() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    let mut db = LocalEngine::open_lazy_with_mode(root.join("graph"), true).unwrap();
+    db.run_command(
+        "ingest_document",
+        json!({"document":"d","records":[{"id":"r","x":1,"y":1}]}),
+    )
+    .unwrap();
+    let keys = [Key::output("pick", None)];
+    let mut archive = SharedLocks::open(root.join("archive")).unwrap();
+    let mut ids = Vec::new();
+    for field in ["x", "y"] {
+        db.run_command("define",json!({"name":"pick","formula":{"op":"field","document":"d","record":"r","field":field}})).unwrap();
+        let (lock, added) = archive.save(&mut db, Some(&keys)).unwrap();
+        assert_eq!(
+            db.capture_context(root.join(field), Some(&keys))
+                .unwrap()
+                .id(),
+            lock.id()
+        );
+        assert!(added.objects > 0);
+        assert_eq!(archive.save(&mut db, Some(&keys)).unwrap().1.objects, 0);
+        ids.push(lock.id().to_string());
+    }
+    let a = archive.read(&ids[0]).unwrap();
+    let b = archive.read(&ids[1]).unwrap();
+    assert_eq!(a.manifest().body.selected, b.manifest().body.selected);
+    assert!(
+        a.diff(&b)
+            .changes
+            .iter()
+            .any(|c| c.reason == "direct_reads")
+    );
+    assert_eq!(b.rebuild().unwrap(), b.rendered());
+    db.run_command("rollback", json!({"target_gen":2})).unwrap();
+    let (again, added) = archive.save(&mut db, Some(&keys)).unwrap();
+    assert_eq!(again.id(), ids[0]);
+    assert_eq!(added.objects, 0);
+}

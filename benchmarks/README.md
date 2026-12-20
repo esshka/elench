@@ -12,6 +12,9 @@ The records of the benchmark runs, with all results, are in
 | `drm_mini.py` | A small suite for derived memories. It is our own data, not DRM-Bench |
 | `drm_mini.jsonl` | The 20 scenarios of the small suite |
 | `drm_distractors.jsonl` | Facts and conclusions about other persons and things, for the distractor mode |
+| `drm_gen.py`, `drm_templates.py` | The generator of a larger suite for derived memories, and its 12 templates. It is our own data |
+| `drm_gen.jsonl`, `drm_gen_distractors.jsonl` | The 168 scenarios of the generated suite, and its 72 distractor groups |
+| `drm_gen_run.py` | The run of the generated suite |
 | `common.py` | The OpenRouter client with a file cache, the reader, the judge, the table |
 | `supersedes_rules.py`, `contradicts_rules.py` | Score candidate rules for a `Supersedes` edge and for a `Contradicts` edge on stored Jev answers |
 | `wording_probe.py`, `noul_probe.py` | Compare wordings of the Jev edge classes, and of two Noul questions, on labelled pairs. They call Jev |
@@ -22,7 +25,7 @@ The records of the benchmark runs, with all results, are in
 | `gdv.py`, `gdv_docs.py` | GDVBench with text only: the papers from the PMC XML, a search agent and the score |
 | `gdv_arms.py` | The rule evolution on GDVBench: the agent of `gdv.py` as the task runner of the engine |
 | `results.py`, `results/` | The result files that are in git, and the script that writes them |
-| `test_benchmarks.py`, `test_search_qa.py`, `test_gdv.py` | Offline tests. No test calls the network |
+| `test_benchmarks.py`, `test_drm_gen.py`, `test_search_qa.py`, `test_gdv.py` | Offline tests. No test calls the network |
 
 ## Setup
 
@@ -59,7 +62,8 @@ Each mode gives a memory text to the same reader prompt and the same judge.
 | `elench` | The engine with Jev edges. A superseded fact and a stale conclusion are not in the context |
 | `elench-history` | Only in `longmemeval.py`: the store and the lock of `elench`. Each fact also shows the facts that it replaced: `- [date] new fact (replaces [date]: old fact)` |
 | `rag-facts-only` | Only in `drm_mini.py`: as `rag`, but no conclusion is stored. The memory has the facts only |
-| `elench-missing-edge` | Only in `drm_mini.py`: as `elench`, but no conclusion declares the fact that changes |
+| `elench-missing-edge` | Only in `drm_mini.py` and `drm_gen_run.py`: as `elench`, but no conclusion declares the fact that changes |
+| `elench-agent-manifest` | Only in `drm_gen_run.py`: as `elench`, but the System 2 model selects the sources of each conclusion |
 
 `rag` and `elench` use the same facts, the same retriever and the same
 `context_top_k`. Only the edges are different.
@@ -165,14 +169,86 @@ where the first conclusion has a second fact: 6 of the 14 update scenarios.
 `Contradicts` edge from the new value to the first conclusion. This edge keeps
 one of the two out of a context. It does not make the conclusion dirty.
 
+## The generated suite for derived memories
+
+```bash
+$PY -I benchmarks/drm_gen_run.py --provider alibaba --limit 20 --run gen-pilot
+```
+
+`drm_gen.py` makes the scenarios from the 12 templates of `drm_templates.py`.
+The templates have five topics: travel, budget, schedule, work and home. Code
+calculates each answer. The two data files are in git. This command makes
+them again, with the same bytes:
+
+```bash
+$PY -I benchmarks/drm_gen.py
+```
+
+A scenario has a chain of one, two or three conclusions. The first conclusion
+uses two facts. Each later conclusion uses the conclusion before it and one
+more fact. The question `derived` is about the last conclusion of the chain.
+The question `source` is about the fact that changed.
+
+| Kind | Scenarios | Sessions after session 1 |
+| --- | --- | --- |
+| `update` | 72 | One new value of the first fact. Each conclusion of the chain changes |
+| `multi-update` | 36 | Two new values of the first fact, in two sessions. The engine rebuilds after each session |
+| `cosmetic` | 24 | The new first fact changes a detail that no conclusion uses. Early cutoff must stop the rebuild after the first conclusion |
+| `control` | 36 | A new value of a fact that no conclusion uses. No conclusion must become dirty |
+
+- `--distractors 42` (the default) gives each scenario 14 groups of two
+  facts and one conclusion about other persons. Three groups have the
+  template of the scenario: the same attribute of a different person.
+- `--top-k 5` (the default) gives the context five places.
+- All facts of one session have one event time. Thus a distractor cannot
+  supersede a fact of the scenario in session 1.
+- `--limit 20` uses the first 20 scenarios of the file. The file has a mixed
+  order, so they are a sample of all kinds.
+- `--estimate` prints the number of calls of a run with empty caches, and
+  makes no call. Use it before each paid run.
+
+In the mode `elench-agent-manifest`, the System 2 model gets one new
+conclusion and a numbered list: all facts of session 1, the distractor
+conclusions and the earlier conclusions of the chain. It selects the items
+that the conclusion uses. That selection is the manifest. An empty selection
+is an error row. The distractor conclusions keep the manifest of the
+generator.
+
+The first table has one line for each mode:
+
+- `derived, update`: the correct answers about the last conclusion, for
+  `update` and `multi-update`. A gap between two modes comes from this column.
+- `stale conclusion in context`: an old conclusion of the chain is in the
+  context of that question.
+- `chain rebuilt`: each conclusion of the chain got a new text after each
+  update.
+- `false invalidations`: the `control` scenarios where a conclusion of the
+  chain became dirty.
+- `rebuild calls, cosmetic` and `calls saved, cosmetic`: as in the small
+  suite, for the conclusions of the chain only.
+- `wrong supersedes`: `Supersedes` edges from a new value to a distractor, or
+  to a different fact of the scenario.
+- `manifest recall` and `manifest precision`: the selection of the model
+  against the manifest of the generator. A source of a source is not a hit.
+- `reaches the change`: the first fact is a source of the last conclusion,
+  directly or through the conclusions before it.
+
+The second table has the correct answers about the last conclusion for each
+kind and each depth. The run also prints the paired difference of three pairs
+of modes, with its 95 % interval.
+
+A conclusion of this suite needs only its sources. The suite has no
+conclusion that needs a different fact after an update (a lookup), because a
+rebuild gets only the sources of the manifest.
+
 ## Results
 
 Each run writes to `benchmarks/runs/<run>/` (not in git):
 
 | File | Content |
 | --- | --- |
-| `longmemeval_items.jsonl`, `drm_mini_items.jsonl` | One line for each question and mode: the context, the answer, the verdict, the edges, the provider |
-| `longmemeval_summary.json`, `drm_mini_summary.json` | The tables |
+| `longmemeval_items.jsonl`, `drm_mini_items.jsonl`, `drm_gen_items.jsonl` | One line for each question and mode: the context, the answer, the verdict, the edges, the provider |
+| `longmemeval_summary.json`, `drm_mini_summary.json`, `drm_gen_summary.json` | The tables |
 | `longmemeval_hypotheses_<mode>.jsonl` | The input of the official `evaluate_qa.py` |
 | `stores/`, `drm_stores/` | One engine store for each question. The folder name has a hash of the configuration |
 | `train_<arm>.jsonl`, `eval_<arm>_<split>.jsonl`, `<arm>.redb` | The rule evolution and the search agent: one line for each step or question, and the engine store of an arm |
@@ -243,14 +319,14 @@ Each suite uses the same keys:
 | `trajectory` | Rule evolution only. For each arm, one row for each training step: `step`, `v_pre`, `outcome`, `rules`, `playbook_tokens`, `val_accuracy` |
 | `per_question` | `ids`, and for each arm (in `arms`) one list for each number of a question, in the order of `ids`: `correct`, `gold_retrieved`, `tokens`, `turns`, and the lists that only one suite has |
 | `playbooks` | Rule evolution only. For each arm, the active rules at the end: `text`, `trials`, `mean`, `lcb`, `token_cost` |
-| `comparisons` | GDVBench only. For a pair of arms, the paired difference of the score with its 95 % interval |
+| `comparisons` | GDVBench and the generated suite only. For a pair of arms, the paired difference of the score with its 95 % interval |
 
 A file has 3 to 70 KB. Most of a large file is the rule texts and the
 training steps. A number that a run did not record is `null`. A `git_commit`
 of a run before version 0.1.0 is a commit of a private history: it is not in
 this repository.
 
-`drm_mini.py`, `search_qa.py`, `gdv.py`, the `eval` command of `race_qa.py`
+`drm_mini.py`, `drm_gen_run.py`, `search_qa.py`, `gdv.py`, the `eval` command of `race_qa.py`
 and the `train` and `eval` commands of `gdv_arms.py` write their file at the
 end of a run.
 `race_qa.py` and `gdv_arms.py` measure one arm in one call, so they add the

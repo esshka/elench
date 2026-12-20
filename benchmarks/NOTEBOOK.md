@@ -2223,3 +2223,74 @@ requests).
 - Result: no change to `contradicts_threshold`. A lower threshold is
   possible with `jev-1.16.0`, but one true conflict is too few to set it.
 - The answers are in `analysis/contradicts_jev116.json`.
+
+## Generated suite for derived memories (2026-12-20)
+
+The small suite gives the primary result for derived memories (`elench` 14
+of 14 against `rag` 6 of 14). But it has 20 scenarios that we wrote, and we
+gave each manifest. A missing edge decreased the result to 1 of 6. The
+generated suite has more scenarios, chains of conclusions, and a mode where
+the model gives the manifest. The manual is in
+[README.md](README.md#the-generated-suite-for-derived-memories).
+
+- 168 scenarios from 12 templates: 72 `update`, 36 `multi-update`, 24
+  `cosmetic` and 36 `control`, with chains of one to three conclusions.
+- 42 distractors for each scenario and 5 places in the context, as in the
+  run `drm-distract`.
+- Jev `jev-1.16.0` with the prompt set `prompts-3`. The reader and the judge
+  are those of the earlier runs.
+
+The number of calls with empty caches, from `--estimate`:
+
+| Call type | Pilot, the first 20 scenarios | All 168 scenarios |
+| --- | --- | --- |
+| Reader and judge | 372 | 3120 |
+| Agent manifest | 40 | 348 |
+| Rebuild by System 2 | 72 | 624 |
+| Jev requests | 720 | 6084 |
+
+The three modes of the engine with Jev have the same facts, so they pay for
+the Jev requests one time. The estimated cost is $0.06 for the pilot and
+$0.50 for all scenarios.
+
+### The rules, written before the first paid call
+
+**The pilot** has 13 scenarios where the new value changes the answer. That
+is too few for a gap, so the pilot makes no statement about a gap. It tells
+if the suite is sound. All scenarios run only if each condition is true:
+
+1. No mode has more than 2 error rows.
+2. In `elench`, `supersedes found` is 0.80 or more.
+3. A person reads each wrong answer of `full` about a last conclusion. No
+   failure comes from a wrong answer of the generator or from a question
+   with two meanings.
+
+If a condition is false, the cause is repaired first, and the pilot runs
+again.
+
+**A real gap** between two modes comes from the 108 `update` and
+`multi-update` scenarios, for the question about the last conclusion. For
+each scenario, d is 1 if only the first mode is correct, -1 if only the
+second mode is correct, and 0 if not. The gap is real only if the three
+conditions are true:
+
+1. The net difference is 11 scenarios or more.
+2. The 95 % interval of the mean of d (the mean ± 1.96 × the standard
+   deviation of d / the square root of the number of scenarios) does not
+   have 0 in it.
+3. A person reads 20 of the scenarios where the two modes differ, or all of
+   them if they are fewer. In 16 or more, the cause is a stale conclusion in
+   one context or a rebuilt conclusion in the other one. A different reader
+   answer for the same context is not such a cause.
+
+The statements, each by this rule:
+
+- `elench` against `rag`: the gain of the edges and the rebuild.
+- `elench-agent-manifest` against `rag`: the gain stays when the model gives
+  the manifest.
+- `elench` against `elench-agent-manifest`: the loss from the manifest of
+  the model.
+
+The numbers for each depth (36 scenarios) and for `cosmetic` and `control`
+are in the report, with no statement about a gap. The result is one run, and
+Jev answers near a threshold change between runs.

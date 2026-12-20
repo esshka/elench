@@ -18,6 +18,7 @@ The records of the benchmark runs, with all results, are in
 | `common.py` | The OpenRouter client with a file cache, the reader, the judge, the table |
 | `supersedes_rules.py`, `contradicts_rules.py` | Score candidate rules for a `Supersedes` edge and for a `Contradicts` edge on stored Jev answers |
 | `wording_probe.py`, `noul_probe.py` | Compare wordings of the Jev edge classes, and of two Noul questions, on labelled pairs. They call Jev |
+| `owner_probe.py` | Compares ways to stop an edge to the same attribute of a different person, on the pairs of the generated suite. It calls Jev |
 | `analysis/` | Pairs of facts with the Jev answer and a label from a person |
 | `race_qa.py` | BioASQ factoid questions as a task for the rule evolution |
 | `search_qa.py` | PaperSearchQA questions for an agent with a search tool |

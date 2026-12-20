@@ -2608,3 +2608,39 @@ is a real error of the engine with `jev-1.16.0` and the prompt set
 `prompts-3`: it removes a correct fact and makes a wrong conclusion. In this
 suite it occurs in 34 of the 108 scenarios where the first fact of the user
 changes, and in no `cosmetic` or `control` scenario.
+
+## Probe against edges to a different person (2026-12-20)
+
+The generated suite showed the error: a new value of the user supersedes the
+same attribute of a different person, and the conclusion of that person is
+then rebuilt with a wrong value (0 of 23 correct). `owner_probe.py` compares
+ways to stop these edges. It changes nothing in the engine.
+
+- `engine`: the Choice of the engine (`prompts-3`).
+- `owner`: the Choice with the wording `owner` of the probe of 2026-12-05.
+  With `jev-1.14.0` it had half of the wrong edges, and it lost updates of
+  LongMemEval user facts.
+- `same`: one Noul question in the same request: are the two statements
+  about the same person or the same thing? A variant gives the edge of a
+  Choice only if `same` is at a limit or more. The limits are 0.30 and 0.50.
+
+The pairs: each new value of the generated suite against the value before
+(204 pairs, an edge is correct), against the same attribute of three other
+persons (612 pairs) and, for a `control` scenario, against a different fact
+of the user (36 pairs). And the 150 pairs of the earlier probes. One request
+has all questions of one new statement: 241 requests, about 580,000 tokens.
+
+**What counts, written before the first paid call.** A variant is a
+candidate for the engine only if each condition is true, against `engine`
+in the same run:
+
+1. It removes 90 % or more of the wrong edges to a different person in the
+   generated pairs.
+2. It finds 200 or more of the 204 updates of the generated pairs.
+3. It finds the updates of LongMemEval user facts (30 pairs) that `engine`
+   finds, with a loss of 2 at most.
+4. It has no more wrong edges than `engine` in each other group of pairs.
+
+If no variant is a candidate, the engine does not change. If a variant is a
+candidate, the next step is a plan for the engine and a run of the suites
+with it. The probe alone changes no prompt.

@@ -13,6 +13,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import common  # noqa: E402
 import drm_gen  # noqa: E402
 import drm_gen_run  # noqa: E402
+import owner_probe  # noqa: E402
 import results  # noqa: E402
 from drm_templates import TEMPLATES, USER  # noqa: E402
 
@@ -355,3 +356,37 @@ def test_the_tables_and_the_result_file_have_each_mode(tmp_path, monkeypatch):
     assert (gap["inputs"], gap["mean"], gap["higher"], gap["interval_95"]) == (2, 1.0, 2, [1.0, 1.0])
     assert data["comparisons"]["elench minus elench-agent-manifest"]["equal"] == 2
     assert set(data["per_question"]["arms"]["rag"]) == {"correct", "gold_retrieved", "stale", "tokens", "turns"}
+
+
+def test_the_owner_probe_asks_the_two_choices_and_the_noul_in_one_request():
+    import wording_probe
+
+    rows = owner_probe.pairs()
+    sets = collections.Counter((row["set"], row["update"]) for row in rows)
+    # Each update of a scenario against the value before and against three other persons.
+    assert sets["generated: the value before", True] == 204 and sets["generated: a different person", False] == 3 * 204
+    assert sets["generated: a different fact of the user", False] == 36 and sum(sets.values()) == 852 + 150
+    multi = first("multi-update")
+    second = [row for row in rows if row["new"] == multi["updates"][1]["text"] and row["update"]]
+    assert multi["updates"][0]["text"] in {row["old"] for row in second}
+
+    body = owner_probe.body("new", ["old a", "old b"])
+    assert sorted(body["questions"]) == ["0/engine", "0/owner", "0/same", "1/engine", "1/owner", "1/same"]
+    assert body["questions"]["1/engine"] == {"type": "choice", "instructions": {"question": wording_probe.QUESTION, "existing_statement": "old b"}, "criteria": wording_probe.ENGINE}
+    assert body["questions"]["0/same"]["type"] == "noul" and set(body["questions"]["0/same"]["criteria"]) == {"true", "false"}
+    assert (body["model"], body["state"]) == ("jev-1.16.0", {"new_statement": "new"})
+
+    # A fake Jev: each Choice says `supersedes`, and the Noul says yes only for the user.
+    def post(body, sort_keys):
+        assert sort_keys
+        answer = {}
+        for name, question in body["questions"].items():
+            same = "the user" in question["instructions"]["existing_statement"].lower()
+            answer[name] = {"noul": 0.9 if same else 0.1} if name.endswith("/same") else {"probabilities": {"supersedes": 0.95, "contradicts": 0.0}}
+        return answer
+
+    lines = {(line["pairs"], line["value"]): line for line in owner_probe.score(owner_probe.run(rows[:400], post))}
+    person = lines["generated: a different person", "wrong edges"]
+    assert (person["engine (prompts-3)"], person["owner"], person["engine, same >= 0.50"]) == (person["of"], person["of"], 0)
+    found = lines["generated: the value before", "updates found"]
+    assert found["engine, same >= 0.30"] == found["owner, same >= 0.50"] == found["of"]

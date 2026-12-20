@@ -1,0 +1,1037 @@
+{
+  "formats": [
+    "json",
+    "csv",
+    "markdown",
+    "yaml"
+  ],
+  "methods": {
+    "bypass": {
+      "absent_initial": 0,
+      "absent_initial_cases": 0,
+      "changed": 832,
+      "changed_cases": 320,
+      "dirty": {
+        "f1": 0.9206,
+        "fn": 160,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.8529,
+        "tp": 928
+      },
+      "edges": {
+        "f1": 0.9524,
+        "fn": 64,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.9091,
+        "tp": 640
+      },
+      "edits": {
+        "aggregate": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "branch-switch": {
+          "exact": 32,
+          "lost": 32,
+          "stale": 0
+        },
+        "cancel": {
+          "exact": 32,
+          "lost": 128,
+          "stale": 0
+        },
+        "delete-field": {
+          "exact": 32,
+          "lost": 32,
+          "stale": 0
+        },
+        "delete-row": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "inactive-branch": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "insert-row": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "missing-field": {
+          "exact": 32,
+          "lost": 32,
+          "stale": 0
+        },
+        "price": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "quantity": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "reformat": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "same-result": {
+          "exact": 32,
+          "lost": 32,
+          "stale": 0
+        },
+        "shared-input": {
+          "exact": 0,
+          "lost": 0,
+          "stale": 160
+        },
+        "threshold": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "unused-field": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "unused-row": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        }
+      },
+      "exact": 480,
+      "lost": 256,
+      "lost_cases": 160,
+      "lost_clean": 0,
+      "lost_clean_cases": 0,
+      "notes": 4096,
+      "pairs": 512,
+      "stale": 160,
+      "stale_cases": 32
+    },
+    "cell-reads": {
+      "absent_initial": 0,
+      "absent_initial_cases": 0,
+      "changed": 832,
+      "changed_cases": 320,
+      "dirty": {
+        "f1": 0.9206,
+        "fn": 160,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.8529,
+        "tp": 928
+      },
+      "edges": {
+        "f1": 0.9524,
+        "fn": 64,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.9091,
+        "tp": 640
+      },
+      "edits": {
+        "aggregate": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "branch-switch": {
+          "exact": 32,
+          "lost": 32,
+          "stale": 0
+        },
+        "cancel": {
+          "exact": 32,
+          "lost": 128,
+          "stale": 0
+        },
+        "delete-field": {
+          "exact": 32,
+          "lost": 32,
+          "stale": 0
+        },
+        "delete-row": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "inactive-branch": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "insert-row": {
+          "exact": 0,
+          "lost": 0,
+          "stale": 32
+        },
+        "missing-field": {
+          "exact": 0,
+          "lost": 0,
+          "stale": 96
+        },
+        "price": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "quantity": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "reformat": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "same-result": {
+          "exact": 32,
+          "lost": 32,
+          "stale": 0
+        },
+        "shared-input": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "threshold": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "unused-field": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "unused-row": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        }
+      },
+      "exact": 448,
+      "lost": 224,
+      "lost_cases": 128,
+      "lost_clean": 0,
+      "lost_clean_cases": 0,
+      "notes": 4096,
+      "pairs": 512,
+      "stale": 128,
+      "stale_cases": 64
+    },
+    "cell-text": {
+      "absent_initial": 64,
+      "absent_initial_cases": 32,
+      "changed": 832,
+      "changed_cases": 320,
+      "dirty": {
+        "f1": 0.2174,
+        "fn": 948,
+        "fp": 60,
+        "precision": 0.7,
+        "recall": 0.1287,
+        "tp": 140
+      },
+      "edges": {
+        "f1": 0.2538,
+        "fn": 572,
+        "fp": 204,
+        "precision": 0.3929,
+        "recall": 0.1875,
+        "tp": 132
+      },
+      "edits": {
+        "aggregate": {
+          "exact": 0,
+          "lost": 64,
+          "stale": 32
+        },
+        "branch-switch": {
+          "exact": 0,
+          "lost": 64,
+          "stale": 32
+        },
+        "cancel": {
+          "exact": 0,
+          "lost": 64,
+          "stale": 0
+        },
+        "delete-field": {
+          "exact": 0,
+          "lost": 80,
+          "stale": 32
+        },
+        "delete-row": {
+          "exact": 0,
+          "lost": 96,
+          "stale": 32
+        },
+        "inactive-branch": {
+          "exact": 32,
+          "lost": 64,
+          "stale": 0
+        },
+        "insert-row": {
+          "exact": 0,
+          "lost": 64,
+          "stale": 32
+        },
+        "missing-field": {
+          "exact": 0,
+          "lost": 0,
+          "stale": 32
+        },
+        "price": {
+          "exact": 0,
+          "lost": 0,
+          "stale": 64
+        },
+        "quantity": {
+          "exact": 0,
+          "lost": 64,
+          "stale": 120
+        },
+        "reformat": {
+          "exact": 32,
+          "lost": 64,
+          "stale": 0
+        },
+        "same-result": {
+          "exact": 0,
+          "lost": 64,
+          "stale": 0
+        },
+        "shared-input": {
+          "exact": 0,
+          "lost": 36,
+          "stale": 124
+        },
+        "threshold": {
+          "exact": 0,
+          "lost": 64,
+          "stale": 32
+        },
+        "unused-field": {
+          "exact": 28,
+          "lost": 72,
+          "stale": 0
+        },
+        "unused-row": {
+          "exact": 32,
+          "lost": 64,
+          "stale": 0
+        }
+      },
+      "exact": 124,
+      "lost": 924,
+      "lost_cases": 448,
+      "lost_clean": 828,
+      "lost_clean_cases": 416,
+      "notes": 4096,
+      "pairs": 512,
+      "stale": 532,
+      "stale_cases": 320
+    },
+    "cell-text-long": {
+      "absent_initial": 0,
+      "absent_initial_cases": 0,
+      "changed": 832,
+      "changed_cases": 320,
+      "dirty": {
+        "f1": 0.114,
+        "fn": 1000,
+        "fp": 368,
+        "precision": 0.193,
+        "recall": 0.0809,
+        "tp": 88
+      },
+      "edges": {
+        "f1": 0.2703,
+        "fn": 544,
+        "fp": 320,
+        "precision": 0.3333,
+        "recall": 0.2273,
+        "tp": 160
+      },
+      "edits": {
+        "aggregate": {
+          "exact": 0,
+          "lost": 0,
+          "stale": 32
+        },
+        "branch-switch": {
+          "exact": 0,
+          "lost": 32,
+          "stale": 64
+        },
+        "cancel": {
+          "exact": 0,
+          "lost": 0,
+          "stale": 0
+        },
+        "delete-field": {
+          "exact": 0,
+          "lost": 0,
+          "stale": 96
+        },
+        "delete-row": {
+          "exact": 0,
+          "lost": 0,
+          "stale": 32
+        },
+        "inactive-branch": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "insert-row": {
+          "exact": 0,
+          "lost": 0,
+          "stale": 32
+        },
+        "missing-field": {
+          "exact": 0,
+          "lost": 0,
+          "stale": 96
+        },
+        "price": {
+          "exact": 0,
+          "lost": 0,
+          "stale": 128
+        },
+        "quantity": {
+          "exact": 0,
+          "lost": 0,
+          "stale": 120
+        },
+        "reformat": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "same-result": {
+          "exact": 0,
+          "lost": 184,
+          "stale": 0
+        },
+        "shared-input": {
+          "exact": 0,
+          "lost": 4,
+          "stale": 156
+        },
+        "threshold": {
+          "exact": 0,
+          "lost": 0,
+          "stale": 32
+        },
+        "unused-field": {
+          "exact": 0,
+          "lost": 192,
+          "stale": 0
+        },
+        "unused-row": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        }
+      },
+      "exact": 96,
+      "lost": 412,
+      "lost_cases": 84,
+      "lost_clean": 368,
+      "lost_clean_cases": 84,
+      "notes": 4096,
+      "pairs": 512,
+      "stale": 788,
+      "stale_cases": 320
+    },
+    "cell-trace": {
+      "absent_initial": 0,
+      "absent_initial_cases": 0,
+      "changed": 832,
+      "changed_cases": 320,
+      "dirty": {
+        "f1": 1.0,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tp": 1088
+      },
+      "edges": {
+        "f1": 1.0,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tp": 704
+      },
+      "edits": {
+        "aggregate": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "branch-switch": {
+          "exact": 32,
+          "lost": 32,
+          "stale": 0
+        },
+        "cancel": {
+          "exact": 32,
+          "lost": 128,
+          "stale": 0
+        },
+        "delete-field": {
+          "exact": 32,
+          "lost": 32,
+          "stale": 0
+        },
+        "delete-row": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "inactive-branch": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "insert-row": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "missing-field": {
+          "exact": 32,
+          "lost": 32,
+          "stale": 0
+        },
+        "price": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "quantity": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "reformat": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "same-result": {
+          "exact": 32,
+          "lost": 32,
+          "stale": 0
+        },
+        "shared-input": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "threshold": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "unused-field": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "unused-row": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        }
+      },
+      "exact": 512,
+      "lost": 256,
+      "lost_cases": 160,
+      "lost_clean": 0,
+      "lost_clean_cases": 0,
+      "notes": 4096,
+      "pairs": 512,
+      "stale": 0,
+      "stale_cases": 0
+    },
+    "prefetch": {
+      "absent_initial": 0,
+      "absent_initial_cases": 0,
+      "changed": 832,
+      "changed_cases": 320,
+      "dirty": {
+        "f1": 0.7816,
+        "fn": 0,
+        "fp": 608,
+        "precision": 0.6415,
+        "recall": 1.0,
+        "tp": 1088
+      },
+      "edges": {
+        "f1": 0.5301,
+        "fn": 0,
+        "fp": 1248,
+        "precision": 0.3607,
+        "recall": 1.0,
+        "tp": 704
+      },
+      "edits": {
+        "aggregate": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "branch-switch": {
+          "exact": 0,
+          "lost": 96,
+          "stale": 0
+        },
+        "cancel": {
+          "exact": 0,
+          "lost": 160,
+          "stale": 0
+        },
+        "delete-field": {
+          "exact": 0,
+          "lost": 64,
+          "stale": 0
+        },
+        "delete-row": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "inactive-branch": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "insert-row": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "missing-field": {
+          "exact": 32,
+          "lost": 32,
+          "stale": 0
+        },
+        "price": {
+          "exact": 0,
+          "lost": 32,
+          "stale": 0
+        },
+        "quantity": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "reformat": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "same-result": {
+          "exact": 0,
+          "lost": 160,
+          "stale": 0
+        },
+        "shared-input": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "threshold": {
+          "exact": 0,
+          "lost": 128,
+          "stale": 0
+        },
+        "unused-field": {
+          "exact": 0,
+          "lost": 160,
+          "stale": 0
+        },
+        "unused-row": {
+          "exact": 0,
+          "lost": 32,
+          "stale": 0
+        }
+      },
+      "exact": 256,
+      "lost": 864,
+      "lost_cases": 288,
+      "lost_clean": 608,
+      "lost_clean_cases": 256,
+      "notes": 4096,
+      "pairs": 512,
+      "stale": 0,
+      "stale_cases": 0
+    },
+    "row-text": {
+      "absent_initial": 64,
+      "absent_initial_cases": 32,
+      "changed": 832,
+      "changed_cases": 320,
+      "dirty": {
+        "f1": 0.4298,
+        "fn": 604,
+        "fp": 680,
+        "precision": 0.4158,
+        "recall": 0.4449,
+        "tp": 484
+      },
+      "edges": {
+        "f1": 0.2961,
+        "fn": 444,
+        "fp": 792,
+        "precision": 0.2471,
+        "recall": 0.3693,
+        "tp": 260
+      },
+      "edits": {
+        "aggregate": {
+          "exact": 0,
+          "lost": 120,
+          "stale": 16
+        },
+        "branch-switch": {
+          "exact": 0,
+          "lost": 96,
+          "stale": 0
+        },
+        "cancel": {
+          "exact": 0,
+          "lost": 160,
+          "stale": 0
+        },
+        "delete-field": {
+          "exact": 0,
+          "lost": 112,
+          "stale": 28
+        },
+        "delete-row": {
+          "exact": 0,
+          "lost": 120,
+          "stale": 16
+        },
+        "inactive-branch": {
+          "exact": 28,
+          "lost": 72,
+          "stale": 0
+        },
+        "insert-row": {
+          "exact": 0,
+          "lost": 64,
+          "stale": 32
+        },
+        "missing-field": {
+          "exact": 0,
+          "lost": 64,
+          "stale": 0
+        },
+        "price": {
+          "exact": 0,
+          "lost": 48,
+          "stale": 16
+        },
+        "quantity": {
+          "exact": 0,
+          "lost": 76,
+          "stale": 56
+        },
+        "reformat": {
+          "exact": 32,
+          "lost": 64,
+          "stale": 0
+        },
+        "same-result": {
+          "exact": 0,
+          "lost": 160,
+          "stale": 0
+        },
+        "shared-input": {
+          "exact": 0,
+          "lost": 40,
+          "stale": 120
+        },
+        "threshold": {
+          "exact": 0,
+          "lost": 148,
+          "stale": 0
+        },
+        "unused-field": {
+          "exact": 0,
+          "lost": 160,
+          "stale": 0
+        },
+        "unused-row": {
+          "exact": 8,
+          "lost": 136,
+          "stale": 0
+        }
+      },
+      "exact": 68,
+      "lost": 1640,
+      "lost_cases": 512,
+      "lost_clean": 1448,
+      "lost_clean_cases": 512,
+      "notes": 4096,
+      "pairs": 512,
+      "stale": 284,
+      "stale_cases": 168
+    },
+    "row-text-long": {
+      "absent_initial": 0,
+      "absent_initial_cases": 0,
+      "changed": 832,
+      "changed_cases": 320,
+      "dirty": {
+        "f1": 0.5157,
+        "fn": 300,
+        "fp": 1180,
+        "precision": 0.4004,
+        "recall": 0.7243,
+        "tp": 788
+      },
+      "edges": {
+        "f1": 0.4152,
+        "fn": 332,
+        "fp": 716,
+        "precision": 0.3419,
+        "recall": 0.5284,
+        "tp": 372
+      },
+      "edits": {
+        "aggregate": {
+          "exact": 0,
+          "lost": 16,
+          "stale": 16
+        },
+        "branch-switch": {
+          "exact": 0,
+          "lost": 192,
+          "stale": 0
+        },
+        "cancel": {
+          "exact": 0,
+          "lost": 256,
+          "stale": 0
+        },
+        "delete-field": {
+          "exact": 0,
+          "lost": 36,
+          "stale": 28
+        },
+        "delete-row": {
+          "exact": 0,
+          "lost": 16,
+          "stale": 16
+        },
+        "inactive-branch": {
+          "exact": 28,
+          "lost": 8,
+          "stale": 0
+        },
+        "insert-row": {
+          "exact": 0,
+          "lost": 0,
+          "stale": 32
+        },
+        "missing-field": {
+          "exact": 0,
+          "lost": 160,
+          "stale": 0
+        },
+        "price": {
+          "exact": 0,
+          "lost": 128,
+          "stale": 0
+        },
+        "quantity": {
+          "exact": 4,
+          "lost": 0,
+          "stale": 56
+        },
+        "reformat": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "same-result": {
+          "exact": 0,
+          "lost": 256,
+          "stale": 0
+        },
+        "shared-input": {
+          "exact": 0,
+          "lost": 8,
+          "stale": 152
+        },
+        "threshold": {
+          "exact": 0,
+          "lost": 72,
+          "stale": 0
+        },
+        "unused-field": {
+          "exact": 0,
+          "lost": 256,
+          "stale": 0
+        },
+        "unused-row": {
+          "exact": 16,
+          "lost": 32,
+          "stale": 0
+        }
+      },
+      "exact": 80,
+      "lost": 1436,
+      "lost_cases": 316,
+      "lost_clean": 1180,
+      "lost_clean_cases": 288,
+      "notes": 4096,
+      "pairs": 512,
+      "stale": 300,
+      "stale_cases": 152
+    },
+    "row-trace": {
+      "absent_initial": 0,
+      "absent_initial_cases": 0,
+      "changed": 832,
+      "changed_cases": 320,
+      "dirty": {
+        "f1": 0.7727,
+        "fn": 0,
+        "fp": 640,
+        "precision": 0.6296,
+        "recall": 1.0,
+        "tp": 1088
+      },
+      "edges": {
+        "f1": 0.5116,
+        "fn": 0,
+        "fp": 1344,
+        "precision": 0.3438,
+        "recall": 1.0,
+        "tp": 704
+      },
+      "edits": {
+        "aggregate": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "branch-switch": {
+          "exact": 0,
+          "lost": 96,
+          "stale": 0
+        },
+        "cancel": {
+          "exact": 0,
+          "lost": 160,
+          "stale": 0
+        },
+        "delete-field": {
+          "exact": 0,
+          "lost": 64,
+          "stale": 0
+        },
+        "delete-row": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "inactive-branch": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "insert-row": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "missing-field": {
+          "exact": 0,
+          "lost": 64,
+          "stale": 0
+        },
+        "price": {
+          "exact": 0,
+          "lost": 32,
+          "stale": 0
+        },
+        "quantity": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "reformat": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "same-result": {
+          "exact": 0,
+          "lost": 160,
+          "stale": 0
+        },
+        "shared-input": {
+          "exact": 32,
+          "lost": 0,
+          "stale": 0
+        },
+        "threshold": {
+          "exact": 0,
+          "lost": 128,
+          "stale": 0
+        },
+        "unused-field": {
+          "exact": 0,
+          "lost": 160,
+          "stale": 0
+        },
+        "unused-row": {
+          "exact": 0,
+          "lost": 32,
+          "stale": 0
+        }
+      },
+      "exact": 224,
+      "lost": 896,
+      "lost_cases": 288,
+      "lost_clean": 640,
+      "lost_clean_cases": 288,
+      "notes": 4096,
+      "pairs": 512,
+      "stale": 0,
+      "stale_cases": 0
+    }
+  },
+  "saved_generations": 128,
+  "seeds": 8,
+  "sequence": {
+    "edits": 288,
+    "histories": 32,
+    "invalidated": 736,
+    "outputs_after_refresh": 2304,
+    "same_value": 256,
+    "saved_generations": 76
+  }
+}

@@ -11,6 +11,7 @@ The records of the benchmark runs, with all results, are in
 | [`reactive.py`](#reactive-embeddings-offline) | Source walks and reactive vectors. No model or API key |
 | [`representations.py`](#four-retrieval-methods-offline) | Four retrieval methods and indexed walks. No model or API key |
 | [`ingest.py`](#autonomous-ingest-offline) | Infer links from document changes and check the stored graph and context. No model or API key |
+| [`structural.py`](#structural-diff-and-automatic-provenance-offline) | Compare row and cell edits with inferred or recorded dependencies. No model or API key |
 | `longmemeval.py` | LongMemEval (`xiaowu0162/longmemeval-cleaned` on Hugging Face) |
 | `drm_mini.py` | A small suite for derived memories. It is our own data, not DRM-Bench |
 | `drm_mini.jsonl` | The 20 scenarios of the small suite |
@@ -559,3 +560,49 @@ A line ID is `revision/source/line`. Revisions start at one and lines
 start at zero. An empty source endpoint on a retraction denotes the
 marker. The extra controls compare an unrelated addition and a version
 that checks the owner's name and uses all prior inputs for a note.
+
+## Structural diff and automatic provenance offline
+
+[Results and limits](NOTEBOOK.md#structural-diff-and-automatic-provenance-results).
+Run from the repository root with Python 3.10 or later.
+
+```bash
+cargo build --offline --release -p elench-runtime --example ingest_probe
+crates/py-bridge/.venv/bin/python -IB benchmarks/structural.py
+cargo test --offline -p elench-runtime --example ingest_probe
+```
+
+The input consists of two tables with unique string IDs and integer
+fields. The common decoder accepts JSON arrays, CSV, simple Markdown
+pipe tables and a small YAML subset. The YAML input is a sequence of
+flat records with JSON scalar syntax. Empty table cells denote absent
+fields. A record keeps its ID across revisions.
+
+- [provenance.py](provenance.py) normalizes the input. A row method
+  uses one line per record with the previous local matcher. A cell
+  method versions each document, record and field tuple separately.
+  A read of an absent field can create an input with the absent state.
+  Reading all keys can create an input with the sorted set of row IDs.
+- The application reads fields, prior results and sets of keys. The
+  reader records inputs between output writes. Each write closes one
+  trace. The text methods ignore the trace and use the previous
+  dependency matcher. The experiment controls access to the application.
+- [provenance_cases.py](provenance_cases.py) supplies the edits, a
+  separate specification of the required inputs and an independent
+  calculation of each output. The application receives no reference
+  links. [structural.py](structural.py) scores actual graph edges,
+  dirty nodes and the notes selected by MaxSAT.
+- The Rust [probe](../crates/runtime/examples/ingest_probe.rs) applies
+  the full test in memory. It also commits and reopens each generation
+  of the complete trace for the first seed. Use `--memory` to skip
+  that additional storage check. Use `--seeds N` to vary the number
+  of initial data sets. The default is eight.
+- The sequence test runs the application again after each change. The
+  probe uses the new calculations for dirty nodes in graph order.
+  It replaces the manifest even when a node keeps its text and ID.
+  A change of text creates a new node that supersedes the previous one.
+
+The default output folder is `benchmarks/runs/structural/`. Use
+`--run NAME` to change the last part. See `summary.json` and one JSONL
+file per method. Each item names the edit and lists stale outputs,
+missing unchanged outputs and errors in the dirty set.

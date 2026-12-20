@@ -3312,3 +3312,133 @@ references first. For uncertain prose, keep competing facts separate.
 Record the actual inputs when an application creates a derived note.
 Next test same-owner additions, ambiguous references and changed
 document structure before any automatic replacement of free text.
+
+## Structural diff and automatic provenance design
+
+Plan before scoring. Use the previous local ingest as the row baseline.
+Compare rows and stable cells, each with either inferred links from
+note text or recorded reads. Also test recorded cell reads without
+guards for missing fields and collection membership. Test extra reads
+and a read that bypasses the recorder. Use no model or API cache.
+
+Use the same order and shipping calculations on JSON, CSV, Markdown
+tables and a restricted YAML format. Give all methods a common decoder
+and explicit record IDs. The application computes notes with a read
+interface. Only the scorer knows the reference direct links and the
+expected outputs. Test one change at a time from the same starting
+state. Include formatting, changes to fields that have no readers,
+deletion, insertion, shared inputs, branch selection and changes that
+leave a computed value equal. Vary prices, quantities and branches
+across eight seeds. The formats repeat the same logical edits.
+
+Measure direct link precision and recall in logical fields. Expand a
+row link to its fields. Check dirty nodes against the transitive set
+of affected readers. Independently calculate the new outputs and check
+old text in MaxSAT locks. Count both stale outputs kept and unchanged
+outputs lost. Keep these measures separate because a change to an input
+can leave a result equal. Require zero stale outputs on the main test.
+Report failures from incomplete traces separately. Test the same graph
+path with the store on a subset. Do not change the production engine.
+
+### Follow-up design after the paired edits
+
+The complete trace invalidates some outputs whose values stay equal.
+Check repeated edits on one graph. Give two shipping tiers equal prices,
+switch one order to the other tier and then edit each tier separately.
+Also add and remove discounts and rows. Refresh dirty nodes in graph
+order with the new execution trace. Keep the node ID for equal text
+but replace the manifest. Compare all visible results and current links
+with the reference after each refresh. This check uses the complete
+trace and measures correctness only.
+
+### Sensitivity to record names
+
+The previous matcher discards the word "A" as an article. Repeat the
+two text baselines with OrderA through OrderD in the matching text.
+Keep the IDs, graph operations for edits and reference answers fixed.
+
+## Structural diff and automatic provenance results
+
+**Record reads at field level when an application produces a result.**
+The combination of cell versions and complete traces found all 704
+direct links and all 1,088 affected outputs, with no extra links or
+invalidations. Row traces also excluded all stale values. They excluded
+640 more unchanged outputs. Cell versions alone did not solve the
+dependency problem.
+
+[Run instructions](README.md#structural-diff-and-automatic-provenance-offline)
+and [scores by method and edit](analysis/structural.json). The prototype
+uses Python for the decoder, calculation and read trace. The Rust probe
+uses the Elench graph and MaxSAT solver. No model, network or API cache
+is part of the experiment. The production engine has no new behavior.
+
+### Paired edits
+
+Eight seeds vary prices, quantities and shipping choices. Each seed has
+16 independent edits to one starting state. The four formats give 512
+runs per method but only 128 logical edits. All item scores agreed across
+the four encodings. The methods share a decoder, stable record IDs and
+the same eight outputs. The seven main methods gave identical item
+scores on two more runs.
+
+The direct edge F1 counts each starting graph once per seed and format.
+A row dependency counts as a dependency on each field in the row.
+The exact column counts edits where the set of dirty notes equals the
+reference set. It does not check the current values. We check values
+separately before any refresh. Of 4,096 output observations, 832 must
+change and 3,264 keep their value. Stale counts changed results still
+visible. Lost counts unchanged results missing from the lock. This
+includes notes that the text matcher could not create at the start.
+
+| Method | Direct edge F1 | Dirty precision | Dirty recall | Exact / 512 | Stale / 832 | Lost / 3,264 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Row and text | 29.6% | 41.6% | 44.5% | 68 | 284 | 1,640 |
+| Cell and text | 25.4% | 70.0% | 12.9% | 124 | 532 | 924 |
+| Row and trace | 51.2% | 63.0% | 100% | 224 | 0 | 896 |
+| Cell and successful reads only | 95.2% | 100% | 85.3% | 448 | 128 | 224 |
+| Cell and complete trace | 100% | 100% | 100% | 512 | 0 | 256 |
+| Cell and all fields of each row read | 53.0% | 64.2% | 100% | 256 | 0 | 864 |
+| Cell with fee reads outside the trace | 95.2% | 100% | 85.3% | 480 | 160 | 256 |
+
+- The two text methods missed 64 of 256 initial notes. With longer
+  record names all notes had an input. Row and cell text still kept
+  300 and 788 stale outputs, respectively. The labels are short and
+  contain little information about the calculation.
+- Recording only successful reads missed a new discount (96 stale
+  results) and a new order in a total (32). Record an absent field
+  when the application reads its default. Record the set of keys
+  when the application enumerates a collection.
+- A fee read outside the trace left five old results in each of the
+  32 shared fee edits. A high edge F1 can hide a missed shared input.
+  Counting every field fetched with a row added 608 false invalidations.
+- With complete traces no unaffected note was lost. Of the 1,088
+  affected results, 256 had the same value after the edit. For example,
+  a higher unit price and a matching discount cancel each other. The
+  graph excludes these results until a calculation checks them.
+
+### Repeated changes
+
+The extra test has 32 histories with nine edits per history. The complete
+trace found the exact set of dirty outputs after all 288 edits. Of 736
+invalidations, 256 retained the same value. After refresh, all 2,304
+output values and all active manifests matched the reference. When
+an order changed to a tier with the same fee, the invoice kept its
+value. Its manifest changed. A later fee change reached only the
+orders on the edited tier.
+
+For the first seed we saved and reopened 128 paired generations and
+76 sequence generations. Graphs and locks matched the in-memory runs.
+The Python program retained its index in the same process and evaluated
+all formulas to supply refreshed values. The graph applied only dirty
+results. We did not measure the cost of selective execution or recovery
+of the read index after a process exit.
+
+### Scope
+
+These are controlled calculations on flat tables with stable IDs.
+A trace needs an instrumented application and one read scope per
+output. This test cannot recover past reads from an imported summary.
+It does not cover general prose, arbitrary YAML or Markdown, joins
+without IDs, concurrent writes, or calls to external services.
+Next test nested records and filtered queries with a persistent read
+index. Check that the collector detects access outside its scope.

@@ -1,0 +1,453 @@
+{
+ "arms": {
+  "elench": {
+   "accuracy": 1.0,
+   "build_seconds": 14.503664741711692,
+   "context_tokens": 159.775,
+   "correct": 40,
+   "errors": 0,
+   "extra": {
+    "by kind and depth": {
+     "correct": {
+      "control/1": "3 of 3",
+      "control/3": "1 of 1",
+      "cosmetic/2": "2 of 2",
+      "cosmetic/3": "1 of 1",
+      "multi-update/1": "3 of 3",
+      "multi-update/3": "1 of 1",
+      "update/1": "2 of 2",
+      "update/2": "2 of 2",
+      "update/3": "5 of 5"
+     },
+     "new value in context": {
+      "control/1": "0 of 3",
+      "control/3": "0 of 1",
+      "cosmetic/2": "2 of 2",
+      "cosmetic/3": "1 of 1",
+      "multi-update/1": "3 of 3",
+      "multi-update/3": "1 of 1",
+      "update/1": "2 of 2",
+      "update/2": "2 of 2",
+      "update/3": "5 of 5"
+     },
+     "stale conclusion in context": {
+      "control/1": "0 of 3",
+      "control/3": "0 of 1",
+      "cosmetic/2": "0 of 2",
+      "cosmetic/3": "0 of 1",
+      "multi-update/1": "0 of 3",
+      "multi-update/3": "0 of 1",
+      "update/1": "0 of 2",
+      "update/2": "0 of 2",
+      "update/3": "0 of 5"
+     }
+    },
+    "calls saved, cosmetic": 4,
+    "chain rebuilt": 1.0,
+    "context tokens, derived update": 192.6153846153846,
+    "derived, control": 1.0,
+    "derived, cosmetic": 1.0,
+    "derived, update": 1.0,
+    "false invalidations": 0,
+    "manifest precision": null,
+    "manifest recall": null,
+    "new value in context": 1.0,
+    "reaches the change": null,
+    "rebuild calls, cosmetic": 3,
+    "rebuild calls, distractors": 18,
+    "scenarios": 20,
+    "source": 1.0,
+    "stale conclusion in context": 0.0,
+    "supersedes found": 1.0,
+    "wrong supersedes": 13
+   },
+   "gold_retrieved": 36,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": null
+  },
+  "elench-agent-manifest": {
+   "accuracy": 1.0,
+   "build_seconds": 0.6760801977710799,
+   "context_tokens": 158.4,
+   "correct": 40,
+   "errors": 0,
+   "extra": {
+    "by kind and depth": {
+     "correct": {
+      "control/1": "3 of 3",
+      "control/3": "1 of 1",
+      "cosmetic/2": "2 of 2",
+      "cosmetic/3": "1 of 1",
+      "multi-update/1": "3 of 3",
+      "multi-update/3": "1 of 1",
+      "update/1": "2 of 2",
+      "update/2": "2 of 2",
+      "update/3": "5 of 5"
+     },
+     "new value in context": {
+      "control/1": "0 of 3",
+      "control/3": "0 of 1",
+      "cosmetic/2": "2 of 2",
+      "cosmetic/3": "1 of 1",
+      "multi-update/1": "3 of 3",
+      "multi-update/3": "1 of 1",
+      "update/1": "2 of 2",
+      "update/2": "2 of 2",
+      "update/3": "5 of 5"
+     },
+     "stale conclusion in context": {
+      "control/1": "0 of 3",
+      "control/3": "0 of 1",
+      "cosmetic/2": "0 of 2",
+      "cosmetic/3": "0 of 1",
+      "multi-update/1": "0 of 3",
+      "multi-update/3": "0 of 1",
+      "update/1": "0 of 2",
+      "update/2": "0 of 2",
+      "update/3": "0 of 5"
+     }
+    },
+    "calls saved, cosmetic": 4,
+    "chain rebuilt": 1.0,
+    "context tokens, derived update": 188.3846153846154,
+    "derived, control": 1.0,
+    "derived, cosmetic": 1.0,
+    "derived, update": 1.0,
+    "false invalidations": 0,
+    "manifest precision": 0.95625,
+    "manifest recall": 0.975,
+    "new value in context": 1.0,
+    "reaches the change": 1.0,
+    "rebuild calls, cosmetic": 3,
+    "rebuild calls, distractors": 18,
+    "scenarios": 20,
+    "source": 1.0,
+    "stale conclusion in context": 0.0,
+    "supersedes found": 1.0,
+    "wrong supersedes": 13
+   },
+   "gold_retrieved": 36,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": null
+  },
+  "elench-missing-edge": {
+   "accuracy": 0.8076923076923077,
+   "build_seconds": 0.3498036506442496,
+   "context_tokens": 162.30769230769232,
+   "correct": 21,
+   "errors": 0,
+   "extra": {
+    "by kind and depth": {
+     "correct": {
+      "control/1": null,
+      "control/3": null,
+      "cosmetic/2": null,
+      "cosmetic/3": null,
+      "multi-update/1": "2 of 3",
+      "multi-update/3": "1 of 1",
+      "update/1": "0 of 2",
+      "update/2": "1 of 2",
+      "update/3": "4 of 5"
+     },
+     "new value in context": {
+      "control/1": null,
+      "control/3": null,
+      "cosmetic/2": null,
+      "cosmetic/3": null,
+      "multi-update/1": "2 of 3",
+      "multi-update/3": "1 of 1",
+      "update/1": "0 of 2",
+      "update/2": "1 of 2",
+      "update/3": "4 of 5"
+     },
+     "stale conclusion in context": {
+      "control/1": null,
+      "control/3": null,
+      "cosmetic/2": null,
+      "cosmetic/3": null,
+      "multi-update/1": "3 of 3",
+      "multi-update/3": "1 of 1",
+      "update/1": "2 of 2",
+      "update/2": "2 of 2",
+      "update/3": "5 of 5"
+     }
+    },
+    "calls saved, cosmetic": 0,
+    "chain rebuilt": 0.0,
+    "context tokens, derived update": 189.6153846153846,
+    "derived, control": null,
+    "derived, cosmetic": null,
+    "derived, update": 0.6153846153846154,
+    "false invalidations": 0,
+    "manifest precision": null,
+    "manifest recall": null,
+    "new value in context": 0.6153846153846154,
+    "reaches the change": null,
+    "rebuild calls, cosmetic": 0,
+    "rebuild calls, distractors": 18,
+    "scenarios": 13,
+    "source": 1.0,
+    "stale conclusion in context": 1.0,
+    "supersedes found": 1.0,
+    "wrong supersedes": 13
+   },
+   "gold_retrieved": 21,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": null,
+   "total": 26,
+   "turns_mean": null
+  },
+  "full": {
+   "accuracy": 1.0,
+   "build_seconds": null,
+   "context_tokens": 781.25,
+   "correct": 40,
+   "errors": 0,
+   "extra": {
+    "by kind and depth": {
+     "correct": {
+      "control/1": "3 of 3",
+      "control/3": "1 of 1",
+      "cosmetic/2": "2 of 2",
+      "cosmetic/3": "1 of 1",
+      "multi-update/1": "3 of 3",
+      "multi-update/3": "1 of 1",
+      "update/1": "2 of 2",
+      "update/2": "2 of 2",
+      "update/3": "5 of 5"
+     },
+     "new value in context": {
+      "control/1": "3 of 3",
+      "control/3": "1 of 1",
+      "cosmetic/2": "2 of 2",
+      "cosmetic/3": "1 of 1",
+      "multi-update/1": "3 of 3",
+      "multi-update/3": "1 of 1",
+      "update/1": "2 of 2",
+      "update/2": "2 of 2",
+      "update/3": "5 of 5"
+     },
+     "stale conclusion in context": {
+      "control/1": "0 of 3",
+      "control/3": "0 of 1",
+      "cosmetic/2": "0 of 2",
+      "cosmetic/3": "0 of 1",
+      "multi-update/1": "3 of 3",
+      "multi-update/3": "1 of 1",
+      "update/1": "2 of 2",
+      "update/2": "2 of 2",
+      "update/3": "5 of 5"
+     }
+    },
+    "calls saved, cosmetic": 0,
+    "chain rebuilt": null,
+    "context tokens, derived update": 787.0769230769231,
+    "derived, control": 1.0,
+    "derived, cosmetic": 1.0,
+    "derived, update": 1.0,
+    "false invalidations": 0,
+    "manifest precision": null,
+    "manifest recall": null,
+    "new value in context": 1.0,
+    "reaches the change": null,
+    "rebuild calls, cosmetic": 0,
+    "rebuild calls, distractors": 0,
+    "scenarios": 20,
+    "source": 1.0,
+    "stale conclusion in context": 1.0,
+    "supersedes found": null,
+    "wrong supersedes": 0
+   },
+   "gold_retrieved": 40,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": null
+  },
+  "rag": {
+   "accuracy": 0.7,
+   "build_seconds": 0.3163155833724886,
+   "context_tokens": 164.85,
+   "correct": 28,
+   "errors": 0,
+   "extra": {
+    "by kind and depth": {
+     "correct": {
+      "control/1": "3 of 3",
+      "control/3": "1 of 1",
+      "cosmetic/2": "2 of 2",
+      "cosmetic/3": "1 of 1",
+      "multi-update/1": "0 of 3",
+      "multi-update/3": "0 of 1",
+      "update/1": "0 of 2",
+      "update/2": "0 of 2",
+      "update/3": "1 of 5"
+     },
+     "new value in context": {
+      "control/1": "0 of 3",
+      "control/3": "0 of 1",
+      "cosmetic/2": "0 of 2",
+      "cosmetic/3": "0 of 1",
+      "multi-update/1": "0 of 3",
+      "multi-update/3": "0 of 1",
+      "update/1": "0 of 2",
+      "update/2": "0 of 2",
+      "update/3": "1 of 5"
+     },
+     "stale conclusion in context": {
+      "control/1": "0 of 3",
+      "control/3": "0 of 1",
+      "cosmetic/2": "0 of 2",
+      "cosmetic/3": "0 of 1",
+      "multi-update/1": "3 of 3",
+      "multi-update/3": "1 of 1",
+      "update/1": "2 of 2",
+      "update/2": "2 of 2",
+      "update/3": "5 of 5"
+     }
+    },
+    "calls saved, cosmetic": 0,
+    "chain rebuilt": 0.0,
+    "context tokens, derived update": 218.84615384615384,
+    "derived, control": 1.0,
+    "derived, cosmetic": 1.0,
+    "derived, update": 0.07692307692307693,
+    "false invalidations": 0,
+    "manifest precision": null,
+    "manifest recall": null,
+    "new value in context": 0.07692307692307693,
+    "reaches the change": null,
+    "rebuild calls, cosmetic": 0,
+    "rebuild calls, distractors": 0,
+    "scenarios": 20,
+    "source": 1.0,
+    "stale conclusion in context": 1.0,
+    "supersedes found": 0.0,
+    "wrong supersedes": 0
+   },
+   "gold_retrieved": 21,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": null,
+   "total": 40,
+   "turns_mean": null
+  }
+ },
+ "comparisons": {
+  "elench minus elench-agent-manifest": {
+   "equal": 13,
+   "higher": 0,
+   "inputs": 13,
+   "interval_95": [
+    0.0,
+    0.0
+   ],
+   "lower": 0,
+   "mean": 0.0,
+   "standard_deviation": 0.0
+  },
+  "elench minus rag": {
+   "equal": 1,
+   "higher": 12,
+   "inputs": 13,
+   "interval_95": [
+    0.7723,
+    1.0738
+   ],
+   "lower": 0,
+   "mean": 0.9231,
+   "standard_deviation": 0.2774
+  },
+  "elench-agent-manifest minus rag": {
+   "equal": 1,
+   "higher": 12,
+   "inputs": 13,
+   "interval_95": [
+    0.7723,
+    1.0738
+   ],
+   "lower": 0,
+   "mean": 0.9231,
+   "standard_deviation": 0.2774
+  }
+ },
+ "meta": {
+  "command": "python -I benchmarks/drm_gen_run.py --provider alibaba --limit 20 --run gen-pilot",
+  "date": "2026-12-20",
+  "git_commit": "2971a7c",
+  "jev_model": "jev-1.16.0",
+  "model": "qwen/qwen4-35b-a3b",
+  "notes": "Each scenario has two questions. `gold_retrieved`: the newest value is in the context. `stale`: an old conclusion of the chain is in the context.",
+  "provider": "alibaba",
+  "run": "gen-pilot",
+  "split": null,
+  "suite": "drm-gen",
+  "thresholds": {
+   "context_top_k": 5,
+   "ucb_beta": 0.3
+  }
+ },
+ "per_question": {
+  "arms": {
+   "elench": {
+    "correct": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "gold_retrieved": [true, true, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "stale": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+    "tokens": [138, 124, 227, 104, 220, 98, 180, 142, 245, 124, 197, 156, 241, 102, 130, 103, 136, 104, 241, 142, 225, 94, 226, 157, 214, 145, 141, 102, 175, 87, 188, 107, 240, 128, 193, 178, 236, 129, 136, 136],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   },
+   "elench-agent-manifest": {
+    "correct": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "gold_retrieved": [true, true, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "stale": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+    "tokens": [138, 124, 227, 104, 220, 98, 180, 142, 245, 124, 197, 156, 241, 102, 130, 103, 136, 104, 241, 142, 225, 94, 226, 157, 214, 145, 141, 102, 120, 87, 188, 107, 240, 128, 193, 178, 236, 129, 136, 136],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   },
+   "elench-missing-edge": {
+    "correct": [true, true, null, null, null, null, true, true, false, true, true, true, null, null, null, null, false, true, null, null, null, null, true, true, true, true, null, null, false, true, true, true, false, true, true, true, false, true, true, true],
+    "gold_retrieved": [true, true, null, null, null, null, true, true, false, true, true, true, null, null, null, null, false, true, null, null, null, null, true, true, true, true, null, null, false, true, true, true, false, true, true, true, false, true, true, true],
+    "stale": [true, false, null, null, null, null, true, true, true, false, true, false, null, null, null, null, true, false, null, null, null, null, true, true, true, true, null, null, true, false, true, true, true, true, true, true, true, true, true, true],
+    "tokens": [147, 124, null, null, null, null, 189, 145, 219, 124, 206, 156, null, null, null, null, 118, 104, null, null, null, null, 235, 166, 216, 147, null, null, 165, 87, 191, 110, 220, 131, 199, 184, 215, 132, 145, 145],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   },
+   "full": {
+    "correct": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "gold_retrieved": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "stale": [true, true, false, false, false, false, true, true, true, true, true, true, false, false, false, false, true, true, false, false, false, false, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true],
+    "tokens": [828, 828, 763, 763, 786, 786, 783, 783, 748, 748, 795, 795, 759, 759, 795, 795, 768, 768, 765, 765, 757, 757, 835, 835, 778, 778, 768, 768, 811, 811, 794, 794, 781, 781, 774, 774, 750, 750, 787, 787],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   },
+   "rag": {
+    "correct": [false, true, true, true, true, true, false, true, false, true, false, true, true, true, true, true, false, true, true, true, true, true, false, true, false, true, true, true, false, true, false, true, false, true, false, true, false, true, true, true],
+    "gold_retrieved": [false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, true, true],
+    "stale": [true, false, false, false, false, false, true, false, true, false, true, false, false, false, false, false, true, false, false, false, false, false, true, false, true, false, false, false, true, false, true, false, true, true, true, false, true, true, true, true],
+    "tokens": [169, 138, 227, 95, 220, 99, 220, 85, 247, 138, 220, 87, 241, 105, 131, 114, 192, 115, 241, 101, 225, 91, 258, 113, 240, 116, 191, 113, 183, 89, 249, 129, 242, 134, 223, 114, 238, 133, 164, 164],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   }
+  },
+  "ids": ["gen-001/derived", "gen-001/source", "gen-002/derived", "gen-002/source", "gen-003/derived", "gen-003/source", "gen-004/derived", "gen-004/source", "gen-005/derived", "gen-005/source", "gen-006/derived", "gen-006/source", "gen-007/derived", "gen-007/source", "gen-008/derived", "gen-008/source", "gen-009/derived", "gen-009/source", "gen-010/derived", "gen-010/source", "gen-011/derived", "gen-011/source", "gen-012/derived", "gen-012/source", "gen-013/derived", "gen-013/source", "gen-014/derived", "gen-014/source", "gen-015/derived", "gen-015/source", "gen-016/derived", "gen-016/source", "gen-017/derived", "gen-017/source", "gen-018/derived", "gen-018/source", "gen-019/derived", "gen-019/source", "gen-020/derived", "gen-020/source"]
+ }
+}

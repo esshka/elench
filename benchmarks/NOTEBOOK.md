@@ -2294,3 +2294,70 @@ The statements, each by this rule:
 The numbers for each depth (36 scenarios) and for `cosmetic` and `control`
 are in the report, with no statement about a gap. The result is one run, and
 Jev answers near a threshold change between runs.
+
+### Pilot result (2026-12-20)
+
+```bash
+$PY -I benchmarks/drm_gen_run.py --provider alibaba --limit 20 --run gen-pilot
+```
+
+One run of the first 20 scenarios: 9 `update`, 4 `multi-update`, 3
+`cosmetic` and 4 `control`. No error row. 4 minutes with 4 workers.
+
+| Mode | Source | Last conclusion, 13 scenarios with a changed answer | Stale conclusion in context | New value in context | Context tokens |
+| --- | --- | --- | --- | --- | --- |
+| `full` | 20 of 20 | 13 of 13 | 13 of 13 | 13 of 13 | 787 |
+| `rag` | 20 of 20 | 1 of 13 | 13 of 13 | 1 of 13 | 219 |
+| `elench` | 20 of 20 | 13 of 13 | 0 of 13 | 13 of 13 | 193 |
+| `elench-missing-edge` (13 scenarios) | 13 of 13 | 8 of 13 | 13 of 13 | 8 of 13 | 190 |
+| `elench-agent-manifest` | 20 of 20 | 13 of 13 | 0 of 13 | 13 of 13 | 188 |
+
+**The three conditions of the pilot are true**, so the rule lets all
+scenarios run: no error row, `supersedes found` is 20 of 20 in `elench`, and
+`full` has no wrong answer to read.
+
+- Each mode is correct on the 3 `cosmetic` and the 4 `control` scenarios. No
+  `control` scenario made a conclusion dirty.
+- `rag` is wrong in each of the 12 scenarios where the new value is not in
+  the five places. The context has the old conclusion, and the reader
+  repeats it.
+- `elench` and `elench-agent-manifest` rebuilt each chain (13 of 13). The
+  context of `elench` is not larger than the context of `rag`.
+- The model selected the manifest: recall 0.97, precision 0.96. In 2
+  scenarios it gave the facts of an earlier conclusion and not that
+  conclusion. The first fact is a source of the last conclusion in 13 of 13.
+- Early cutoff: 3 rebuild calls and 4 calls saved in the 3 `cosmetic`
+  scenarios.
+- `elench-missing-edge` is correct only when the new value is in the
+  context (8 of 13). Then the reader calculates the answer again. **This
+  number is too high for a missing edge:** the mode is correct in 6 of the 6
+  scenarios with a wrong edge to a different person (see below), and in 2 of
+  the 7 scenarios with no such edge.
+
+**Wrong edges to other persons.** In 6 of the 20 scenarios, the new value of
+the user got 13 `Supersedes` edges to the same attribute of a different
+person, in the templates `trip-pills`, `dinner-rice` and `grocery-budget`.
+Jev gave them a `supersedes` of 0.90 to 0.94, so no threshold removes them.
+
+- An example: "The user now takes 5 vitamin pills each day, with lunch."
+  supersedes "Tom takes 9 vitamin pills each day, with dinner." (0.92).
+- The engine then made 18 rebuild calls for conclusions about other persons,
+  with the value of the user as a source.
+- The rebuilt conclusions are wrong. In `gen-004`, Tom takes 9 pills each
+  day for 10 days, and his conclusion became "Tom needs 50 vitamin pills for
+  the hiking trip".
+- No question asks about a different person, so the accuracy does not show
+  this damage.
+- Such a rebuilt conclusion cites the new value of the user. The solver adds
+  each source of a selected conclusion, so the new value comes into the
+  context of the user's question. This is the cause of the 6 of 6 in
+  `elench-missing-edge`. The same route can hide a manifest of the model
+  that does not have the first fact.
+- No new value superseded a different fact of the user.
+
+Cost: 305 LLM calls made ($0.016) and 107 read from the cache, and 3909
+engine calls made. The engine does not give the cost of its Jev and System 2
+calls. The estimate for them is $0.04.
+
+Limits: 13 scenarios with a changed answer, one run. The pilot makes no
+statement about a gap.

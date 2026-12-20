@@ -16,6 +16,7 @@ elench-solver = { path = "crates/solver", version = "0.1.2" }
 elench-store = { path = "crates/store", version = "0.1.2" }
 elench-runtime = { path = "crates/runtime", version = "0.1.2" }
 
+arrayvec = "0.7"
 blake3 = "1.8"
 futures = "0.3"
 governor = "0.10"

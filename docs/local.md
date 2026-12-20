@@ -275,8 +275,12 @@ reconstructs the current index from the graph when it opens a generation.
 It keeps the graph in memory. A batch shares pages with the original
 graph and the current record index. The first write copies the page
 directory and affected pages. A graph page holds up to 64 nodes, their
-links and a mask of dirty nodes. Node payloads stay shared until edited.
-The ordered indexes use sorted pages of up to 128 entries. Changes to
+links and separate bit masks for dirty and superseded nodes. Incoming
+and outgoing edges share four slots per node. Larger lists can grow
+independently. A page copy shares those lists and the node payloads
+until they change. Opening a generation moves the decoded nodes into
+the graph. The ordered indexes split full pages before insertion. Each
+page holds up to 128 entries. Changes to
 a shared input with many readers can still touch most graph pages.
 These in-memory pages do not change stored snapshots or delta records.
 This mode does not infer relations from arbitrary prose or monitor files

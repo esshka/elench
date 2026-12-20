@@ -83,8 +83,20 @@ impl EvidenceGraph {
     /// Builds the graph again. The state of each node (trust, dirty flag, rule statistics)
     /// stays as stored: an edge marks no node dirty here.
     pub fn restore(snapshot: &GraphSnapshot) -> Result<Self, GraphError> {
+        Self::from_parts(snapshot.nodes.iter().cloned(), &snapshot.edges)
+    }
+
+    /// Move stored payloads into the graph when the caller can give up the snapshot.
+    pub fn restore_owned(snapshot: GraphSnapshot) -> Result<Self, GraphError> {
+        Self::from_parts(snapshot.nodes, &snapshot.edges)
+    }
+
+    fn from_parts(
+        nodes: impl IntoIterator<Item = Node>,
+        edges: &[(NodeId, NodeId, EdgeKind)],
+    ) -> Result<Self, GraphError> {
         let mut graph = Self::new();
-        for node in &snapshot.nodes {
+        for node in nodes {
             // `contains` is false for NaN.
             match node.kind {
                 NodeKind::SourceFact { trust, .. } if !(0.0..=1.0).contains(&trust) => {
@@ -95,9 +107,9 @@ impl EvidenceGraph {
                 }
                 _ => {}
             }
-            graph.insert_node(node.clone())?;
+            graph.insert_node(node)?;
         }
-        for &(from, to, kind) in &snapshot.edges {
+        for &(from, to, kind) in edges {
             graph.link(from, to, kind)?;
         }
         // Only possible after all edges are in the graph.

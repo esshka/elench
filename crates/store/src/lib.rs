@@ -223,11 +223,12 @@ impl Store {
         let read = lift(self.db.begin_read())?;
         let generations = lift(read.open_table(GENERATIONS))?;
         let (stored, depth) = delta::load(&generations, id)?;
-        let mut graph =
-            EvidenceGraph::restore(&stored.graph).map_err(|source| StoreError::InvalidGraph {
+        let mut graph = EvidenceGraph::restore_owned(stored.graph).map_err(|source| {
+            StoreError::InvalidGraph {
                 generation: id,
                 source,
-            })?;
+            }
+        })?;
         self.remember(id, depth, &mut graph);
         Ok(Generation {
             id,

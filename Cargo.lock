@@ -303,6 +303,7 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 name = "elench-core"
 version = "0.1.2"
 dependencies = [
+ "arrayvec",
  "blake3",
  "petgraph",
  "serde",

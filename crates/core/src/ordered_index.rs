@@ -86,20 +86,33 @@ impl<K: Ord + Clone, V: Clone> OrderedIndex<K, V> {
             return None;
         }
         let page = Arc::make_mut(&mut pages[i]);
-        match page.binary_search_by(|(k, _)| k.cmp(&key)) {
+        let slot = match page.binary_search_by(|(k, _)| k.cmp(&key)) {
             Ok(slot) => return Some(std::mem::replace(&mut page[slot].1, value)),
-            Err(slot) => page.insert(slot, (key, value)),
-        }
-        if page.len() > LIMIT {
-            // An ordered load can leave the last full page intact.
+            Err(slot) => slot,
+        };
+        if page.len() == LIMIT {
+            // Split before insertion so a full page never doubles in size.
             let split = if i == self.boundaries.len() {
                 LIMIT
             } else {
                 LIMIT / 2
             };
-            let next = page.split_off(split);
+            let next = if slot < split {
+                let tail = page.split_off(split - 1);
+                page.insert(slot, (key, value));
+                tail
+            } else {
+                let mut tail = page.split_off(split);
+                tail.insert(slot - split, (key, value));
+                tail
+            };
             Arc::make_mut(&mut self.boundaries).insert(i, next[0].0.clone());
             pages.insert(i + 1, Arc::new(next));
+        } else {
+            if page.len() == page.capacity() && page.len() > LIMIT / 2 {
+                page.reserve_exact(LIMIT - page.len());
+            }
+            page.insert(slot, (key, value));
         }
         None
     }
@@ -170,5 +183,22 @@ mod tests {
             assert_eq!(*v, k + usize::from(changed));
             assert_eq!(first.get(k), Some(k));
         }
+    }
+
+    #[test]
+    fn splits_do_not_keep_oversized_pages() {
+        let mut index = OrderedIndex::default();
+        for n in 0..(LIMIT * 10) {
+            index.insert(n * 2, n);
+        }
+        let original = index.clone();
+        for n in (0..(LIMIT * 10)).rev() {
+            index.insert(n * 2 + 1, n);
+        }
+        for page in original.pages.iter().chain(index.pages.iter()) {
+            assert!(page.capacity() <= LIMIT);
+        }
+        assert!(index.keys().copied().eq(0..(LIMIT * 20)));
+        assert_eq!(original.keys().count(), LIMIT * 10);
     }
 }

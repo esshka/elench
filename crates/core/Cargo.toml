@@ -9,6 +9,7 @@ readme.workspace = true
 description = "Types of the Elench memory engine: node ids, the evidence graph and the rule bandit"
 
 [dependencies]
+arrayvec.workspace = true
 blake3.workspace = true
 petgraph.workspace = true
 serde.workspace = true

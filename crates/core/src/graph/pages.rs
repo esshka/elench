@@ -3,28 +3,116 @@
 use std::ops::{Index, IndexMut};
 use std::sync::Arc;
 
-use smallvec::SmallVec;
+use arrayvec::ArrayVec;
 
 use super::{EdgeKind, Node, NodeId, NodeIndex, NodeKind};
 
 pub(super) const PAGE_SIZE: usize = u64::BITS as usize;
-// Keep short adjacency lists inside the page. Copying a page should
-// not allocate a separate buffer for every one of its vertices.
-type Links = SmallVec<[(NodeIndex, EdgeKind); 2]>;
+type Link = (NodeIndex, EdgeKind);
+
+// The two directions share four slots. Keep outgoing edges first.
+// Large adjacency lists grow independently and stay shared on a page copy.
+#[derive(Clone, Debug)]
+enum Links {
+    Inline {
+        edges: ArrayVec<Link, 4>,
+        outgoing: u8,
+    },
+    Large(Arc<Overflow>),
+}
+
+#[derive(Clone, Debug)]
+struct Overflow {
+    outgoing: Vec<Link>,
+    incoming: Vec<Link>,
+}
+
+impl Links {
+    fn new() -> Self {
+        Self::Inline {
+            edges: ArrayVec::new(),
+            outgoing: 0,
+        }
+    }
+
+    fn slices(&self) -> (&[Link], &[Link]) {
+        match self {
+            Self::Inline { edges, outgoing } => edges.split_at(usize::from(*outgoing)),
+            Self::Large(lists) => (&lists.outgoing, &lists.incoming),
+        }
+    }
+
+    fn push(&mut self, link: Link, outgoing_edge: bool) {
+        if let Self::Inline { edges, outgoing } = self {
+            if !edges.is_full() {
+                if outgoing_edge {
+                    edges.insert(usize::from(*outgoing), link);
+                    *outgoing += 1;
+                } else {
+                    edges.push(link);
+                }
+                return;
+            }
+            let (out, incoming) = self.slices();
+            *self = Self::Large(Arc::new(Overflow {
+                outgoing: out.to_vec(),
+                incoming: incoming.to_vec(),
+            }));
+        }
+        if let Self::Large(lists) = self {
+            let lists = Arc::make_mut(lists);
+            if outgoing_edge {
+                lists.outgoing.push(link);
+            } else {
+                lists.incoming.push(link);
+            }
+        }
+    }
+
+    fn remove_dependency(&mut self, user: Option<NodeIndex>) {
+        match self {
+            Self::Inline { edges, outgoing } => {
+                let split = usize::from(*outgoing);
+                if let Some(user) = user {
+                    if let Some(i) = edges[split..]
+                        .iter()
+                        .position(|&e| e == (user, EdgeKind::DependsOn))
+                    {
+                        edges.remove(split + i);
+                    }
+                } else {
+                    for i in (0..split).rev() {
+                        if edges[i].1 == EdgeKind::DependsOn {
+                            edges.remove(i);
+                            *outgoing -= 1;
+                        }
+                    }
+                }
+            }
+            Self::Large(lists) => {
+                let lists = Arc::make_mut(lists);
+                if let Some(user) = user {
+                    lists.incoming.retain(|&e| e != (user, EdgeKind::DependsOn));
+                } else {
+                    lists.outgoing.retain(|e| e.1 != EdgeKind::DependsOn);
+                }
+            }
+        }
+    }
+}
 
 #[derive(Clone, Debug)]
 struct Page {
     vertices: Vec<Vertex>,
     dirty: u64,
+    superseded: u64,
 }
 
 #[derive(Clone, Debug)]
 struct Vertex {
     id: NodeId,
     node: Arc<Node>,
-    outgoing: Links,
-    incoming: Links,
-    superseded: bool,
+    links: Links,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -53,7 +141,7 @@ impl Pages {
         (0..self.len).map(NodeIndex::new)
     }
 
-    pub(super) fn push(&mut self, id: NodeId, node: Node) -> NodeIndex {
+    pub(super) fn push(&mut self, id: NodeId, mut node: Node) -> NodeIndex {
         let ix = NodeIndex::new(self.len);
         assert_ne!(ix, NodeIndex::end(), "node index capacity exceeded");
         let pages = Arc::make_mut(&mut self.pages);
@@ -61,18 +149,18 @@ impl Pages {
             pages.push(Arc::new(Page {
                 vertices: Vec::with_capacity(PAGE_SIZE),
                 dirty: 0,
+                superseded: 0,
             }));
         }
         let page = Arc::make_mut(&mut pages[self.len / PAGE_SIZE]);
         if matches!(node.kind, NodeKind::DerivedMemory { dirty: true, .. }) {
             page.dirty |= 1 << (self.len % PAGE_SIZE);
         }
+        node.text.shrink_to_fit();
         page.vertices.push(Vertex {
             id,
             node: Arc::new(node),
-            outgoing: Links::new(),
-            incoming: Links::new(),
-            superseded: false,
+            links: Links::new(),
         });
         self.len += 1;
         ix
@@ -117,23 +205,25 @@ impl Pages {
     }
 
     pub(super) fn superseded(&self, ix: NodeIndex) -> bool {
-        self.vertex(ix).superseded
+        self.pages[ix.index() / PAGE_SIZE].superseded & (1 << (ix.index() % PAGE_SIZE)) != 0
     }
 
     pub(super) fn outgoing(&self, ix: NodeIndex) -> &[(NodeIndex, EdgeKind)] {
-        &self.vertex(ix).outgoing
+        self.vertex(ix).links.slices().0
     }
 
     pub(super) fn incoming(&self, ix: NodeIndex) -> &[(NodeIndex, EdgeKind)] {
-        &self.vertex(ix).incoming
+        self.vertex(ix).links.slices().1
     }
 
     pub(super) fn add_edge(&mut self, from: NodeIndex, to: NodeIndex, kind: EdgeKind) {
-        self.vertex_mut(from).outgoing.push((to, kind));
-        let vertex = self.vertex_mut(to);
-        vertex.incoming.push((from, kind));
+        self.vertex_mut(from).links.push((to, kind), true);
+        let pages = Arc::make_mut(&mut self.pages);
+        let page = Arc::make_mut(&mut pages[to.index() / PAGE_SIZE]);
+        let offset = to.index() % PAGE_SIZE;
+        page.vertices[offset].links.push((from, kind), false);
         if kind == EdgeKind::Supersedes {
-            vertex.superseded = true;
+            page.superseded |= 1 << offset;
         }
     }
 
@@ -143,13 +233,9 @@ impl Pages {
             .iter()
             .filter_map(|&(to, kind)| (kind == EdgeKind::DependsOn).then_some(to))
             .collect();
-        self.vertex_mut(from)
-            .outgoing
-            .retain(|link| link.1 != EdgeKind::DependsOn);
+        self.vertex_mut(from).links.remove_dependency(None);
         for to in deps {
-            self.vertex_mut(to)
-                .incoming
-                .retain(|link| *link != (from, EdgeKind::DependsOn));
+            self.vertex_mut(to).links.remove_dependency(Some(from));
         }
     }
 }
@@ -198,5 +284,61 @@ mod tests {
             [ids[2 * PAGE_SIZE]]
         );
         assert_eq!(branch.latest(ids[2 * PAGE_SIZE]).unwrap(), [ids[0]]);
+    }
+
+    #[test]
+    fn both_directions_survive_growth_removal_and_copy_on_write() {
+        let mut links = Links::new();
+        let edge = |n| (NodeIndex::new(n), EdgeKind::DependsOn);
+        links.push(edge(1), false);
+        links.push(edge(2), true);
+        links.push((NodeIndex::new(3), EdgeKind::Supersedes), true);
+        links.push(edge(4), false);
+        assert_eq!(links.slices().1, [edge(1), edge(4)]);
+        let mut short = links.clone();
+        short.remove_dependency(None);
+        short.remove_dependency(Some(NodeIndex::new(1)));
+        assert_eq!(
+            short.slices().0,
+            [(NodeIndex::new(3), EdgeKind::Supersedes)]
+        );
+        assert_eq!(short.slices().1, [edge(4)]);
+        links.push(edge(5), true);
+        let mut fork = links.clone();
+        assert!(matches!((&links,&fork), (Links::Large(a),Links::Large(b)) if Arc::ptr_eq(a,b)));
+        fork.remove_dependency(None);
+        fork.remove_dependency(Some(NodeIndex::new(4)));
+        assert_eq!(fork.slices().1, [edge(1)]);
+        assert_eq!(fork.slices().0, short.slices().0);
+        assert_eq!(links.slices().1, [edge(1), edge(4)]);
+        assert_eq!(links.slices().0.len(), 3);
+    }
+
+    #[test]
+    fn superseded_mask_keeps_both_sides_of_page_boundaries() {
+        let mut graph = EvidenceGraph::new();
+        let ids: Vec<_> = (0..=2 * PAGE_SIZE)
+            .map(|i| graph.insert_fact(format!("f{i}"), "d", 1, 1.0).unwrap())
+            .collect();
+        let base = graph.clone();
+        for i in [0, PAGE_SIZE - 1, PAGE_SIZE, 2 * PAGE_SIZE - 1] {
+            graph
+                .add_edge(ids[2 * PAGE_SIZE], ids[i], EdgeKind::Supersedes)
+                .unwrap();
+        }
+        for (i, id) in ids.into_iter().enumerate() {
+            assert!(!base.is_superseded(id).unwrap());
+            assert_eq!(
+                graph.is_superseded(id).unwrap(),
+                [0, PAGE_SIZE - 1, PAGE_SIZE, 2 * PAGE_SIZE - 1].contains(&i)
+            );
+        }
+        let snap = graph.snapshot();
+        assert_eq!(
+            EvidenceGraph::restore_owned(snap.clone())
+                .unwrap()
+                .snapshot(),
+            snap
+        );
     }
 }

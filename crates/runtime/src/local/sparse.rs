@@ -142,6 +142,64 @@ impl Sparse {
 }
 
 impl LazyLocalEngine {
+    fn empty_fragment(
+        &self,
+        links: Arc<AdjacencyIndex>,
+    ) -> Result<(LocalEngine, Sparse), LocalError> {
+        let store = &self.engine.store;
+        let part = LocalEngine {
+            registry: self.engine.registry.clone(),
+            store: Arc::clone(store),
+            state: State::default(),
+            head: self.engine.head,
+            revision: Arc::clone(&self.engine.revision),
+            next: i64::try_from(store.next_generation_id()?)
+                .map_err(|_| LocalError::InvalidStore)?,
+        };
+        let sparse = Sparse {
+            store: Arc::downgrade(store),
+            values: self.index.clone().ok_or(LocalError::InvalidStore)?,
+            links,
+            previous: BTreeMap::new(),
+            base: None,
+        };
+        Ok((part, sparse))
+    }
+
+    fn selected_fragment(&mut self, keys: &[Key]) -> Result<Option<LocalEngine>, LocalError> {
+        let Some(links) = self.links()? else {
+            return Ok(None);
+        };
+        let (mut part, mut sparse) = self.empty_fragment(links)?;
+        for key in keys {
+            sparse.fetch(&mut part.state, key)?;
+            if part.state.current.get(key).is_none() {
+                return Ok(None);
+            }
+        }
+        Ok(Some(part))
+    }
+
+    // Never retry publication. Recover the full graph only if the read
+    // index is unavailable, the walk is too large or a node is dirty.
+    pub(super) fn with_selection<T>(
+        &mut self,
+        keys: Option<&[Key]>,
+        run: impl FnOnce(&LocalEngine) -> Result<T, LocalError>,
+    ) -> Result<T, LocalError> {
+        self.engine.check_registry()?;
+        if let Some(keys) = keys
+            && self.index.is_some()
+        {
+            match self.selected_fragment(keys) {
+                Ok(Some(part)) => return run(&part),
+                Ok(None) | Err(LocalError::InvalidStore) => (),
+                Err(err) => return Err(err),
+            }
+        }
+        run(self.load()?)
+    }
+
     fn fragment(
         &mut self,
         document: &str,
@@ -154,23 +212,7 @@ impl LazyLocalEngine {
         let Some(links) = self.links()?.filter(|index| index.can_patch()) else {
             return Ok(None);
         };
-        let store = &self.engine.store;
-        let mut part = LocalEngine {
-            registry: self.engine.registry.clone(),
-            store: Arc::clone(store),
-            state: State::default(),
-            head: self.engine.head,
-            revision: Arc::clone(&self.engine.revision),
-            next: i64::try_from(store.next_generation_id()?)
-                .map_err(|_| LocalError::InvalidStore)?,
-        };
-        let mut sparse = Sparse {
-            store: Arc::downgrade(store),
-            values: self.index.clone().ok_or(LocalError::InvalidStore)?,
-            links,
-            previous: BTreeMap::new(),
-            base: None,
-        };
+        let (mut part, mut sparse) = self.empty_fragment(links)?;
         for (record, fields) in records {
             let mut present = false;
             for field in fields.keys() {

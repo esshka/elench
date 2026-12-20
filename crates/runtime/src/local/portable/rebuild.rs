@@ -199,6 +199,14 @@ impl VerifiedContext {
         }
     }
 
+    /// Compare an explicit selection without opening unrelated nodes.
+    pub fn check_current_lazy(&self, engine: &mut super::LazyLocalEngine) -> Result<Comparison> {
+        let selected = self.selected();
+        let keys =
+            (self.manifest.body.selection == Selection::Explicit).then_some(selected.as_slice());
+        engine.with_selection(keys, |part| self.check_current(part))
+    }
+
     /// Re-select from the current strict revision. Fail closed on a dirty
     /// output, unresolved callback or missing explicit key.
     pub fn check_current(&self, engine: &LocalEngine) -> Result<Comparison> {

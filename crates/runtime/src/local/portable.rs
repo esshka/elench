@@ -1,10 +1,11 @@
 //! Portable local selections. The solver lock and the graph stay unchanged.
+use super::LazyLocalEngine;
 use super::{
     BTreeMap, BTreeSet, Key, LocalContext, LocalEngine, LocalError, LocalNode, NodeId, Path,
     derivation::typed, formula,
 };
 use elench_core::derivation::{LockId, Value as Typed};
-use elench_store::bundle;
+use elench_store::{RecordReader, bundle};
 use serde::{Deserialize, Serialize};
 
 mod rebuild;
@@ -176,6 +177,17 @@ fn bytes(v: &Typed) -> Result<&[u8; 32]> {
     b.as_slice().try_into().map_err(|_| INVALID)
 }
 
+impl LazyLocalEngine {
+    /// Read only the selected dependency closure when the indexes permit it.
+    pub fn capture_context(
+        &mut self,
+        path: impl AsRef<Path>,
+        keys: Option<&[Key]>,
+    ) -> Result<ContextManifestV1> {
+        self.with_selection(keys, |engine| engine.capture_context(path, keys))
+    }
+}
+
 impl LocalEngine {
     fn lock_revision(&self) -> Result<Revision> {
         let mut registry = BTreeMap::new();
@@ -197,8 +209,20 @@ impl LocalEngine {
         Ok(revision)
     }
 
-    fn execution(&self, key: &Key, blobs: &mut Blobs) -> Result<Execution> {
-        let id = self.record_id(key)?.ok_or(INVALID)?;
+    fn execution(
+        &self,
+        key: &Key,
+        blobs: &mut Blobs,
+        reader: &mut Option<RecordReader>,
+    ) -> Result<Execution> {
+        if reader.is_none() {
+            *reader = Some(self.store.record_reader(self.head.ok_or(INVALID)?)?);
+        }
+        let id = reader
+            .as_ref()
+            .ok_or(INVALID)?
+            .get(&serde_json::to_string(key)?)?
+            .ok_or(INVALID)?;
         let record = self.store.object("record", id.as_bytes())?;
         let [build_id, _, _, _, _] = array(&record)?;
         let build = self.store.object("build", bytes(build_id)?)?;
@@ -261,6 +285,7 @@ impl LocalEngine {
         let mut blobs = Blobs::default();
         let render = blobs.add(Kind::Render, serde_json::to_vec(&context)?)?;
         let mut evidence = BTreeMap::new();
+        let mut records = None;
         let selected: Vec<_> = context.active_nodes.into_iter().map(|n| n.id).collect();
         let mut pending: Vec<NodeId> = selected
             .iter()
@@ -279,7 +304,7 @@ impl LocalEngine {
                 return Err(INVALID);
             }
             let execution = if matches!(payload.key, Key::Output { .. }) {
-                Some(self.execution(&payload.key, &mut blobs)?)
+                Some(self.execution(&payload.key, &mut blobs, &mut records)?)
             } else {
                 None
             };

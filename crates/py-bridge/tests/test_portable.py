@@ -28,6 +28,11 @@ def test_rebuild_with_explicit_registry(tmp_path):
         assert bill("A") == 205
         lock = db.capture_context(a, keys=keys)
     with Engine.local(path, strict=True) as db:
+        register(db, 2)
+        assert db.capture_context(tmp_path / "indexed", keys=keys) == lock
+        assert db.check_current(a)["current"]
+        assert not db.is_loaded()
+    with Engine.local(path, strict=True) as db:
         bill = register(db, 3)
         with pytest.raises(RuntimeError, match="sync_definitions"):
             db.capture_context(b)

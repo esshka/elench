@@ -212,3 +212,30 @@ fn equal_output_records_the_new_definition_and_reused_consumer() {
             .any(|c| c.key == key && c.reason == "evidence")
     );
 }
+
+#[test]
+fn indexed_selection_matches_eager_and_falls_back_for_dirty_outputs() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    let db = order(root);
+    let keys = [Key::output("total", None)];
+    let a = db.capture_context(root.join("a"), Some(&keys)).unwrap();
+    drop(db);
+    let mut db = LocalEngine::open_lazy_with_mode(root.join("db"), true).unwrap();
+    let b = db.capture_context(root.join("b"), Some(&keys)).unwrap();
+    assert_eq!(a.id(), b.id());
+    let lock = verify(root.join("b"), Some(a.id())).unwrap();
+    assert!(lock.check_current_lazy(&mut db).unwrap().current());
+    assert!(!db.is_loaded());
+    db.patch(
+        "orders",
+        "A",
+        BTreeMap::from([("price".into(), json!(120))]),
+    )
+    .unwrap();
+    assert!(matches!(
+        db.capture_context(root.join("bad"), Some(&keys)),
+        Err(LocalError::Dirty)
+    ));
+    assert!(!root.join("bad").exists());
+}

@@ -101,7 +101,7 @@ impl Local {
         keys: Option<&Bound<'_, PyAny>>,
     ) -> PyResult<String> {
         let keys: Option<Vec<Key>> = keys.map(|v| from_python(py, v, "keys")).transpose()?;
-        let engine = self.engine(py)?;
+        let engine = self.handle()?;
         Ok(py
             .detach(|| engine.capture_context(path, keys.as_deref()))
             .map_err(error)?
@@ -142,9 +142,9 @@ impl Local {
         path: &str,
         expected: Option<&str>,
     ) -> PyResult<Py<PyAny>> {
-        let db = self.engine(py)?;
+        let db = self.handle()?;
         let delta = py
-            .detach(|| portable::verify(path, expected)?.check_current(db))
+            .detach(|| portable::verify(path, expected)?.check_current_lazy(db))
             .map_err(error)?;
         result(
             py,

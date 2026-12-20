@@ -1,6 +1,6 @@
 //! Offline operations on a local context. Never load an imported evaluator.
 use elench_runtime::local::{
-    Key, LocalEngine, LocalError,
+    Key, LazyLocalEngine, LocalEngine, LocalError,
     portable::{self, VerifiedContext},
 };
 use elench_store::StoreError;
@@ -50,12 +50,12 @@ impl Args {
         }
         Ok(options)
     }
-    fn open(&self) -> Result<LocalEngine> {
+    fn open(&self) -> Result<LazyLocalEngine> {
         let store = self.store.as_ref().ok_or(USAGE)?;
         if !store.is_file() {
             return Err(LocalError::Invalid("expected an existing strict store"));
         }
-        LocalEngine::open_strict(store)
+        LocalEngine::open_lazy_with_mode(store, true)
     }
     fn read(&self, path: &Path) -> Result<VerifiedContext> {
         let dir = if path.file_name().is_some_and(|s| s == "context.lock") && !path.is_dir() {
@@ -114,7 +114,7 @@ fn execute(command: &str, args: &Args) -> Result<Response> {
         "replay" => Ok(Response::Bytes(lock.rendered().to_vec())),
         "rebuild" => Ok(Response::Bytes(lock.rebuild()?)),
         "check-current" => {
-            let comparison = lock.check_current(&args.open()?)?;
+            let comparison = lock.check_current_lazy(&mut args.open()?)?;
             let current = comparison.current();
             let report = json!({"status":if current{"pass"}else{"mismatch"},"id":id,"current":current,"diff":comparison});
             Ok(if current {

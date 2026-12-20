@@ -9,6 +9,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **runtime**: Capture explicit selections and check current locks through the lazy local indexes. Python and the CLI use this path when available.
 - **runtime**: Use the offline `elench` binary from `elench-cli` for local lock creation, verification, replay, rebuild, comparison and current checks.
 - **py**: Capture strict local selections and rebuild them with explicitly registered Python definitions. Verify and replay without a database.
 - **runtime**: Rebuild recorded local selections with formulas or approved callbacks in a fresh store. Compare their inputs, definitions and results with another lock or the current store.

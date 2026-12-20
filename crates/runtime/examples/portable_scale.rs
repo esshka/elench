@@ -51,7 +51,7 @@ fn measure<T>(report: &mut Value, name: &str, f: impl FnOnce() -> T) -> T {
 
 fn capture(root: &Path, report: &mut Value) {
     let mut db = measure(report, "open_ms", || {
-        LocalEngine::open_strict(root.join("graph.redb")).unwrap()
+        LocalEngine::open_lazy_with_mode(root.join("graph.redb"), true).unwrap()
     });
     for name in ["subtotal", "bill"] {
         db.register_definition(definition(name)).unwrap();
@@ -84,9 +84,15 @@ fn capture(root: &Path, report: &mut Value) {
     let current = db.head_generation();
     let difference = measure(report, "diff_ms", || old.diff(&new));
     assert_eq!(difference.changes[0].reason, "source");
-    assert!(!old.check_current(&db).unwrap().current());
-    assert!(measure(report, "current_ms", || new.check_current(&db).unwrap()).current());
+    assert!(!old.check_current_lazy(&mut db).unwrap().current());
+    assert!(
+        measure(report, "current_ms", || new
+            .check_current_lazy(&mut db)
+            .unwrap())
+        .current()
+    );
     assert_eq!(db.head_generation(), current);
+    assert!(!db.is_loaded());
 }
 
 fn main() {

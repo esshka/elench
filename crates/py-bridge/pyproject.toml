@@ -17,7 +17,9 @@ Repository = "https://github.com/esshka/elench"
 dev = ["maturin>=1.9.4,<2", "pytest>=8"]
 
 [tool.maturin]
-module-name = "elench"
+python-source = "python"
+module-name = "elench.elench"
+exclude = ["**/__pycache__/**", "**/*.pyc"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

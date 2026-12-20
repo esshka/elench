@@ -8,6 +8,13 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+### Added
+- **runtime**: `LocalEngine` tracks changes to structured documents and records dependencies of local calculations without model calls.
+- **py**: `Engine.local(path)` opens a local store with document ingest, tracked Python calculations, recompute, context selection and rollback.
+
+### Changed
+- **BREAKING** **runtime**: The oracle engine rejects a local store. Add a case for `EngineError::LocalStore` to exhaustive matches and open that file with `LocalEngine`.
+
 ## [0.1.2] - 2026-12-20
 
 ### Changed

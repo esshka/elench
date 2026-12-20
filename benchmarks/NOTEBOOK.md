@@ -3442,3 +3442,21 @@ It does not cover general prose, arbitrary YAML or Markdown, joins
 without IDs, concurrent writes, or calls to external services.
 Next test nested records and filtered queries with a persistent read
 index. Check that the collector detects access outside its scope.
+
+## Local engine replay
+
+[Run instructions](README.md#local-engine-replay). The release build
+of the Python module passed all 512 paired edits and 288 sequential
+edits from the structural experiment. All 6,400 results after recompute
+and their direct dependencies matched the reference. Before recompute,
+the dirty set matched the reference and the solver excluded each dirty
+output. The test uses the same eight seeds and four representations of
+each document. These are repeated encodings of the same logical cases.
+
+The runtime checked 1,824 dirty results and ran 1,568 callbacks. It
+cleared 256 results without running their functions because their direct
+input IDs remained current. The test did not measure elapsed time.
+The test reopens each of 32 stores and rolls back before each paired
+edit. A separate Python integration test starts new processes to verify
+that a read of a missing field survives exit and detects a later insert.
+No test in this replay needs an oracle, API cache, model or network.

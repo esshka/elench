@@ -1,0 +1,384 @@
+//! Local structured memory. The caller supplies complete documents and runs
+//! its own calculations through a tracked read scope. No oracle is required.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+use std::sync::Arc;
+
+use elench_core::{EdgeKind, EvidenceGraph, NodeId, NodeKind};
+use elench_solver::{SolveError, solve};
+use elench_store::{Store, StoreError};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use thiserror::Error;
+
+mod batch;
+pub use batch::LocalBatch;
+#[cfg(test)]
+mod tests;
+
+pub(crate) const SOURCE: &str = "elench:local:v1";
+
+/// Records by stable ID. Fields can hold any JSON value.
+pub type Records = BTreeMap<String, BTreeMap<String, Value>>;
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Key {
+    Field {
+        document: String,
+        record: String,
+        field: String,
+    },
+    Rows {
+        document: String,
+    },
+    Output {
+        name: String,
+        arg: Option<String>,
+    },
+}
+
+impl Key {
+    #[must_use]
+    pub fn output(name: &str, arg: Option<&str>) -> Self {
+        Self::Output {
+            name: name.into(),
+            arg: arg.map(str::to_owned),
+        }
+    }
+
+    #[must_use]
+    pub fn rows(document: &str) -> Self {
+        Self::Rows {
+            document: document.into(),
+        }
+    }
+
+    #[must_use]
+    pub fn field(document: &str, record: &str, field: &str) -> Self {
+        Self::Field {
+            document: document.into(),
+            record: record.into(),
+            field: field.into(),
+        }
+    }
+}
+
+#[derive(Debug, Error)]
+pub enum LocalError {
+    #[error(transparent)]
+    Store(#[from] StoreError),
+    #[error(transparent)]
+    Graph(#[from] elench_core::GraphError),
+    #[error(transparent)]
+    Solve(#[from] SolveError),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
+    #[error("expected an Elench local store with valid records")]
+    InvalidStore,
+    #[error("invalid local operation: {0}")]
+    Invalid(&'static str),
+    #[error("the read scope belongs to a different state of the engine")]
+    StaleBatch,
+    #[error("the output needs recompute")]
+    Dirty,
+}
+
+// The envelope gives each derived output a distinct identity even if two
+// computations return the same value. Absence and a JSON null are different.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+enum Data {
+    Missing,
+    Value(Value),
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+struct Payload {
+    key: Key,
+    data: Data,
+}
+
+#[derive(Clone, Default)]
+struct State {
+    graph: EvidenceGraph,
+    current: BTreeMap<Key, NodeId>,
+}
+
+impl State {
+    fn is_dirty(&self, id: NodeId) -> bool {
+        matches!(
+            self.graph.get(id).map(|n| &n.kind),
+            Some(NodeKind::DerivedMemory { dirty: true, .. })
+        )
+    }
+
+    fn restore(graph: EvidenceGraph) -> Result<Self, LocalError> {
+        let mut current = BTreeMap::new();
+        for (id, node) in graph.nodes() {
+            let payload: Payload =
+                serde_json::from_str(&node.text).map_err(|_| LocalError::InvalidStore)?;
+            match (&payload.key, &payload.data, &node.kind) {
+                (Key::Output { .. }, Data::Value(_), NodeKind::DerivedMemory { .. }) => (),
+                (
+                    Key::Rows { .. },
+                    Data::Value(Value::Array(_)),
+                    NodeKind::SourceFact { source, .. },
+                )
+                | (Key::Field { .. }, _, NodeKind::SourceFact { source, .. })
+                    if source == SOURCE => {}
+                _ => return Err(LocalError::InvalidStore),
+            }
+            if !graph.is_superseded(id)? && current.insert(payload.key, id).is_some() {
+                return Err(LocalError::InvalidStore);
+            }
+        }
+        Ok(Self { graph, current })
+    }
+
+    fn payload(&self, id: NodeId) -> Result<Payload, LocalError> {
+        let node = self.graph.get(id).ok_or(LocalError::InvalidStore)?;
+        Ok(serde_json::from_str(&node.text)?)
+    }
+
+    fn fact(&mut self, key: Key, data: Data, time: i64) -> Result<NodeId, LocalError> {
+        let text = serde_json::to_string(&Payload {
+            key: key.clone(),
+            data,
+        })?;
+        if let Some(&id) = self.current.get(&key) {
+            if self.graph.get(id).is_some_and(|old| old.text == text) {
+                return Ok(id);
+            }
+        }
+        let id = self.graph.insert_fact(text, SOURCE, time, 1.0)?;
+        if let Some(old) = self.current.insert(key, id) {
+            self.graph.add_edge(id, old, EdgeKind::Supersedes)?;
+        }
+        Ok(id)
+    }
+
+    fn dirty(&self) -> Result<Vec<Key>, LocalError> {
+        self.graph
+            .recompute_order()
+            .into_iter()
+            .map(|id| Ok(self.payload(id)?.key))
+            .collect()
+    }
+
+    fn ingest(&mut self, name: &str, records: Records, time: i64) -> Result<Vec<Key>, LocalError> {
+        if name.is_empty() || records.keys().any(String::is_empty) {
+            return Err(LocalError::Invalid(
+                "document and record IDs must not be empty",
+            ));
+        }
+        let mut cells = BTreeMap::new();
+        let ids: Vec<_> = records.keys().collect();
+        cells.insert(Key::rows(name), Data::Value(serde_json::to_value(ids)?));
+        for (record, fields) in records {
+            for (field, value) in fields {
+                if field.is_empty() {
+                    return Err(LocalError::Invalid("empty field name"));
+                }
+                cells.insert(Key::field(name, &record, &field), Data::Value(value));
+            }
+        }
+        // Keep a missing version for a removed field. A later insert must
+        // invalidate readers of the default, even after a process restart.
+        for key in self.current.keys() {
+            if matches!(key, Key::Field { document, .. } if document == name) {
+                cells.entry(key.clone()).or_insert(Data::Missing);
+            }
+        }
+        let mut changed = vec![];
+        for (key, value) in cells {
+            let old = self.current.get(&key).copied();
+            if Some(self.fact(key.clone(), value, time)?) != old {
+                changed.push(key);
+            }
+        }
+        Ok(changed)
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub struct Changes {
+    pub generation: Option<u64>,
+    pub changed: Vec<Key>,
+    pub dirty: Vec<Key>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct LocalNode {
+    pub id: String,
+    pub key: Key,
+    pub value: Value,
+    pub manifest: Vec<Key>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct LocalContext {
+    pub generation: Option<u64>,
+    pub active_nodes: Vec<LocalNode>,
+}
+
+/// A local graph with exclusive access to one store. A write commits the
+/// whole change or leaves both the graph and the head unchanged.
+pub struct LocalEngine {
+    store: Store,
+    state: State,
+    head: Option<u64>,
+    revision: Arc<()>,
+    next: i64,
+}
+
+impl LocalEngine {
+    pub fn open(path: impl AsRef<Path>) -> Result<Self, LocalError> {
+        let store = Store::open(path)?;
+        let head = store.head_generation()?;
+        let state = match head {
+            Some(id) => State::restore(store.generation(id)?.graph)?,
+            None => State::default(),
+        };
+        let last = store.generation_ids()?.last().copied().unwrap_or(0);
+        let next = i64::try_from(last)
+            .ok()
+            .and_then(|n| n.checked_add(1))
+            .ok_or(LocalError::InvalidStore)?;
+        Ok(Self {
+            store,
+            state,
+            head,
+            revision: Arc::new(()),
+            next,
+        })
+    }
+
+    #[must_use]
+    pub fn head_generation(&self) -> Option<u64> {
+        self.head
+    }
+
+    #[must_use]
+    pub fn graph(&self) -> &EvidenceGraph {
+        &self.state.graph
+    }
+
+    pub fn dirty(&self) -> Result<Vec<Key>, LocalError> {
+        self.state.dirty()
+    }
+
+    fn save(&mut self, state: State) -> Result<(), LocalError> {
+        let next = self.next.checked_add(1).ok_or(LocalError::InvalidStore)?;
+        let id = self
+            .store
+            .commit_generation(&state.graph, None, self.next)?;
+        self.state = state;
+        self.head = Some(id);
+        self.next = next;
+        self.revision = Arc::new(());
+        Ok(())
+    }
+
+    /// Each supplied document replaces its full previous snapshot.
+    pub fn ingest_documents(
+        &mut self,
+        documents: BTreeMap<String, Records>,
+    ) -> Result<Changes, LocalError> {
+        let mut state = self.state.clone();
+        let mut changed = Vec::new();
+        for (name, records) in documents {
+            changed.extend(state.ingest(&name, records, self.next)?);
+        }
+        let dirty = state.dirty()?;
+        if !changed.is_empty() {
+            self.save(state)?;
+        }
+        Ok(Changes {
+            generation: self.head,
+            changed,
+            dirty,
+        })
+    }
+
+    pub fn ingest_document(&mut self, name: &str, records: Records) -> Result<Changes, LocalError> {
+        self.ingest_documents(BTreeMap::from([(name.into(), records)]))
+    }
+
+    /// Drop the batch to discard all reads and computed results.
+    #[must_use]
+    pub fn batch(&self) -> LocalBatch {
+        LocalBatch::new(self)
+    }
+
+    pub fn commit(&mut self, batch: LocalBatch) -> Result<Option<u64>, LocalError> {
+        batch.commit(self)?;
+        Ok(self.head)
+    }
+
+    pub fn rollback(&mut self, generation: u64) -> Result<(), LocalError> {
+        let state = State::restore(self.store.generation(generation)?.graph)?;
+        self.store.rollback(generation)?;
+        self.state = state;
+        self.head = Some(generation);
+        self.revision = Arc::new(());
+        Ok(())
+    }
+
+    /// Return only clean, current values. A missing field has no value.
+    pub fn get(&self, key: &Key) -> Result<Option<Value>, LocalError> {
+        let Some(&id) = self.state.current.get(key) else {
+            return Ok(None);
+        };
+        if self.state.is_dirty(id) {
+            return Err(LocalError::Dirty);
+        }
+        Ok(match self.state.payload(id)?.data {
+            Data::Missing => None,
+            Data::Value(value) => Some(value),
+        })
+    }
+
+    /// Direct inputs of an output, including those that made it dirty.
+    pub fn manifest(&self, key: &Key) -> Result<Vec<Key>, LocalError> {
+        let id = self
+            .state
+            .current
+            .get(key)
+            .ok_or(LocalError::Invalid("unknown key"))?;
+        self.state
+            .graph
+            .manifest(*id)?
+            .into_iter()
+            .map(|dep| Ok(self.state.payload(dep)?.key))
+            .collect()
+    }
+
+    /// Internal guards participate in the solve but do not become user data.
+    pub fn build_context_lock(&self) -> Result<LocalContext, LocalError> {
+        let weights = self.state.current.values().map(|&id| (id, 1.0)).collect();
+        let lock = solve(
+            &self.state.graph,
+            self.head.unwrap_or_default(),
+            &weights,
+            None,
+        )?;
+        let mut active_nodes = vec![];
+        for id in lock.active_nodes {
+            let Payload { key, data } = self.state.payload(id)?;
+            if let Data::Value(value) = data {
+                let manifest = self.manifest(&key)?;
+                active_nodes.push(LocalNode {
+                    id: id.to_string(),
+                    key,
+                    value,
+                    manifest,
+                });
+            }
+        }
+        Ok(LocalContext {
+            generation: self.head,
+            active_nodes,
+        })
+    }
+}

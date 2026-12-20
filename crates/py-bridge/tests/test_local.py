@@ -1,0 +1,203 @@
+"""Public local API. These tests need no service or model credentials."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+import elench
+
+
+def output(engine, name):
+    return next(
+        node for node in engine.build_context_lock()["active_nodes"] if node["key"].get("name") == name
+    )
+
+
+def test_dynamic_manifest_early_cutoff_and_rollback(tmp_path):
+    path = tmp_path / "local.redb"
+    with elench.Engine.local(path) as engine:
+        calls = []
+
+        @engine.derived
+        def bill(ctx):
+            calls.append("bill")
+            return ctx.record("rates", ctx.record("orders", "o").tier).price
+
+        @engine.derived
+        def total(ctx):
+            calls.append("total")
+            return ctx.output("bill") * 2
+
+        def rates(a, b):
+            return [{"id": "a", "price": a}, {"id": "b", "price": b}]
+
+        engine.ingest_many({"orders": [{"id": "o", "tier": "a"}], "rates": rates(10, 10)})
+        assert total() == 20
+        assert calls == ["total", "bill"]
+        before = engine.head_generation()
+        initial = output(engine, "bill")
+        assert engine.ingest("rates", rates(10, 10)[::-1])["changed"] == []
+        assert total() == 20 and engine.head_generation() == before
+        calls.clear()
+        engine.ingest("orders", [{"id": "o", "tier": "b"}])
+        assert [k["name"] for k in engine.dirty_derived()] == ["bill", "total"]
+        with pytest.raises(RuntimeError, match="recompute"):
+            engine.get("total")
+        assert not any(n["key"]["kind"] == "output" for n in engine.build_context_lock()["active_nodes"])
+        engine.recompute_dirty()
+        assert calls == ["bill"]
+        assert output(engine, "bill")["id"] == initial["id"]
+        assert engine.manifest("bill") != initial["manifest"]
+        assert engine.ingest("rates", rates(50, 10))["dirty"] == []
+        engine.ingest("rates", rates(50, 11))
+        assert total() == 22
+        assert engine.head_generation() > before
+        engine.rollback(before)
+        assert total() == 20
+        assert engine.manifest("bill") == initial["manifest"]
+        assert engine.ingest("rates", rates(10, 42))["dirty"] == []
+    with pytest.raises(RuntimeError, match="closed"):
+        bill()
+    with pytest.raises(RuntimeError, match="LocalEngine"):
+        elench.Engine.with_mocks(str(path))
+
+
+def test_observe_missing_null_and_membership(tmp_path):
+    with elench.Engine.local(tmp_path / "docs") as engine:
+
+        @engine.derived
+        def collect(ctx):
+            return [ctx.record("d", k).get("price", "missing") for k in ctx.keys("d")]
+
+        assert collect() == []
+        engine.ingest("d", [{"id": "b", "price": None}, {"id": "a"}])
+        assert collect() == ["missing", None]
+        assert engine.keys("d") == ["a", "b"]
+        assert engine.field("d", "a", "price", 9) == 9
+        assert engine.field("d", "b", "price", 9) is None
+        engine.ingest("d", [{"id": "a", "price": 0}])
+        assert collect() == [0]
+        engine.ingest("d", [])
+        assert collect() == []
+        engine.ingest("d", [{"id": "a", "price": 0}])
+        assert collect() == [0]
+
+
+def test_atomic_callback_failure_and_cycle(tmp_path):
+    with elench.Engine.local(tmp_path / "docs") as engine:
+        saved = []
+        engine.ingest("d", [{"id": "a", "price": 1}])
+
+        @engine.derived
+        def child(ctx):
+            saved.append(ctx)
+            return ctx.record("d", "a").price
+
+        @engine.derived
+        def bad(ctx):
+            ctx.output("child")
+            raise ArithmeticError("broken")
+
+        @engine.derived
+        def cycle(ctx):
+            return ctx.output("cycle")
+
+        @engine.derived
+        def untracked(ctx):
+            return 1
+
+        @engine.derived
+        def bypass(ctx):
+            return engine.field("d", "a", "price")
+
+        with pytest.raises(ArithmeticError, match="broken"):
+            bad()
+        with pytest.raises(KeyError):
+            engine.get("child")
+        with pytest.raises(RuntimeError, match="not active"):
+            saved[0].keys("d")
+        for function, message in ((cycle, "cycle"), (untracked, "manifest"), (bypass, "read context")):
+            with pytest.raises(RuntimeError, match=message):
+                function()
+        assert engine.head_generation() == 1
+        assert child() == 1
+
+
+@pytest.mark.parametrize(
+    "suffix, text",
+    [
+        ("json", '[{"id":"A","value":3}]'),
+        ("md", "| id | value |\n| --- | --- |\n| A | 3 |"),
+        ("csv", "id,value\nA,3\n"),
+        ("yaml", '- id: "A"\n  value: 3\n'),
+    ],
+)
+def test_ingest_document(tmp_path, suffix, text):
+    file = tmp_path / ("items." + suffix)
+    file.write_text(text, encoding="utf-8")
+    with elench.Engine.local(tmp_path / "data") as engine:
+        engine.ingest_document(file)
+        assert engine.field("items", "A", "value") == 3
+        assert engine.ingest("items", [{"value": 3, "id": "A"}])["changed"] == []
+        file.write_text(text.replace("3", "5"), encoding="utf-8")
+        assert len(engine.ingest_document(file)["changed"]) == 1
+        assert engine.field("items", "A", "value") == 5
+
+
+def test_bad_snapshot_does_not_replace_good_data(tmp_path):
+    with elench.Engine.local(tmp_path / "local") as engine:
+        engine.ingest("d", [{"id": "1", "price": 2}])
+        with pytest.raises(ValueError, match="duplicate"):
+            engine.ingest_many({"d": [], "other": [{"id": "2"}, {"id": "2"}]})
+        for name, text in [
+            ("d.json", '[{"id":"x","val":1,"val":2}]'),
+            ("d.csv", "id,p,p\nx,1,2"),
+            ("d.yaml", "- id: a\n  p: &bad"),
+        ]:
+            file = tmp_path / name
+            file.write_text(text, encoding="utf-8")
+            with pytest.raises(ValueError):
+                engine.ingest_document(file)
+        assert engine.head_generation() == 1
+        assert engine.field("d", "1", "price") == 2
+
+
+def test_a_new_process_restores_dependencies_without_keys(tmp_path):
+    path = tmp_path / "memory.redb"
+    first = """
+import elench, sys
+with elench.Engine.local(sys.argv[1]) as e:
+    @e.derived
+    def price(ctx, key):
+        return ctx.record("products", key).get("discount", 0)
+    e.ingest("products", [{"id":"item"}])
+    assert price("item") == 0
+"""
+    second = """
+import elench, sys
+with elench.Engine.local(sys.argv[1]) as e:
+    assert e.get("price","item") == 0
+    e.ingest("products", [{"id":"item", "discount":10}])
+    assert len(e.dirty_derived()) == 1
+    assert not any(n["key"]["kind"] == "output" for n in e.build_context_lock()["active_nodes"])
+"""
+    for script in (first, second):
+        subprocess.run(
+            [sys.executable, "-I", "-c", script, str(path)],
+            env={"PATH": str(Path(sys.executable).parent)},
+            check=True,
+            timeout=30,
+        )
+    with elench.Engine.local(path) as engine:
+        with pytest.raises(KeyError, match="register"):
+            engine.recompute_dirty()
+        assert engine.dirty_derived()
+
+        @engine.derived
+        def price(ctx, key):
+            return ctx.record("products", key).get("discount", 0)
+
+        engine.recompute_dirty()
+        assert price("item") == 10

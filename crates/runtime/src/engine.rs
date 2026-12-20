@@ -104,6 +104,8 @@ impl Default for EngineConfig {
 
 #[derive(Debug, Error)]
 pub enum EngineError {
+    #[error("this store belongs to LocalEngine")]
+    LocalStore,
     #[error(transparent)]
     Oracle(#[from] OracleError),
     #[error(transparent)]
@@ -159,6 +161,12 @@ where
             Some(head) => store.generation(head)?.graph,
             None => EvidenceGraph::new(),
         };
+        if graph.nodes().any(|(_, node)| {
+            matches!(&node.kind,
+            NodeKind::SourceFact { source, .. } if source == crate::local::SOURCE)
+        }) {
+            return Err(EngineError::LocalStore);
+        }
         Ok(Self {
             graph,
             store,

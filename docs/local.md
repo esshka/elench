@@ -1,0 +1,174 @@
+# Local structured memory
+
+Use local mode when your application reads structured data and can run
+the code that produces a result. It computes a structural diff on each
+new snapshot. It records the fields, collections and prior outputs that
+the code read. It uses no model, oracle, API cache or network connection.
+Application functions run in the caller's process with its permissions.
+
+## Open a store
+
+Use `elench.Engine.local("memory.redb")` in Python or
+`elench_runtime::LocalEngine::open("memory.redb")` in Rust. Use one
+engine per file. The file has the normal Elench generation format.
+The local engine stores its own typed JSON payloads in graph nodes.
+The source tag `elench:local:v1` is reserved for local facts. Local
+stores and oracle stores are separate. Existing generations and API
+caches need no migration.
+
+Each successful write creates one immutable generation. An identical
+snapshot or a clean read does not create one. Local timestamps are
+logical revision numbers. A rollback selects a saved generation. A
+subsequent write gets a new number. Keep the file on local disk and use
+the access controls of the operating system. Old generations retain old
+values, including fields that a new document removes.
+
+## Ingest full snapshots
+
+```python
+import elench
+
+with elench.Engine.local("shipping.redb") as engine:
+    changes = engine.ingest_many({
+        "orders": [{"id": "A", "tier": "standard", "price": 100}],
+        "fees": [{"id": "standard", "cost": 5}, {"id": "express", "cost": 15}],
+    })
+    print(changes["generation"], changes["changed"], changes["dirty"])
+    print(engine.keys("orders"))
+    print(engine.field("fees", "standard", "cost"))
+```
+
+Use one nonempty string ID per record, unique within the document.
+The identity of a field is the tuple of document name, record ID and
+field name. Use string field names. The `id` column selects a record.
+Use the record ID itself when you need that value. An object or array
+inside a field is one value. A change inside it invalidates readers of
+that entire field. The order of records and object fields has no effect.
+An array inside a field keeps its order.
+
+- `ingest(name, records)` replaces one named document. Pass an empty list
+  to remove all records. A new name adds a document.
+- `ingest_many(snapshots)` commits all supplied documents together.
+  Documents outside the mapping stay unchanged.
+- `ingest_document(path, name=None)` reads a UTF-8 file once. Pass
+  `name=` to override the file stem. Call the method again after a file
+  changes. A renamed file needs the same logical name to keep its history.
+- `keys(document)` returns the current sorted IDs. `field(document, id,
+  field, default=None)` returns the current value or the given default.
+  An explicit JSON null reads as None even with a different default.
+
+The Python file adapter accepts the following formats.
+
+| Extension | Data |
+| --- | --- |
+| .json | Array of objects with a string id. Nested values are allowed. |
+| .csv | Header with an id column and one row per record. |
+| .md, .markdown | One pipe table with outer pipes, a header and a divider. No escaped pipes. |
+| .yaml, .yml | A flat sequence of records. Start each record with `- id: "A"` and indent the other fields by two spaces. Use `[]` for an empty document. |
+
+CSV and Markdown IDs are strings. Empty table cells are absent fields.
+Other cells and flat YAML values can contain JSON numbers, booleans,
+nulls, double-quoted strings or plain text. Quote ambiguous strings
+with JSON double quotes. CSV quoting also applies. The YAML adapter
+accepts a restricted syntax. It has no anchors, tags or nested mappings.
+For other input formats, decode the records in the application and call
+`ingest`. Reject duplicate IDs before committing a snapshot.
+
+## Calculate and refresh
+
+Register functions in each process that needs to compute new values.
+A clean stored output can be read without registering code. The store
+never saves or executes serialized Python functions.
+
+```python
+with elench.Engine.local("shipping.redb") as engine:
+    @engine.derived
+    def invoice(ctx, item):
+        order = ctx.record("orders", item)
+        rate = ctx.record("fees", order.tier)
+        return order.price - order.get("discount", 0) + rate.cost
+
+    @engine.derived
+    def total(ctx):
+        return sum(ctx.output("invoice", item) for item in ctx.keys("orders"))
+
+    print(total())
+    print(engine.manifest("invoice", "A"))
+    print(engine.build_context_lock())
+```
+
+A calculation takes a read context and optionally one string argument.
+Its identity is the function name and that argument. Return a JSON value.
+Use pure synchronous functions. External reads, clock values and globals
+are outside the trace. When a formula changes, use new names for the
+formula and any consumers whose cached results must change. Code changes
+alone do not invalidate a stored value.
+
+- Use `ctx.record(document, id)` to get a lazy record. Use `row.price`,
+  `row["price"]` or `row.get("price", 0)` to read a field. Use indexing
+  if a field name is also a method name. A read of an absent field
+  makes a dependency on that absence.
+- `ctx.keys(document)` records a dependency on the sorted set of IDs.
+  Additions and removals invalidate the reader. A change to a value
+  alone does not change the set.
+- `ctx.output(name, arg=None)` reads another output. A nested calculation
+  records its own direct inputs. Cycles and empty manifests are errors.
+  Each context and record view is valid only in its own callback.
+- Call the decorated function or `compute(name, arg=None)` to obtain
+  a current value. A clean result comes from the store. `get(name,
+  arg=None)` never runs application code. It raises KeyError for an
+  unknown output and RuntimeError for a dirty one.
+- `dirty_derived()` lists outputs to check in dependency order.
+  `recompute_dirty()` checks them in one transaction. If all direct
+  inputs kept their IDs, it clears the dirty flag without calling the
+  function. If a new calculation returns an equal value, it keeps the
+  output ID and replaces the manifest. This permits a change of branch
+  even if two branches have equal values.
+- `manifest(name, arg=None)` lists the last direct inputs.
+  `build_context_lock()` runs MaxSAT on current nodes with equal
+  weights and no budget. It omits dirty outputs, replaced versions
+  and absent field markers. It returns the generation and active nodes.
+- `head_generation()` returns None before the first commit.
+  `rollback(generation)` restores values, manifests and dirty flags.
+  A failed calculation leaves the head unchanged. A previous successful
+  ingest stays committed. Use `close()` or a context manager.
+
+Deleting a record can leave a calculation without a required field.
+Use defaults or test membership in the callback if that is valid for
+your application. Otherwise the calculation fails and stays dirty.
+Handle a failed callback outside the transaction. Do not call the
+engine from a callback. Use the read context for tracked accesses.
+
+## Rust
+
+The runtime accepts records as ordered maps. Applications can use the
+same read scopes without Python. A batch can contain nested scopes.
+`finish` adds the inner output as a dependency of its parent.
+Commit the batch only after all calculations succeed.
+
+```rust
+use elench_runtime::local::{Key, LocalEngine, LocalError, Records};
+use serde_json::json;
+
+fn run() -> Result<(), LocalError> {
+    let mut engine = LocalEngine::open("local.redb")?;
+    let records: Records = serde_json::from_value(json!({"A": {"price": 100}}))?;
+    engine.ingest_document("orders", records)?;
+    let key = Key::output("price", Some("A"));
+    let mut batch = engine.batch();
+    if batch.output(&key)?.is_none() {
+        batch.begin(key.clone())?;
+        let price = batch.field("orders", "A", "price")?.unwrap_or(json!(0));
+        batch.finish(price)?;
+    }
+    engine.commit(batch)?;
+    assert_eq!(engine.get(&key)?, Some(json!(100)));
+    Ok(())
+}
+```
+
+A batch belongs to the state from which it started. A write or rollback
+makes outstanding batches stale. Drop a batch to discard it. The engine
+reconstructs the current index from the graph when it opens a generation.
+It keeps the full graph in memory and copies it for a write. This mode
+does not infer relations from arbitrary prose or monitor files for changes.

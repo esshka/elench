@@ -6,6 +6,7 @@ mod engine;
 mod http;
 mod jev;
 mod llm;
+pub mod local;
 pub mod mock;
 mod oracle;
 pub mod report;
@@ -20,6 +21,7 @@ pub use engine::{
 };
 pub use jev::{JevConfig, TypeSafeJevClient};
 pub use llm::{LlmConfig, LlmUsage, OpenAiCompatClient, OpenAiSystem1Client};
+pub use local::LocalEngine;
 pub use oracle::{
     Decoding, Dependency, EdgeClass, EdgeClassification, OracleError, RecomputedDerived,
     RejectedEdits, RuleEdit, RuleView, System1Oracle, System2Oracle, TaskResult,

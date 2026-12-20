@@ -48,6 +48,41 @@ Elench puts the ideas of two papers into one architecture.
   valuation and gated acceptance. Elench takes the rule pool and its
   valuation.
 
+## Local structured memory
+
+`elench.Engine.local(path)` opens a local store for structured documents.
+It needs no network, model, API key or background service. Use a separate
+file for a local store. The engine records reads while your functions run.
+After an edit, it keeps affected outputs out of the context until they are
+current. The store retains the graph, values and dependencies across restarts.
+
+```python
+import elench
+
+with elench.Engine.local("orders.redb") as engine:
+    engine.ingest("orders", [{"id": "A", "price": 100, "units": 3}])
+
+    @engine.derived
+    def subtotal(ctx, item):
+        row = ctx.record("orders", item)
+        return row.price * row.units - row.get("discount", 0)
+
+    @engine.derived
+    def total(ctx):
+        return sum(ctx.output("subtotal", item) for item in ctx.keys("orders"))
+
+    print(total())  # 300
+    engine.ingest("orders", [{"id": "A", "price": 100, "units": 3, "discount": 50}])
+    print(engine.dirty_derived())  # subtotal for A, then total
+    engine.recompute_dirty()
+    print(engine.get("total"))  # 250
+```
+
+Each ingest replaces a complete named snapshot. Omitted records and
+fields are removed. To load a file, use `engine.ingest_document("orders.json")`.
+See [Local mode](docs/local.md) for the input formats, the Rust API,
+callback rules, recovery and limits.
+
 ## Two oracles
 
 All model inference is external, through HTTP APIs, behind two traits:

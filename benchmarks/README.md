@@ -12,6 +12,7 @@ The records of the benchmark runs, with all results, are in
 | [`representations.py`](#four-retrieval-methods-offline) | Four retrieval methods and indexed walks. No model or API key |
 | [`ingest.py`](#autonomous-ingest-offline) | Infer links from document changes and check the stored graph and context. No model or API key |
 | [`structural.py`](#structural-diff-and-automatic-provenance-offline) | Compare row and cell edits with inferred or recorded dependencies. No model or API key |
+| [`local_runtime.py`](#local-engine-replay) | Check the local engine through the installed Python API. No model or API key |
 | `longmemeval.py` | LongMemEval (`xiaowu0162/longmemeval-cleaned` on Hugging Face) |
 | `drm_mini.py` | A small suite for derived memories. It is our own data, not DRM-Bench |
 | `drm_mini.jsonl` | The 20 scenarios of the small suite |
@@ -606,3 +607,14 @@ The default output folder is `benchmarks/runs/structural/`. Use
 `--run NAME` to change the last part. See `summary.json` and one JSONL
 file per method. Each item names the edit and lists stale outputs,
 missing unchanged outputs and errors in the dirty set.
+
+## Local engine replay
+
+Build the Python module in release mode as in [Setup](#setup). Run
+`crates/py-bridge/.venv/bin/python -IB benchmarks/local_runtime.py`
+from the repository root. The script writes the structural cases as
+files in a temporary directory. It uses the public file readers, graph,
+store, rollback, callbacks and context lock. It checks each manifest
+and visible value against the reference before and after recompute.
+It prints the number of edits, dirty results, callback executions and
+verified values. See the [results](NOTEBOOK.md#local-engine-replay).

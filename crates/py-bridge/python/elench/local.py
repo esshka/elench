@@ -1,0 +1,199 @@
+"""Local structured memory. Only application code can define a calculation."""
+
+from functools import wraps
+from pathlib import Path
+from threading import RLock, get_ident
+
+from . import documents
+from .elench import _Local
+
+
+class Record:
+    """A lazy view of one record. Use indexing for names that match a method."""
+
+    def __init__(self, ctx, document, record):
+        self._ctx = ctx
+        self._document = document
+        self._record = record
+
+    def get(self, name, default=None):
+        found, value = self._ctx._field(self._document, self._record, name)
+        return value if found else default
+
+    def __getitem__(self, name):
+        found, value = self._ctx._field(self._document, self._record, name)
+        if not found:
+            raise KeyError(name)
+        return value
+
+    def __getattr__(self, name):
+        try:
+            return self[name]
+        except KeyError as exc:
+            raise AttributeError(name) from exc
+
+
+class ReadContext:
+    """Reads from this context become direct inputs of one result."""
+
+    def __init__(self, engine, batch):
+        self._engine = engine
+        self._batch = batch
+        self._thread = get_ident()
+
+    def _check(self):
+        if get_ident() != self._thread or self._engine._scope is not self:
+            raise RuntimeError("the read scope is not active")
+
+    def _field(self, document, record, field):
+        self._check()
+        return self._batch.field(document, record, field)
+
+    def record(self, document, record):
+        self._check()
+        return Record(self, document, record)
+
+    def keys(self, document):
+        self._check()
+        return self._batch.keys(document)
+
+    def output(self, name, arg=None):
+        self._check()
+        return self._engine._evaluate(self._batch, name, arg)
+
+
+def _exclusive(method):
+    @wraps(method)
+    def call(self, *args, **kwargs):
+        with self._lock:
+            if self._scope is not None:
+                raise RuntimeError("use the read context inside a calculation")
+            return method(self, *args, **kwargs)
+
+    return call
+
+
+class LocalEngine:
+    """An offline Elench store. Register functions again after opening the file."""
+
+    def __init__(self, store_path):
+        self._store = _Local(str(Path(store_path)))
+        self._lock = RLock()
+        self._functions = {}
+        self._scope = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        self.close()
+
+    @_exclusive
+    def close(self):
+        self._store.close()
+        self._functions.clear()
+
+    @_exclusive
+    def ingest_many(self, snapshots):
+        """Replace the named documents in one atomic generation."""
+        if not isinstance(snapshots, dict) or not all(isinstance(k, str) and k for k in snapshots):
+            raise ValueError("expected a mapping from document names to record lists")
+        return self._store.ingest({name: documents.normalize(rows) for name, rows in snapshots.items()})
+
+    def ingest(self, name, records):
+        return self.ingest_many({name: records})
+
+    def ingest_document(self, path, *, name=None):
+        """Use the file stem as its logical name unless the caller supplies a name."""
+        return self.ingest(Path(path).stem if name is None else name, documents.load(path))
+
+    @_exclusive
+    def derived(self, function):
+        """Register a pure calculation by name. The optional argument is a string ID."""
+        name = function.__name__
+        if name in self._functions:
+            raise ValueError(f"duplicate calculation {name}")
+        self._functions[name] = function
+
+        @wraps(function)
+        def calculate(arg=None):
+            return self.compute(name, arg)
+
+        return calculate
+
+    def _evaluate(self, batch, name, arg):
+        found, value = batch.output(name, arg)
+        if found:
+            return value
+        if name not in self._functions:
+            raise KeyError(f"register calculation {name!r} before computing it")
+        batch.begin(name, arg)
+        parent = self._scope
+        self._scope = ReadContext(self, batch)
+        try:
+            function = self._functions[name]
+            result = function(self._scope) if arg is None else function(self._scope, arg)
+            batch.finish(result)
+            # Return the same JSON representation on the first read and on a cache hit.
+            return batch.output(name, arg)[1]
+        finally:
+            self._scope = parent
+
+    @_exclusive
+    def compute(self, name, arg=None):
+        """Calculate a missing or dirty output and its required inputs."""
+        found, value = self._store.get(name, arg, True)
+        if found:
+            return value
+        batch = self._store.batch()
+        value = self._evaluate(batch, name, arg)
+        self._store.commit(batch)
+        return value
+
+    @_exclusive
+    def recompute_dirty(self):
+        """Refresh dirty outputs in dependency order. Commit only after all succeed."""
+        dirty = self._store.dirty()
+        if not dirty:
+            return {"generation": self._store.head_generation(), "processed": []}
+        batch = self._store.batch()
+        for key in dirty:
+            self._evaluate(batch, key["name"], key["arg"])
+        return {"generation": self._store.commit(batch), "processed": dirty}
+
+    @_exclusive
+    def get(self, name, arg=None):
+        """Read a current output without running any application code."""
+        found, value = self._store.get(name, arg, False)
+        if not found:
+            raise KeyError((name, arg))
+        return value
+
+    @_exclusive
+    def field(self, document, record, field, default=None):
+        found, value = self._store.field(document, record, field)
+        return value if found else default
+
+    @_exclusive
+    def keys(self, document):
+        return self._store.keys(document)
+
+    @_exclusive
+    def manifest(self, name, arg=None):
+        return self._store.manifest(name, arg)
+
+    @_exclusive
+    def build_context_lock(self):
+        return self._store.build_context_lock()
+
+    @_exclusive
+    def dirty_derived(self):
+        return self._store.dirty()
+
+    @_exclusive
+    def head_generation(self):
+        return self._store.head_generation()
+
+    @_exclusive
+    def rollback(self, generation):
+        return self._store.rollback(generation)

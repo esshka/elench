@@ -5,6 +5,7 @@
 
 mod api_cache;
 mod config;
+mod local;
 mod oracles;
 mod runner;
 
@@ -187,6 +188,16 @@ impl PyEngine {
 
 #[pymethods]
 impl PyEngine {
+    /// Open an offline engine for structured documents and tracked calculations.
+    #[staticmethod]
+    fn local(py: Python<'_>, store_path: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
+        Ok(py
+            .import("elench")?
+            .getattr("LocalEngine")?
+            .call1((store_path,))?
+            .unbind())
+    }
+
     /// An engine with the Jev client for System 1 and an OpenAI-compatible client for
     /// System 2. `jev_config` and `llm_config` are dicts with `api_key`, `model_id` and
     /// `base_url`. With `"kind": "openai"`, `jev_config` is the dict of an
@@ -684,6 +695,7 @@ fn optional<T: DeserializeOwned + Default>(
 
 #[pymodule]
 fn elench(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<local::Local>()?;
     module.add_class::<PyEngine>()?;
     module.add_class::<PyApiCache>()
 }

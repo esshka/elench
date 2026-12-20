@@ -2735,3 +2735,51 @@ candidate for the engine only if each condition is true, against `engine`:
 
 241 requests, about 1,020,000 tokens. If two variants are candidates, the
 report gives the two, and the selection is a decision for the engine plan.
+
+### Result of the second round (2026-12-20, one run)
+
+```bash
+$PY -I benchmarks/owner_probe.py run 2 > benchmarks/analysis/owner_probe_2.json
+```
+
+241 Jev requests with `jev-1.16.0`, no request with the status 429. The
+held-out half:
+
+| Pairs | Value | Of | `engine` | `owner` | `named` |
+| --- | --- | --- | --- | --- | --- |
+| Generated: the value before | Updates found | 94 | 93 | 94 | 94 |
+| Generated: a different person | Wrong edges | 282 | 38 | 9 | 0 |
+| Generated: a different fact of the user | Wrong edges | 21 | 0 | 0 | 0 |
+| Small suite, updates | Updates found | 9 | 9 | 9 | 9 |
+| Small suite, distractors | Wrong edges | 27 | 0 | 0 | 0 |
+| LongMemEval, user facts | Updates found | 16 | 12 | 12 | 11 |
+| LongMemEval, user facts | Wrong edges | 2 | 0 | 0 | 0 |
+| LongMemEval, with a statement of the assistant | Updates found | 7 | 6 | 6 | 6 |
+| LongMemEval, with a statement of the assistant | Wrong edges | 19 | 0 | 0 | 0 |
+
+**`named` is a candidate for the engine, by the four conditions that were
+written before the call:** it removes 38 of 38 wrong edges to a different
+person, it finds 94 of 94 updates, it loses 1 LongMemEval update (12 to 11),
+and it has no more wrong edges in each other group.
+
+- No gate got a limit. On the first half, `person` loses 13 of 110 updates
+  at its best limit, and `subject` loses 27. `person` gives a different
+  person 0.28 at most, but it also gives some true updates a low value.
+- The two halves together, for information: `named` has 0 wrong edges to a
+  different person where `engine` has 109 of 612, and 0 wrong edges to a
+  distractor of the small suite where `engine` has 5 of 60. It finds 204 of
+  204 generated updates.
+- With `named`, the `supersedes` value of a pair with a different person is
+  0.19 at most, and its `unrelated` value is 0.81 or more. The limit of the
+  rule is 0.50 for `supersedes`, so the two groups are far apart.
+- **The cost of `named`:** on all 30 LongMemEval updates of user facts it
+  finds 19 where `engine` finds 22. The 3 lost pairs have a `supersedes` of
+  0.88 to 0.89, where `engine` has 0.92 to 0.95: they are just below the
+  limit of 0.90 for the sum. Two of the three are in the first half.
+- `engine` missed one generated update in this run (a cosmetic one, with
+  `supersedes` 0.43). It found it in round 1.
+
+Limits: one run, and the generated pairs have one form of the error (the
+user against a person with a name). The 30 LongMemEval pairs are pairs that
+an earlier rule of the Choice selected. The probe sent pairs, not a full
+history, so it does not show the result of a benchmark with the new wording.

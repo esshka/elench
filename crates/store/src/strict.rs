@@ -100,13 +100,14 @@ impl Journal {
     }
 
     pub fn record(&mut self, name: String, record: &BuildRecord) -> Result<RecordId> {
-        let id = record.id()?;
+        let encoded = record.encode()?;
+        let id = encoded.id;
         let entry = Entry {
-            key: *record.build.key()?.as_bytes(),
+            key: *encoded.key.as_bytes(),
             value: *record.value.as_bytes(),
             record: id,
-            body: record.body()?.encode()?,
-            build: record.build.body()?.encode()?,
+            body: encoded.record,
+            build: encoded.build,
         };
         if self.entries.contains_key(&name) {
             return Err(StoreError::Integrity);
@@ -154,14 +155,14 @@ pub(super) fn write(
     }
     let mut layers = lift(tx.open_table(LAYERS))?;
     let prior = parent.map(|p| layer(&layers, p)).transpose()?;
+    let graph_hash = *blake3::hash(&raw).as_bytes();
     let mut revision = Revision {
         parent: prior.as_ref().map(|v| RevisionId::from_bytes(v.revision)),
         ..Revision::default()
     };
-    revision.sources.insert(
-        "graph".into(),
-        Some(ValueId::from_bytes(*blake3::hash(&raw).as_bytes())),
-    );
+    revision
+        .sources
+        .insert("graph".into(), Some(ValueId::from_bytes(graph_hash)));
     let mut definitions = prior.map(|p| p.definitions).unwrap_or_default();
     let mut objects = lift(tx.open_table(OBJECTS))?;
     let mut results = lift(tx.open_table(RESULTS))?;
@@ -210,8 +211,10 @@ pub(super) fn write(
             return Err(StoreError::ConflictingBuild);
         }
     }
-    let rid = revision.id()?;
-    lift(objects.insert(rid.as_bytes(), revision.body().encode()?.as_slice()))?;
+    let (rid, body) = revision.encode()?;
+    lift(objects.insert(rid.as_bytes(), body.as_slice()))?;
+    drop(body);
+    drop(revision);
     let layer = Layer {
         revision: *rid.as_bytes(),
         parent,
@@ -224,7 +227,7 @@ pub(super) fn write(
     lift(layers.insert(id, data.as_slice()))?;
     let mut envelope = Vec::with_capacity(raw.len() + 33);
     envelope.push(FORMAT);
-    envelope.extend_from_slice(blake3::hash(&raw).as_bytes());
+    envelope.extend_from_slice(&graph_hash);
     envelope.extend(raw);
     Ok(envelope)
 }

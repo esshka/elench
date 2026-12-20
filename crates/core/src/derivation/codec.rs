@@ -223,3 +223,109 @@ fn read(input: &mut &[u8], depth: usize) -> Result<Value, Error> {
         _ => return Err(Error::Invalid),
     })
 }
+
+// Use the same tags and depth limits as Value::write. A material read
+// occurs once in the build set and once inside an evidence tuple.
+fn array(out: &mut Vec<u8>, size: usize) -> Result<(), Error> {
+    out.push(8);
+    length(out, size)
+}
+
+fn digest(out: &mut Vec<u8>, id: &[u8; 32]) {
+    out.extend([6, 32, 0, 0, 0]);
+    out.extend_from_slice(id);
+}
+
+fn write_set(out: &mut Vec<u8>, mut items: Vec<Vec<u8>>) -> Result<(), Error> {
+    items.sort_unstable();
+    items.dedup();
+    out.push(10);
+    length(out, items.len())?;
+    for item in items {
+        out.extend(item);
+    }
+    Ok(())
+}
+
+impl super::BuildRecord {
+    /// Encode a build and its evidence together for a durable commit.
+    /// The two sets have independent sort and duplicate rules.
+    pub fn encode(&self) -> Result<super::EncodedRecord, Error> {
+        self.build.validate()?;
+        let mut material = Vec::with_capacity(self.build.inputs.len());
+        let mut evidence = Vec::with_capacity(self.build.inputs.len());
+        for input in &self.build.inputs {
+            let mut bytes = Vec::with_capacity(160);
+            input.material().write(&mut bytes, 3)?;
+            let mut item = Vec::with_capacity(bytes.len() + 80);
+            array(&mut item, 3)?;
+            item.extend_from_slice(&bytes);
+            input.observed.body().write(&mut item, 3)?;
+            item.push(7);
+            blob(&mut item, input.origin.as_bytes())?;
+            evidence.push(item);
+            material.push(bytes);
+        }
+        let mut build = Vec::with_capacity(128 + material.iter().map(Vec::len).sum::<usize>());
+        build.extend(HEADER);
+        array(&mut build, 4)?;
+        digest(&mut build, self.build.spec.as_bytes());
+        self.build.output.write(&mut build, 1)?;
+        self.build.arguments.write(&mut build, 1)?;
+        write_set(&mut build, material)?;
+        let key = super::BuildKey::hash_bytes(&build);
+        let mut record = Vec::with_capacity(128 + evidence.iter().map(Vec::len).sum::<usize>());
+        record.extend(HEADER);
+        array(&mut record, 5)?;
+        digest(&mut record, key.as_bytes());
+        digest(&mut record, self.value.as_bytes());
+        write_set(&mut record, evidence)?;
+        self.decision.body().write(&mut record, 1)?;
+        array(&mut record, self.receipts.len())?;
+        for receipt in &self.receipts {
+            digest(&mut record, receipt.as_bytes());
+        }
+        let id = super::RecordId::hash_bytes(&record);
+        Ok(super::EncodedRecord {
+            key,
+            id,
+            build,
+            record,
+        })
+    }
+}
+
+fn write_map<T>(
+    out: &mut Vec<u8>,
+    map: &BTreeMap<String, Option<T>>,
+    id: fn(&T) -> &[u8; 32],
+) -> Result<(), Error> {
+    out.push(9);
+    length(out, map.len())?;
+    for (key, value) in map {
+        blob(out, key.as_bytes())?;
+        if let Some(value) = value {
+            digest(out, id(value));
+        } else {
+            out.push(0);
+        }
+    }
+    Ok(())
+}
+
+impl super::Revision {
+    /// Encode directly from sorted change maps. No second typed map is necessary.
+    pub fn encode(&self) -> Result<(super::RevisionId, Vec<u8>), Error> {
+        let mut bytes = HEADER.to_vec();
+        array(&mut bytes, 4)?;
+        if let Some(parent) = self.parent {
+            digest(&mut bytes, parent.as_bytes());
+        } else {
+            bytes.push(0);
+        }
+        write_map(&mut bytes, &self.sources, super::ValueId::as_bytes)?;
+        write_map(&mut bytes, &self.definitions, super::SpecId::as_bytes)?;
+        write_map(&mut bytes, &self.records, super::RecordId::as_bytes)?;
+        Ok((super::RevisionId::hash_bytes(&bytes), bytes))
+    }
+}

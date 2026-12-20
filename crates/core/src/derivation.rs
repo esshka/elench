@@ -30,10 +30,14 @@ macro_rules! identity {
             }
 
             fn digest(body: &Value) -> Result<Self, Error> {
-                Ok(Self(blake3::derive_key(
+                Ok(Self::hash_bytes(&body.encode()?))
+            }
+
+            fn hash_bytes(bytes: &[u8]) -> Self {
+                Self(blake3::derive_key(
                     concat!("elench derivation ", $domain, " v1"),
-                    &body.encode()?,
-                )))
+                    bytes,
+                ))
             }
         }
 
@@ -193,8 +197,7 @@ impl Build {
         BuildKey::digest(&self.body()?)
     }
 
-    /// Return the typed body used to encode this identity.
-    pub fn body(&self) -> Result<Value, Error> {
+    fn validate(&self) -> Result<(), Error> {
         if self.inputs.is_empty() {
             return Err(Error::EmptyManifest);
         }
@@ -203,6 +206,12 @@ impl Build {
         }) {
             return Err(Error::MissingRecord);
         }
+        Ok(())
+    }
+
+    /// Return the typed body used to encode this identity.
+    pub fn body(&self) -> Result<Value, Error> {
+        self.validate()?;
         Ok(Value::Array(vec![
             self.spec.into(),
             self.output.clone(),
@@ -252,6 +261,14 @@ pub struct BuildRecord {
     pub decision: Decision,
     /// Receipt digests in logical call order.
     pub receipts: Vec<ValueId>,
+}
+
+/// Canonical bytes and the identities computed from those exact bytes.
+pub struct EncodedRecord {
+    pub key: BuildKey,
+    pub id: RecordId,
+    pub build: Vec<u8>,
+    pub record: Vec<u8>,
 }
 
 impl BuildRecord {

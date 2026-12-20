@@ -315,3 +315,56 @@ fn an_undeclared_multiplier_changes_the_output_without_changing_the_key() {
     assert_ne!(record().value, other.value);
     assert_ne!(record().id().unwrap(), other.id().unwrap());
 }
+
+#[test]
+fn single_pass_commit_bytes_match_the_typed_bodies() {
+    let mut row = record();
+    let prev = row.id().unwrap();
+    let mut other = row.build.inputs[0].clone();
+    other.origin = "other".into();
+    row.build.inputs.push(other.clone());
+    row.build.inputs.push(other);
+    row.build.inputs.push(input("a", 3));
+    row.receipts = vec![row.value, row.value];
+    for kind in [
+        ReadKind::Field,
+        ReadKind::Output,
+        ReadKind::Observation,
+        ReadKind::Membership,
+        ReadKind::Provenance,
+    ] {
+        row.build.inputs[0].kind = kind;
+        row.build.inputs[0].observed = Observed::Record(prev);
+        row.build.inputs[0].value = None;
+        row.build.inputs[0].position = Some(2);
+        for decision in [
+            Decision::Executed,
+            Decision::Reused(prev),
+            Decision::EqualValue(prev),
+            Decision::SemanticCutoff {
+                previous: prev,
+                proposed: row.value,
+                comparison: row.value,
+            },
+        ] {
+            row.decision = decision;
+            let encoded = row.encode().unwrap();
+            assert_eq!(encoded.key, row.build.key().unwrap());
+            assert_eq!(encoded.id, row.id().unwrap());
+            assert_eq!(encoded.build, row.build.body().unwrap().encode().unwrap());
+            assert_eq!(encoded.record, row.body().unwrap().encode().unwrap());
+        }
+    }
+    let mut revision = Revision::default();
+    revision.parent = Some(revision.id().unwrap());
+    revision.sources.insert("x".into(), Some(row.value));
+    revision
+        .definitions
+        .insert("a".into(), Some(row.build.spec));
+    revision.records.insert("b".into(), None);
+    revision.records.insert("c".into(), Some(prev));
+    assert_eq!(
+        revision.encode().unwrap(),
+        (revision.id().unwrap(), revision.body().encode().unwrap())
+    );
+}

@@ -164,7 +164,7 @@
   function renderDrm(d, small) {
     var rows = d.arms, n = d.scenarios;
     var e = arm(rows, "elench"), rag = arm(rows, "rag"), full = arm(rows, "full"), agent = arm(rows, "elench-agent-manifest"), lost = arm(rows, "elench-missing-edge");
-    var p = d.pairs["elench minus rag"];
+    var p = d.pairs["elench minus rag"], w = d.earlier_wording;
     var total = n.update + n["multi-update"] + n.cosmetic + n.control;
     function part(x) { return x.correct + " of " + x.total; }
     facts("drm", [
@@ -188,8 +188,10 @@
         (!numbers ? "Verdict: <strong>no real gap</strong>." : d.read_by_person ? "Verdict: <strong>a real gap</strong>." : "The two conditions on the numbers are true. The reading by a person is not done yet.")],
       ["gain", "When the model selects the sources of each conclusion from a list, the result stays: " + part(agent.update) + (agent.errors ? ", and " + agent.errors + " scenarios stopped with a model error" : "") + ". The selection is equal to the sources of the generator in " + part(d.manifests_equal) + " scenarios."],
       ["gain", "In the " + n.cosmetic + " cosmetic scenarios, the rebuild stopped after the first conclusion: " + e.calls_saved_cosmetic + " model calls saved, " + e.calls_made_cosmetic + " made. In the " + n.control + " control scenarios, " + e.false_invalidations + " conclusions became out of date."],
-      ["limit", "A conclusion that does not declare the changed fact is not rebuilt. Then Elench is correct in " + part(lost.update) + ", and in " + part(d.missing_edge_no_wrong_edge) + " scenarios without the error of the next line."],
-      ["limit", "In " + d.wrong_edge_scenarios + " of " + total + " scenarios, the engine marked the same fact of a different person as replaced (" + e.wrong_supersedes + " links), and it rebuilt " + e.rebuilds_of_others + " conclusions about other persons with the wrong value. A question about such a person shows the damage: with a wrong link to that person, Elench is correct in " + part(e.other_wrong_edge) + " scenarios, and RAG in " + rag.other.correct + " of " + rag.other.total + " scenarios with that question."],
+      ["limit", "A conclusion that does not declare the changed fact is not rebuilt. Then Elench is correct in " + part(lost.update) + "."],
+      e.wrong_supersedes === 0
+        ? ["gain", "No new value of the user was linked to the same fact of a different person, and Elench is correct in " + part(e.other) + " questions about such a person. With the earlier wording of the judge question, there were " + w.wrong_supersedes + " wrong links and " + w.rebuilds_of_others + " wrong rebuilds, and " + part(w.other) + " correct answers."]
+        : ["limit", "The engine linked a new value of the user to the same fact of a different person in " + e.wrong_supersedes + " cases, and it rebuilt " + e.rebuilds_of_others + " conclusions about other persons with the wrong value. Elench is correct in " + part(e.other) + " questions about such a person."],
       ["limit", "One run. We wrote the templates, and the scenarios are small and clean. A rebuild needs only the sources that a conclusion declares."]
     ];
     if (small) {

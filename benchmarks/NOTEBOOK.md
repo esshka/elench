@@ -2813,3 +2813,68 @@ if each condition is true:
 
 If a condition is false, the commit with the wording is reverted. It is not
 pushed before the result.
+
+### Result: the change stays (2026-12-20, one run of each)
+
+```bash
+$PY -I benchmarks/drm_gen_run.py --provider alibaba --run gen-prompts4
+$PY -I benchmarks/longmemeval.py --question-types knowledge-update --limit 30 --provider alibaba --run lme30-p4
+$PY -I benchmarks/longmemeval.py --question-types knowledge-update --limit 30 --provider alibaba --run lme30-p3
+```
+
+The run `lme30-p3` used a build of the commit before the wording. Each run
+used `jev-1.16.0`.
+
+The generated suite, `elench`:
+
+| Value | `prompts-3` (`gen-other`) | `prompts-4` (`gen-prompts4`) |
+| --- | --- | --- |
+| Wrong `Supersedes` edges to a different person | 74 | 0 |
+| Rebuild calls for conclusions about other persons | 101 | 0 |
+| Correct answers about a different person | 145 of 168 | 168 of 168 |
+| Correct answers about the last conclusion | 108 of 108 | 108 of 108 |
+| Update edge found | 168 of 168 | 168 of 168 |
+| `control` scenarios with a dirty conclusion | 0 | 0 |
+| `cosmetic`: rebuild calls and calls saved | 24 and 36 | 24 and 36 |
+
+LongMemEval, the first 30 `knowledge-update` questions, 10 facts in a
+context:
+
+| Mode | Set | `prompts-3` | `prompts-4` |
+| --- | --- | --- | --- |
+| `rag` | pilot, holdout | 14 and 14 of 15 | 14 and 14 of 15 |
+| `elench` | pilot, holdout | 14 and 12 of 15 | 14 and 12 of 15 |
+| `elench-history` | pilot, holdout | 14 and 14 of 15 | 14 and 14 of 15 |
+
+**Each of the three conditions is true**, so the commit with the wording
+stays.
+
+1. 0 wrong edges (7 or fewer), and 168 of 168 about a different person (165
+   or more).
+2. 108 of 108 about the last conclusion, and no dirty conclusion in a
+   `control` scenario.
+3. No loss in the two LongMemEval sets. No question has a different result
+   with the two wordings: the 4 wrong answers of `elench` are the same 4
+   questions.
+
+- `elench-agent-manifest` has the numbers of `elench`. The gap rule does not
+  change: 91 scenarios higher against `rag`, 0 lower.
+- **`elench-missing-edge` is 29 of 108 now** (52 of 108 before). No wrongly
+  rebuilt conclusion brings the new value into the context. This is the
+  result of a missing edge with no help from a wrong edge. The estimate from
+  the earlier run was 24 of 74.
+- LongMemEval edges of the 30 stores: 23 `Supersedes` edges with each
+  wording (one question lost its edge, and one question got one), and 1
+  `Contradicts` edge with each.
+- A side effect: the 30 stores have 533 `Supports` edges with `prompts-4`
+  and 446 with `prompts-3`. No answer changed with them.
+- The 3 LongMemEval update pairs that the probe lost with `named` did not
+  change an answer in these 30 questions.
+
+Cost: run A made 304 LLM calls ($0.010) and 18,783 engine calls. The two
+LongMemEval runs made 40 LLM calls ($0.002) and 3447 engine calls each. The
+engine does not give the cost of its Jev calls. The estimate is $0.12.
+
+Limits: one run of each. The LongMemEval questions are the 30 of the oracle
+file, with 35 to 47 facts each, not full histories. The wording names "the
+user", so it is for memories that are written about a user.

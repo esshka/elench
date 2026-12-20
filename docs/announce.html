@@ -6,7 +6,7 @@
 <title>Elench: stop agents from acting on stale memory</title>
 <meta name="description" content="Memory and context infrastructure for production LLM agents. When a fact changes, Elench rebuilds the conclusions that came from it, and each model call gets a context with no conflict.">
 <meta property="og:title" content="Elench: stop agents from acting on stale memory">
-<meta property="og:description" content="When a fact changes, the plans made from it go stale, and RAG cannot find them. Elench rebuilds them: 100% correct against 16% for RAG in our own test, with 4.5x fewer tokens than the full history.">
+<meta property="og:description" content="When a fact changes, the plans made from it go stale, and RAG cannot find them. Elench rebuilds them: 100% correct against 16% for RAG in our own test, with 4.3x fewer tokens than the full history.">
 <meta property="og:type" content="website">
 <meta name="color-scheme" content="light dark">
 <script>
@@ -285,7 +285,7 @@
       </div>
       <div>
         <p class="cause-label mono">THE USUAL WORKAROUND</p>
-        <p><strong>Send the full history in each prompt.</strong> It works, but the prompt grows with the history. In our test, the full history used <span data-fill="ratio">4.5×</span> the tokens of the Elench context for the same accuracy.</p>
+        <p><strong>Send the full history in each prompt.</strong> It works, but the prompt grows with the history. In our test, the full history used <span data-fill="ratio">4.3×</span> the tokens of the Elench context for the same accuracy.</p>
       </div>
     </div>
   </div>
@@ -351,9 +351,9 @@
         <span class="src">OUR OWN TEST · 108 SCENARIOS · ONE RUN</span>
       </div>
       <div class="proof-cell">
-        <p class="proof-num" data-fill="tokens">4.5× <small>smaller context</small></p>
+        <p class="proof-num" data-fill="tokens">4.3× <small>smaller context</small></p>
         <h3>Full-history accuracy, fewer tokens</h3>
-        <p data-fill="tokensText">In the same 108 scenarios, the two are 100% correct, but Elench sends 4.5× fewer tokens than the full history. Fewer input tokens cost less for each call.</p>
+        <p data-fill="tokensText">In the same 108 scenarios, the two are 100% correct, but Elench sends 4.3× fewer tokens than the full history. Fewer input tokens cost less for each call.</p>
         <span class="src">OUR OWN TEST · 108 SCENARIOS · ONE RUN</span>
       </div>
       <div class="proof-cell">

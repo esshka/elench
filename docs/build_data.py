@@ -17,7 +17,7 @@ import subprocess
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 DRM = "drm-mini-drm-distract.json"
-DRM_GEN = "drm-gen-gen-other.json"
+DRM_GEN = "drm-gen-gen-prompts4.json"
 LONGMEMEVAL = "longmemeval-s20-knowledge-update.json"
 RACE_TEST = "race-bioasq-race-test.json"
 GDV = "gdvbench-gdv-arms-2-test.json"
@@ -33,13 +33,13 @@ DRM_COUNTS = {
 }
 
 # Numbers of the generated suite that its result file does not have, from
-# benchmarks/NOTEBOOK.md ("Result of all scenarios"). `read_by_person` is condition 3 of
-# the rule for a real gap: a person read the 20 scenarios on 2026-12-20.
+# benchmarks/NOTEBOOK.md. `read_by_person` is condition 3 of the rule for a real gap: a
+# person read the 20 scenarios on 2026-12-20. `earlier_wording` is the run with the
+# prompt set `prompts-3` of the Jev client ("Result: the change stays").
 DRM_GEN_NOTEBOOK = {
-    "wrong_edge_scenarios": 34,
-    "missing_edge_no_wrong_edge": {"correct": 24, "total": 74},
     "manifests_equal": {"correct": 140, "total": 168},
     "read_by_person": True,
+    "earlier_wording": {"wrong_supersedes": 74, "rebuilds_of_others": 101, "other": {"correct": 145, "total": 168}},
 }
 DRM_GEN_NET = 11
 # The kinds where the new value changes the answer about the last conclusion.

@@ -195,41 +195,41 @@
     "arm": "elench-missing-edge",
     "by_depth": [
      {
-      "correct": 16,
+      "correct": 6,
       "total": 36
      },
      {
-      "correct": 24,
+      "correct": 17,
       "total": 36
      },
      {
-      "correct": 12,
+      "correct": 6,
       "total": 36
      }
     ],
     "calls_made_cosmetic": 0,
     "calls_saved_cosmetic": 0,
-    "context_tokens": 162.06,
+    "context_tokens": 165.06,
     "errors": 0,
     "false_invalidations": 0,
     "other": {
-     "correct": 84,
+     "correct": 108,
      "total": 108
     },
     "other_wrong_edge": {
      "correct": 0,
-     "total": 23
+     "total": 0
     },
-    "rebuilds_of_others": 101,
+    "rebuilds_of_others": 0,
     "stale": {
      "correct": 108,
      "total": 108
     },
     "update": {
-     "correct": 52,
+     "correct": 29,
      "total": 108
     },
-    "wrong_supersedes": 74
+    "wrong_supersedes": 0
    },
    {
     "arm": "elench-agent-manifest",
@@ -249,18 +249,18 @@
     ],
     "calls_made_cosmetic": 31,
     "calls_saved_cosmetic": 29,
-    "context_tokens": 171.05,
+    "context_tokens": 178.9,
     "errors": 0,
     "false_invalidations": 0,
     "other": {
-     "correct": 145,
+     "correct": 168,
      "total": 168
     },
     "other_wrong_edge": {
      "correct": 0,
-     "total": 23
+     "total": 0
     },
-    "rebuilds_of_others": 101,
+    "rebuilds_of_others": 0,
     "stale": {
      "correct": 0,
      "total": 108
@@ -269,7 +269,7 @@
      "correct": 108,
      "total": 108
     },
-    "wrong_supersedes": 74
+    "wrong_supersedes": 0
    },
    {
     "arm": "elench",
@@ -289,18 +289,18 @@
     ],
     "calls_made_cosmetic": 24,
     "calls_saved_cosmetic": 36,
-    "context_tokens": 173.35,
+    "context_tokens": 181.2,
     "errors": 0,
     "false_invalidations": 0,
     "other": {
-     "correct": 145,
+     "correct": 168,
      "total": 168
     },
     "other_wrong_edge": {
      "correct": 0,
-     "total": 23
+     "total": 0
     },
-    "rebuilds_of_others": 101,
+    "rebuilds_of_others": 0,
     "stale": {
      "correct": 0,
      "total": 108
@@ -309,18 +309,22 @@
      "correct": 108,
      "total": 108
     },
-    "wrong_supersedes": 74
+    "wrong_supersedes": 0
    }
   ],
   "context_top_k": 5,
   "distractors": 42,
+  "earlier_wording": {
+   "other": {
+    "correct": 145,
+    "total": 168
+   },
+   "rebuilds_of_others": 101,
+   "wrong_supersedes": 74
+  },
   "manifests_equal": {
    "correct": 140,
    "total": 168
-  },
-  "missing_edge_no_wrong_edge": {
-   "correct": 24,
-   "total": 74
   },
   "net": 11,
   "pairs": {
@@ -361,8 +365,7 @@
    "cosmetic": 24,
    "multi-update": 36,
    "update": 72
-  },
-  "wrong_edge_scenarios": 34
+  }
  },
  "gdvbench": {
   "arms": [

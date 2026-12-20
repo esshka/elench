@@ -144,3 +144,45 @@ three run folders in baseline, store and derivation order. Each folder
 must contain the code and closure case logs and both scale sample files.
 The optional `--strict-cases` argument selects a separate run folder for
 the final Python and MCP trials.
+
+## PR 04.1 performance comparison
+
+See the [results and profile](results-pr04-1.md) and
+[raw series](../results/derivation-performance.json).
+
+Build the [scale worker](../../crates/runtime/examples/local_scale.rs)
+at each revision in the report. Use a separate clean checkout for
+each revision. Keep the worker source unchanged. Its bytes identify
+the example Rust callbacks. Copy each executable to a different path
+under `target/p41/` in the final checkout. Use the stage names
+`base`, `encode`, `reader`, `packed`, `paged` and `chunked`.
+
+```bash
+cargo build --locked --release -p elench-runtime --example local_scale
+```
+
+Run the following commands in the final checkout on macOS or Linux.
+Use new output folders. The driver rejects existing folders.
+
+```bash
+for stage in base encode reader packed paged chunked; do
+  python3 -m benchmarks.reproducibility.performance \
+    "target/p41/$stage" "benchmarks/runs/p41-$stage" || exit 1
+done
+cargo run --locked --release -p elench-runtime --example strict_compare -- \
+  target/p41/base target/p41/encode target/p41/reader target/p41/packed \
+  target/p41/paged target/p41/chunked
+python3 -m benchmarks.reproducibility.performance_report \
+  benchmarks/runs/p41-base benchmarks/runs/p41-encode benchmarks/runs/p41-reader \
+  benchmarks/runs/p41-packed benchmarks/runs/p41-paged benchmarks/runs/p41-chunked \
+  --out target/p41/series.json
+```
+
+The harness enables strict mode for every worker. It runs the original
+mixed and history operations on separate copies of the same setup.
+Each operation group starts a fresh process. The history benchmark
+shares only the initial measurement with the mixed benchmark. Sample
+arrays retain trial order. A comparison needs five completed trials at
+each size. The separate identity check creates disposable 10K stores,
+checks them with the current reader and compares their full histories.
+Use only trusted binaries.

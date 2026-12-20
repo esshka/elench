@@ -10,7 +10,11 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
-from .. import local_scale
+if __package__ == "reproducibility":
+    # Pytest adds the benchmarks directory to the module search path.
+    import local_scale
+else:
+    from .. import local_scale
 
 
 def trial(nodes):

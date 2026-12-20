@@ -4561,3 +4561,11 @@ the strict store and 120 with strict derivations. The five-shape history
 suite passed 10,000 operations. At 1M a shared fee update rose from
 2.45 s to 16.55 s. See [the full stage comparison](reproducibility/results-pr03-pr04.md)
 for memory, allocation, variability and the limits of these checks.
+
+## Derivation performance (2026-12-20)
+
+Six strict builds used 90 setups and 180 mixed and history runs.
+At 1M the initial build fell from 23.35 s to 10.75 s and the shared
+refresh from 20.98 s to 6.28 s. All six builds gave identical revision
+and record IDs on the 10K comparison. See the
+[step results and trade-offs](reproducibility/results-pr04-1.md).

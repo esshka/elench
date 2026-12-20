@@ -6,6 +6,9 @@ on:
     paths:
       - ".github/workflows/identity.yml"
       - "crates/core/**"
+      - "crates/cli/tests/order-v1/**"
+      - "crates/runtime/src/local/portable*/**"
+      - "crates/runtime/src/local/portable.rs"
       - "benchmarks/reproducibility/**"
       - "Cargo.toml"
       - "Cargo.lock"
@@ -27,6 +30,7 @@ jobs:
           python-version: "3.13"
       - run: python -m pip install blake3==1.0.8 "pytest>=8"
       - run: python -m pytest benchmarks/reproducibility
+      - run: python -m benchmarks.reproducibility.portable_identity
       - run: python -m benchmarks.reproducibility.e04 --out target/e04.jsonl
       - uses: actions/upload-artifact@v7
         with:

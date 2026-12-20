@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use elench_runtime::local::portable;
 use elench_runtime::local::{Key, LazyLocalEngine, LocalBatch, LocalEngine, LocalError, Records};
 use pyo3::exceptions::PyRuntimeError;
 use pyo3::prelude::*;
@@ -9,6 +10,29 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::{closed, from_python, to_python};
+
+type Definition = (String, String, String, String, String);
+fn python_spec(
+    name: String,
+    definition: Definition,
+) -> PyResult<elench_core::derivation::DerivationSpec> {
+    use elench_core::derivation::{DerivationSpec, Value as Typed};
+    let (version, artifact, config, dependencies, runtime) = definition;
+    let spec = DerivationSpec {
+        name,
+        kind: "python".into(),
+        version,
+        interface: "local-v1".into(),
+        output_schema: "json".into(),
+        implementation: Typed::Text(artifact).id().map_err(error)?,
+        configuration: Typed::Text(config),
+        environment: Typed::Text(dependencies),
+        runtime,
+        dependency_policy: "declared".into(),
+        evaluator: "python-callback-v1".into(),
+    };
+    Ok(spec)
+}
 
 fn error(err: impl std::fmt::Display) -> PyErr {
     PyRuntimeError::new_err(err.to_string())
@@ -57,27 +81,111 @@ impl Local {
             .map_err(error)
     }
 
-    fn register(
-        &mut self,
-        name: String,
-        definition: (String, String, String, String, String),
-    ) -> PyResult<()> {
-        use elench_core::derivation::{DerivationSpec, Value as Typed};
-        let (version, artifact, config, dependencies, runtime) = definition;
-        let spec = DerivationSpec {
-            name,
-            kind: "python".into(),
-            version,
-            interface: "local-v1".into(),
-            output_schema: "json".into(),
-            implementation: Typed::Text(artifact).id().map_err(error)?,
-            configuration: Typed::Text(config),
-            environment: Typed::Text(dependencies),
-            runtime,
-            dependency_policy: "declared".into(),
-            evaluator: "python-callback-v1".into(),
-        };
+    fn register(&mut self, name: String, definition: Definition) -> PyResult<()> {
+        let spec = python_spec(name, definition)?;
         self.handle()?.register_definition(spec).map_err(error)
+    }
+
+    #[staticmethod]
+    fn spec_id(name: String, definition: Definition) -> PyResult<String> {
+        Ok(python_spec(name, definition)?
+            .id()
+            .map_err(error)?
+            .to_string())
+    }
+
+    fn capture_context(
+        &mut self,
+        py: Python<'_>,
+        path: &str,
+        keys: Option<&Bound<'_, PyAny>>,
+    ) -> PyResult<String> {
+        let keys: Option<Vec<Key>> = keys.map(|v| from_python(py, v, "keys")).transpose()?;
+        let engine = self.engine(py)?;
+        Ok(py
+            .detach(|| engine.capture_context(path, keys.as_deref()))
+            .map_err(error)?
+            .id()
+            .into())
+    }
+
+    #[staticmethod]
+    fn verify(py: Python<'_>, path: &str, expected: Option<&str>) -> PyResult<String> {
+        Ok(py
+            .detach(|| portable::verify(path, expected))
+            .map_err(error)?
+            .manifest()
+            .id()
+            .into())
+    }
+
+    #[staticmethod]
+    fn replay(py: Python<'_>, path: &str, expected: Option<&str>) -> PyResult<Py<PyAny>> {
+        let bytes = py
+            .detach(|| portable::replay(path, expected))
+            .map_err(error)?;
+        to_python(py, &serde_json::from_slice(&bytes).map_err(error)?)
+    }
+
+    #[staticmethod]
+    fn diff(py: Python<'_>, before: &str, after: &str) -> PyResult<Py<PyAny>> {
+        let left = py
+            .detach(|| portable::verify(before, None))
+            .map_err(error)?;
+        let right = py.detach(|| portable::verify(after, None)).map_err(error)?;
+        result(py, &left.diff(&right))
+    }
+
+    fn check_current(
+        &mut self,
+        py: Python<'_>,
+        path: &str,
+        expected: Option<&str>,
+    ) -> PyResult<Py<PyAny>> {
+        let db = self.engine(py)?;
+        let delta = py
+            .detach(|| portable::verify(path, expected)?.check_current(db))
+            .map_err(error)?;
+        result(
+            py,
+            &serde_json::json!({"current":delta.current(),"diff":delta}),
+        )
+    }
+
+    #[staticmethod]
+    fn rebuild(
+        py: Python<'_>,
+        path: &str,
+        expected: Option<&str>,
+        evaluate: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let lock = py
+            .detach(|| portable::verify(path, expected))
+            .map_err(error)?;
+        let mut failure = None;
+        let raw = lock.rebuild_with(|id, batch, key| {
+            let Key::Output { name, arg } = key else {
+                return Err(LocalError::InvalidStore);
+            };
+            let call = || -> PyResult<_> {
+                let scope = Bound::new(py, Batch(Some(batch)))?;
+                let value = evaluate.call1((id.to_string(), &scope, name, arg))?;
+                let data: Value = from_python(py, &value, "rebuilt result")?;
+                let batch = scope.try_borrow_mut()?.0.take().ok_or_else(closed)?;
+                Ok((batch, data))
+            };
+            call().map_err(|e| {
+                failure = Some(e);
+                LocalError::Invalid("callback error")
+            })
+        });
+        if let Some(e) = failure {
+            return Err(e);
+        }
+        to_python(
+            py,
+            &serde_json::from_slice(&raw.map_err(error)?).map_err(error)?,
+        )
     }
 
     fn sync_definitions(&mut self, py: Python<'_>) -> PyResult<Option<u64>> {

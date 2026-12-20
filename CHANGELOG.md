@@ -9,6 +9,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **runtime**: Use the offline `elench` binary from `elench-cli` for local lock creation, verification, replay, rebuild, comparison and current checks.
+- **py**: Capture strict local selections and rebuild them with explicitly registered Python definitions. Verify and replay without a database.
 - **runtime**: Rebuild recorded local selections with formulas or approved callbacks in a fresh store. Compare their inputs, definitions and results with another lock or the current store.
 - **runtime**: Verify a local bundle against an expected lock ID and replay its exact JSON without a store or an evaluator.
 - **FORMAT** **runtime**: Export a strict local selection and its inputs to a new portable v1 directory with `capture_context`. Existing solver locks and stores stay valid.

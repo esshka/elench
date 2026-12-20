@@ -1,0 +1,1 @@
+{"generation":2,"active_nodes":[{"id":"5216110716db788b605cb562148268f32d672b68d63736b492e33960d70240e7","key":{"kind":"output","name":"total","arg":null},"value":200,"manifest":[{"kind":"field","document":"orders","record":"A","field":"price"}]}]}

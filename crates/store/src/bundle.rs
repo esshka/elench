@@ -53,8 +53,28 @@ pub fn publish(path: &Path, manifest: &[u8], objects: &BTreeMap<String, Vec<u8>>
         if data.len() > MAX_OBJECT || digest(data) != *id {
             return Err(StoreError::Integrity);
         }
-        write(&dir.join(id), data)?;
     }
+    // Commit independent blobs concurrently. Wait for all file barriers
+    // before publishing a directory entry for the manifest.
+    let entries: Vec<_> = objects.iter().collect();
+    std::thread::scope(|scope| -> Result<()> {
+        let mut jobs = Vec::new();
+        let dir = &dir;
+        for group in entries.chunks(entries.len().div_ceil(8).max(1)) {
+            jobs.push(
+                std::thread::Builder::new().spawn_scoped(scope, move || -> Result<()> {
+                    for &(id, data) in group {
+                        write(&dir.join(id), data)?;
+                    }
+                    Ok(())
+                })?,
+            );
+        }
+        for job in jobs {
+            job.join().map_err(|_| StoreError::Integrity)??;
+        }
+        Ok(())
+    })?;
     sync_dir(&dir)?;
     write(&stage.path().join("context.lock"), manifest)?;
     sync_dir(stage.path())?;

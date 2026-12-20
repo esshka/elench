@@ -1,0 +1,100 @@
+use elench_runtime::LocalEngine;
+use serde_json::{Value, json};
+use std::{
+    path::Path,
+    process::{Command, Output},
+};
+
+const ID: &str = "aa6072397604a1f662baaf2a5376a652a7b23806b7de9e0edcfd41b3b3707ce6";
+fn run(dir: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_elench"))
+        .current_dir(dir)
+        .args(args)
+        .output()
+        .unwrap()
+}
+fn pass(dir: &Path, args: &[&str]) -> Value {
+    let out = run(dir, args);
+    assert!(out.status.success(), "{out:?}");
+    serde_json::from_slice(&out.stdout).unwrap()
+}
+
+#[test]
+fn golden_lock_and_exact_boundary() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
+    let verify = pass(
+        &dir,
+        &["lock", "verify", "order-v1/context.lock", "--expect", ID],
+    );
+    assert_eq!(verify["outputs"], 1);
+    let replay = run(&dir, &["replay", "order-v1", "--offline"]);
+    let rebuild = run(&dir, &["rebuild", "order-v1"]);
+    assert!(replay.status.success() && rebuild.status.success());
+    assert_eq!(replay.stdout, rebuild.stdout);
+    let context: Value = serde_json::from_slice(&replay.stdout).unwrap();
+    assert_eq!(context["active_nodes"][0]["value"], 200);
+    assert!(
+        !run(&dir, &["verify", "order-v1", "--expect", "wrong"])
+            .status
+            .success()
+    );
+}
+
+#[test]
+fn change_definition_and_check_head() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let store = dir.join("order.redb");
+    for (path, n) in [("a", 2), ("b", 3)] {
+        let mut db = LocalEngine::open_lazy_with_mode(&store, true).unwrap();
+        if n == 2 {
+            db.run_command(
+                "ingest_document",
+                json!({"document":"orders","records":[{"id":"A","price":100}]}),
+            )
+            .unwrap();
+        }
+        db.run_command(
+            "define",
+            json!({"name":"total","formula":{"op":"multiply",
+        "left":{"op":"field","document":"orders","record":"A","field":"price"},
+        "right":{"op":"literal","value":n}}}),
+        )
+        .unwrap();
+        drop(db);
+        let lock = pass(
+            dir,
+            &[
+                "lock",
+                "create",
+                "--store",
+                "order.redb",
+                "--out",
+                path,
+                "--select",
+                r#"[{"kind":"output","name":"total"}]"#,
+            ],
+        );
+        if n == 2 {
+            assert_eq!(lock["id"], ID);
+        }
+    }
+    let diff = pass(dir, &["lock", "diff", "a", "b"]);
+    assert_eq!(diff["changes"][0]["reason"], "definition");
+    let check = |p| run(dir, &["check-current", p, "--store", "order.redb"]);
+    assert_eq!(check("a").status.code(), Some(1));
+    assert!(check("b").status.success());
+    assert_eq!(
+        LocalEngine::open_strict(&store).unwrap().head_generation(),
+        Some(3)
+    );
+    std::fs::remove_file(store).unwrap();
+    assert_eq!(
+        pass(dir, &["rebuild", "a"])["active_nodes"][0]["value"],
+        200
+    );
+    assert_eq!(
+        pass(dir, &["rebuild", "b"])["active_nodes"][0]["value"],
+        300
+    );
+}

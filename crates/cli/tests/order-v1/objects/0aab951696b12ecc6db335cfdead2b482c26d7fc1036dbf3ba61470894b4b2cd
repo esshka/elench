@@ -1,0 +1,1 @@
+{"text":"{\"key\":{\"kind\":\"field\",\"document\":\"orders\",\"record\":\"A\",\"field\":\"price\"},\"data\":{\"Value\":100}}","kind":{"SourceFact":{"source":"elench:local:v1","timestamp":1,"trust":1.0}}}

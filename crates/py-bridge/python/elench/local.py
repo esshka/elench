@@ -62,6 +62,15 @@ class ReadContext:
         return self._engine._evaluate(self._batch, name, arg)
 
 
+class _RebuildContext(ReadContext):
+    def output(self, name, arg=None):
+        self._check()
+        found, value = self._batch.output(name, arg)
+        if not found:
+            raise RuntimeError("rebuild requested an unrecorded output")
+        return value
+
+
 def _exclusive(method=None, *, verify=False):
     if method is None:
         return lambda fn: _exclusive(fn, verify=verify)
@@ -157,6 +166,55 @@ class LocalEngine:
     def sync_definitions(self):
         """Commit changed definitions. Refresh dirty results before reading them."""
         return self._store.sync_definitions()
+
+    @_exclusive(verify=True)
+    def capture_context(self, path, *, keys=None):
+        """Save a local selection with all inputs in a new directory. Return the lock ID."""
+        return self._store.capture_context(str(path), keys)
+
+    @staticmethod
+    def verify(path, *, expect=None):
+        """Check all required objects and return the verified ID."""
+        return _Local.verify(str(path), expect)
+
+    @staticmethod
+    def replay(path, *, expect=None):
+        """Read verified JSON without calling any function."""
+        return _Local.replay(str(path), expect)
+
+    @staticmethod
+    def diff(before, after):
+        """Compare two verified local selections."""
+        return _Local.diff(str(before), str(after))
+
+    @_exclusive(verify=True)
+    def check_current(self, path, *, expect=None):
+        """Compare the saved selection with the current strict revision."""
+        return self._store.check_current(str(path), expect)
+
+    @_exclusive
+    def rebuild(self, path, *, expect=None):
+        """Recompute from frozen inputs. Approve only trusted functions on this engine."""
+        def evaluate(spec_id, batch, name, arg):
+            function = self._functions.get(name)
+            if name not in self._definitions:
+                raise RuntimeError("unsupported callback rebuild")
+
+            def check():
+                definition = identity.describe(function, *self._definitions[name])
+                if _Local.spec_id(name, definition) != spec_id:
+                    raise RuntimeError("unsupported callback rebuild")
+
+            check()
+            self._scope = _RebuildContext(self, batch)
+            try:
+                value = function(self._scope) if arg is None else function(self._scope, arg)
+                check()
+                return value
+            finally:
+                self._scope = None
+
+        return _Local.rebuild(str(path), expect, evaluate)
 
     @_exclusive
     def record_id(self, name, arg=None):

@@ -125,6 +125,8 @@ def test_the_distractors_are_fixed_and_start_with_the_template_of_the_scenario()
     for group in POOL:
         assert len(group["facts"]) == 2 and group["conclusion"]["depends_on"] == ["f0", "f1"]
         assert USER not in " ".join([*group["facts"], group["conclusion"]["text"]]).lower()
+        # The question about the person has its answer in the conclusion of the group.
+        assert group["question"]["answer"].split()[0] in group["conclusion"]["text"]
     row = SCENARIOS[4]
     groups = drm_gen.distractors(row, 42, POOL)
     assert len(groups) == 14 and len({group["id"] for group in groups}) == 14
@@ -159,8 +161,8 @@ def test_the_estimate_counts_the_calls_of_each_type():
     control = next(row for row in SCENARIOS if row["kind"] == "control" and row["depth"] == 1)
     counts = drm_gen_run.estimate([update, control], drm_gen_run.MODES, 42)
     assert counts == {
-        # Two questions with a reader call and a judge call each. `control` has four modes.
-        "reader and judge calls": 4 * (5 + 4),
+        # Three questions with a reader call and a judge call each. `control` has four modes.
+        "reader and judge calls": 6 * (5 + 4),
         "agent manifest calls": 3 + 1,
         # Three conclusions, in `elench` and in `elench-agent-manifest`.
         "rebuild calls of System 2": 6,
@@ -206,7 +208,8 @@ def fake_llm(tmp_path, row, groups, empty=False):
     return common.LLM("model", "", tmp_path / "cache.sqlite", post), bodies
 
 
-def run(tmp_path, row, modes=drm_gen_run.MODES, empty=False):
+def run(tmp_path, row, modes=drm_gen_run.MODES, empty=False, more=None):
+    """`more` adds answers to the mock oracles of each engine."""
     import elench
 
     groups = drm_gen.distractors(row, 42, POOL)
@@ -215,7 +218,8 @@ def run(tmp_path, row, modes=drm_gen_run.MODES, empty=False):
     def open_store(scenario, mode):
         thresholds = {"context_top_k": 5} | ({} if mode.startswith("elench") else {"ingest_top_k": 0})
         store = tmp_path / f"{scenario['id']}-{mode}.redb"
-        return elench.Engine.with_mocks(str(store), tables(scenario), thresholds), store.with_suffix(".json")
+        answers = {name: values + (more or {}).get(name, []) for name, values in tables(scenario).items()}
+        return elench.Engine.with_mocks(str(store), answers, thresholds), store.with_suffix(".json")
 
     rows = drm_gen_run.run_scenario(row, groups, modes, (llm, llm, llm), open_store)
     return {line["mode"]: line for line in rows}, bodies
@@ -249,6 +253,8 @@ def test_an_update_rebuilds_the_chain_and_the_context_has_the_new_conclusion(tmp
     assert rows["rag"]["supersedes_found"] is False and rows["elench-missing-edge"]["supersedes_found"] is True
     assert rows["full"]["derived"]["stale_in_context"] and "build_seconds" not in rows["full"]
     assert all(line["source"]["correct"] for line in rows.values())
+    # No edge goes to a different person, so the conclusion of that person has its first text.
+    assert all(line["other"]["correct"] and line["other"]["intact"] and not line["other_hit"] for line in rows.values())
     # The agent gets the facts of session 1, the distractor conclusions and the earlier
     # conclusions of the chain, with no name.
     agent = [body for body in bodies if body["messages"][-1]["content"].startswith("Items:")]
@@ -289,6 +295,25 @@ def test_a_control_update_makes_no_conclusion_dirty(tmp_path):
     assert line["source"]["correct"] and line["derived"]["correct"]
 
 
+def test_a_wrong_edge_to_a_different_person_changes_the_conclusion_of_that_person(tmp_path):
+    row = first("update")
+    person = drm_gen.distractors(row, 42, POOL)[0]
+    assert person["template"] == row["template"]
+    # The rebuild gives the conclusion of the person a wrong value.
+    wrong = person["conclusion"]["text"].replace(person["question"]["answer"].split()[0], "999")
+    more = {"edges": [[row["updates"][0]["text"], person["facts"][0], "supersedes"]], "rewrites": [[person["conclusion"]["text"], wrong]]}
+    rows, _ = run(tmp_path, row, ["rag", "elench"], more=more)
+    line = rows["elench"]
+    assert (line["supersedes_found"], line["supersedes_to_distractor"], line["rebuilds_distractors"], line["other_hit"]) == (True, 1, 1, True)
+    assert not line["other"]["intact"] and wrong in line["other"]["context"]
+    # The rebuilt conclusion of the person cites the new value of the user.
+    assert line["other"]["update_in_context"]
+    assert rows["rag"]["other"]["intact"] and not rows["rag"]["other_hit"]
+    total = {one["mode"]: one for one in drm_gen_run.summary(list(rows.values()), ["rag", "elench"])}
+    assert (total["elench"]["wrong edge to the person"], total["rag"]["wrong edge to the person"]) == (1, 0)
+    assert total["rag"]["other person, wrong edge"] is None and total["rag"]["other person, no wrong edge"] == 1.0
+
+
 def test_an_empty_selection_of_the_model_is_an_error_row(tmp_path):
     rows, _ = run(tmp_path, first("update", 1), ["elench-agent-manifest"], empty=True)
     assert "ValueError: the model selected [] of 44 items" in rows["elench-agent-manifest"]["error"]
@@ -308,6 +333,7 @@ def test_the_tables_and_the_result_file_have_each_mode(tmp_path, monkeypatch):
     elench = next(line for line in total if line["mode"] == "elench")
     assert (elench["scenarios"], elench["derived, update"], elench["stale conclusion in context"], elench["chain rebuilt"]) == (4, 1.0, 0.0, 1.0)
     assert (elench["false invalidations"], elench["rebuild calls, cosmetic"], elench["calls saved, cosmetic"]) == (0, 1, 2)
+    assert (elench["other person"], elench["wrong edge to the person"], elench["other person, wrong edge"]) == (1.0, 0, None)
     missing = next(line for line in total if line["mode"] == "elench-missing-edge")
     assert (missing["scenarios"], missing["derived, update"], missing["chain rebuilt"], missing["derived, cosmetic"]) == (2, 0.0, 0.0, None)
     agent = next(line for line in total if line["mode"] == "elench-agent-manifest")
@@ -317,13 +343,13 @@ def test_the_tables_and_the_result_file_have_each_mode(tmp_path, monkeypatch):
 
     meta = dict.fromkeys(results.META) | {"suite": "drm-gen", "run": "test"}
     data = json.loads(results.write(drm_gen_run.result(rows, total, by_depth, meta)).read_text())
-    assert set(data["arms"]) == set(modes) and len(data["per_question"]["ids"]) == 8
-    assert data["arms"]["elench"]["total"] == 8 and data["arms"]["elench-missing-edge"]["total"] == 4
+    assert set(data["arms"]) == set(modes) and len(data["per_question"]["ids"]) == 12
+    assert data["arms"]["elench"]["total"] == 12 and data["arms"]["elench-missing-edge"]["total"] == 6
     tables = data["arms"]["rag"]["extra"]["by kind and depth"]
     assert (tables["correct"]["update/3"], tables["stale conclusion in context"]["update/3"], tables["new value in context"]["cosmetic/3"]) == ("0 of 1", "1 of 1", "0 of 1")
     assert data["arms"]["elench"]["extra"]["by kind and depth"]["correct"]["update/3"] == "1 of 1"
     assert data["arms"]["elench"]["extra"]["context tokens, derived update"] == 175.0
-    assert data["per_question"]["arms"]["elench-missing-edge"]["correct"].count(None) == 4
+    assert data["per_question"]["arms"]["elench-missing-edge"]["correct"].count(None) == 6
     # `elench` is correct in the two scenarios where the new value changes the answer.
     gap = data["comparisons"]["elench minus rag"]
     assert (gap["inputs"], gap["mean"], gap["higher"], gap["interval_95"]) == (2, 1.0, 2, [1.0, 1.0])

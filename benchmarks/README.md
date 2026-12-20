@@ -187,7 +187,9 @@ $PY -I benchmarks/drm_gen.py
 A scenario has a chain of one, two or three conclusions. The first conclusion
 uses two facts. Each later conclusion uses the conclusion before it and one
 more fact. The question `derived` is about the last conclusion of the chain.
-The question `source` is about the fact that changed.
+The question `source` is about the fact that changed. With distractors, the
+question `other` is about the conclusion of a different person with the
+template of the scenario. No update changes that conclusion.
 
 | Kind | Scenarios | Sessions after session 1 |
 | --- | --- | --- |
@@ -231,6 +233,10 @@ The first table has one line for each mode:
   suite, for the conclusions of the chain only.
 - `wrong supersedes`: `Supersedes` edges from a new value to a distractor, or
   to a different fact of the scenario.
+- `other person`: the correct answers to the question `other`.
+  `wrong edge to the person` counts the scenarios where a new value of the
+  user superseded a fact of that person. The two columns after it give the
+  correct answers with and without such an edge.
 - `manifest recall` and `manifest precision`: the selection of the model
   against the manifest of the generator. A source of a source is not a hit.
 - `reaches the change`: the first fact is a source of the last conclusion,

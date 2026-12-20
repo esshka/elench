@@ -6,6 +6,10 @@ of a fact, and the engine rebuilds its dirty conclusions after it. Then two ques
     source   the new value of the fact that changed
     derived  the last conclusion of the chain
 
+With distractors, a third question (`other`) is about the conclusion of a different
+person, which no update changes. It shows the damage of a wrong edge from a new value of
+the user to a fact of that person.
+
     python -I benchmarks/drm_gen_run.py --provider alibaba --limit 20 --run gen-pilot
 
 The modes `full`, `rag`, `elench` and `elench-missing-edge` are the modes of
@@ -40,10 +44,16 @@ GAP_KINDS = ("update", "multi-update")
 PAIRS = (("elench", "rag"), ("elench-agent-manifest", "rag"), ("elench", "elench-agent-manifest"))
 # The numbers of one update that a row adds for all updates of its scenario.
 COUNTS = ("supersedes_to_distractor", "supersedes_to_other_fact", "dirtied", "replaced", "kept", "unchanged", "rebuilds_distractors")
+# The question about the conclusion of the first distractor group: a different person
+# with the template of the scenario.
+OTHER = "other"
 # The numbers of the question about the last conclusion that have a table for each kind
 # and depth, with the title of the table.
 DEPTH_TABLES = {"correct": "correct", "stale_in_context": "stale conclusion in context", "update_in_context": "new value in context"}
-NOTES = "Each scenario has two questions. `gold_retrieved`: the newest value is in the context. `stale`: an old conclusion of the chain is in the context."
+NOTES = (
+    "Each scenario has two questions, and with distractors a third one about a different person. "
+    "`gold_retrieved`: the newest value is in the context. `stale`: an old conclusion of the chain is in the context."
+)
 AGENT = (
     "You keep the memory of an assistant. The memory stores each conclusion with the list "
     "of the items that the conclusion uses. When one of these items changes, the memory "
@@ -139,6 +149,7 @@ def build(engine, scenario, groups, manifests):
 
     chain = {ids[f"d{level}"] for level in range(len(scenario["derived"]))}
     others = {node for name, node in ids.items() if name[0] == "g"}
+    group_of = {ids[f"g{group}f{number}"]: group for group, one in enumerate(groups) for number in range(len(one["facts"]))}
     own = {ids[f"f{number}"] for number in range(len(scenario["facts"]))}
     target, stale, steps = ids[scenario["changes"]], set(), []
     for number, update in enumerate(scenario["updates"]):
@@ -153,6 +164,7 @@ def build(engine, scenario, groups, manifests):
                 # The update must supersede the value before it. If not, nothing becomes dirty.
                 "supersedes_found": target in superseded,
                 "supersedes_to_distractor": sum(node in others for node in superseded),
+                "superseded_groups": sorted({group_of[node] for node in superseded if node in group_of}),
                 "supersedes_to_other_fact": sum(node in own and node != target for node in superseded),
                 "dirtied": sum(node in chain for node in new["dirtied"]),
                 "replaced": sum(node in chain for node in replaced),
@@ -174,8 +186,8 @@ def stale_texts(scenario):
     return {text for text in old if text not in final}
 
 
-def ask(engine, scenario, groups, built, key, reader, judge):
-    question, gold = scenario[key]["question"], scenario[key]["answer"]
+def ask(engine, scenario, groups, built, asked, reader, judge):
+    question, gold = asked["question"], asked["answer"]
     old = stale_texts(scenario)
     if engine:
         lock = engine.build_context_lock(question, question, None, 1000)
@@ -228,7 +240,13 @@ def run_scenario(scenario, groups, modes, llms, open_store):
                 row.update({name: sum(step[name] for step in steps) for name in COUNTS})
                 row.update(supersedes_found=all(step["supersedes_found"] for step in steps), build_seconds=built["build_seconds"])
             for name, key in QUESTIONS:
-                row[name] = ask(engine, scenario, groups, built, key, reader, judge)
+                row[name] = ask(engine, scenario, groups, built, scenario[key], reader, judge)
+            if groups and groups[0]["template"] == scenario["template"]:
+                row[OTHER] = ask(engine, scenario, groups, built, groups[0]["question"], reader, judge)
+                # The conclusion of the person has its first text, so no rebuild changed it.
+                row[OTHER]["intact"] = groups[0]["conclusion"]["text"] in row[OTHER]["context"]
+                # A new value of the user superseded a fact of the person.
+                row["other_hit"] = any(0 in step["superseded_groups"] for step in built["steps"]) if built else False
         except Exception as error:  # noqa: BLE001 - one bad scenario must not stop the run
             row["error"] = f"{type(error).__name__}: {error}"
         rows.append(row)
@@ -268,6 +286,12 @@ def summary(rows, modes):
                 "rebuild calls, cosmetic": sum(row.get("replaced", 0) + row.get("kept", 0) for row in cosmetic),
                 "calls saved, cosmetic": sum(row.get("unchanged", 0) for row in cosmetic),
                 "rebuild calls, distractors": sum(row.get("rebuilds_distractors", 0) for row in done),
+                # The question about a different person, with and without a wrong edge
+                # from a new value of the user to a fact of that person.
+                "other person": share([row for row in done if OTHER in row], OTHER),
+                "wrong edge to the person": sum(row.get("other_hit", False) for row in done),
+                "other person, wrong edge": share([row for row in done if row.get("other_hit")], OTHER),
+                "other person, no wrong edge": share([row for row in done if OTHER in row and not row["other_hit"]], OTHER),
                 "manifest recall": of(done, "manifest_recall"),
                 "manifest precision": of(done, "manifest_precision"),
                 "reaches the change": of(gap, "reaches_change"),
@@ -314,17 +338,18 @@ def comparisons(rows):
 def result(rows, total, by_depth, meta):
     """The result file of `results.py`. A mode that does not use a scenario has `None`
     for its questions."""
-    ids = sorted({f"{row['id']}/{name}" for row in rows for name, _ in QUESTIONS})
+    names = [name for name, _ in QUESTIONS] + [OTHER] * any(OTHER in row for row in rows)
+    ids = sorted({f"{row['id']}/{name}" for row in rows for name in names})
     arms, columns = {}, {}
     for line in total:
         mode = line["mode"]
         of_mode = [row for row in rows if row["mode"] == mode]
-        answers = {f"{row['id']}/{name}": row[name] for row in of_mode if "error" not in row for name, _ in QUESTIONS}
+        answers = {f"{row['id']}/{name}": row[name] for row in of_mode if "error" not in row for name in names}
         extra = {key: value for key, value in line.items() if key not in ("mode", "errors", "context tokens", "build s")}
         extra["by kind and depth"] = {title: {f"{cell['kind']}/{cell['depth']}": cell[mode] for cell in lines} for title, lines in by_depth.items()}
         arms[mode] = results.arm(
             correct=sum(answer["correct"] for answer in answers.values()),
-            total=len(QUESTIONS) * len(of_mode),
+            total=len(names) * len(of_mode),
             context_tokens=line["context tokens"],
             gold_retrieved=sum(answer["update_in_context"] for answer in answers.values()),
             build_seconds=line["build s"],
@@ -352,7 +377,7 @@ def estimate(scenarios, modes, distractors):
     facts = sum(len(one["facts"]) + 2 * -(-max(distractors, 0) // 3) + len(one["updates"]) for one in scenarios)
     jev = any(mode.startswith("elench") for mode in modes)
     return {
-        "reader and judge calls": 2 * len(QUESTIONS) * pairs,
+        "reader and judge calls": 2 * (len(QUESTIONS) + (distractors > 0)) * pairs,
         "agent manifest calls": sum(one["depth"] for one in scenarios) if "elench-agent-manifest" in modes else 0,
         "rebuild calls of System 2": rebuilds,
         # One request for each fact, and one for each rebuild (the early cutoff).

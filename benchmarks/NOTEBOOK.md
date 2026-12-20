@@ -2535,3 +2535,29 @@ these numbers. The numbers of the first run are in the section above.
 - 140 of the 168 selections are equal to the manifest of the generator
   (recall 0.96, precision 0.94).
 - No other row changed.
+
+### A question about a different person (2026-12-20)
+
+The full run has 74 wrong `Supersedes` edges to facts of other persons, and
+101 rebuilds of their conclusions. No question measured this damage. This
+change came after the first full run. The rule for a real gap and its
+statements do not change.
+
+- Each distractor group has a question about its conclusion now
+  (`drm_gen_distractors.jsonl`). The scenarios did not change.
+- Each scenario gets a third question, `other`: the conclusion of the first
+  of its three distractor groups with the template of the scenario. No
+  update changes that conclusion, so the correct answer is its first value.
+- The run `gen-other` uses all scenarios and all modes. Only the answers to
+  the new question are new: about 1560 reader and judge calls. The other
+  answers come from the caches.
+
+**What counts, written before the run:**
+
+1. The damage: among the scenarios with a wrong edge to the person of the
+   question, the scenarios where `elench` is wrong and `rag` is correct.
+2. The control: among the scenarios with no such edge, `elench` and `rag`
+   must be near equal. If they differ in 5 scenarios or more, a person reads
+   them, because then a different cause is there.
+3. The question is about one of the three persons, so the result does not
+   count each wrong edge.

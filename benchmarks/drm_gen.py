@@ -102,14 +102,17 @@ def scenarios(seed=0, count=None):
 
 
 def pool(seed=0):
-    """For each template and person, two facts and one conclusion from them."""
+    """For each template and person, two facts, one conclusion from them, and a question
+    about that conclusion."""
     rng = random.Random(f"{seed}/distractors")
     groups = []
     for kind in TEMPLATES:
         for person in PERSONS:
             texts = kind["texts"](person, draw(rng, kind, distractor=True))
             conclusion = {"text": texts["derived"][0], "depends_on": manifest(0)}
-            groups.append({"id": f"{kind['name']}/{person}", "template": kind["name"], "facts": texts["facts"][:2], "conclusion": conclusion})
+            question, answer = texts["questions"][0]
+            group = {"id": f"{kind['name']}/{person}", "template": kind["name"], "facts": texts["facts"][:2], "conclusion": conclusion}
+            groups.append(group | {"question": {"question": question, "answer": answer}})
     return groups
 
 

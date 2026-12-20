@@ -2644,3 +2644,55 @@ in the same run:
 If no variant is a candidate, the engine does not change. If a variant is a
 candidate, the next step is a plan for the engine and a run of the suites
 with it. The probe alone changes no prompt.
+
+### Result (2026-12-20, one run)
+
+```bash
+$PY -I benchmarks/owner_probe.py run > benchmarks/analysis/owner_probe.json
+```
+
+241 Jev requests with `jev-1.16.0`, no request with the status 429.
+
+| Pairs | Value | Of | `engine` | `owner` | `engine`, `same >= 0.30` | `engine`, `same >= 0.50` | `owner`, `same >= 0.50` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Generated: the value before | Updates found | 204 | 204 | 204 | 204 | 204 | 204 |
+| Generated: a different person | Wrong edges | 612 | 108 | 21 | 108 | 108 | 21 |
+| Generated: a different fact of the user | Wrong edges | 36 | 0 | 0 | 0 | 0 | 0 |
+| Small suite, updates | Updates found | 20 | 20 | 20 | 20 | 20 | 20 |
+| Small suite, distractors | Wrong edges | 60 | 4 | 3 | 4 | 4 | 3 |
+| LongMemEval, user facts | Updates found | 30 | 22 | 20 | 22 | 22 | 20 |
+| LongMemEval, user facts | Wrong edges | 3 | 0 | 0 | 0 | 0 | 0 |
+| LongMemEval, with a statement of the assistant | Updates found | 8 | 7 | 7 | 7 | 7 | 7 |
+| LongMemEval, with a statement of the assistant | Wrong edges | 29 | 1 | 1 | 1 | 1 | 1 |
+
+**No variant is a candidate, by the conditions that were written before the
+call.**
+
+- `owner` removes 81 % of the wrong edges to a different person (108 to 21).
+  Condition 1 asks for 90 %. Its other three conditions are true: 204 of 204
+  updates, a loss of 2 LongMemEval updates (22 to 20), and no more wrong
+  edges in each other group.
+- The `same` question removes no wrong edge at the two limits. For the 108
+  pairs with a wrong edge, Jev gives `same` 0.64 to 0.88 (median 0.78): it
+  says that "the user" and "Tom" are probably the same person or thing. For
+  the 204 true updates the median is 0.98.
+- The 21 wrong edges of `owner` are in two templates, `bus-tickets` (14) and
+  `trip-pills` (7). In these, the person is the subject of the sentence:
+  "The user now takes 5 vitamin pills each day" against "Mia takes 9 vitamin
+  pills each day" (`supersedes` 0.92). With `engine`, the wrong edges are in
+  seven templates.
+- The 2 LongMemEval updates that `owner` loses have `supersedes` 0.86, where
+  `engine` has 0.91 and 0.92. They are just below the limit of 0.90 for the
+  sum.
+- Each variant finds no wrong edge to a different fact of the user.
+
+After the answers were read (not a result, the limits were selected on these
+pairs):
+
+- `engine` with `same >= 0.90` has 0 wrong edges to a different person, but
+  it finds 186 of the 204 updates, and 21 of the 22 LongMemEval updates.
+- `owner` with a conflict sum of 0.95 has 0 wrong edges and 203 of 204
+  updates, but it finds 12 of the 30 LongMemEval updates.
+
+Thus no limit of these three questions separates the two groups. The answers
+are in `analysis/owner_probe.json`.

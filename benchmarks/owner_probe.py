@@ -118,9 +118,11 @@ def main():
         print(f"{len(rows)} pairs, {len(groups(rows))} Jev requests, {3 * len(rows)} questions")
     elif command == "run":
         rows = run(pairs(), noul_probe.post)
-        print(json.dumps({"model": MODEL, "rows": rows}, indent=1, ensure_ascii=False))
-        lines = score(rows)
-        print(common.table(lines, list(lines[0])), file=sys.stderr)
+        # One row on each line: the file stays small, and a change is easy to read.
+        lines = ",\n".join(json.dumps(row, ensure_ascii=False) for row in rows)
+        print(f'{{"model": "{MODEL}", "rows": [\n{lines}\n]}}')
+        totals = score(rows)
+        print(common.table(totals, list(totals[0])), file=sys.stderr)
         print(f"requests with the status 429: {noul_probe.refused[0]}", file=sys.stderr)
     elif command == "score":
         lines = score(json.loads(pathlib.Path(arguments[0]).read_text())["rows"])

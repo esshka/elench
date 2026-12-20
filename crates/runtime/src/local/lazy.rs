@@ -90,22 +90,19 @@ impl LazyLocalEngine {
 
     /// Read the direct inputs in the same order as the graph.
     pub fn manifest(&mut self, key: &Key) -> Result<Vec<Key>, LocalError> {
-        if let Some(links) = self.links()? {
-            if let Some(row) = self
+        if let Some(links) = self.links()?
+            && let Some(row) = self
                 .engine
                 .store
                 .adjacency(&links, &serde_json::to_vec(key)?)?
-            {
-                if let Ok(mut keys) = row
-                    .inputs
-                    .iter()
-                    .map(|k| serde_json::from_slice(k))
-                    .collect::<Result<Vec<Key>, _>>()
-                {
-                    keys.retain(super::formula::visible);
-                    return Ok(keys);
-                }
-            }
+            && let Ok(mut keys) = row
+                .inputs
+                .iter()
+                .map(|k| serde_json::from_slice(k))
+                .collect::<Result<Vec<Key>, _>>()
+        {
+            keys.retain(super::formula::visible);
+            return Ok(keys);
         }
         self.load()?.manifest(key)
     }

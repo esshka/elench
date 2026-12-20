@@ -62,10 +62,10 @@ pub fn solve(
     budget: Option<TokenBudget<'_>>,
 ) -> Result<ContextLock, SolveError> {
     let candidates = candidates(graph, weights)?;
-    if let Some(budget) = budget {
-        if let Some(&id) = candidates.keys().find(|id| !budget.costs.contains_key(id)) {
-            return Err(SolveError::MissingTokenCost(id));
-        }
+    if let Some(budget) = budget
+        && let Some(&id) = candidates.keys().find(|id| !budget.costs.contains_key(id))
+    {
+        return Err(SolveError::MissingTokenCost(id));
     }
     let count = u32::try_from(candidates.len()).map_err(|_| SolveError::TooManyCandidates)?;
     if count == 0 {

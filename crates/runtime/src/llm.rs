@@ -347,10 +347,10 @@ fn content(response: &str) -> Result<Value, OracleError> {
             "the answer stopped early: `finish_reason` is `{reason}`"
         )));
     }
-    if let Some(refusal) = choice["message"]["refusal"].as_str() {
-        if !refusal.is_empty() {
-            return Err(invalid(format!("the model refused: {refusal}")));
-        }
+    if let Some(refusal) = choice["message"]["refusal"].as_str()
+        && !refusal.is_empty()
+    {
+        return Err(invalid(format!("the model refused: {refusal}")));
     }
     let text = choice["message"]["content"]
         .as_str()

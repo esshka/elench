@@ -122,10 +122,10 @@ pub fn parse(
     let mut store = variable("ELENCH_STORE");
     let mut cache = None;
     let mode = variable("ELENCH_MODE");
-    if let Some(value) = mode.as_deref() {
-        if !matches!(value, "http" | "mock" | "local") {
-            return Err(invalid("ELENCH_MODE", value, "`local`, `mock` or `http`"));
-        }
+    if let Some(value) = mode.as_deref()
+        && !matches!(value, "http" | "mock" | "local")
+    {
+        return Err(invalid("ELENCH_MODE", value, "`local`, `mock` or `http`"));
     }
     let mut mock = false;
     let mut local = false;

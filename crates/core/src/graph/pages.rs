@@ -145,7 +145,7 @@ impl Pages {
         let ix = NodeIndex::new(self.len);
         assert_ne!(ix, NodeIndex::end(), "node index capacity exceeded");
         let pages = Arc::make_mut(&mut self.pages);
-        if self.len % PAGE_SIZE == 0 {
+        if self.len.is_multiple_of(PAGE_SIZE) {
             pages.push(Arc::new(Page {
                 vertices: Vec::with_capacity(PAGE_SIZE),
                 dirty: 0,

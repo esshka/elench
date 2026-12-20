@@ -8,6 +8,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-20
+
 ### Added
 - **mcp**, **py**: Start either server with `--local` or `ELENCH_MODE=local` for structured documents, stored formulas and offline recompute. The default local file is `elench-local.redb`.
 - **runtime**: Use `LazyLocalEngine::run_command` for JSON operations. Local formulas follow generation changes and rollback.
@@ -36,6 +38,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **py**: `Engine.local(path)` opens a local store with document ingest, tracked Python calculations, recompute, context selection and rollback.
 
 ### Changed
+- **core**, **solver**, **store**, **runtime**, **py**, **mcp**: Use Rust 1.90 or later for a source build. The workspace now declares the compiler version that `redb` requires.
 - **BREAKING** **mcp**: Handle `Oracles::Local` in exhaustive matches and open `LocalServer` for this mode.
 - **py**: A small patch can leave `is_loaded()` false, including when `recompute=True`. Use `load()` to check the full generation.
 - **runtime**, **py**: Local writes save a read index in the database. This takes additional disk space and write time. Older generations remain readable.

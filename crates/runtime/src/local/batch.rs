@@ -149,12 +149,12 @@ impl LocalBatch {
         if self.frames.is_empty() {
             return Err(LocalError::Invalid("read outside a calculation"));
         }
-        if let Some((cached, id, data)) = &self.last_field {
-            if *cached == key {
-                let (id, data) = (*id, data.clone());
-                self.track(id);
-                return Ok(data);
-            }
+        if let Some((cached, id, data)) = &self.last_field
+            && *cached == key
+        {
+            let (id, data) = (*id, data.clone());
+            self.track(id);
+            return Ok(data);
         }
         self.fetch(&key)?;
         let id = if let Some(id) = self.state.current.get(&key) {
@@ -253,16 +253,15 @@ impl LocalBatch {
             } else {
                 None
             }
-        }) {
-            if let Some((id, node)) = self.state.graph.clean_output_input(target) {
-                let payload: Payload = serde_json::from_str(&node.text)?;
-                if payload.key == *key {
-                    let Data::Value(value) = payload.data else {
-                        return Err(LocalError::InvalidStore);
-                    };
-                    self.track(id);
-                    return Ok(Some(value));
-                }
+        }) && let Some((id, node)) = self.state.graph.clean_output_input(target)
+        {
+            let payload: Payload = serde_json::from_str(&node.text)?;
+            if payload.key == *key {
+                let Data::Value(value) = payload.data else {
+                    return Err(LocalError::InvalidStore);
+                };
+                self.track(id);
+                return Ok(Some(value));
             }
         }
         let Some(id) = self.current_output(key)? else {

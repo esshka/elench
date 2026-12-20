@@ -3,18 +3,18 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.1.2"
+version = "0.2.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.90"
 license = "MIT"
 repository = "https://github.com/esshka/elench"
 readme = "README.md"
 
 [workspace.dependencies]
-elench-core = { path = "crates/core", version = "0.1.2" }
-elench-solver = { path = "crates/solver", version = "0.1.2" }
-elench-store = { path = "crates/store", version = "0.1.2" }
-elench-runtime = { path = "crates/runtime", version = "0.1.2" }
+elench-core = { path = "crates/core", version = "0.2.0" }
+elench-solver = { path = "crates/solver", version = "0.2.0" }
+elench-store = { path = "crates/store", version = "0.2.0" }
+elench-runtime = { path = "crates/runtime", version = "0.2.0" }
 
 arrayvec = "0.7"
 blake3 = "1.8"

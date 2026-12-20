@@ -207,15 +207,14 @@ impl Store {
                 let mut base = None;
                 if let Some((prev, _, token)) =
                     hint.filter(|(prev, _, _)| depth > 0 && parent == Some(*prev))
+                    && local_index::available(&write, prev)?
                 {
-                    if local_index::available(&write, prev)? {
-                        base = Some(token);
-                    }
+                    base = Some(token);
                 }
-                if let Some(prev) = parent {
-                    if !adjacency::available(&write, prev)? {
-                        base = None;
-                    }
+                if let Some(prev) = parent
+                    && !adjacency::available(&write, prev)?
+                {
+                    base = None;
                 }
                 let prior = parent.filter(|_| base.is_some());
                 local_index::write(

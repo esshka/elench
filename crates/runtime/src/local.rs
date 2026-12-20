@@ -142,10 +142,10 @@ impl State {
                     if source == SOURCE => {}
                 _ => return Err(LocalError::InvalidStore),
             }
-            if let Some(position) = graph.current_position(id)? {
-                if current.insert(&payload.key, id, position).is_some() {
-                    return Err(LocalError::InvalidStore);
-                }
+            if let Some(position) = graph.current_position(id)?
+                && current.insert(&payload.key, id, position).is_some()
+            {
+                return Err(LocalError::InvalidStore);
             }
         }
         Ok(Self { graph, current })
@@ -168,10 +168,10 @@ impl State {
             key: key.clone(),
             data,
         })?;
-        if let Some(id) = self.current.lookup(slot) {
-            if self.graph.get(id).is_some_and(|old| old.text == text) {
-                return Ok((id, false));
-            }
+        if let Some(id) = self.current.lookup(slot)
+            && self.graph.get(id).is_some_and(|old| old.text == text)
+        {
+            return Ok((id, false));
         }
         let id = self.graph.insert_fact(text, SOURCE, time, 1.0)?;
         if let Some(old) = self.current.put(slot, id, self.graph.len() - 1) {

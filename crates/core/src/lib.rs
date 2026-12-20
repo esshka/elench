@@ -14,7 +14,8 @@ pub use bandit::{
     select_ucb,
 };
 pub use graph::{
-    DerivedReplacement, EvidenceGraph, GraphBase, GraphError, GraphSnapshot, RecomputeTarget,
+    DerivedReplacement, EvidenceGraph, GraphBase, GraphDelta, GraphError, GraphSnapshot,
+    RecomputeTarget,
 };
 pub use id::{NodeId, ParseNodeIdError};
 pub use lock::ContextLock;

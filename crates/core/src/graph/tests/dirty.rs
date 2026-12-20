@@ -362,3 +362,40 @@ fn dirty_masks_and_adjacency_are_isolated_across_versions() {
     assert_eq!(reopened.dirty().len(), keys.len() - 1);
     assert_eq!(fork.dirty().len(), keys.len());
 }
+
+#[test]
+fn dense_walk_matches_the_sparse_walk_on_shared_and_replaced_inputs() {
+    let mut graph = EvidenceGraph::new();
+    let a = fact(&mut graph, "a");
+    let b = fact(&mut graph, "b");
+    let independent = derived(&mut graph, "independent", &[b]);
+    graph.add_edge(independent, a, EdgeKind::Supports).unwrap();
+    let items: Vec<_> = (0..257)
+        .map(|i| derived(&mut graph, &format!("item {i}"), &[a]))
+        .collect();
+    let subtotal = derived(&mut graph, "subtotal", &items);
+    let total = derived(&mut graph, "total", &[subtotal, items[0]]);
+    let replacement = derived(&mut graph, "replacement", &[b]);
+    supersede(&mut graph, replacement, items[1]);
+    let next = fact(&mut graph, "next");
+    let base = graph.track_changes();
+    let mut reference = graph.clone();
+    let (_, root) = reference
+        .link(next, a, EdgeKind::Supersedes)
+        .unwrap()
+        .unwrap();
+    let users = reference.reaching(root, EdgeKind::DependsOn);
+    let expected = reference.mark_dirty(users);
+    assert_eq!(supersede(&mut graph, next, a), expected);
+    assert!(is_dirty(&graph, total));
+    assert!(!is_dirty(&graph, independent));
+    assert_eq!(graph.snapshot(), reference.snapshot());
+    assert_eq!(graph.changes_since(&base), reference.changes_since(&base));
+    let order = graph.recompute_order();
+    assert!(!order.contains(&items[1]));
+    assert_eq!(
+        graph.recompute_nodes().map(Node::id).collect::<Vec<_>>(),
+        order
+    );
+    assert_eq!(order.last(), Some(&total));
+}

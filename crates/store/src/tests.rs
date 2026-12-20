@@ -702,3 +702,49 @@ fn reject_invalid_delta_links_even_with_a_valid_checksum() {
         ));
     }
 }
+
+#[test]
+fn borrowed_deltas_and_owned_checkpoints_keep_the_original_bytes() {
+    let (mut graph, lock) = sample(false);
+    let base = graph.track_changes();
+    let input = graph.insert_fact("additional", "test", 12, 1.0).unwrap();
+    for i in 0..140 {
+        graph
+            .insert_derived(format!("value {i}"), 13, &[input])
+            .unwrap();
+    }
+    let replacement = graph.insert_fact("replacement", "test", 14, 1.0).unwrap();
+    graph
+        .add_edge(replacement, input, EdgeKind::Supersedes)
+        .unwrap();
+    for depth in [0, 1, delta::MAX_DEPTH] {
+        let snapshot = if depth == 0 {
+            graph.snapshot()
+        } else {
+            graph.changes_since(&base).unwrap()
+        };
+        let old = Stored {
+            graph: snapshot,
+            lock: Some(lock.clone()),
+            parent: Some(5),
+            timestamp: 14,
+        };
+        let mut expected = if depth == 0 { vec![2] } else { vec![3, depth] };
+        expected.extend(postcard::to_stdvec(&old).unwrap());
+        if depth != 0 {
+            let digest = blake3::hash(&expected);
+            expected.extend_from_slice(digest.as_bytes());
+        }
+        let write = Stored {
+            graph: if depth == 0 {
+                WriteGraph::Snapshot(graph.snapshot())
+            } else {
+                WriteGraph::Delta(graph.borrow_changes_since(&base).unwrap())
+            },
+            lock: Some(lock.clone()),
+            parent: Some(5),
+            timestamp: 14,
+        };
+        assert_eq!(delta::encode(&write, depth).unwrap(), expected);
+    }
+}

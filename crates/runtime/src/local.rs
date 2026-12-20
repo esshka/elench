@@ -160,10 +160,14 @@ impl State {
     }
 
     fn dirty(&self) -> Result<Vec<Key>, LocalError> {
+        // The report needs only the key. The stored value can be large.
+        #[derive(Deserialize)]
+        struct OutputKey {
+            key: Key,
+        }
         self.graph
-            .recompute_order()
-            .into_iter()
-            .map(|id| Ok(self.payload(id)?.key))
+            .recompute_nodes()
+            .map(|node| Ok(serde_json::from_str::<OutputKey>(&node.text)?.key))
             .collect()
     }
 

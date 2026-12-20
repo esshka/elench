@@ -16,7 +16,7 @@ mod snapshot;
 
 pub use bulk::DerivedReplacement;
 pub use queries::RecomputeTarget;
-pub use snapshot::{GraphBase, GraphSnapshot};
+pub use snapshot::{GraphBase, GraphDelta, GraphSnapshot};
 
 #[derive(Clone, Copy, Debug, PartialEq, Error)]
 pub enum GraphError {
@@ -148,6 +148,11 @@ impl EvidenceGraph {
         };
 
         let stale = match kind {
+            EdgeKind::Supersedes
+                if self.graph.incoming(b).len() >= self.len().div_ceil(pages::PAGE_SIZE) =>
+            {
+                return Ok(self.invalidate_dense(b));
+            }
             EdgeKind::Supersedes => self.reaching(b, EdgeKind::DependsOn),
             EdgeKind::DependsOn if self.is_stale(b) => {
                 let mut stale = self.reaching(a, EdgeKind::DependsOn);
@@ -431,7 +436,32 @@ impl EvidenceGraph {
         seen
     }
 
-    fn mark_dirty(&mut self, nodes: BTreeSet<NodeIndex>) -> Vec<NodeId> {
+    // For a large fan-out the bit set needs at most one word per
+    // incoming edge. Use the sparse walk for small edits.
+    fn invalidate_dense(&mut self, root: NodeIndex) -> Vec<NodeId> {
+        let mut visited = vec![0_u64; self.len().div_ceil(pages::PAGE_SIZE)];
+        let mut queue = VecDeque::from([root]);
+        while let Some(ix) = queue.pop_front() {
+            for &(user, kind) in self.graph.incoming(ix) {
+                if kind != EdgeKind::DependsOn {
+                    continue;
+                }
+                let word = &mut visited[user.index() / pages::PAGE_SIZE];
+                let mask = 1_u64 << (user.index() % pages::PAGE_SIZE);
+                if *word & mask == 0 {
+                    *word |= mask;
+                    queue.push_back(user);
+                }
+            }
+        }
+        let nodes = visited
+            .into_iter()
+            .enumerate()
+            .flat_map(|(page, bits)| pages::mask_indices(page, bits));
+        self.mark_dirty(nodes)
+    }
+
+    fn mark_dirty(&mut self, nodes: impl IntoIterator<Item = NodeIndex>) -> Vec<NodeId> {
         let mut marked = Vec::new();
         for ix in nodes {
             if self.is_derived(ix) && !self.is_dirty(ix) {

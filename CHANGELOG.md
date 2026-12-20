@@ -9,6 +9,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **core**: Use `recompute_nodes` to read ordered dirty outputs directly and `borrow_changes_since` to serialize a tracked delta without copying node data.
 - **core**: Use `replace_derived_batch` with `DerivedReplacement` to validate and apply independent output versions together. Invalid input leaves the graph unchanged.
 - **core**: Use `recompute_batch` and `prepare_recompute` to check scheduled outputs in dependency order as the graph changes.
 - **runtime**: Use `LocalEngine::recompute_dirty` to refresh pending outputs in one generation or `LocalBatch::next_recompute` to run the batch one step at a time.
@@ -21,6 +22,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **py**: `Engine.local(path)` opens a local store with document ingest, tracked Python calculations, recompute, context selection and rollback.
 
 ### Changed
+- **runtime**, **py**: An edit with many readers builds the list of pending results without loading each result value.
+- **store**: Tracked writes borrow changed nodes and encode each generation in one buffer. Existing checkpoints and deltas use the same format.
 - **runtime**, **py**: Local recompute groups graph changes for independent results. Dependent reads see the new values before commit.
 - **runtime**, **py**: Local recompute and atomic patches reuse shared inputs and group index updates. Calculations keep their order and their own direct dependencies.
 - **core**, **runtime**: Graph clones and local batches share unchanged pages in memory. Existing stores need no migration.

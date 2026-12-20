@@ -20,13 +20,16 @@ fn damaged(generation: u64) -> StoreError {
     }
 }
 
-pub(super) fn encode(stored: &Stored, depth: u8) -> Result<Vec<u8>, StoreError> {
-    let mut bytes = if depth == 0 {
+pub(super) fn encode(
+    stored: &Stored<impl serde::Serialize>,
+    depth: u8,
+) -> Result<Vec<u8>, StoreError> {
+    let prefix = if depth == 0 {
         vec![FULL]
     } else {
         vec![FORMAT_VERSION, depth]
     };
-    bytes.extend(postcard::to_stdvec(stored).map_err(StoreError::Encode)?);
+    let mut bytes = postcard::to_extend(stored, prefix).map_err(StoreError::Encode)?;
     if depth != 0 {
         let digest = blake3::hash(&bytes);
         bytes.extend_from_slice(digest.as_bytes());

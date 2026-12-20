@@ -3858,3 +3858,147 @@ generation, input and total survived a reopen. A retry changed the input
 and all results in one generation. The check read all 16,500 results
 and their sum again after a second reopen. The offline document replay
 also verified 6,400 values across JSON, CSV, Markdown and YAML.
+
+## Bulk graph mutations and deferred invalidation
+
+2026-12-20. [Measurements](analysis/bulk_mutations.json) and
+[run instructions](README.md#local-engine-scale). Apple M1 Max,
+32 GiB RAM, Darwin 27.2.0, Rust 1.94.0. The benchmark worker and
+input formulas stayed the same. Each build ran in release mode.
+
+The baseline was `ed967aa`. Build `c7a7cf9` added bulk graph
+mutations. It checks independent replacements before adding nodes,
+links each new version to its existing inputs and predecessor and
+visits the union of dependents once. A dependent read or the limit
+of 16,384 results applies the group inside the same transaction.
+
+The final build also changed invalidation and storage. For large
+numbers of readers a bit set records the visited nodes. The report
+reads keys from graph positions in dependency order. A tracked delta
+borrows the node payloads while the store encodes the generation.
+Both the mixed and history workloads include the storage changes.
+
+Each column gives the median of five trials per size. The percentages
+use unrounded medians relative to the preceding build and the baseline.
+Each trial used a new database and three processes. Graph size order
+alternated. Builds ran in sequence. These are Rust API times including
+the commit. They exclude setup of input records, checks, Python
+conversion and RSS measurement.
+
+### Atomic edits with refresh
+
+| Initial nodes | Change | Baseline, ms | Bulk, ms | Step 1 | Final, ms | Step 2 | Total change |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | One price | 5.09 | 5.13 | +0.8% | 5.50 | +7.2% | +8.0% |
+| 10,000 | 20 prices | 5.95 | 6.01 | +0.9% | 5.68 | -5.5% | -4.7% |
+| 10,000 | Common fee | 20.44 | 19.40 | -5.1% | 18.57 | -4.3% | -9.1% |
+| 100,000 | One price | 5.69 | 5.55 | -2.4% | 5.50 | -1.0% | -3.3% |
+| 100,000 | 200 prices | 11.75 | 10.64 | -9.4% | 11.54 | +8.5% | -1.8% |
+| 100,000 | Common fee | 130.52 | 111.73 | -14.4% | 107.06 | -4.2% | -18.0% |
+| 1,000,000 | One price | 6.13 | 6.14 | +0.2% | 5.47 | -10.9% | -10.7% |
+| 1,000,000 | 2,000 prices | 108.60 | 96.42 | -11.2% | 99.07 | +2.7% | -8.8% |
+| 1,000,000 | Common fee | 1,619.15 | 1,464.06 | -9.6% | 1,366.67 | -6.7% | -15.6% |
+
+Each price affects two results. The common fee affects 1,999,
+19,999 or 199,999 bills. Each mixed run ended at generation 6.
+The worker checked all bills after each price or fee change and
+after reopening the database.
+
+### Deferred fee change after 20 writes
+
+The worker first reopened generation 22. This measurement includes
+invalidation, the ordered report and the write of generation 23.
+It excludes the separate dependency walk and any refresh.
+The earlier control used `33580ce`, before batch recompute.
+
+| Initial nodes | Earlier control, ms | Baseline, ms | Bulk, ms | Step 1 | Final, ms | Step 2 | Total change | Final vs control |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 7.57 | 7.52 | 7.52 | +0.0% | 6.98 | -7.2% | -7.2% | -7.9% |
+| 100,000 | 36.31 | 36.10 | 35.90 | -0.5% | 29.44 | -18.0% | -18.4% | -18.9% |
+| 1,000,000 | 360.23 | 346.72 | 357.57 | +3.1% | 276.20 | -22.8% | -20.3% | -23.3% |
+
+At one million nodes the final deferred median was 22.8% below
+the bulk build, 20.3% below the baseline and 23.3% below the
+earlier control in this run. All five final times were below the
+lowest baseline time. The baseline and final ranges also separate
+for the atomic fee change at 100,000 and one million nodes.
+
+The earlier study measured 459.61 ms on the control and 542.61 ms
+on the baseline at one million nodes. The new control and baseline
+ranges overlap. The earlier 18.1% increase did not repeat. These
+measurements cannot attribute that increase to a single cause.
+
+### Trial ranges for the common fee
+
+| Operation | Initial nodes | Earlier control, ms | Baseline, ms | Bulk, ms | Final, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Atomic | 10,000 | — | 18.13–20.94 | 17.95–22.71 | 17.00–22.15 |
+| Atomic | 100,000 | — | 123.46–148.24 | 111.13–125.38 | 104.49–112.85 |
+| Atomic | 1,000,000 | — | 1,444.85–1,718.38 | 1,424.20–1,660.05 | 1,324.43–1,421.55 |
+| Deferred | 10,000 | 7.39–7.83 | 6.74–7.87 | 7.37–8.51 | 6.79–7.62 |
+| Deferred | 100,000 | 34.15–37.61 | 35.33–37.89 | 34.32–39.87 | 27.03–39.37 |
+| Deferred | 1,000,000 | 344.72–373.57 | 342.52–384.45 | 331.99–476.04 | 268.85–335.68 |
+
+### Resources and control operations
+
+Cells show the baseline, bulk and final medians in that order. For
+history writes the median uses all 100 samples per size and build.
+File allocation counts blocks after reopen. It does not measure
+device write traffic.
+
+| Metric | 10,000 nodes | 100,000 nodes | 1,000,000 nodes |
+| --- | ---: | ---: | ---: |
+| Initial build, ms | 52.39 → 46.64 → 47.66 | 359.11 → 346.92 → 344.65 | 4,257.86 → 4,155.89 → 3,933.49 |
+| Unchanged price, ms | 0.01 → 0.01 → 0.01 | 0.03 → 0.02 → 0.02 | 0.06 → 0.06 → 0.05 |
+| Unused setting, ms | 4.73 → 4.93 → 5.14 | 5.37 → 5.94 → 5.98 | 6.32 → 6.59 → 8.42 |
+| Reopen after mixed edits, ms | 40.32 → 39.25 → 40.16 | 372.68 → 369.84 → 360.57 | 5,439.71 → 5,186.02 → 5,114.77 |
+| Peak RSS for mixed edits, MiB | 27.67 → 28.86 → 26.86 | 208.88 → 214.78 → 196.94 | 1,930.47 → 1,960.61 → 1,853.83 |
+| File allocation after mixed edits, MiB | 5.00 → 5.00 → 5.00 | 64.00 → 64.00 → 64.00 | 388.35 → 388.35 → 388.35 |
+| History write, ms | 4.58 → 4.65 → 4.67 | 4.70 → 4.77 → 4.66 | 5.08 → 5.07 → 4.94 |
+| Peak RSS for history writes, MiB | 20.09 → 20.19 → 20.22 | 126.09 → 125.59 → 126.81 | 1,223.48 → 1,230.00 → 1,227.00 |
+| File allocation after history, MiB | 4.00 → 4.00 → 4.00 | 48.07 → 48.07 → 48.07 | 256.29 → 256.29 → 256.29 |
+| Reopen after history, ms | 32.96 → 33.48 → 34.19 | 293.98 → 281.32 → 280.17 | 4,169.72 → 4,222.22 → 4,010.05 |
+| Extra dependency walk, ms | 0.09 → 0.12 → 0.12 | 2.14 → 1.62 → 1.64 | 24.87 → 24.67 → 24.69 |
+
+Smaller changes gave mixed results. The final build took 8.5% longer
+than the bulk build for 200 prices and 2.7% longer for 2,000 prices.
+The single unused setting write in the mixed test at one million nodes
+took 33.3% longer than the baseline. In the repeated history series the
+median for an unused setting was 2.8% lower. The single price median
+at 10,000 nodes rose by 8.0%. Five trials give limited precision for
+small differences.
+
+### Separate profile at one million nodes
+
+One additional run on the baseline and one on the final build used
+temporary timers for the deferred fee change. The timed sections
+include counter overhead. The five trials above used no counters.
+
+| Stage | Baseline, ms | Final, ms |
+| --- | ---: | ---: |
+| Mark dependents | 63.05 | 52.54 |
+| Order results and collect keys | 123.98 | 92.92 |
+| Commit | 177.08 | 134.36 |
+| Entire call | 364.11 | 279.82 |
+
+Within the commit the snapshot took 60.64 and 42.74 ms. Encoding
+took 45.70 and 42.75 ms. Both deltas contained 42,000,021 bytes.
+The timings measure the combined effect of the changes in each build.
+
+### Checks
+
+The dense and sparse walks produced the same dirty IDs, output order
+and graph changes on a graph with shared dependencies. Core tests also
+compare grouped replacements with individual changes and reject a group
+with an invalid last item. A store test compares the original encoding
+with the current bytes for checkpoints and for deltas at depths 1 and 31.
+
+At 100,000 nodes the baseline worker created the database, the final
+worker applied mixed edits and the baseline worker reopened the file
+and checked every bill. The reverse combination passed as well.
+
+A Python run stopped at calculation 16,400 after the first group
+had been applied in memory. Reopening restored the prior generation.
+The retry saved all 16,500 results and their sum. A later deferred
+edit kept the same dirty list across reopen. Recompute and rollback
+restored the expected totals. The document replay checked 6,400 values.

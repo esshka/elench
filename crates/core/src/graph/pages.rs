@@ -7,7 +7,7 @@ use smallvec::SmallVec;
 
 use super::{EdgeKind, Node, NodeId, NodeIndex, NodeKind};
 
-const PAGE_SIZE: usize = u64::BITS as usize;
+pub(super) const PAGE_SIZE: usize = u64::BITS as usize;
 // Keep short adjacency lists inside the page. Copying a page should
 // not allocate a separate buffer for every one of its vertices.
 type Links = SmallVec<[(NodeIndex, EdgeKind); 2]>;
@@ -31,6 +31,17 @@ struct Vertex {
 pub(super) struct Pages {
     pages: Arc<Vec<Arc<Page>>>,
     len: usize,
+}
+
+pub(super) fn mask_indices(page: usize, mut bits: u64) -> impl Iterator<Item = NodeIndex> {
+    std::iter::from_fn(move || {
+        if bits == 0 {
+            return None;
+        }
+        let offset = bits.trailing_zeros() as usize;
+        bits &= bits - 1;
+        Some(NodeIndex::new(page * PAGE_SIZE + offset))
+    })
 }
 
 impl Pages {
@@ -77,17 +88,10 @@ impl Pages {
     }
 
     pub(super) fn dirty_indices(&self) -> impl Iterator<Item = NodeIndex> + '_ {
-        self.pages.iter().enumerate().flat_map(|(i, page)| {
-            let mut bits = page.dirty;
-            std::iter::from_fn(move || {
-                if bits == 0 {
-                    return None;
-                }
-                let offset = bits.trailing_zeros() as usize;
-                bits &= bits - 1;
-                Some(NodeIndex::new(i * PAGE_SIZE + offset))
-            })
-        })
+        self.pages
+            .iter()
+            .enumerate()
+            .flat_map(|(i, page)| mask_indices(i, page.dirty))
     }
 
     // Update the page mask and the persisted flag together.

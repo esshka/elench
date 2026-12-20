@@ -7,7 +7,7 @@ use std::path::Path;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use elench_core::{ContextLock, EvidenceGraph, GraphBase, GraphError, GraphSnapshot};
+use elench_core::{ContextLock, EvidenceGraph, GraphBase, GraphDelta, GraphError, GraphSnapshot};
 use redb::{Database, ReadableDatabase, ReadableTable, TableDefinition};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -68,11 +68,20 @@ pub struct Generation {
 // postcard writes no field names. The order of the fields and of the enum variants, here
 // and in the `elench-core` types, is the stored format.
 #[derive(Serialize, Deserialize)]
-struct Stored {
-    graph: GraphSnapshot,
+struct Stored<G = GraphSnapshot> {
+    graph: G,
     lock: Option<ContextLock>,
     parent: Option<u64>,
     timestamp: i64,
+}
+
+// Write both variants with the existing snapshot layout. Readers always
+// own the decoded nodes.
+#[derive(Serialize)]
+#[serde(untagged)]
+enum WriteGraph<'a> {
+    Snapshot(GraphSnapshot),
+    Delta(GraphDelta<'a>),
 }
 
 pub struct Store {
@@ -156,7 +165,7 @@ impl Store {
             let (snapshot, depth) = if let Some(parent) = parent {
                 self.patch(&generations, parent, graph)?
             } else {
-                (graph.snapshot(), 0)
+                (WriteGraph::Snapshot(graph.snapshot()), 0)
             };
             let bytes = delta::encode(
                 &Stored {
@@ -175,12 +184,12 @@ impl Store {
         Ok(result)
     }
 
-    fn patch(
+    fn patch<'a>(
         &self,
         table: &impl ReadableTable<u64, &'static [u8]>,
         parent: u64,
-        graph: &EvidenceGraph,
-    ) -> Result<(GraphSnapshot, u8), StoreError> {
+        graph: &'a EvidenceGraph,
+    ) -> Result<(WriteGraph<'a>, u8), StoreError> {
         let hint = self
             .baseline
             .lock()
@@ -188,18 +197,18 @@ impl Store {
             .clone();
         if let Some((_, depth, base)) = hint.filter(|(id, _, _)| *id == parent) {
             if depth == delta::MAX_DEPTH {
-                return Ok((graph.snapshot(), 0));
+                return Ok((WriteGraph::Snapshot(graph.snapshot()), 0));
             }
-            if let Some(patch) = graph.changes_since(&base) {
-                return Ok((patch, depth + 1));
+            if let Some(patch) = graph.borrow_changes_since(&base) {
+                return Ok((WriteGraph::Delta(patch), depth + 1));
             }
         }
         let (prior, depth) = delta::load(table, parent)?;
         let mut snapshot = graph.snapshot();
         if depth < delta::MAX_DEPTH && delta::compare(&prior.graph, &mut snapshot)? {
-            Ok((snapshot, depth + 1))
+            Ok((WriteGraph::Snapshot(snapshot), depth + 1))
         } else {
-            Ok((snapshot, 0))
+            Ok((WriteGraph::Snapshot(snapshot), 0))
         }
     }
 

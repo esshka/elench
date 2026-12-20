@@ -667,6 +667,14 @@ run both commands with `--atomic` on the baseline `33580ce` and the
 batch build. Build the worker at each revision. Set `--run batch-before`
 or `--run batch-after` to keep the data separate.
 
+For the [bulk graph and deferred invalidation experiment](NOTEBOOK.md#bulk-graph-mutations-and-deferred-invalidation),
+run the same two commands with `--atomic` at `ed967aa`, `c7a7cf9`
+and the version with deferred invalidation changes. Use separate run
+names. Also run the history test at `33580ce` as an earlier control.
+In the history report use the `shared` stage for the fee write alone.
+The `order` stage times a separate walk. In the mixed report `shared`
+includes the refresh.
+
 For N initial nodes the worker makes N/5 minus one orders. Each has
 three fields (price, units, tag) and two results (subtotal and bill).
 The subtotal reads price and units. The bill reads its subtotal and

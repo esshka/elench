@@ -79,6 +79,14 @@ impl EvidenceGraph {
             .collect()
     }
 
+    /// Read the same ordered outputs without another search by ID.
+    #[must_use]
+    pub fn recompute_nodes(&self) -> impl ExactSizeIterator<Item = &Node> {
+        self.recompute_indices()
+            .into_iter()
+            .map(|ix| &self.graph[ix])
+    }
+
     /// Resolve the positions once for a batch of calculations.
     #[must_use]
     pub fn recompute_batch(&self) -> Vec<RecomputeTarget> {

@@ -20,6 +20,14 @@ pub struct GraphSnapshot {
     pub edges: Vec<(NodeId, NodeId, EdgeKind)>,
 }
 
+/// A tracked change set for serialization. References keep the same
+/// order and serialized values as the nodes in a graph snapshot.
+#[derive(Serialize)]
+pub struct GraphDelta<'a> {
+    nodes: Vec<&'a Node>,
+    edges: Vec<(NodeId, NodeId, EdgeKind)>,
+}
+
 impl EvidenceGraph {
     /// Track edits from this state. A clone retains the same starting point.
     pub fn track_changes(&mut self) -> GraphBase {
@@ -33,21 +41,31 @@ impl EvidenceGraph {
     /// can be in the base. An unrelated graph must use a full snapshot.
     #[must_use]
     pub fn changes_since(&self, base: &GraphBase) -> Option<GraphSnapshot> {
+        let delta = self.borrow_changes_since(base)?;
+        Some(GraphSnapshot {
+            nodes: delta.nodes.into_iter().cloned().collect(),
+            edges: delta.edges,
+        })
+    }
+
+    /// Borrow edited nodes for an immediate write without copying payloads.
+    #[must_use]
+    pub fn borrow_changes_since(&self, base: &GraphBase) -> Option<GraphDelta<'_>> {
         if !Arc::ptr_eq(&self.base.as_ref()?.0, &base.0) {
             return None;
         }
         let mut indices: Vec<_> = self.changed.iter().copied().collect();
         indices.sort_unstable_by_key(|&ix| self.id_of(ix));
-        let mut edges = Vec::with_capacity(indices.len());
+        let mut edges = Vec::with_capacity(indices.len().saturating_mul(2));
         let mut nodes = Vec::with_capacity(indices.len());
         for ix in indices {
-            nodes.push(self.graph[ix].clone());
+            nodes.push(&self.graph[ix]);
             // Sources are already sorted. Only sort the edges of this node.
             let start = edges.len();
             edges.extend(self.outgoing(ix));
             edges[start..].sort_unstable();
         }
-        Some(GraphSnapshot { nodes, edges })
+        Some(GraphDelta { nodes, edges })
     }
 
     #[must_use]

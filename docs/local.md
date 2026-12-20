@@ -185,6 +185,21 @@ function is missing or raises an exception, the fields, results,
 dependencies and head stay as they were before the call. The engine
 cannot undo external actions of a function. Keep functions pure.
 
+## Deferred invalidation
+
+By default a patch returns the dirty output keys and leaves their
+calculations for later. With many readers of a single field the graph
+uses one bit per node to visit dependents once, including dependents
+that several paths reach. A sparse edit keeps the set of visited nodes
+small. Both paths return the same order. The engine reads keys directly
+from scheduled nodes and skips the stored result values when it builds
+the report.
+
+The store borrows changed nodes while it encodes a tracked delta. The
+transaction still saves the full node data and all outgoing edges of
+each changed node. A later process can open the dirty generation and
+call `recompute_dirty()` after it registers the functions.
+
 ## Batch recompute
 
 Both `recompute_dirty()` and patches with `recompute=True` use the same

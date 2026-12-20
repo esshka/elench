@@ -53,7 +53,7 @@ impl Registry {
         }
         let mut registry = Self::default();
         if let Some(id) = head {
-            let info = store.revision(id)?;
+            let info = store.revision_header(id)?;
             registry.imported = info.imported;
             for (name, spec) in info.definitions {
                 if let Some(key) = name.strip_prefix("callback:") {

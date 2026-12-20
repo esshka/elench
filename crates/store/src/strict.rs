@@ -11,6 +11,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 mod packed;
+mod pages;
+pub use pages::RecordReader;
 
 type Result<T> = std::result::Result<T, StoreError>;
 type Digest = [u8; 32];
@@ -26,18 +28,20 @@ const RESULTS: TableDefinition<&Digest, &Digest> = TableDefinition::new("results
 // that do not understand packed object addresses.
 const FORMAT: u8 = 4;
 const PACKED: u8 = 5;
+const PAGED: u8 = 6;
 
 pub(super) fn init(tx: &WriteTransaction) -> Result<()> {
     let mut fence = lift(tx.open_table(FENCE))?;
     let format = lift(fence.get("format"))?.map(|v| v.value());
     match format {
         None => {
-            lift(fence.insert("format", PACKED))?;
+            lift(fence.insert("format", PAGED))?;
         }
-        Some(FORMAT | PACKED) => (),
+        Some(FORMAT | PACKED | PAGED) => (),
         _ => return Err(StoreError::Integrity),
     }
     packed::init(tx)?;
+    pages::init(tx)?;
     lift(tx.open_table(LAYERS))?;
     lift(tx.open_table(OBJECTS))?;
     lift(tx.open_table(OUTPUTS))?;
@@ -52,6 +56,8 @@ struct Layer {
     checkpoint: bool,
     imported: bool,
     definitions: BTreeMap<String, Digest>,
+    #[serde(skip)]
+    directory: pages::Directory,
 }
 
 impl Layer {
@@ -62,7 +68,16 @@ impl Layer {
         if blake3::hash(raw).as_bytes() != hash {
             return Err(StoreError::Integrity);
         }
-        postcard::from_bytes(raw).map_err(|_| StoreError::Integrity)
+        let (mut layer, tail): (Self, _) =
+            postcard::take_from_bytes(raw).map_err(|_| StoreError::Integrity)?;
+        // Earlier strict writers stopped after the definition map.
+        if !tail.is_empty() {
+            layer.directory = postcard::from_bytes(tail).map_err(|_| StoreError::Integrity)?;
+            if layer.directory.windows(2).any(|p| p[0].0 >= p[1].0) {
+                return Err(StoreError::Integrity);
+            }
+        }
+        Ok(layer)
     }
 }
 
@@ -133,11 +148,14 @@ fn layer(table: &impl ReadableTable<u64, &'static [u8]>, id: u64) -> Result<Laye
     Layer::decode(lift(table.get(id))?.ok_or(StoreError::Integrity)?.value())
 }
 
-fn ancestors(table: &impl ReadableTable<u64, &'static [u8]>, mut id: u64) -> Result<Vec<u64>> {
+fn ancestors(
+    table: &impl ReadableTable<u64, &'static [u8]>,
+    mut id: u64,
+) -> Result<Vec<(u64, pages::Directory)>> {
     let mut result = Vec::new();
     for _ in 0..=delta::MAX_DEPTH {
         let current = layer(table, id)?;
-        result.push(id);
+        result.push((id, current.directory));
         if current.checkpoint {
             return Ok(result);
         }
@@ -173,25 +191,13 @@ pub(super) fn write(
     let mut definitions = prior.map(|p| p.definitions).unwrap_or_default();
     let mut objects = lift(tx.open_table(OBJECTS))?;
 
-    let mut outputs = lift(tx.open_table(OUTPUTS))?;
-    if depth == 0
-        && let Some(p) = parent
-    {
-        // Bound point lookups after a checkpoint, including a branch.
-        let mut inherited = BTreeMap::new();
-        for a in ancestors(&layers, p)? {
-            for row in lift(outputs.range((a, "")..(a + 1, "")))? {
-                let (k, v) = lift(row)?;
-                inherited
-                    .entry(k.value().1.to_owned())
-                    .or_insert(*v.value());
-            }
-        }
-        for (name, record) in inherited {
-            if !journal.entries.contains_key(&name) {
-                lift(outputs.insert((id, name.as_str()), &record))?;
-            }
-        }
+    let base = match parent {
+        Some(prev) if depth == 0 => ancestors(&layers, prev)?,
+        _ => Vec::new(),
+    };
+    let directory = pages::write(tx, id, base, journal)?;
+    if !directory.is_empty() {
+        lift(lift(tx.open_table(FENCE))?.insert("format", PAGED))?;
     }
     for (name, (spec, body)) in &journal.definitions {
         lift(objects.insert(spec.as_bytes(), body.as_slice()))?;
@@ -199,11 +205,9 @@ pub(super) fn write(
         definitions.insert(name.clone(), *spec.as_bytes());
     }
     for (name, entry) in &journal.entries {
-        lift(outputs.insert((id, name.as_str()), entry.record.as_bytes()))?;
         revision.records.insert(name.clone(), Some(entry.record));
     }
     if !journal.entries.is_empty() {
-        lift(lift(tx.open_table(FENCE))?.insert("format", PACKED))?;
         packed::write(tx, id, journal)?;
     }
     let (rid, body) = revision.encode()?;
@@ -215,9 +219,10 @@ pub(super) fn write(
         parent,
         definitions,
         checkpoint: depth == 0,
+        directory,
         imported: journal.imported,
     };
-    let mut data = postcard::to_stdvec(&layer).map_err(StoreError::Encode)?;
+    let mut data = postcard::to_stdvec(&(&layer, &layer.directory)).map_err(StoreError::Encode)?;
     data.extend_from_slice(blake3::hash(&data).as_bytes());
     lift(layers.insert(id, data.as_slice()))?;
     let mut envelope = Vec::with_capacity(raw.len() + 33);
@@ -247,22 +252,13 @@ pub struct RevisionInfo {
     pub definitions: BTreeMap<String, SpecId>,
 }
 
-/// A fixed read view of the parent branch for one local batch.
-/// The table holds the read transaction until the view is dropped.
-pub struct RecordReader {
-    generations: Vec<u64>,
-    outputs: redb::ReadOnlyTable<(u64, &'static str), &'static Digest>,
-}
-
-impl RecordReader {
-    pub fn get(&self, name: &str) -> Result<Option<RecordId>> {
-        for &id in &self.generations {
-            if let Some(entry) = lift(self.outputs.get((id, name)))? {
-                return Ok(Some(RecordId::from_bytes(*entry.value())));
-            }
-        }
-        Ok(None)
+fn verify_revision(read: &redb::ReadTransaction, id: &Digest) -> Result<()> {
+    let objects = lift(read.open_table(OBJECTS))?;
+    let bytes = lift(objects.get(id))?.ok_or(StoreError::Integrity)?;
+    if blake3::derive_key("elench derivation revision v1", bytes.value()) != *id {
+        return Err(StoreError::Integrity);
     }
+    Ok(())
 }
 
 impl Store {
@@ -280,6 +276,8 @@ impl Store {
             }
             unwrap(bytes.value())?;
             let info = layer(&layers, key.value())?;
+            pages::verify(&read, key.value(), &info.directory)?;
+            verify_revision(&read, &info.revision)?;
             history.push((
                 key.value(),
                 RevisionId::from_bytes(info.revision),
@@ -302,13 +300,23 @@ impl Store {
         if self.strict { STRICT_META } else { META }
     }
 
+    /// Verify the complete revision body, including its full record map.
     pub fn revision(&self, id: u64) -> Result<RevisionInfo> {
+        self.read_revision(id, true)
+    }
+
+    /// Verify the layer directory and definitions. Check mapping pages
+    /// on demand. Use `revision()` to audit the full canonical object.
+    pub fn revision_header(&self, id: u64) -> Result<RevisionInfo> {
+        self.read_revision(id, false)
+    }
+
+    fn read_revision(&self, id: u64, full: bool) -> Result<RevisionInfo> {
         let read = lift(self.db.begin_read())?;
         let layer = layer(&lift(read.open_table(LAYERS))?, id)?;
-        let objects = lift(read.open_table(OBJECTS))?;
-        let bytes = lift(objects.get(&layer.revision))?.ok_or(StoreError::Integrity)?;
-        if blake3::derive_key("elench derivation revision v1", bytes.value()) != layer.revision {
-            return Err(StoreError::Integrity);
+        if full || layer.directory.is_empty() {
+            pages::verify(&read, id, &layer.directory)?;
+            verify_revision(&read, &layer.revision)?;
         }
         for spec in layer.definitions.values() {
             self.object("spec", spec)?;
@@ -346,10 +354,7 @@ impl Store {
     pub fn record_reader(&self, generation: u64) -> Result<RecordReader> {
         let read = lift(self.db.begin_read())?;
         let layers = lift(read.open_table(LAYERS))?;
-        Ok(RecordReader {
-            generations: ancestors(&layers, generation)?,
-            outputs: lift(read.open_table(OUTPUTS))?,
-        })
+        RecordReader::new(&read, ancestors(&layers, generation)?)
     }
 
     pub fn record_id(&self, generation: u64, name: &str) -> Result<Option<RecordId>> {

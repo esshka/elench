@@ -9,17 +9,18 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **store**: Use `revision_header` for lazy access. Use `revision` for a full check of the revision and its output pages.
 - **store**: Use `record_reader` for repeated lookups on a fixed revision and its ancestors.
 - **core**: Use `BuildRecord::encode` and `Revision::encode` to get canonical bytes and their IDs in one operation. Existing identifiers stay valid.
 - **runtime**: Register local definitions and call `sync_definitions` to invalidate all instances of each changed definition. Inspect the last committed execution with `record_id`.
 - **py**: Use `@db.derived(version="1")` in strict mode. Call `db.sync_definitions()` after registration and `db.recompute_dirty()` to refresh results. Use `LocalEngine.convert` to copy a closed legacy file.
 - **runtime**: Open a strict local file with `LocalEngine::open_strict` or `open_lazy_with_mode`.
-- **py**: Select a separate v4 store with `Engine.local(path, strict=True)`.
+- **py**: Select a separate strict store with `Engine.local(path, strict=True)`.
 - **core**: Use `derivation` to encode typed values and identify definitions, builds, evidence, revisions and manifest bodies. Existing node IDs, cache keys and stored generations stay valid.
 
 ### Changed
-- **FORMAT** **store**: Strict stores use v5 compressed blocks for new derivation records. Existing v4 records and cache entries stay valid. Back up a v4 file before the first recorded write. Older strict writers cannot reopen the upgraded file.
-- **FORMAT** **store**: Use a separate v4 file for strict revisions. Open older files in compatibility mode or copy them with `Store::convert`. Original generations and cache entries stay valid.
+- **FORMAT** **store**: Strict stores use compressed blocks and a paged output index (v6). Back up a v4 or v5 file before the first write with a new output mapping. Older writers cannot reopen the upgraded file. Existing records and cache entries stay valid.
+- **FORMAT** **store**: Use a separate file for strict revisions. Open older files in compatibility mode or copy them with `Store::convert`. Original generations and cache entries stay valid.
 - **BREAKING** **mcp**: Handle `Oracles::StrictLocal` in exhaustive matches. Use `--local --strict` with a separate store.
 
 ## [0.2.0] - 2026-12-20

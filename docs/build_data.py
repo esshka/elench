@@ -34,12 +34,12 @@ DRM_COUNTS = {
 
 # Numbers of the generated suite that its result file does not have, from
 # benchmarks/NOTEBOOK.md ("Result of all scenarios"). `read_by_person` is condition 3 of
-# the rule for a real gap: set it after a person reads the 20 scenarios.
+# the rule for a real gap: a person read the 20 scenarios on 2026-12-20.
 DRM_GEN_NOTEBOOK = {
     "wrong_edge_scenarios": 34,
     "missing_edge_no_wrong_edge": {"correct": 24, "total": 74},
     "manifests_equal": {"correct": 137, "total": 165},
-    "read_by_person": False,
+    "read_by_person": True,
 }
 DRM_GEN_NET = 11
 # The kinds where the new value changes the answer about the last conclusion.

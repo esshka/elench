@@ -315,7 +315,7 @@
     "verdict": "higher"
    }
   },
-  "read_by_person": false,
+  "read_by_person": true,
   "scenarios": {
    "control": 36,
    "cosmetic": 24,

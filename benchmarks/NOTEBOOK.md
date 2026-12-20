@@ -2505,3 +2505,13 @@ Limits of this result:
 - 42 distractors and five places in the context. With more places, `rag`
   gets the new value more frequently.
 - No question measures the damage of a wrong edge to a different person.
+
+### Condition 3 of the gap rule (2026-12-20)
+
+A person (the owner of the repository) read the 20 scenarios of
+`condition3_sample.md` and confirmed the cause in each one: the `rag`
+context has the stale conclusion, and the `elench` context has the rebuilt
+conclusion. Thus the three conditions are true, and the gap of `elench`
+against `rag` is real by the rule. The same 20 scenarios apply to
+`elench-agent-manifest` against `rag`, but `gen-078` is an error row there,
+so 19 apply.

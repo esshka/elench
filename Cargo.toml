@@ -20,6 +20,7 @@ arrayvec = "0.7"
 blake3 = "1.8"
 futures = "0.3"
 governor = "0.10"
+lz4_flex = { version = "0.13", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
 petgraph = "0.8"
 postcard = { version = "1", default-features = false, features = ["use-std"] }
 pyo3 = { version = "0.30", features = ["abi3-py310"] }

@@ -10,6 +10,7 @@ description = "Stored generations and the API cache of the Elench memory engine"
 
 [dependencies]
 blake3.workspace = true
+lz4_flex.workspace = true
 elench-core.workspace = true
 postcard.workspace = true
 redb.workspace = true

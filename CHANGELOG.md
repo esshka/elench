@@ -18,6 +18,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **core**: Use `derivation` to encode typed values and identify definitions, builds, evidence, revisions and manifest bodies. Existing node IDs, cache keys and stored generations stay valid.
 
 ### Changed
+- **FORMAT** **store**: Strict stores use v5 compressed blocks for new derivation records. Existing v4 records and cache entries stay valid. Back up a v4 file before the first recorded write. Older strict writers cannot reopen the upgraded file.
 - **FORMAT** **store**: Use a separate v4 file for strict revisions. Open older files in compatibility mode or copy them with `Store::convert`. Original generations and cache entries stay valid.
 - **BREAKING** **mcp**: Handle `Oracles::StrictLocal` in exhaustive matches. Use `--local --strict` with a separate store.
 

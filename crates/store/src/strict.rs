@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::Path;
 
+mod packed;
+
 type Result<T> = std::result::Result<T, StoreError>;
 type Digest = [u8; 32];
 // The 0.2 lazy reader can bypass generation decoding. Fail its table
@@ -20,18 +22,22 @@ const LAYERS: TableDefinition<u64, &[u8]> = TableDefinition::new("revisions_v4")
 const OBJECTS: TableDefinition<&Digest, &[u8]> = TableDefinition::new("objects_v4");
 const OUTPUTS: TableDefinition<(u64, &str), &Digest> = TableDefinition::new("outputs_v4");
 const RESULTS: TableDefinition<&Digest, &Digest> = TableDefinition::new("results_v4");
+// Keep the v4 generation envelope. A separate fence rejects writers
+// that do not understand packed object addresses.
 const FORMAT: u8 = 4;
+const PACKED: u8 = 5;
 
 pub(super) fn init(tx: &WriteTransaction) -> Result<()> {
     let mut fence = lift(tx.open_table(FENCE))?;
     let format = lift(fence.get("format"))?.map(|v| v.value());
     match format {
         None => {
-            lift(fence.insert("format", FORMAT))?;
+            lift(fence.insert("format", PACKED))?;
         }
-        Some(FORMAT) => (),
+        Some(FORMAT | PACKED) => (),
         _ => return Err(StoreError::Integrity),
     }
+    packed::init(tx)?;
     lift(tx.open_table(LAYERS))?;
     lift(tx.open_table(OBJECTS))?;
     lift(tx.open_table(OUTPUTS))?;
@@ -64,8 +70,8 @@ struct Entry {
     key: Digest,
     value: Digest,
     record: RecordId,
-    body: Vec<u8>,
-    build: Vec<u8>,
+    body: packed::Span,
+    build: packed::Span,
 }
 
 /// Stage a complete set of changes relative to one pinned head.
@@ -74,6 +80,7 @@ pub struct Journal {
     parent: Option<u64>,
     definitions: BTreeMap<String, (SpecId, Vec<u8>)>,
     entries: BTreeMap<String, Entry>,
+    blocks: packed::Blocks,
     imported: bool,
 }
 
@@ -100,18 +107,18 @@ impl Journal {
     }
 
     pub fn record(&mut self, name: String, record: &BuildRecord) -> Result<RecordId> {
+        if self.entries.contains_key(&name) {
+            return Err(StoreError::Integrity);
+        }
         let encoded = record.encode()?;
         let id = encoded.id;
         let entry = Entry {
             key: *encoded.key.as_bytes(),
             value: *record.value.as_bytes(),
             record: id,
-            body: encoded.record,
-            build: encoded.build,
+            build: self.blocks.append(&encoded.build)?,
+            body: self.blocks.append(&encoded.record)?,
         };
-        if self.entries.contains_key(&name) {
-            return Err(StoreError::Integrity);
-        }
         self.entries.insert(name, entry);
         Ok(id)
     }
@@ -165,7 +172,7 @@ pub(super) fn write(
         .insert("graph".into(), Some(ValueId::from_bytes(graph_hash)));
     let mut definitions = prior.map(|p| p.definitions).unwrap_or_default();
     let mut objects = lift(tx.open_table(OBJECTS))?;
-    let mut results = lift(tx.open_table(RESULTS))?;
+
     let mut outputs = lift(tx.open_table(OUTPUTS))?;
     if depth == 0
         && let Some(p) = parent
@@ -191,25 +198,13 @@ pub(super) fn write(
         revision.definitions.insert(name.clone(), Some(*spec));
         definitions.insert(name.clone(), *spec.as_bytes());
     }
-    let mut ordered = Vec::with_capacity(journal.entries.len() * 2);
     for (name, entry) in &journal.entries {
-        ordered.push((&entry.key, entry.build.as_slice()));
-        ordered.push((entry.record.as_bytes(), entry.body.as_slice()));
         lift(outputs.insert((id, name.as_str()), entry.record.as_bytes()))?;
         revision.records.insert(name.clone(), Some(entry.record));
     }
-    ordered.sort_unstable_by_key(|(key, _)| *key);
-    for (key, bytes) in ordered {
-        lift(objects.insert(key, bytes))?;
-    }
-    let mut builds: Vec<_> = journal.entries.values().collect();
-    builds.sort_unstable_by_key(|e| e.key);
-    for entry in builds {
-        if let Some(old) = lift(results.insert(&entry.key, &entry.value))?
-            && old.value() != &entry.value
-        {
-            return Err(StoreError::ConflictingBuild);
-        }
+    if !journal.entries.is_empty() {
+        lift(lift(tx.open_table(FENCE))?.insert("format", PACKED))?;
+        packed::write(tx, id, journal)?;
     }
     let (rid, body) = revision.encode()?;
     lift(objects.insert(rid.as_bytes(), body.as_slice()))?;
@@ -333,8 +328,14 @@ impl Store {
     pub fn object(&self, domain: &str, id: &Digest) -> Result<Value> {
         let read = lift(self.db.begin_read())?;
         let table = lift(read.open_table(OBJECTS))?;
-        let value = lift(table.get(id))?.ok_or(StoreError::Integrity)?;
-        let raw = value.value();
+        let value = lift(table.get(id))?;
+        let unpacked;
+        let raw = if let Some(object) = &value {
+            object.value()
+        } else {
+            unpacked = packed::read(&read, id)?;
+            &unpacked
+        };
         if &blake3::derive_key(&format!("elench derivation {domain} v1"), raw) != id {
             return Err(StoreError::Integrity);
         }

@@ -1,10 +1,11 @@
 # Elench
 
-Elench is a deterministic memory and context engine for LLM agents. When a fact
-changes, it rebuilds the conclusions that came from that fact. Before each model
-call, it selects a context with no conflict and records it.
+This branch serves the [public landing page](https://esshka.github.io/elench/).
+The [main branch](https://github.com/esshka/elench/tree/main) contains
+the source code, [quick start](https://github.com/esshka/elench#quick-start),
+[local MCP guide](https://github.com/esshka/elench/blob/main/docs/local-mcp.md)
+and [benchmarks](https://github.com/esshka/elench/tree/main/benchmarks).
 
-This branch holds the announcement page only: <https://esshka.github.io/elench/>.
-The source code is on the branch
-[`main`](https://github.com/esshka/elench/tree/main), with the full benchmark
-report in the folder `benchmarks/`. To ask for a pilot, open an issue.
+Version 0.2.0 adds offline records, saved formulas and incremental
+updates. Run `elench-mcp --local` to use the local server. Model mode
+is available for text judgments and generation.

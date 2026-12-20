@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Elench: stop agents from acting on stale memory</title>
-<meta name="description" content="Memory and context infrastructure for production LLM agents. When a fact changes, Elench rebuilds the conclusions that came from it, and each model call gets a context with no conflict.">
-<meta property="og:title" content="Elench: stop agents from acting on stale memory">
-<meta property="og:description" content="When a fact changes, the plans made from it go stale, and RAG cannot find them. Elench rebuilds them: 100% correct against 16% for RAG in our own test, with 4.3x fewer tokens than the full history.">
+<title>Elench · Local-first memory for agents</title>
+<meta name="description" content="Elench tracks dependencies and keeps stale results out of context. Run locally with Rust, Python or MCP. No model or API key is required for local calculations.">
+<meta property="og:title" content="Elench · Local-first memory for agents">
+<meta property="og:description" content="Elench tracks dependencies and keeps stale results out of context. Run locally with Rust, Python or MCP. No model or API key is required for local calculations.">
 <meta property="og:type" content="website">
 <meta name="color-scheme" content="light dark">
 <script>
@@ -40,6 +40,11 @@
 
   /* Hero */
   .ann-hero { padding-top: clamp(36px, 4vw, 56px); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 24px 24px; }
+  .ann-hero-grid > div { min-width: 0; }
+  .install-local pre { background: var(--surface); border: 1px solid var(--line-strong); padding: 14px 16px; margin: 24px 0 10px; }
+  .install-local code { background: none; border: 0; padding: 0; font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .install-local code span { white-space: nowrap; }
+  .install-local div { display: flex; gap: 8px 17px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); }
   .ann-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
   .ann-hero h1 { font-size: clamp(2.4rem, 5vw, 4.2rem); font-weight: 700; max-width: 12ch; }
   .ann-lead { font-size: clamp(1.05rem, 1.5vw, 1.2rem); color: var(--muted); margin: 26px 0 0; max-width: 50ch; }
@@ -206,7 +211,7 @@
 <header class="bar">
   <div class="frame ann-top-row">
     <a class="wordmark" href="./"><span class="wm-mark" aria-hidden="true"></span>elench</a>
-    <span class="ann-chip mono">RUST ENGINE · PYTHON MODULE · MCP SERVER</span>
+    <span class="ann-chip mono">v0.2.0 · RUST · PYTHON · MCP</span>
     <span class="ann-spacer"></span>
     <nav class="ann-links" aria-label="More">
       <a href="#local-graph">How it works</a>
@@ -225,13 +230,18 @@
   <canvas class="hero-dag" aria-hidden="true" data-hero-dag></canvas>
   <div class="frame ann-hero-grid">
     <div>
-      <p class="ann-kicker">MEMORY AND CONTEXT INFRASTRUCTURE FOR PRODUCTION LLM AGENTS</p>
-      <h1 id="hero-h">Stop agents from acting on stale memory.</h1>
-      <p class="ann-lead">When a fact changes, Elench finds the conclusions that came from it and rebuilds them. Before each model call, it selects a context with no conflict. The solver takes <span data-fill="lock">about 1 ms</span> for 10 candidates on a graph of 900 facts. A change to the prompt rules stays only if it passes a score gate. Each context names its memory version, so the agent can keep a record of what the model saw.</p>
+      <p class="ann-kicker">ELENCH v0.2.0 · LOCAL MODE</p>
+      <h1 id="hero-h">Local-first memory for agents.</h1>
+      <p class="ann-lead">When a fact changes, Elench follows its dependencies and keeps stale results out of context. Save formulas, update records and roll back to a previous version on your own machine. Local mode needs no model or API key.</p>
+      <div class="install-local">
+        <pre><code>cargo install --locked elench-mcp <span>--version 0.2.0</span>
+elench-mcp --local --store ./local.redb</code></pre>
+        <div><a href="https://crates.io/crates/elench-mcp/0.2.0">crates.io ↗</a><a href="https://pypi.org/project/elench-py/0.2.0/">PyPI ↗</a><a href="https://github.com/esshka/elench/releases/tag/v0.2.0">Release notes ↗</a></div>
+      </div>
       <div class="ann-cta">
         <a class="btn btn-primary" href="#local-graph">Explore the graph</a>
-        <a class="btn" href="#contact">Request a pilot</a>
-        <a class="btn" href="https://github.com/esshka/elench/tree/main">View the source code</a>
+        <a class="btn" href="https://github.com/esshka/elench#quick-start">Quick start</a>
+        <a class="ann-more" href="#contact">Request a pilot →</a>
       </div>
     </div>
 
@@ -329,7 +339,7 @@
       </figcaption>
     </figure>
     <noscript><p>After recompute, the subtotal is $220 and the bill is $225. Enable JavaScript to compare changes.</p></noscript>
-    <p class="flow-foot">This example shows a local update in two steps. Rust and Python can also save the edit and new results together. Local mode needs no model or API key. In the separate model mode, Jev is an optional judge. <a href="https://github.com/esshka/elench/blob/main/docs/local.md">Read the local guide →</a></p>
+    <p class="flow-foot">This example shows the edit and the refresh separately. Set <code>recompute</code> to true to save both in one step. The local server retains the formulas across restarts. <a href="https://github.com/esshka/elench/blob/main/docs/local-mcp.md">Read the local MCP guide →</a></p>
   </div>
 </section>
 
@@ -337,7 +347,7 @@
   <div class="frame">
     <p class="ann-kicker">A HARDER CASE</p>
     <h2 id="hard-h">One change, a chain of plans, and a source that says the opposite</h2>
-    <p class="ann-sub">Real agents make plans from plans. Here a procurement agent gets one supplier update. It touches a chain of three plans, and an old web page then says the opposite. Switch between the three designs.</p>
+    <p class="ann-sub">For free text, use model mode with Jev or another compatible judge. Here a procurement agent gets one supplier update. It touches a chain of three plans, and an old web page then says the opposite. Switch between the three designs.</p>
     <figure class="hard-panel" aria-labelledby="hard-cap" data-sim data-active="rag">
       <figcaption class="sim-head">
         <span class="sim-title" id="hard-cap">EXAMPLE · PROCUREMENT AGENT</span>

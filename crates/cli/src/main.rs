@@ -13,6 +13,8 @@ use std::{
 };
 
 const HELP: &str = "elench lock create --store STORE --out NEW_DIR [--select JSON_KEYS]
+elench lock save --store STORE --archive FILE [--select JSON_KEYS]
+elench lock export --archive FILE --expect ID --out NEW_DIR
 elench lock verify BUNDLE [--expect ID]
 elench lock replay BUNDLE [--expect ID]
 elench lock rebuild BUNDLE [--expect ID]
@@ -26,6 +28,7 @@ type Result<T> = std::result::Result<T, LocalError>;
 struct Args {
     paths: Vec<PathBuf>,
     store: Option<PathBuf>,
+    archive: Option<PathBuf>,
     out: Option<PathBuf>,
     expected: Option<String>,
     keys: Option<Vec<Key>>,
@@ -37,6 +40,7 @@ impl Args {
         while let Some(item) = args.next() {
             let mut take = || args.next().ok_or(USAGE);
             match item.as_str() {
+                "--archive" if options.archive.is_none() => options.archive = Some(take()?.into()),
                 "--store" if options.store.is_none() => options.store = Some(take()?.into()),
                 "--out" | "--output" if options.out.is_none() => options.out = Some(take()?.into()),
                 "--select" if options.keys.is_none() => {
@@ -76,6 +80,28 @@ enum Response {
 }
 
 fn execute(command: &str, args: &Args) -> Result<Response> {
+    if let Some(path) = &args.archive {
+        if !args.paths.is_empty() {
+            return Err(USAGE);
+        }
+        match command {
+            "save" if args.expected.is_none() && args.out.is_none() => {
+                let mut db = args.open()?;
+                let (lock, added) =
+                    portable::SharedLocks::open(path)?.save(&mut db, args.keys.as_deref())?;
+                return Ok(Response::Json(
+                    json!({"status":"pass","id":lock.id(),"added":added}),
+                ));
+            }
+            "export" if args.store.is_none() && args.keys.is_none() && path.is_file() => {
+                let id = args.expected.as_ref().ok_or(USAGE)?;
+                let out = args.out.as_ref().ok_or(USAGE)?;
+                portable::SharedLocks::open(path)?.export(id, out)?;
+                return Ok(Response::Json(json!({"status":"pass","id":id})));
+            }
+            _ => return Err(USAGE),
+        }
+    }
     if command == "create" {
         if !args.paths.is_empty() || args.expected.is_some() {
             return Err(USAGE);

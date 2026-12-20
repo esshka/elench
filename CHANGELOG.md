@@ -9,6 +9,9 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **py**: Call `save_context` with a `LockArchive` to reuse objects. Call `export` to transfer one lock.
+- **FORMAT** **store**: Use a separate local lock archive to share immutable objects between captures. Export a standalone pack for transfer. Existing graphs and bundles stay valid.
+- **runtime**: Save strict selections in a shared archive and open them by lock ID through Rust, Python or the CLI.
 - **runtime**: Capture explicit selections and check current locks through the lazy local indexes. Python and the CLI use this path when available.
 - **runtime**: Use the offline `elench` binary from `elench-cli` for local lock creation, verification, replay, rebuild, comparison and current checks.
 - **py**: Capture strict local selections and rebuild them with explicitly registered Python definitions. Verify and replay without a database.

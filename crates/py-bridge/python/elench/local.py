@@ -5,7 +5,27 @@ from pathlib import Path
 from threading import RLock, get_ident
 
 from . import documents, identity
-from .elench import _Local
+from .elench import _Archive, _Local
+
+
+class LockArchive:
+    """Share immutable object payloads in a separate local file."""
+
+    def __init__(self, path):
+        self._archive = _Archive(str(path))
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        self.close()
+
+    def close(self):
+        self._archive.close()
+
+    def export(self, lock_id, path):
+        """Write a verified standalone bundle to a new directory."""
+        self._archive.export(lock_id, str(path))
 
 
 class Record:
@@ -171,6 +191,11 @@ class LocalEngine:
     def capture_context(self, path, *, keys=None):
         """Save a local selection with all inputs in a new directory. Return the lock ID."""
         return self._store.capture_context(str(path), keys)
+
+    @_exclusive(verify=True)
+    def save_context(self, archive, *, keys=None):
+        """Return the lock ID and the new object count and payload size."""
+        return archive._archive.save(self._store, keys)
 
     @staticmethod
     def verify(path, *, expect=None):

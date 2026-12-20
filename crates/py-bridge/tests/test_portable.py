@@ -60,3 +60,28 @@ def test_rebuild_with_explicit_registry(tmp_path):
         assert registry.head_generation() is None
     with pytest.raises(RuntimeError):
         LocalEngine.replay(a, expect="wrong")
+
+
+def test_shared_versions_survive_without_archive(tmp_path):
+    from elench import LockArchive
+
+    archive = tmp_path / "locks.redb"
+    dest = tmp_path / "transfer"
+    keys = [{"kind": "output", "name": "bill", "arg": "A"}]
+    with Engine.local(tmp_path / "source", strict=True) as db, LockArchive(archive) as shared:
+        bill = register(db, 2)
+        db.sync_definitions()
+        db.ingest("orders", [{"id": "A", "price": 100}])
+        assert bill("A") == 205
+        a = db.save_context(shared, keys=keys)
+        db.patch("orders", "A", {"price": 105}, recompute=True)
+        b = db.save_context(shared, keys=keys)
+        assert a["id"] != b["id"]
+        assert 0 < b["added"]["objects"] < a["added"]["objects"]
+        assert db.save_context(shared, keys=keys)["added"] == {"objects": 0, "bytes": 0}
+    with LockArchive(archive) as other:
+        other.export(a["id"], dest)
+        with pytest.raises(RuntimeError):
+            other.export(b["id"], dest)
+    archive.unlink()
+    assert LocalEngine.replay(dest, expect=a["id"])["active_nodes"][0]["value"] == 205

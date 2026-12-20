@@ -49,7 +49,17 @@ impl VerifiedContext {
 /// Supply a known lock ID from a separate channel to check identity.
 pub fn verify(path: impl AsRef<Path>, expected: Option<&str>) -> Result<VerifiedContext> {
     let (mut reader, raw) = bundle::Reader::open(path.as_ref())?;
-    let manifest: ContextManifestV1 = serde_json::from_slice(&raw)?;
+    let manifest = decode(&raw, expected)?;
+    let mut data = BTreeMap::new();
+    for (id, info) in &manifest.body.objects {
+        data.insert(id.clone(), reader.object(id, info.bytes)?);
+    }
+    reader.finish()?;
+    checked(manifest, data)
+}
+
+pub(super) fn decode(raw: &[u8], expected: Option<&str>) -> Result<ContextManifestV1> {
+    let manifest: ContextManifestV1 = serde_json::from_slice(raw)?;
     if serde_json::to_vec(&manifest)? != raw
         || expected.is_some_and(|s| s != manifest.id)
         || manifest.objects() > bundle::MAX_OBJECTS
@@ -57,11 +67,13 @@ pub fn verify(path: impl AsRef<Path>, expected: Option<&str>) -> Result<Verified
     {
         return Err(INVALID);
     }
-    let mut data = BTreeMap::new();
-    for (id, info) in &manifest.body.objects {
-        data.insert(id.clone(), reader.object(id, info.bytes)?);
-    }
-    reader.finish()?;
+    Ok(manifest)
+}
+
+pub(super) fn checked(
+    manifest: ContextManifestV1,
+    mut data: BTreeMap<String, Vec<u8>>,
+) -> Result<VerifiedContext> {
     let rows = validate(&manifest, &data)?;
     let rendered = data.remove(&manifest.body.render).ok_or(INVALID)?;
     Ok(VerifiedContext {

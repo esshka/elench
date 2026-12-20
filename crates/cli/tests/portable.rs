@@ -77,6 +77,19 @@ fn change_definition_and_check_head() {
         );
         if n == 2 {
             assert_eq!(lock["id"], ID);
+            let saved = pass(
+                dir,
+                &[
+                    "save",
+                    "--store",
+                    "order.redb",
+                    "--archive",
+                    "locks",
+                    "--select",
+                    r#"[{"kind":"output","name":"total"}]"#,
+                ],
+            );
+            assert_eq!(saved["id"], ID);
         }
     }
     let diff = pass(dir, &["lock", "diff", "a", "b"]);
@@ -89,6 +102,22 @@ fn change_definition_and_check_head() {
         Some(3)
     );
     std::fs::remove_file(store).unwrap();
+    pass(
+        dir,
+        &[
+            "export",
+            "--archive",
+            "locks",
+            "--expect",
+            ID,
+            "--out",
+            "transfer",
+        ],
+    );
+    assert_eq!(
+        pass(dir, &["replay", "transfer"]),
+        pass(dir, &["replay", "a"])
+    );
     assert_eq!(
         pass(dir, &["rebuild", "a"])["active_nodes"][0]["value"],
         200

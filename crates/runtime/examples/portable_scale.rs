@@ -95,12 +95,67 @@ fn capture(root: &Path, report: &mut Value) {
     assert!(!db.is_loaded());
 }
 
+fn archive(root: &Path, report: &mut Value) {
+    use elench_runtime::local::portable::SharedLocks;
+    let mut db = LocalEngine::open_lazy_with_mode(root.join("graph.redb"), true).unwrap();
+    for name in ["subtotal", "bill"] {
+        db.register_definition(definition(name)).unwrap();
+    }
+    let keys: Vec<_> = (0..10)
+        .map(|i| Key::output("bill", Some(&format!("R{i:06}"))))
+        .collect();
+    let path = root.join("locks.redb");
+    let mut store = SharedLocks::open(&path).unwrap();
+    let (a, first) = measure(report, "save_ms", || {
+        store.save(&mut db, Some(&keys)).unwrap()
+    });
+    assert_eq!(first.objects, 86);
+    let before = db.head_generation();
+    db.patch_and_recompute(
+        "orders",
+        "R000000",
+        BTreeMap::from([("price".into(), json!(101))]),
+        calculate,
+    )
+    .unwrap();
+    let (b, second) = measure(report, "update_ms", || {
+        store.save(&mut db, Some(&keys)).unwrap()
+    });
+    assert_eq!(second.objects, 8);
+    assert_eq!(second.bytes, 5011);
+    let (repeat, added) = measure(report, "repeat_ms", || {
+        store.save(&mut db, Some(&keys)).unwrap()
+    });
+    assert_eq!(repeat.id(), b.id());
+    assert_eq!(added.objects, 0);
+    assert_eq!(db.head_generation(), before.map(|g| g + 1));
+    assert!(!db.is_loaded());
+    report["archive_a"] = json!(a.id());
+    report["archive_b"] = json!(b.id());
+    report["added"] = json!(second);
+    report["initial"] = json!(first);
+    drop(db);
+    drop(store);
+    let store = SharedLocks::open(path).unwrap();
+    assert_eq!(store.read(a.id()).unwrap().outputs(), 20);
+    measure(report, "export_ms", || {
+        store.export(b.id(), root.join("transfer")).unwrap();
+    });
+    assert_eq!(
+        elench_runtime::local::portable::verify(root.join("transfer"), Some(b.id()))
+            .unwrap()
+            .outputs(),
+        20
+    );
+}
+
 fn main() {
     let args: Vec<_> = env::args().collect();
     let root = Path::new(&args[1]);
     let mut report = json!({});
     match args[3].as_str() {
         "capture" => capture(root, &mut report),
+        "archive" => archive(root, &mut report),
         "verify" => {
             let a = measure(&mut report, "verify_ms", || {
                 elench_runtime::local::portable::verify(root.join("a"), None).unwrap()

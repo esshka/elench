@@ -2,7 +2,9 @@
 
 mod adjacency;
 pub use adjacency::{Adjacency, AdjacencyIndex, LocalPatch};
+mod archive;
 pub mod bundle;
+pub use archive::{Added, LockArchive};
 mod cache;
 mod delta;
 mod strict;

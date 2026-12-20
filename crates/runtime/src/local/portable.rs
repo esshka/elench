@@ -8,6 +8,8 @@ use elench_core::derivation::{LockId, Value as Typed};
 use elench_store::{RecordReader, bundle};
 use serde::{Deserialize, Serialize};
 
+mod archive;
+pub use archive::SharedLocks;
 mod rebuild;
 mod verify;
 pub use rebuild::{Change, Comparison};

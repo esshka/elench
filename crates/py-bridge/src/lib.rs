@@ -696,6 +696,7 @@ fn optional<T: DeserializeOwned + Default>(
 
 #[pymodule]
 fn elench(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<local::Archive>()?;
     module.add_class::<local::Local>()?;
     module.add_class::<PyEngine>()?;
     module.add_class::<PyApiCache>()

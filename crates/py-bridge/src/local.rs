@@ -337,6 +337,45 @@ impl Local {
     }
 }
 
+#[pyclass(name = "_Archive", module = "elench.elench")]
+pub(crate) struct Archive(Option<portable::SharedLocks>);
+
+#[pymethods]
+impl Archive {
+    #[new]
+    fn open(py: Python<'_>, path: &str) -> PyResult<Self> {
+        Ok(Self(Some(
+            py.detach(|| portable::SharedLocks::open(path))
+                .map_err(error)?,
+        )))
+    }
+
+    fn save(
+        &mut self,
+        py: Python<'_>,
+        mut db: PyRefMut<'_, Local>,
+        keys: Option<&Bound<'_, PyAny>>,
+    ) -> PyResult<Py<PyAny>> {
+        let keys: Option<Vec<Key>> = keys.map(|v| from_python(py, v, "keys")).transpose()?;
+        let archive = self.0.as_mut().ok_or_else(closed)?;
+        let handle = db.handle()?;
+        let (lock, added) = py
+            .detach(|| archive.save(handle, keys.as_deref()))
+            .map_err(error)?;
+        result(py, &serde_json::json!({"id":lock.id(),"added":added}))
+    }
+
+    fn export(&self, py: Python<'_>, id: &str, path: &str) -> PyResult<()> {
+        let archive = self.0.as_ref().ok_or_else(closed)?;
+        py.detach(|| archive.export(id, path)).map_err(error)
+    }
+
+    fn close(&mut self, py: Python<'_>) {
+        let archive = self.0.take();
+        py.detach(|| drop(archive));
+    }
+}
+
 #[pyclass(name = "_Batch", module = "elench.elench")]
 struct Batch(Option<LocalBatch>);
 

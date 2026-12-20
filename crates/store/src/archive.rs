@@ -1,0 +1,147 @@
+//! Immutable local lock manifests and content-addressed objects in a separate database.
+use super::{
+    StoreError,
+    bundle::{MAX_BYTES, MAX_MANIFEST, MAX_OBJECT, MAX_OBJECTS, digest},
+    lift,
+};
+use redb::{Database, ReadableDatabase, ReadableTable, TableDefinition, TableHandle};
+use std::{collections::BTreeMap, path::Path};
+type Result<T> = std::result::Result<T, StoreError>;
+const LOCKS: TableDefinition<&str, &[u8]> = TableDefinition::new("portable_locks_v1");
+const OBJECTS: TableDefinition<&str, &[u8]> = TableDefinition::new("portable_objects_v1");
+
+pub struct LockArchive(Database);
+
+/// Counts refer to newly inserted object payloads. They exclude the manifest and database pages.
+#[derive(serde::Serialize, Debug, Default)]
+pub struct Added {
+    pub objects: usize,
+    pub bytes: usize,
+}
+
+impl LockArchive {
+    pub fn open(path: impl AsRef<Path>) -> Result<Self> {
+        let db = lift(Database::create(path))?;
+        let tx = lift(db.begin_write())?;
+        for table in lift(tx.list_tables())? {
+            if table.name() != LOCKS.name() && table.name() != OBJECTS.name() {
+                return Err(StoreError::Integrity);
+            }
+        }
+        lift(tx.open_table(LOCKS))?;
+        lift(tx.open_table(OBJECTS))?;
+        lift(tx.commit())?;
+        Ok(Self(db))
+    }
+
+    /// Commit the complete set and manifest together. Never replace existing bytes.
+    pub fn put(
+        &self,
+        id: &str,
+        manifest: &[u8],
+        objects: &BTreeMap<String, Vec<u8>>,
+    ) -> Result<Added> {
+        if manifest.len() > MAX_MANIFEST || objects.len() > MAX_OBJECTS || id.len() != 64 {
+            return Err(StoreError::Integrity);
+        }
+        let tx = lift(self.0.begin_write())?;
+        let mut added = Added::default();
+        let mut left = MAX_BYTES;
+        {
+            let mut blobs = lift(tx.open_table(OBJECTS))?;
+            for (key, bytes) in objects {
+                left = left.checked_sub(bytes.len()).ok_or(StoreError::Integrity)?;
+                if bytes.len() > MAX_OBJECT || digest(bytes) != *key {
+                    return Err(StoreError::Integrity);
+                }
+                if let Some(existing) = lift(blobs.get(key.as_str()))? {
+                    if existing.value() != bytes {
+                        return Err(StoreError::Integrity);
+                    }
+                    continue;
+                }
+                lift(blobs.insert(key.as_str(), bytes.as_slice()))?;
+                added.objects += 1;
+                added.bytes += bytes.len();
+            }
+            let mut locks = lift(tx.open_table(LOCKS))?;
+            if let Some(existing) = lift(locks.get(id))? {
+                if existing.value() != manifest || added.objects != 0 {
+                    return Err(StoreError::Integrity);
+                }
+                return Ok(added);
+            }
+            lift(locks.insert(id, manifest))?;
+        }
+        lift(tx.commit())?;
+        Ok(added)
+    }
+
+    pub fn manifest(&self, id: &str) -> Result<Vec<u8>> {
+        let read = lift(self.0.begin_read())?;
+        let table = lift(read.open_table(LOCKS))?;
+        let row = lift(table.get(id))?.ok_or(StoreError::Integrity)?;
+        if row.value().len() > MAX_MANIFEST {
+            return Err(StoreError::Integrity);
+        }
+        Ok(row.value().to_vec())
+    }
+
+    pub fn objects<'a>(
+        &self,
+        inventory: impl Iterator<Item = (&'a str, usize)>,
+    ) -> Result<BTreeMap<String, Vec<u8>>> {
+        let read = lift(self.0.begin_read())?;
+        let table = lift(read.open_table(OBJECTS))?;
+        let mut data = BTreeMap::new();
+        let mut left = MAX_BYTES;
+        for (id, len) in inventory {
+            left = left.checked_sub(len).ok_or(StoreError::Integrity)?;
+            let row = lift(table.get(id))?.ok_or(StoreError::Integrity)?;
+            let bytes = row.value();
+            if len > MAX_OBJECT
+                || data.len() >= MAX_OBJECTS
+                || len != bytes.len()
+                || digest(bytes) != id
+            {
+                return Err(StoreError::Integrity);
+            }
+            data.insert(id.into(), bytes.to_vec());
+        }
+        Ok(data)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn collision_aborts_all_new_objects() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = LockArchive::open(dir.path().join("archive")).unwrap();
+        let id = "a".repeat(64);
+        let first = digest(b"a");
+        let second = digest(b"b");
+        let one = BTreeMap::from([(first.clone(), b"a".to_vec())]);
+        store.put(&id, b"old", &one).unwrap();
+        assert!(
+            store
+                .put(
+                    &id,
+                    b"different",
+                    &BTreeMap::from([(second.clone(), b"b".to_vec())])
+                )
+                .is_err()
+        );
+        assert_eq!(store.manifest(&id).unwrap(), b"old");
+        assert!(
+            store
+                .objects(std::iter::once((second.as_str(), 1)))
+                .is_err()
+        );
+        assert_eq!(
+            store.objects(std::iter::once((first.as_str(), 1))).unwrap(),
+            one
+        );
+    }
+}

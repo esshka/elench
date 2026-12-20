@@ -7,6 +7,9 @@ use elench_core::derivation::{LockId, Value as Typed};
 use elench_store::bundle;
 use serde::{Deserialize, Serialize};
 
+mod verify;
+pub use verify::{VerifiedContext, replay, verify};
+
 type Result<T> = std::result::Result<T, LocalError>;
 const INVALID: LocalError = LocalError::Invalid("invalid portable lock");
 const FORMAT: &str = "elench.local.v1";
@@ -297,6 +300,7 @@ impl LocalEngine {
             id: body.identity()?,
             body,
         };
+        verify::validate(&manifest, &blobs.data)?;
         bundle::publish(path.as_ref(), &serde_json::to_vec(&manifest)?, &blobs.data)?;
         Ok(manifest)
     }

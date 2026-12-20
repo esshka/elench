@@ -74,3 +74,59 @@ fn refuse_legacy_private_and_dirty() {
     ));
     assert!(!root.join("bad").exists());
 }
+
+#[test]
+fn replay_after_removing_store_and_reject_damage() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    let path = root.join("a");
+    let db = order(root);
+    let expected = serde_json::to_vec(&db.build_context_lock().unwrap()).unwrap();
+    let a = db.capture_context(&path, None).unwrap();
+    drop(db);
+    fs::remove_file(root.join("db")).unwrap();
+    assert_eq!(replay(&path, Some(a.id())).unwrap(), expected);
+    assert!(verify(&path, Some("different")).is_err());
+    for id in a.body.objects.keys() {
+        let p = path.join("objects").join(id);
+        let mut bytes = fs::read(&p).unwrap();
+        bytes[0] ^= 1;
+        fs::write(&p, &bytes).unwrap();
+        assert!(verify(&path, None).is_err());
+        bytes[0] ^= 1;
+        fs::write(&p, bytes).unwrap();
+    }
+    fs::remove_file(path.join("objects").join(&a.body.render)).unwrap();
+    assert!(replay(&path, None).is_err());
+}
+
+#[test]
+fn reject_rehashed_disconnected_or_cyclic_evidence() {
+    let dir = tempdir().unwrap();
+    let db = order(dir.path());
+    let path = dir.path().join("a");
+    let mut a = db
+        .capture_context(&path, Some(&[Key::output("total", None)]))
+        .unwrap();
+    let id = a.body.selected[0].clone();
+    for inputs in [vec![id.clone()], vec![], vec!["../test".into()]] {
+        a.body.evidence.get_mut(&id).unwrap().inputs = inputs;
+        a.id = a.body.identity().unwrap();
+        fs::write(path.join("context.lock"), serde_json::to_vec(&a).unwrap()).unwrap();
+        assert!(verify(&path, Some(a.id())).is_err());
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn refuse_link_to_valid_data_outside_bundle() {
+    let dir = tempdir().unwrap();
+    let db = order(dir.path());
+    let path = dir.path().join("a");
+    let a = db.capture_context(&path, None).unwrap();
+    let render = path.join("objects").join(a.body.render);
+    let outside = dir.path().join("elsewhere");
+    fs::rename(&render, &outside).unwrap();
+    std::os::unix::fs::symlink(outside, render).unwrap();
+    assert!(verify(&path, None).is_err());
+}

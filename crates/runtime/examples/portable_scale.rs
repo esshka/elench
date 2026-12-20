@@ -87,6 +87,20 @@ fn main() {
     let mut report = json!({});
     match args[3].as_str() {
         "capture" => capture(root, &mut report),
+        "verify" => {
+            let a = measure(&mut report, "verify_ms", || {
+                elench_runtime::local::portable::verify(root.join("a"), None).unwrap()
+            });
+            assert_eq!(a.outputs(), 20);
+            report["id"] = json!(a.manifest().id());
+        }
+        "replay" => {
+            let raw = measure(&mut report, "replay_ms", || {
+                elench_runtime::local::portable::replay(root.join("a"), None).unwrap()
+            });
+            let context: Value = serde_json::from_slice(&raw).unwrap();
+            assert_eq!(context["active_nodes"][0]["value"], 205);
+        }
         _ => panic!("unknown phase"),
     }
     println!("{report}");

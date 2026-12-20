@@ -9,6 +9,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **runtime**: Verify a local bundle against an expected lock ID and replay its exact JSON without a store or an evaluator.
 - **FORMAT** **runtime**: Export a strict local selection and its inputs to a new portable v1 directory with `capture_context`. Existing solver locks and stores stay valid.
 - **store**: Publish immutable bundles and read the parent revision of a strict generation.
 - **store**: Use `revision_header` for lazy access. Use `revision` for a full check of the revision and its output pages.

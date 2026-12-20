@@ -61,3 +61,59 @@ pub fn publish(path: &Path, manifest: &[u8], objects: &BTreeMap<String, Vec<u8>>
     fs::rename(stage.path(), path)?;
     sync_dir(parent)
 }
+
+/// Read only regular files below a fixed bundle directory.
+pub struct Reader {
+    dir: std::path::PathBuf,
+    left: usize,
+}
+
+fn read_file(path: &Path, limit: usize) -> Result<Vec<u8>> {
+    use std::io::Read;
+    let meta = fs::symlink_metadata(path)?;
+    if !meta.is_file() || meta.len() > limit as u64 {
+        return Err(StoreError::Integrity);
+    }
+    let mut bytes = Vec::new();
+    File::open(path)?
+        .take(limit as u64 + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > limit {
+        return Err(StoreError::Integrity);
+    }
+    Ok(bytes)
+}
+
+impl Reader {
+    pub fn open(path: &Path) -> Result<(Self, Vec<u8>)> {
+        let dir = path.join("objects");
+        if !fs::symlink_metadata(path)?.is_dir() || !fs::symlink_metadata(&dir)?.is_dir() {
+            return Err(StoreError::Integrity);
+        }
+        let manifest = read_file(&path.join("context.lock"), MAX_MANIFEST)?;
+        Ok((
+            Self {
+                dir,
+                left: MAX_BYTES,
+            },
+            manifest,
+        ))
+    }
+
+    pub fn object(&mut self, id: &str, len: usize) -> Result<Vec<u8>> {
+        if id.len() != 64
+            || !id
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+            || len > MAX_OBJECT
+        {
+            return Err(StoreError::Integrity);
+        }
+        self.left = self.left.checked_sub(len).ok_or(StoreError::Integrity)?;
+        let bytes = read_file(&self.dir.join(id), len)?;
+        if bytes.len() != len || digest(&bytes) != id {
+            return Err(StoreError::Integrity);
+        }
+        Ok(bytes)
+    }
+}

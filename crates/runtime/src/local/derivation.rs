@@ -225,6 +225,22 @@ impl LazyLocalEngine {
     }
 }
 
+pub(super) fn formula_definition(output: &str, expr: &Value) -> Result<DerivationSpec> {
+    Ok(DerivationSpec {
+        name: output.into(),
+        kind: "formula".into(),
+        version: "1".into(),
+        interface: "json".into(),
+        output_schema: "json".into(),
+        implementation: typed(expr).id()?,
+        configuration: typed(expr),
+        environment: Typed::Null,
+        runtime: "local".into(),
+        dependency_policy: "direct".into(),
+        evaluator: "1".into(),
+    })
+}
+
 pub(super) struct Tracker {
     store: Weak<Store>,
     parent: Option<u64>,
@@ -293,19 +309,7 @@ impl Tracker {
     }
 
     fn formula_spec(&mut self, output: &str, expr: &Value) -> Result<SpecId> {
-        let spec = DerivationSpec {
-            name: output.into(),
-            kind: "formula".into(),
-            version: "1".into(),
-            interface: "json".into(),
-            output_schema: "json".into(),
-            implementation: typed(expr).id()?,
-            configuration: typed(expr),
-            environment: Typed::Null,
-            runtime: "local".into(),
-            dependency_policy: "direct".into(),
-            evaluator: "1".into(),
-        };
+        let spec = formula_definition(output, expr)?;
         Ok(self.journal.define(format!("formula:{output}"), &spec)?)
     }
 

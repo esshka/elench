@@ -9,8 +9,8 @@ statements. It calls Jev (small paid requests) and changes nothing in the engine
 The pairs are the 150 pairs of `wording_probe.py`, the pairs of the `Contradicts`
 diagnosis, and a control sample of pairs that the Choice did not see as a conflict.
 
-    python -I benchmarks/noul_probe.py run > benchmarks/analysis/noul_probe.json
-    python -I benchmarks/noul_probe.py score benchmarks/analysis/noul_probe.json
+    python -I benchmarks/noul_probe.py run > benchmarks/analysis/noul_probe_run2.json
+    python -I benchmarks/noul_probe.py score benchmarks/analysis/noul_probe_run2.json
 """
 
 import concurrent.futures

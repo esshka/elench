@@ -2147,3 +2147,51 @@ Limits of this result:
   of a missing source.
 - No agent is in the loop. The run does not show how frequently an agent
   gives a manifest that is not full.
+
+## Jev 1.16 with the thresholds of Jev 1.14 (2026-12-20)
+
+The default Jev model changed from `jev-1.14.0` to `jev-1.16.0`. TypeSafe
+says that the probabilities can change between two versions. The thresholds
+of the engine come from answers of `jev-1.14.0`. This probe asks
+`jev-1.16.0` about the 150 labelled pairs of `wording_probe.py`, with the
+wording `engine` (prompt set `prompts-3`).
+
+- `jev-1.14.0`: the answers of `analysis/wording_probe_run3.json`, with one
+  pair in each request.
+- `jev-1.16.0`: one request for each new statement, 80 requests. The engine
+  sends its questions in the same way.
+
+The rule for an update: `supersedes + contradicts >= 0.90` and
+`supersedes >= 0.50`.
+
+| Set | Value | `jev-1.14.0` | `jev-1.16.0` |
+| --- | --- | --- | --- |
+| `drm` | Updates found | 20 of 20 | 20 of 20 |
+| `drm distractor` | Wrong edges | 9 of 60 | 5 of 60 |
+| `longmemeval user` | Updates found | 23 of 30 | 23 of 30 |
+| `longmemeval user` | Wrong edges | 1 of 3 | 0 of 3 |
+| `longmemeval assistant` | Updates found | 6 of 8 | 7 of 8 |
+| `longmemeval assistant` | Wrong edges | 4 of 29 | 1 of 29 |
+
+- The rule gives a different result for 19 of the 150 pairs.
+- `longmemeval user` has the same total, but 3 updates are lost and 3 are
+  new.
+- The distractors lose 6 wrong edges and get 2 new ones. The 2 new ones have
+  a `supersedes` of 0.94 and 0.97, so no threshold removes them.
+- `jev-1.16.0` gives less to `contradicts` and more to `unrelated`. The mean
+  of `contradicts` is 0.036 (it was 0.138). The mean of `unrelated` is 0.429
+  (it was 0.313).
+- One pair has a `contradicts` of 0.50 or more (6 pairs before). No pair has
+  0.80 or more with one of the two models.
+
+Limits of this result:
+
+- The probe measures the rule for `Supersedes` only. It has no pair with the
+  label of a conflict. Thus `contradicts_threshold` (0.80) is not measured
+  for `jev-1.16.0`. `Contradicts` edges are possibly less frequent.
+- The requests of the two models have different sizes: one pair, and all
+  pairs of a new statement.
+- No benchmark ran with `jev-1.16.0`. The result files in `results/` are
+  from `jev-1.14.0`.
+- The answers are in `analysis/wording_probe_jev116.json`, with `jev114` and
+  `jev116` for each pair.

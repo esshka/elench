@@ -8,7 +8,7 @@ It calls Jev (a few small paid requests) and changes nothing in the engine. The 
                 written for it (the same attribute of a different person or thing), and
                 the LongMemEval pairs that a person labelled as no update
 
-    python -I benchmarks/wording_probe.py > benchmarks/analysis/wording_probe_run3.json
+    python -I benchmarks/wording_probe.py > benchmarks/analysis/wording_probe_run4.json
 """
 
 import json

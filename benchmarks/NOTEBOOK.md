@@ -2240,7 +2240,7 @@ the model gives the manifest. The manual is in
 - Jev `jev-1.16.0` with the prompt set `prompts-3`. The reader and the judge
   are those of the earlier runs.
 
-The number of calls with empty caches, from `--estimate`:
+The estimated number of calls with empty caches, from `--estimate`:
 
 | Call type | Pilot, the first 20 scenarios | All 168 scenarios |
 | --- | --- | --- |

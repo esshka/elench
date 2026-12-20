@@ -204,8 +204,8 @@ The question `source` is about the fact that changed.
   supersede a fact of the scenario in session 1.
 - `--limit 20` uses the first 20 scenarios of the file. The file has a mixed
   order, so they are a sample of all kinds.
-- `--estimate` prints the number of calls of a run with empty caches, and
-  makes no call. Use it before each paid run.
+- `--estimate` prints an estimate of the calls of a run with empty caches,
+  and makes no call. Use it before each paid run.
 
 In the mode `elench-agent-manifest`, the System 2 model gets one new
 conclusion and a numbered list: all facts of session 1, the distractor
@@ -233,9 +233,14 @@ The first table has one line for each mode:
 - `reaches the change`: the first fact is a source of the last conclusion,
   directly or through the conclusions before it.
 
-The second table has the correct answers about the last conclusion for each
-kind and each depth. The run also prints the paired difference of three pairs
-of modes, with its 95 % interval.
+- `context tokens, derived update`: the context of that question. The solver
+  adds each source of a selected conclusion, so the context of `elench` can
+  have more than five lines.
+
+Three more tables give the question about the last conclusion for each kind
+and each depth: the correct answers, a stale conclusion in the context and
+the new value in the context. The run also prints the paired difference of
+three pairs of modes, with its 95 % interval.
 
 A conclusion of this suite needs only its sources. The suite has no
 conclusion that needs a different fact after an update (a lookup), because a

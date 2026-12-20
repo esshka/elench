@@ -13,7 +13,7 @@ The modes `full`, `rag`, `elench` and `elench-missing-edge` are the modes of
 conclusion of the chain from all items of session 1. The distractor conclusions keep the
 sources of the generator.
 
-`--estimate` prints the number of calls of a run with empty caches, and makes no call.
+`--estimate` prints an estimate of the calls of a run with empty caches, and makes no call.
 """
 
 import argparse
@@ -40,6 +40,9 @@ GAP_KINDS = ("update", "multi-update")
 PAIRS = (("elench", "rag"), ("elench-agent-manifest", "rag"), ("elench", "elench-agent-manifest"))
 # The numbers of one update that a row adds for all updates of its scenario.
 COUNTS = ("supersedes_to_distractor", "supersedes_to_other_fact", "dirtied", "replaced", "kept", "unchanged", "rebuilds_distractors")
+# The numbers of the question about the last conclusion that have a table for each kind
+# and depth, with the title of the table.
+DEPTH_TABLES = {"correct": "correct", "stale_in_context": "stale conclusion in context", "update_in_context": "new value in context"}
 NOTES = "Each scenario has two questions. `gold_retrieved`: the newest value is in the context. `stale`: an old conclusion of the chain is in the context."
 AGENT = (
     "You keep the memory of an assistant. The memory stores each conclusion with the list "
@@ -253,6 +256,9 @@ def summary(rows, modes):
                 # For the question about the last conclusion, in the kinds of `GAP_KINDS`.
                 "stale conclusion in context": share(gap, "derived", "stale_in_context"),
                 "new value in context": share(gap, "derived", "update_in_context"),
+                # The solver adds each source of a conclusion, so a context can have
+                # more than `--top-k` lines.
+                "context tokens, derived update": share(gap, "derived", "context_tokens"),
                 "supersedes found": of(done, "supersedes_found"),
                 "wrong supersedes": sum(row.get("supersedes_to_distractor", 0) + row.get("supersedes_to_other_fact", 0) for row in done),
                 # Each conclusion of the chain got a new text after each update.
@@ -272,17 +278,22 @@ def summary(rows, modes):
     return lines
 
 
-def cells(rows, modes):
-    """The correct answers about the last conclusion, for each kind and depth."""
+def cells(rows, modes, field="correct"):
+    """For each kind and depth, the scenarios where `field` of the question about the
+    last conclusion is true."""
     kinds = [name for name, _, _ in drm_gen.KINDS]
     out = []
     for kind, depth in sorted({(row["kind"], row["depth"]) for row in rows}, key=lambda cell: (kinds.index(cell[0]), cell[1])):
         line = {"kind": kind, "depth": depth}
         for mode in modes:
             group = [row for row in rows if (row["mode"], row["kind"], row["depth"]) == (mode, kind, depth) and "error" not in row]
-            line[mode] = f"{sum(row['derived']['correct'] for row in group)} of {len(group)}" if group else None
+            line[mode] = f"{sum(row['derived'][field] for row in group)} of {len(group)}" if group else None
         out.append(line)
     return out
+
+
+def depth_tables(rows, modes):
+    return {title: cells(rows, modes, field) for field, title in DEPTH_TABLES.items()}
 
 
 def comparisons(rows):
@@ -300,7 +311,7 @@ def comparisons(rows):
     return out
 
 
-def result(rows, total, by_cell, meta):
+def result(rows, total, by_depth, meta):
     """The result file of `results.py`. A mode that does not use a scenario has `None`
     for its questions."""
     ids = sorted({f"{row['id']}/{name}" for row in rows for name, _ in QUESTIONS})
@@ -310,7 +321,7 @@ def result(rows, total, by_cell, meta):
         of_mode = [row for row in rows if row["mode"] == mode]
         answers = {f"{row['id']}/{name}": row[name] for row in of_mode if "error" not in row for name, _ in QUESTIONS}
         extra = {key: value for key, value in line.items() if key not in ("mode", "errors", "context tokens", "build s")}
-        extra["derived by kind and depth"] = {f"{cell['kind']}/{cell['depth']}": cell[mode] for cell in by_cell}
+        extra["by kind and depth"] = {title: {f"{cell['kind']}/{cell['depth']}": cell[mode] for cell in lines} for title, lines in by_depth.items()}
         arms[mode] = results.arm(
             correct=sum(answer["correct"] for answer in answers.values()),
             total=len(QUESTIONS) * len(of_mode),
@@ -332,8 +343,9 @@ def result(rows, total, by_cell, meta):
 
 
 def estimate(scenarios, modes, distractors):
-    """The calls of a run with empty caches, as upper limits. The modes of the engine
-    with Jev have the same facts, so they pay for the Jev requests one time."""
+    """An estimate of the calls of a run with empty caches. The modes of the engine with
+    Jev have the same facts, so they pay for the Jev requests one time. A wrong edge to
+    a distractor adds rebuild calls that the estimate does not have."""
     pairs = sum(mode != "elench-missing-edge" or one["kind"] in GAP_KINDS for one in scenarios for mode in modes)
     rebuilds = sum(one["depth"] * len(one["updates"]) if one["kind"] in GAP_KINDS else one["kind"] == "cosmetic" for one in scenarios)
     rebuilds *= sum(mode in ("elench", "elench-agent-manifest") for mode in modes)
@@ -421,10 +433,11 @@ def main():
     rows.sort(key=lambda row: (row["id"], MODES.index(row["mode"])))
     (run / "drm_gen_items.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
 
-    total, by_cell = summary(rows, modes), cells(rows, modes)
-    (run / "drm_gen_summary.json").write_text(json.dumps({"modes": total, "derived by kind and depth": by_cell}, indent=1))
-    for lines in (total, by_cell):
-        print("\n" + common.table(lines, list(lines[0])))
+    total, by_depth = summary(rows, modes), depth_tables(rows, modes)
+    (run / "drm_gen_summary.json").write_text(json.dumps({"modes": total, "by kind and depth": by_depth}, indent=1))
+    print("\n" + common.table(total, list(total[0])))
+    for title, lines in by_depth.items():
+        print(f"\nThe last conclusion, {title}:\n" + common.table(lines, list(lines[0])))
     common.usage_report(started, [reader, judge, agent], cache)
     for name, line in comparisons(rows).items():
         print(f"{name}: {line['mean']:+.3f}, 95 % interval {line['interval_95']}, {line['higher']} higher, {line['lower']} lower, {line['inputs']} scenarios")
@@ -442,7 +455,7 @@ def main():
         command=results.command(),
         notes=NOTES,
     )
-    print(f"result: {results.write(result(rows, total, by_cell, meta))}")
+    print(f"result: {results.write(result(rows, total, by_depth, meta))}")
     return 1 if any("error" in row for row in rows) else 0
 
 

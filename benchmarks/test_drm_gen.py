@@ -302,7 +302,8 @@ def test_the_tables_and_the_result_file_have_each_mode(tmp_path, monkeypatch):
         folder.mkdir()
         rows += run(folder, first(kind)).__getitem__(0).values()
     modes = list(drm_gen_run.MODES)
-    total, by_cell = drm_gen_run.summary(rows, modes), drm_gen_run.cells(rows, modes)
+    total, by_depth = drm_gen_run.summary(rows, modes), drm_gen_run.depth_tables(rows, modes)
+    by_cell = by_depth["correct"]
 
     elench = next(line for line in total if line["mode"] == "elench")
     assert (elench["scenarios"], elench["derived, update"], elench["stale conclusion in context"], elench["chain rebuilt"]) == (4, 1.0, 0.0, 1.0)
@@ -315,10 +316,13 @@ def test_the_tables_and_the_result_file_have_each_mode(tmp_path, monkeypatch):
     assert by_cell[0]["elench"] == "1 of 1" and by_cell[0]["rag"] == "0 of 1" and by_cell[2]["elench-missing-edge"] is None
 
     meta = dict.fromkeys(results.META) | {"suite": "drm-gen", "run": "test"}
-    data = json.loads(results.write(drm_gen_run.result(rows, total, by_cell, meta)).read_text())
+    data = json.loads(results.write(drm_gen_run.result(rows, total, by_depth, meta)).read_text())
     assert set(data["arms"]) == set(modes) and len(data["per_question"]["ids"]) == 8
     assert data["arms"]["elench"]["total"] == 8 and data["arms"]["elench-missing-edge"]["total"] == 4
-    assert data["arms"]["elench"]["extra"]["derived by kind and depth"]["update/3"] == "1 of 1"
+    tables = data["arms"]["rag"]["extra"]["by kind and depth"]
+    assert (tables["correct"]["update/3"], tables["stale conclusion in context"]["update/3"], tables["new value in context"]["cosmetic/3"]) == ("0 of 1", "1 of 1", "0 of 1")
+    assert data["arms"]["elench"]["extra"]["by kind and depth"]["correct"]["update/3"] == "1 of 1"
+    assert data["arms"]["elench"]["extra"]["context tokens, derived update"] == 175.0
     assert data["per_question"]["arms"]["elench-missing-edge"]["correct"].count(None) == 4
     # `elench` is correct in the two scenarios where the new value changes the answer.
     gap = data["comparisons"]["elench minus rag"]

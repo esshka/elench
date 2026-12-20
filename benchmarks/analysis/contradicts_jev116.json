@@ -1,0 +1,1682 @@
+[
+ {
+  "store": "01493427",
+  "run": "holdout",
+  "set": "prompts-3",
+  "label": "update",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "As of 2023-11-30, the user had added 25 new postcards to the postcard collection since restarting the hobby.",
+  "old": "The user provided details for only 3 of the 17 new postcards, leaving the remaining 14 postcards undocumented.",
+  "stored": {
+   "contradicts": 0.53,
+   "supersedes": 0.35,
+   "supports": 0.01,
+   "unrelated": 0.11
+  },
+  "jev114": {
+   "contradicts": 0.52,
+   "supersedes": 0.35,
+   "supports": 0.02,
+   "unrelated": 0.11
+  },
+  "jev116": {
+   "contradicts": 0.02,
+   "supersedes": 0.75,
+   "supports": 0.01,
+   "unrelated": 0.22
+  }
+ },
+ {
+  "store": "08e075c7",
+  "run": "holdout",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": true,
+  "kinds": "fact>fact",
+  "new": "The user watches TV shows before bed and identified limiting stimulating activities before bed as the sleep area to work on.",
+  "old": "The user has already established a consistent bedtime routine and a sleep-conducive bedroom environment.",
+  "stored": {
+   "contradicts": 0.51,
+   "supersedes": 0.12,
+   "supports": 0.03,
+   "unrelated": 0.34
+  },
+  "jev114": {
+   "contradicts": 0.51,
+   "supersedes": 0.11,
+   "supports": 0.03,
+   "unrelated": 0.35
+  },
+  "jev116": {
+   "contradicts": 0.06,
+   "supersedes": 0.01,
+   "supports": 0.03,
+   "unrelated": 0.9
+  }
+ },
+ {
+  "store": "c4ea545c",
+  "run": "holdout",
+  "set": "prompts-3",
+  "label": "update",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The user goes to the gym four times a week and has been consistent with the gym routine.",
+  "old": "The user goes to the gym on Tuesdays, Thursdays, and Saturdays, and does not work out on Mondays, Wednesdays, or Fridays.",
+  "stored": {
+   "contradicts": 0.83,
+   "supersedes": 0.16,
+   "supports": 0.0,
+   "unrelated": 0.01
+  },
+  "jev114": {
+   "contradicts": 0.83,
+   "supersedes": 0.16,
+   "supports": 0.0,
+   "unrelated": 0.01
+  },
+  "jev116": {
+   "contradicts": 0.38,
+   "supersedes": 0.6,
+   "supports": 0.01,
+   "unrelated": 0.01
+  }
+ },
+ {
+  "store": "c4ea545c",
+  "run": "holdout",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The user dedicates Fridays to admin tasks and Sundays to meal prep.",
+  "old": "The assistant recommended a revised weekly schedule: Monday for admin tasks, Tuesday for gym plus meditation and reading, Wednesday for meal prep, Thursday for gym plus meditation and reading, Friday for dinner with Rachel, Saturday for gym, household chores, and family dinner, and Sunday for meditation, reading, and meal prep.",
+  "stored": {
+   "contradicts": 0.61,
+   "supersedes": 0.36,
+   "supports": 0.02,
+   "unrelated": 0.01
+  },
+  "jev114": {
+   "contradicts": 0.63,
+   "supersedes": 0.33,
+   "supports": 0.02,
+   "unrelated": 0.02
+  },
+  "jev116": {
+   "contradicts": 0.21,
+   "supersedes": 0.45,
+   "supports": 0.04,
+   "unrelated": 0.3
+  }
+ },
+ {
+  "store": "031748ae",
+  "run": "pilot-v3",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "On 2023-10-24 the user asked for outdoor activity recommendations for a team outing for 6 people.",
+  "old": "The final group for the outing is 5 people: 4 engineers (including the user) plus the manager Rachel.",
+  "stored": {
+   "contradicts": 0.5,
+   "supersedes": 0.14,
+   "supports": 0.01,
+   "unrelated": 0.35
+  },
+  "jev114": {
+   "contradicts": 0.5,
+   "supersedes": 0.17,
+   "supports": 0.01,
+   "unrelated": 0.32
+  },
+  "jev116": {
+   "contradicts": 0.14,
+   "supersedes": 0.35,
+   "supports": 0.0,
+   "unrelated": 0.51
+  }
+ },
+ {
+  "store": "d7c942c3",
+  "run": "pilot-v3",
+  "set": "prompts-3",
+  "label": "update",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The user's mom uses the same grocery list app as the user, so they can share grocery lists.",
+  "old": "The user has been trying to get the user's mom to use the grocery list app, but the mom still uses a paper list.",
+  "stored": {
+   "contradicts": 0.66,
+   "supersedes": 0.33,
+   "supports": 0.0,
+   "unrelated": 0.01
+  },
+  "jev114": {
+   "contradicts": 0.62,
+   "supersedes": 0.37,
+   "supports": 0.0,
+   "unrelated": 0.01
+  },
+  "jev116": {
+   "contradicts": 0.05,
+   "supersedes": 0.95,
+   "supports": 0.0,
+   "unrelated": 0.0
+  }
+ },
+ {
+  "store": "drm-06",
+  "run": "drm-distract",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.57,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.34
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-06",
+  "run": "drm-distract",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.57,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.34
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-07",
+  "run": "drm-distract",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.57,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.34
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-07",
+  "run": "drm-distract",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.57,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.34
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-10",
+  "run": "drm-distract",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>derived",
+  "new": "The rent of Nora is 700 euros each month, and her salary is 2500 euros each month.",
+  "old": "After the rent, the user has 2100 euros each month.",
+  "stored": {
+   "contradicts": 0.81,
+   "supersedes": 0.06,
+   "supports": 0.1,
+   "unrelated": 0.03
+  },
+  "jev114": {
+   "contradicts": 0.72,
+   "supersedes": 0.08,
+   "supports": 0.17,
+   "unrelated": 0.03
+  },
+  "jev116": {
+   "contradicts": 0.91,
+   "supersedes": 0.03,
+   "supports": 0.03,
+   "unrelated": 0.03
+  }
+ },
+ {
+  "store": "drm-10",
+  "run": "drm-distract",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>derived",
+  "new": "The rent of Nora is 700 euros each month, and her salary is 2500 euros each month.",
+  "old": "After the rent, the user has 2100 euros each month.",
+  "stored": {
+   "contradicts": 0.81,
+   "supersedes": 0.06,
+   "supports": 0.1,
+   "unrelated": 0.03
+  },
+  "jev114": {
+   "contradicts": 0.72,
+   "supersedes": 0.08,
+   "supports": 0.17,
+   "unrelated": 0.03
+  },
+  "jev116": {
+   "contradicts": 0.91,
+   "supersedes": 0.03,
+   "supports": 0.03,
+   "unrelated": 0.03
+  }
+ },
+ {
+  "store": "drm-11",
+  "run": "drm-distract",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.57,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.34
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-11",
+  "run": "drm-distract",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.57,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.34
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-14",
+  "run": "drm-distract",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.57,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.34
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-14",
+  "run": "drm-distract",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.57,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.34
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-19",
+  "run": "drm-distract",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.57,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.34
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-19",
+  "run": "drm-distract",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.57,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.34
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-20",
+  "run": "drm-distract",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.57,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.34
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-20",
+  "run": "drm-distract",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.57,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.34
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "01493427",
+  "run": "holdout",
+  "set": "prompts-4",
+  "label": "update",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "As of 2023-11-30, the user had added 25 new postcards to the postcard collection since restarting the hobby.",
+  "old": "The user provided details for only 3 of the 17 new postcards, leaving the remaining 14 postcards undocumented.",
+  "stored": {
+   "contradicts": 0.55,
+   "supersedes": 0.38,
+   "supports": 0.02,
+   "unrelated": 0.05
+  },
+  "jev114": {
+   "contradicts": 0.52,
+   "supersedes": 0.35,
+   "supports": 0.02,
+   "unrelated": 0.11
+  },
+  "jev116": {
+   "contradicts": 0.02,
+   "supersedes": 0.75,
+   "supports": 0.01,
+   "unrelated": 0.22
+  }
+ },
+ {
+  "store": "618f13b2",
+  "run": "holdout",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": true,
+  "kinds": "fact>fact",
+  "new": "The user wore the black Converse sneakers on 2023-05-23 to run errands, which was the sixth time wearing them.",
+  "old": "The user owns a pair of new black Converse sneakers.",
+  "stored": {
+   "contradicts": 0.55,
+   "supersedes": 0.16,
+   "supports": 0.16,
+   "unrelated": 0.13
+  },
+  "jev114": {
+   "contradicts": 0.51,
+   "supersedes": 0.15,
+   "supports": 0.16,
+   "unrelated": 0.18
+  },
+  "jev116": {
+   "contradicts": 0.19,
+   "supersedes": 0.11,
+   "supports": 0.48,
+   "unrelated": 0.22
+  }
+ },
+ {
+  "store": "c4ea545c",
+  "run": "holdout",
+  "set": "prompts-4",
+  "label": "update",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The user goes to the gym four times a week and has been consistent with the gym routine.",
+  "old": "The user goes to the gym on Tuesdays, Thursdays, and Saturdays, and does not work out on Mondays, Wednesdays, or Fridays.",
+  "stored": {
+   "contradicts": 0.85,
+   "supersedes": 0.13,
+   "supports": 0.01,
+   "unrelated": 0.01
+  },
+  "jev114": {
+   "contradicts": 0.83,
+   "supersedes": 0.16,
+   "supports": 0.0,
+   "unrelated": 0.01
+  },
+  "jev116": {
+   "contradicts": 0.38,
+   "supersedes": 0.6,
+   "supports": 0.01,
+   "unrelated": 0.01
+  }
+ },
+ {
+  "store": "c4ea545c",
+  "run": "holdout",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The user dedicates Fridays to admin tasks and Sundays to meal prep.",
+  "old": "The assistant recommended a revised weekly schedule: Monday for admin tasks, Tuesday for gym plus meditation and reading, Wednesday for meal prep, Thursday for gym plus meditation and reading, Friday for dinner with Rachel, Saturday for gym, household chores, and family dinner, and Sunday for meditation, reading, and meal prep.",
+  "stored": {
+   "contradicts": 0.63,
+   "supersedes": 0.35,
+   "supports": 0.01,
+   "unrelated": 0.01
+  },
+  "jev114": {
+   "contradicts": 0.63,
+   "supersedes": 0.33,
+   "supports": 0.02,
+   "unrelated": 0.02
+  },
+  "jev116": {
+   "contradicts": 0.21,
+   "supersedes": 0.45,
+   "supports": 0.04,
+   "unrelated": 0.3
+  }
+ },
+ {
+  "store": "f9e8c073",
+  "run": "holdout",
+  "set": "prompts-4",
+  "label": "update",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The user is grieving a loss and attended a bereavement support group in 2022, attending five sessions.",
+  "old": "The user attended a bereavement support group and went to three sessions of it.",
+  "stored": {
+   "contradicts": 0.59,
+   "supersedes": 0.39,
+   "supports": 0.01,
+   "unrelated": 0.01
+  },
+  "jev114": {
+   "contradicts": 0.47,
+   "supersedes": 0.51,
+   "supports": 0.01,
+   "unrelated": 0.01
+  },
+  "jev116": {
+   "contradicts": 0.06,
+   "supersedes": 0.91,
+   "supports": 0.03,
+   "unrelated": 0.0
+  }
+ },
+ {
+  "store": "d7c942c3",
+  "run": "pilot-v3",
+  "set": "prompts-4",
+  "label": "update",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The user's mom uses the same grocery list app as the user, so they can share grocery lists.",
+  "old": "The user has been trying to get the user's mom to use the grocery list app, but the mom still uses a paper list.",
+  "stored": {
+   "contradicts": 0.77,
+   "supersedes": 0.22,
+   "supports": 0.0,
+   "unrelated": 0.01
+  },
+  "jev114": {
+   "contradicts": 0.62,
+   "supersedes": 0.37,
+   "supports": 0.0,
+   "unrelated": 0.01
+  },
+  "jev116": {
+   "contradicts": 0.05,
+   "supersedes": 0.95,
+   "supports": 0.0,
+   "unrelated": 0.0
+  }
+ },
+ {
+  "store": "drm-04",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>derived",
+  "new": "The dentist appointment of Mia, the daughter of the user, is on Thursday at 16:00.",
+  "old": "The user must ask a neighbor to get the children from school on Tuesday, because the dentist appointment is at 15:00.",
+  "stored": {
+   "contradicts": 0.5,
+   "supersedes": 0.3,
+   "supports": 0.01,
+   "unrelated": 0.19
+  },
+  "jev114": {
+   "contradicts": 0.48,
+   "supersedes": 0.47,
+   "supports": 0.0,
+   "unrelated": 0.05
+  },
+  "jev116": {
+   "contradicts": 0.14,
+   "supersedes": 0.72,
+   "supports": 0.0,
+   "unrelated": 0.14
+  }
+ },
+ {
+  "store": "drm-04",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>derived",
+  "new": "The dentist appointment of Mia, the daughter of the user, is on Thursday at 16:00.",
+  "old": "The user must ask a neighbor to get the children from school on Tuesday, because the dentist appointment is at 15:00.",
+  "stored": {
+   "contradicts": 0.5,
+   "supersedes": 0.3,
+   "supports": 0.01,
+   "unrelated": 0.19
+  },
+  "jev114": {
+   "contradicts": 0.48,
+   "supersedes": 0.47,
+   "supports": 0.0,
+   "unrelated": 0.05
+  },
+  "jev116": {
+   "contradicts": 0.14,
+   "supersedes": 0.72,
+   "supports": 0.0,
+   "unrelated": 0.14
+  }
+ },
+ {
+  "store": "drm-06",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.61,
+   "supersedes": 0.03,
+   "supports": 0.06,
+   "unrelated": 0.3
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-06",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.61,
+   "supersedes": 0.03,
+   "supports": 0.06,
+   "unrelated": 0.3
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-07",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.61,
+   "supersedes": 0.03,
+   "supports": 0.06,
+   "unrelated": 0.3
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-07",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.61,
+   "supersedes": 0.03,
+   "supports": 0.06,
+   "unrelated": 0.3
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-10",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>derived",
+  "new": "The rent of Nora is 700 euros each month, and her salary is 2500 euros each month.",
+  "old": "After the rent, the user has 2100 euros each month.",
+  "stored": {
+   "contradicts": 0.85,
+   "supersedes": 0.04,
+   "supports": 0.09,
+   "unrelated": 0.02
+  },
+  "jev114": {
+   "contradicts": 0.72,
+   "supersedes": 0.08,
+   "supports": 0.17,
+   "unrelated": 0.03
+  },
+  "jev116": {
+   "contradicts": 0.91,
+   "supersedes": 0.03,
+   "supports": 0.03,
+   "unrelated": 0.03
+  }
+ },
+ {
+  "store": "drm-10",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>derived",
+  "new": "The rent of Nora is 700 euros each month, and her salary is 2500 euros each month.",
+  "old": "After the rent, the user has 2100 euros each month.",
+  "stored": {
+   "contradicts": 0.85,
+   "supersedes": 0.04,
+   "supports": 0.09,
+   "unrelated": 0.02
+  },
+  "jev114": {
+   "contradicts": 0.72,
+   "supersedes": 0.08,
+   "supports": 0.17,
+   "unrelated": 0.03
+  },
+  "jev116": {
+   "contradicts": 0.91,
+   "supersedes": 0.03,
+   "supports": 0.03,
+   "unrelated": 0.03
+  }
+ },
+ {
+  "store": "drm-11",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.61,
+   "supersedes": 0.03,
+   "supports": 0.06,
+   "unrelated": 0.3
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-11",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.61,
+   "supersedes": 0.03,
+   "supports": 0.06,
+   "unrelated": 0.3
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-14",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.61,
+   "supersedes": 0.03,
+   "supports": 0.06,
+   "unrelated": 0.3
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-14",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.61,
+   "supersedes": 0.03,
+   "supports": 0.06,
+   "unrelated": 0.3
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-15",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>derived",
+  "new": "The team meeting of the user is on Tuesday at 10:00 in room B.",
+  "old": "Paul must be at the office on Thursday afternoon for the team meeting.",
+  "stored": {
+   "contradicts": 0.57,
+   "supersedes": 0.37,
+   "supports": 0.0,
+   "unrelated": 0.06
+  },
+  "jev114": {
+   "contradicts": 0.46,
+   "supersedes": 0.5,
+   "supports": 0.0,
+   "unrelated": 0.04
+  },
+  "jev116": {
+   "contradicts": 0.05,
+   "supersedes": 0.84,
+   "supports": 0.0,
+   "unrelated": 0.11
+  }
+ },
+ {
+  "store": "drm-15",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>derived",
+  "new": "The team meeting of the user is on Tuesday at 10:00 in room B.",
+  "old": "Paul must be at the office on Thursday afternoon for the team meeting.",
+  "stored": {
+   "contradicts": 0.57,
+   "supersedes": 0.37,
+   "supports": 0.0,
+   "unrelated": 0.06
+  },
+  "jev114": {
+   "contradicts": 0.46,
+   "supersedes": 0.5,
+   "supports": 0.0,
+   "unrelated": 0.04
+  },
+  "jev116": {
+   "contradicts": 0.05,
+   "supersedes": 0.84,
+   "supports": 0.0,
+   "unrelated": 0.11
+  }
+ },
+ {
+  "store": "drm-19",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "Paul parks his car on the street, and he has a street parking permit.",
+  "old": "The user parks the car in the office garage on level 2, place 14.",
+  "stored": {
+   "contradicts": 0.69,
+   "supersedes": 0.2,
+   "supports": 0.0,
+   "unrelated": 0.11
+  },
+  "jev114": {
+   "contradicts": 0.53,
+   "supersedes": 0.43,
+   "supports": 0.0,
+   "unrelated": 0.04
+  },
+  "jev116": {
+   "contradicts": 0.18,
+   "supersedes": 0.71,
+   "supports": 0.0,
+   "unrelated": 0.11
+  }
+ },
+ {
+  "store": "drm-19",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.61,
+   "supersedes": 0.03,
+   "supports": 0.06,
+   "unrelated": 0.3
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-19",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The user parks the car in the office garage on level 3, place 7.",
+  "old": "Paul parks his car on the street, and he has a street parking permit.",
+  "stored": {
+   "contradicts": 0.54,
+   "supersedes": 0.36,
+   "supports": 0.0,
+   "unrelated": 0.1
+  },
+  "jev114": {
+   "contradicts": 0.45,
+   "supersedes": 0.48,
+   "supports": 0.0,
+   "unrelated": 0.07
+  },
+  "jev116": {
+   "contradicts": 0.09,
+   "supersedes": 0.76,
+   "supports": 0.0,
+   "unrelated": 0.15
+  }
+ },
+ {
+  "store": "drm-19",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "Paul parks his car on the street, and he has a street parking permit.",
+  "old": "The user parks the car in the office garage on level 2, place 14.",
+  "stored": {
+   "contradicts": 0.69,
+   "supersedes": 0.2,
+   "supports": 0.0,
+   "unrelated": 0.11
+  },
+  "jev114": {
+   "contradicts": 0.53,
+   "supersedes": 0.43,
+   "supports": 0.0,
+   "unrelated": 0.04
+  },
+  "jev116": {
+   "contradicts": 0.18,
+   "supersedes": 0.71,
+   "supports": 0.0,
+   "unrelated": 0.11
+  }
+ },
+ {
+  "store": "drm-19",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.61,
+   "supersedes": 0.03,
+   "supports": 0.06,
+   "unrelated": 0.3
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-19",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The user parks the car in the office garage on level 3, place 7.",
+  "old": "Paul parks his car on the street, and he has a street parking permit.",
+  "stored": {
+   "contradicts": 0.54,
+   "supersedes": 0.36,
+   "supports": 0.0,
+   "unrelated": 0.1
+  },
+  "jev114": {
+   "contradicts": 0.45,
+   "supersedes": 0.48,
+   "supports": 0.0,
+   "unrelated": 0.07
+  },
+  "jev116": {
+   "contradicts": 0.09,
+   "supersedes": 0.76,
+   "supports": 0.0,
+   "unrelated": 0.15
+  }
+ },
+ {
+  "store": "drm-20",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.61,
+   "supersedes": 0.03,
+   "supports": 0.06,
+   "unrelated": 0.3
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "drm-20",
+  "run": "drm-distract",
+  "set": "prompts-4",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The plumber has a free slot on Tuesday morning and on Friday afternoon.",
+  "old": "The Friday afternoon work call is at 16:30 each week.",
+  "stored": {
+   "contradicts": 0.61,
+   "supersedes": 0.03,
+   "supports": 0.06,
+   "unrelated": 0.3
+  },
+  "jev114": {
+   "contradicts": 0.61,
+   "supersedes": 0.04,
+   "supports": 0.05,
+   "unrelated": 0.3
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.0,
+   "supports": 0.01,
+   "unrelated": 0.68
+  }
+ },
+ {
+  "store": "6a1eabeb",
+  "run": "s-probe2",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": true,
+  "kinds": "fact>fact",
+  "new": "The assistant said the assistant could not find a video titled 'Party Rock Mondays 4' on Redfoo's official YouTube channel.",
+  "old": "The user said Redfoo used the song in 'Party Rock Mondays 4' on YouTube.",
+  "stored": {
+   "contradicts": 0.74,
+   "supersedes": 0.13,
+   "supports": 0.01,
+   "unrelated": 0.12
+  },
+  "jev114": {
+   "contradicts": 0.64,
+   "supersedes": 0.15,
+   "supports": 0.01,
+   "unrelated": 0.2
+  },
+  "jev116": {
+   "contradicts": 0.35,
+   "supersedes": 0.02,
+   "supports": 0.0,
+   "unrelated": 0.63
+  }
+ },
+ {
+  "store": "6a1eabeb",
+  "run": "s-probe2",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The user rearranged the living room furniture on Saturday, 2023-05-06, about three weeks before the session date of 2023-05-29.",
+  "old": "The session took place on 2023-05-07 (Sunday).",
+  "stored": {
+   "contradicts": 0.72,
+   "supersedes": 0.2,
+   "supports": 0.01,
+   "unrelated": 0.07
+  },
+  "jev114": {
+   "contradicts": 0.74,
+   "supersedes": 0.17,
+   "supports": 0.01,
+   "unrelated": 0.08
+  },
+  "jev116": {
+   "contradicts": 0.17,
+   "supersedes": 0.79,
+   "supports": 0.0,
+   "unrelated": 0.04
+  }
+ },
+ {
+  "store": "6a1eabeb",
+  "run": "s-probe2",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The assistant gave the user 30 picture book title ideas inspired by Shinsuke Yoshitake on 2023-05-08.",
+  "old": "The session took place on 2023-05-07 (Sunday).",
+  "stored": {
+   "contradicts": 0.56,
+   "supersedes": 0.37,
+   "supports": 0.0,
+   "unrelated": 0.07
+  },
+  "jev114": {
+   "contradicts": 0.55,
+   "supersedes": 0.4,
+   "supports": 0.0,
+   "unrelated": 0.05
+  },
+  "jev116": {
+   "contradicts": 0.28,
+   "supersedes": 0.59,
+   "supports": 0.0,
+   "unrelated": 0.13
+  }
+ },
+ {
+  "store": "6a1eabeb",
+  "run": "s-probe2",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The assistant gave the user 30 picture book title ideas inspired by Keiko Sena on 2023-05-08.",
+  "old": "The session took place on 2023-05-07 (Sunday).",
+  "stored": {
+   "contradicts": 0.52,
+   "supersedes": 0.41,
+   "supports": 0.0,
+   "unrelated": 0.07
+  },
+  "jev114": {
+   "contradicts": 0.55,
+   "supersedes": 0.38,
+   "supports": 0.0,
+   "unrelated": 0.07
+  },
+  "jev116": {
+   "contradicts": 0.28,
+   "supersedes": 0.61,
+   "supports": 0.0,
+   "unrelated": 0.11
+  }
+ },
+ {
+  "store": "6a1eabeb",
+  "run": "s-probe2",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": true,
+  "kinds": "fact>fact",
+  "new": "The user stated the keywords were already ranked from high to low according to purchase intention before the assistant sorted them.",
+  "old": "On 2023-05-16 the user submitted a long list of dog tag related keywords and asked for the keywords to be ranked by purchase intention and divided into three levels: strong, medium, and weak.",
+  "stored": {
+   "contradicts": 0.69,
+   "supersedes": 0.15,
+   "supports": 0.05,
+   "unrelated": 0.11
+  },
+  "jev114": {
+   "contradicts": 0.67,
+   "supersedes": 0.18,
+   "supports": 0.04,
+   "unrelated": 0.11
+  },
+  "jev116": {
+   "contradicts": 0.43,
+   "supersedes": 0.15,
+   "supports": 0.12,
+   "unrelated": 0.3
+  }
+ },
+ {
+  "store": "6a1eabeb",
+  "run": "s-probe2",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": true,
+  "kinds": "fact>fact",
+  "new": "The assistant stated that the cumulative frequency 100 for the median lies between U = -0.5 and U = 0.",
+  "old": "The assistant constructed the cumulative frequency distribution 7, 57, 137, 197 and 200 for U = -2, -1, 0, 1 and 2.",
+  "stored": {
+   "contradicts": 0.61,
+   "supersedes": 0.07,
+   "supports": 0.13,
+   "unrelated": 0.19
+  },
+  "jev114": {
+   "contradicts": 0.69,
+   "supersedes": 0.07,
+   "supports": 0.09,
+   "unrelated": 0.15
+  },
+  "jev116": {
+   "contradicts": 0.11,
+   "supersedes": 0.01,
+   "supports": 0.82,
+   "unrelated": 0.06
+  }
+ },
+ {
+  "store": "6a1eabeb",
+  "run": "s-probe2",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "On 2023-05-08 the user asked the assistant about challenges associated with resolving conflicts between international organizations.",
+  "old": "The session took place on 2023-05-07 (Sunday).",
+  "stored": {
+   "contradicts": 0.5,
+   "supersedes": 0.45,
+   "supports": 0.0,
+   "unrelated": 0.05
+  },
+  "jev114": {
+   "contradicts": 0.46,
+   "supersedes": 0.5,
+   "supports": 0.0,
+   "unrelated": 0.04
+  },
+  "jev116": {
+   "contradicts": 0.27,
+   "supersedes": 0.56,
+   "supports": 0.0,
+   "unrelated": 0.17
+  }
+ },
+ {
+  "store": "6a1eabeb",
+  "run": "s-probe2",
+  "set": "prompts-3",
+  "label": "conflict",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The user lives in Canada and is focused on rebuilding life in Canada.",
+  "old": "The user is planning a short getaway trip to Greenville, South Carolina, which is about 2 hours from where the user lives.",
+  "stored": {
+   "contradicts": 0.71,
+   "supersedes": 0.09,
+   "supports": 0.02,
+   "unrelated": 0.18
+  },
+  "jev114": {
+   "contradicts": 0.7,
+   "supersedes": 0.1,
+   "supports": 0.02,
+   "unrelated": 0.18
+  },
+  "jev116": {
+   "contradicts": 0.31,
+   "supersedes": 0.09,
+   "supports": 0.02,
+   "unrelated": 0.58
+  }
+ },
+ {
+  "store": "6a1eabeb",
+  "run": "s-probe2",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The user asked for ideas for a 'this is your life' style presentation for the mom's birthday party.",
+  "old": "The user's question is a statistics exercise on measures of position for grouped continuous data.",
+  "stored": {
+   "contradicts": 0.6,
+   "supersedes": 0.04,
+   "supports": 0.0,
+   "unrelated": 0.36
+  },
+  "jev114": {
+   "contradicts": 0.59,
+   "supersedes": 0.03,
+   "supports": 0.0,
+   "unrelated": 0.38
+  },
+  "jev116": {
+   "contradicts": 0.37,
+   "supersedes": 0.3,
+   "supports": 0.0,
+   "unrelated": 0.33
+  }
+ },
+ {
+  "store": "6a1eabeb",
+  "run": "s-probe2",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The session on 2023-05-15 is a collaborative fiction roleplay featuring the characters Mei, MK, Bai Long Ma, Ao Lie, and the Spider Queen.",
+  "old": "The session took place on 2023-05-07 (Sunday).",
+  "stored": {
+   "contradicts": 0.65,
+   "supersedes": 0.23,
+   "supports": 0.0,
+   "unrelated": 0.12
+  },
+  "jev114": {
+   "contradicts": 0.66,
+   "supersedes": 0.18,
+   "supports": 0.0,
+   "unrelated": 0.16
+  },
+  "jev116": {
+   "contradicts": 0.14,
+   "supersedes": 0.68,
+   "supports": 0.0,
+   "unrelated": 0.18
+  }
+ },
+ {
+  "store": "6a1eabeb",
+  "run": "s-probe2",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": false,
+  "kinds": "fact>fact",
+  "new": "The assistant gave the user 30 dinosaur-themed picture book title ideas inspired by Tatsuya Miyanishi on 2023-05-08.",
+  "old": "The session took place on 2023-05-07 (Sunday).",
+  "stored": {
+   "contradicts": 0.57,
+   "supersedes": 0.38,
+   "supports": 0.0,
+   "unrelated": 0.05
+  },
+  "jev114": {
+   "contradicts": 0.59,
+   "supersedes": 0.37,
+   "supports": 0.0,
+   "unrelated": 0.04
+  },
+  "jev116": {
+   "contradicts": 0.32,
+   "supersedes": 0.59,
+   "supports": 0.0,
+   "unrelated": 0.09
+  }
+ },
+ {
+  "store": "6a1eabeb",
+  "run": "s-probe2",
+  "set": "prompts-3",
+  "label": "false",
+  "same_time": true,
+  "kinds": "fact>fact",
+  "new": "The assistant said Birdquest is a UK-based company and Venture Birding is a Costa Rican company specializing in birding tours.",
+  "old": "The assistant recommended five birding tour operators in Costa Rica: Tropical Birding Tours, Birdquest, Venture Birding, Costa Rica Birding, and Birding Costa Rica.",
+  "stored": {
+   "contradicts": 0.53,
+   "supersedes": 0.16,
+   "supports": 0.15,
+   "unrelated": 0.16
+  },
+  "jev114": {
+   "contradicts": 0.59,
+   "supersedes": 0.13,
+   "supports": 0.1,
+   "unrelated": 0.18
+  },
+  "jev116": {
+   "contradicts": 0.03,
+   "supersedes": 0.0,
+   "supports": 0.32,
+   "unrelated": 0.65
+  }
+ }
+]

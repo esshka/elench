@@ -2195,3 +2195,31 @@ Limits of this result:
   from `jev-1.14.0`.
 - The answers are in `analysis/wording_probe_jev116.json`, with `jev114` and
   `jev116` for each pair.
+
+### The `Contradicts` threshold with Jev 1.16
+
+The 60 labelled rows of `analysis/contradicts.json` are 31 edges. Each edge
+had a `contradicts` of 0.50 or more when the engine made it, so the set does
+not show new wrong edges on other pairs. The two models got the same
+requests: the wording `engine`, and one request for each new statement (52
+requests).
+
+| Value | `jev-1.14.0` | `jev-1.16.0` |
+| --- | --- | --- |
+| Edges with `contradicts >= 0.50` | 26 (22 false) | 1 (false) |
+| Edges with `contradicts >= 0.80` | 1 (a true update) | 1 (false) |
+| Edges that the rule for an update finds | 3 (1 true update, 2 false) | 5 (3 true updates, 2 false) |
+| True updates found, of 4 | 2 | 3 |
+| Mean of `contradicts` | 0.591 | 0.239 |
+
+- `jev-1.16.0` gives a true update to `supersedes`, not to `contradicts`.
+  Thus the rule for an update finds 3 of the 4 true updates.
+- With the threshold 0.80, each model makes one `Contradicts` edge. The edge
+  of `jev-1.16.0` is false (0.91): the rent of a different person against a
+  conclusion about the user.
+- The one true conflict gets no edge from the two models (0.70, then 0.31).
+- For the rows of `prompts-3`, the answers of `jev-1.14.0` are near the
+  stored answers: the mean difference of `contradicts` is 0.036.
+- Result: no change to `contradicts_threshold`. A lower threshold is
+  possible with `jev-1.16.0`, but one true conflict is too few to set it.
+- The answers are in `analysis/contradicts_jev116.json`.

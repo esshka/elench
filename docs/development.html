@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build from source · Elench</title>
+<meta name="description" content="Build from source Use Rust 1.90 or later, a C++ compiler and libclang for the SAT solver.
+For a published package, see [Getting started](getting-started.md).">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+  <a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>
+  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html">Upgrade from 0.1.x</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html" aria-current="page">Development</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Reference</div>
+    <article><h1 id="build-from-source">Build from source</h1>
+<p>Use Rust 1.90 or later, a C++ compiler and libclang for the SAT solver.
+For a published package, see <a href="getting-started.html">Getting started</a>.</p>
+<h2 id="workspace">Workspace</h2>
+<div class="sample"><div class="caption">text<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>elench/
+├── Cargo.toml        # workspace root
+└── crates/
+    ├── core/         # elench-core     types, node ids, evidence graph, bandit
+    ├── solver/       # elench-solver   context.lock from Weighted MaxSAT
+    ├── store/        # elench-store    generations and API cache
+    ├── runtime/      # elench-runtime  async orchestration, oracle clients
+    ├── py-bridge/    # elench-py       PyO3 binding for eval scripts
+    └── mcp/          # elench-mcp      MCP server for agents
+</code></pre></div><div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Crate</th>
+<th>Primary dependencies</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>elench-core</code></td>
+<td><code>blake3</code>, <code>petgraph</code>, <code>serde</code>, <code>smallvec</code></td>
+</tr>
+<tr>
+<td><code>elench-solver</code></td>
+<td><code>rustsat</code>, <code>rustsat-cadical</code></td>
+</tr>
+<tr>
+<td><code>elench-store</code></td>
+<td><code>redb</code>, <code>postcard</code></td>
+</tr>
+<tr>
+<td><code>elench-runtime</code></td>
+<td><code>tokio</code>, <code>reqwest</code>, <code>governor</code>, <code>futures</code></td>
+</tr>
+<tr>
+<td><code>elench-py</code></td>
+<td><code>pyo3</code>, built with <code>maturin</code></td>
+</tr>
+<tr>
+<td><code>elench-mcp</code></td>
+<td><code>serde_json</code>, <code>tokio</code></td>
+</tr>
+</tbody>
+</table></div><p><code>elench-core</code> and <code>elench-solver</code> are pure: no network, no file I/O, no async.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--workspace
+</code></pre></div><p>The build compiles the CaDiCaL SAT solver from source. A C++ compiler is
+necessary.</p>
+<p>The build script of <code>pyo3</code> looks for <code>python3</code> on <code>PATH</code>. On a computer with
+no Python, set <code>PYO3_NO_PYTHON=1</code> and <code>PYO3_BUILD_EXTENSION_MODULE=1</code> for the
+<code>cargo</code> commands. The Rust tests link nothing against Python.</p>
+<p>The full quality gate is in <a href="https://github.com/esshka/elench/blob/main/AGENTS.md#quality-gate">AGENTS.md</a>.</p>
+<h2 id="python-development">Python development</h2>
+<p>To build the module from the repository and do its tests:</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="nb">cd</span><span class="w"> </span>crates/py-bridge
+uv<span class="w"> </span>venv<span class="w"> </span>.venv
+uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--python<span class="w"> </span>.venv/bin/python<span class="w"> </span><span class="s2">&quot;maturin&gt;=1.9.4,&lt;2&quot;</span><span class="w"> </span><span class="s2">&quot;pytest&gt;=8&quot;</span>
+<span class="nv">VIRTUAL_ENV</span><span class="o">=</span><span class="s2">&quot;</span><span class="nv">$PWD</span><span class="s2">/.venv&quot;</span><span class="w"> </span>.venv/bin/maturin<span class="w"> </span>develop<span class="w"> </span>--uv
+.venv/bin/pytest
+</code></pre></div><p>That is a debug build. For a benchmark, make a release build:</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="nv">VIRTUAL_ENV</span><span class="o">=</span><span class="s2">&quot;</span><span class="nv">$PWD</span><span class="s2">/.venv&quot;</span><span class="w"> </span>.venv/bin/maturin<span class="w"> </span>develop<span class="w"> </span>--release<span class="w"> </span>--uv
+</code></pre></div><p>On macOS 27 with Xcode 27.2, a release build sometimes does not load, with the
+error <code>mis-aligned LINKEDIT string pool</code>. The linker wrote a table at an
+offset that the loader refuses. Correct the built file with:</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>.venv/bin/python<span class="w"> </span>tools/align_macho_strings.py<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>.venv/lib/python3.13/site-packages/elench/elench.abi3.so
+</code></pre></div><p>One Python test calls the real Jev API with the key from the variable
+<code>TYPESAFE_API_KEY</code> or from <code>.env</code>. It makes three small paid requests, and it
+runs only on request:</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="nv">ELENCH_LIVE_JEV</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>.venv/bin/pytest<span class="w"> </span>-k<span class="w"> </span>live_jev
+</code></pre></div><p>One more Python test calls Jev and a System 2 model on OpenRouter
+(<code>OPEN_ROUTER_API_KEY</code> in <code>.env</code>). It does a rebuild and one rule evolution
+step with paid requests:</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="nv">ELENCH_LIVE_LLM</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>.venv/bin/pytest<span class="w"> </span>-s<span class="w"> </span>-k<span class="w"> </span>live_system_2
+</code></pre></div><h2 id="documentation">Documentation</h2>
+<p>The Markdown guides in <code>docs/</code> are the source for the static site.
+See <a href="https://github.com/esshka/elench/blob/main/tools/docs/README.md">the documentation build</a> for commands
+to preview the site and run the examples.</p>
+<h2 id="contributing">Contributing</h2>
+<p>Rules for code changes and for the changelog are in <a href="https://github.com/esshka/elench/blob/main/AGENTS.md">AGENTS.md</a>.
+Changes are recorded in <a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</p>
+<h2 id="license">License</h2>
+<p>Elench has the <a href="https://github.com/esshka/elench/blob/main/LICENSE">MIT license</a>.</p>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/development.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="limitations.html"><small>← Previous</small>Troubleshooting</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#workspace">Workspace</a><a class="h2" href="#python-development">Python development</a><a class="h2" href="#documentation">Documentation</a><a class="h2" href="#contributing">Contributing</a><a class="h2" href="#license">License</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

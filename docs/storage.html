@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Storage and recovery · Elench</title>
+<meta name="description" content="Storage and recovery The store is one redb file with these tables. Local writes use the last two tables. Table Key Value generations generation number (u64) one immutable generation meta head_gen">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+  <a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>
+  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html">Upgrade from 0.1.x</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html" aria-current="page">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Reference</div>
+    <article><h1 id="storage-and-recovery">Storage and recovery</h1>
+<p>The store is one <code>redb</code> file with these tables. Local writes use the last two tables.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Table</th>
+<th>Key</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>generations</code></td>
+<td>generation number (<code>u64</code>)</td>
+<td>one immutable generation</td>
+</tr>
+<tr>
+<td><code>meta</code></td>
+<td><code>head_generation</code></td>
+<td>the number of the head generation</td>
+</tr>
+<tr>
+<td><code>api_cache</code></td>
+<td><code>CacheKey</code> (32 bytes)</td>
+<td>the answer bytes of one model call</td>
+</tr>
+<tr>
+<td><code>local_values_v1</code></td>
+<td>generation and page</td>
+<td>local values, missing markers and dirty flags</td>
+</tr>
+<tr>
+<td><code>local_links_v1</code></td>
+<td>generation and page</td>
+<td>local input keys and possible readers</td>
+</tr>
+</tbody>
+</table></div><p>A generation holds the graph, an optional <code>ContextLock</code>, the number of its
+parent and a timestamp. The caller gives the timestamp: the store has no
+clock. The engine stores no <code>ContextLock</code>: <code>build_context_lock</code> gives the lock
+to the caller.</p>
+<p>The first generation is a full version 2 checkpoint. Up to 31 version 3
+deltas can follow a checkpoint on a branch. The next write makes another
+checkpoint. A delta stores the changed nodes and their complete outgoing
+edge lists, including replacements of old manifests. The nodes and edges
+are sorted by ID. Each delta has a depth byte, a <code>postcard</code> payload and
+a BLAKE3 checksum. A read follows parent IDs to the checkpoint and merges
+the latest changes before validating the graph.</p>
+<p>Version 2 generations and API cache entries remain usable without migration.
+Older releases cannot read version 3 deltas. Keep a copy before the first
+write if an older release must still open the file.</p>
+<h2 id="commit-and-rollback">Commit and rollback</h2>
+<ul>
+<li><code>commit_generation</code> writes a new generation and makes it the head. Its
+number is one more than the highest stored number, so a number is never
+used again. Its parent is the head at that time.</li>
+<li>The model engine uses <code>commit_tracked</code>. Full local writes use
+<code>commit_indexed</code>. A small local patch can use <code>commit_local_patch</code>
+to save a subgraph. After a tracked commit, the graph
+and its clones track edits from that generation. The store checks the
+parent ID and the graph's in-memory identity before using the edits.
+For an unrelated graph, the store compares snapshots. If the caller
+removed a node, it writes a checkpoint.</li>
+<li><code>rollback</code> moves the head to an earlier generation, as a Nix rollback does.
+It erases nothing. The later generations stay readable, and a rollback to
+them is possible.</li>
+</ul>
+<h2 id="api-cache">API cache</h2>
+<ul>
+<li>The key is <code>blake3(model_version, canonical_payload)</code>, with its own type
+<code>CacheKey</code>. A repeated experiment makes no new API calls.</li>
+<li>The first value for a key stays. A second put for the same key changes
+nothing, so a repeated run reads the same answer.</li>
+</ul>
+<h2 id="write-costs">Write costs</h2>
+<p>Each write is one durable commit. Times in a release build, on one development
+computer:</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cache_put</code>, 2 kB value</td>
+<td>6 ms</td>
+</tr>
+<tr>
+<td><code>commit_generation</code>, 6 nodes</td>
+<td>6 ms</td>
+</tr>
+<tr>
+<td><code>commit_generation</code>, 2000 nodes</td>
+<td>33 ms</td>
+</tr>
+<tr>
+<td><code>generation</code> (read and restore), 2000 nodes</td>
+<td>4 ms</td>
+</tr>
+</tbody>
+</table></div><p>See the <a href="performance.html">scale results</a> for local operations. Read the
+<a href="migration.html">upgrade notes</a> before opening an old file for writes.</p>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/storage.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="architecture.html"><small>← Previous</small>Architecture</a><a class="next" href="performance.html"><small>Next →</small>Performance</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#commit-and-rollback">Commit and rollback</a><a class="h2" href="#api-cache">API cache</a><a class="h2" href="#write-costs">Write costs</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

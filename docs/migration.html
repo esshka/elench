@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upgrade from 0.1.x · Elench</title>
+<meta name="description" content="Upgrade from 0.1.x Version 0.2.0 reads version 2 checkpoints and the existing API cache.
+New writes can create version 3 deltas. Old readers cannot read these
+deltas. Use a separate file for a ne">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+  <a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>
+  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html" aria-current="page">Upgrade from 0.1.x</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Start here</div>
+    <article><h1 id="upgrade-from-01x">Upgrade from 0.1.x</h1>
+<p>Version 0.2.0 reads version 2 checkpoints and the existing API cache.
+New writes can create version 3 deltas. Old readers cannot read these
+deltas. Use a separate file for a new local project.</p>
+<h2 id="before-the-first-write">Before the first write</h2>
+<ol>
+<li>Close all applications and MCP servers that use the database.</li>
+<li>Keep a copy of the closed file and any separate model cache.</li>
+<li>Install the <a href="getting-started.html">published packages</a>. Rust source
+builds require Rust 1.90 or later.</li>
+<li>Start the existing application against a copy in the same mode.
+Check the head generation and a known result before using the original.</li>
+</ol>
+<h2 id="select-the-engine">Select the engine</h2>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Existing use</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTTP or mock store</td>
+<td>Keep the same mode and path. Omit <code>--local</code>.</td>
+</tr>
+<tr>
+<td>New local records</td>
+<td>Select <code>Engine.local</code>, <code>LocalEngine::open</code> or <code>elench-mcp --local</code>. Use a new path.</td>
+</tr>
+<tr>
+<td>Exhaustive Rust matches</td>
+<td>Handle <code>EngineError::LocalStore</code> and <code>Oracles::Local</code>. Use <code>LocalServer</code> for the latter.</td>
+</tr>
+<tr>
+<td>Earlier local store without indexes</td>
+<td>Allow full recovery for the first write. The next open can use saved indexes.</td>
+</tr>
+</tbody>
+</table></div><p>Local mode requires structured inputs. It does not convert prose or
+model judgments into records. Reimport the original structured data
+and supply callbacks or <a href="local-mcp.html#formulas">formulas</a>.</p>
+<h2 id="return-to-an-earlier-state">Return to an earlier state</h2>
+<p>Use <code>rollback</code> to select a prior generation in 0.2.0. This preserves
+all later data and does not convert the file format. To return to an
+older binary, close 0.2.0 and use the backup from before the upgrade.
+See <a href="storage.html">storage</a> and the <a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">changelog</a>.</p>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/migration.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="getting-started.html"><small>← Previous</small>Quick start</a><a class="next" href="python.html"><small>Next →</small>Python</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#before-the-first-write">Before the first write</a><a class="h2" href="#select-the-engine">Select the engine</a><a class="h2" href="#return-to-an-earlier-state">Return to an earlier state</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

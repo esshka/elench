@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local structured memory · Elench</title>
+<meta name="description" content="Local structured memory Use local mode when your application reads structured data and can run
+the code that produces a result. It computes a structural diff on each
+new snapshot. It records the ">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+  <a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>
+  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html">Upgrade from 0.1.x</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html" aria-current="page">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Use Elench</div>
+    <article><h1 id="local-structured-memory">Local structured memory</h1>
+<p>Use local mode when your application reads structured data and can run
+the code that produces a result. It computes a structural diff on each
+new snapshot. It records the fields, collections and prior outputs that
+the code read. It uses no model, oracle, API cache or network connection.
+Application functions run in the caller's process with its permissions.</p>
+<h2 id="use-an-mcp-client">Use an MCP client</h2>
+<p>Start <code>elench-mcp --local --store memory.redb</code>. The <a href="local-mcp.html">local MCP guide</a>
+describes the tools and the expression syntax. The server can save
+and refresh a formula without a callback. Rust and Python application
+callbacks still need the application to run them. Give the MCP server
+its own file if the application uses custom calculations.</p>
+<h2 id="open-a-store">Open a store</h2>
+<p>Use <code>elench.Engine.local(&quot;memory.redb&quot;)</code> in Python or
+<code>elench_runtime::LocalEngine::open(&quot;memory.redb&quot;)</code> in Rust. Use one
+engine per file. The file has the normal Elench generation format.
+The local engine stores its own typed JSON payloads in graph nodes.
+The source tag <code>elench:local:v1</code> is reserved for local facts. Local
+stores and oracle stores are separate. Existing generations and API
+caches need no migration.</p>
+<p>Each successful write creates one immutable generation. After a full
+checkpoint the store can write up to 31 deltas along a branch. A delta
+contains changed nodes and their outgoing edges. An identical
+snapshot or a clean read does not create one. Local timestamps are
+logical revision numbers. A rollback selects a saved generation. A
+subsequent write gets a new number. Keep the file on local disk and use
+the access controls of the operating system. Old generations retain old
+values, including fields that a new document removes.</p>
+<h2 id="indexed-reads-and-patches-after-open">Indexed reads and patches after open</h2>
+<p>Each local write saves a read index in a separate redb table in the
+same transaction as the generation. The index maps a digest of the
+original key to a value, a missing field marker or a dirty flag. A
+directory points to sorted pages of up to 128 entries. Each directory
+and page has a checksum. A full index starts a chain. Later layers
+contain only the current nodes that changed. A read checks the newest
+layer first and follows at most 31 parent links. Rollback selects the
+index of the selected generation. A branch refers to its actual parent.</p>
+<p>A second table stores direct input keys in node ID order and reverse
+links from each input to possible readers. An edit adds links for
+the new manifest. The engine checks each candidate against its current
+manifest. This excludes old branches even when a result kept its value
+and node ID. The next full index removes obsolete candidates.</p>
+<p>Python uses the indexes by default. In Rust, use the lazy handle
+for point reads, manifests and patches. The original <code>LocalEngine::open</code> still loads the
+entire graph.</p>
+<p>The following snippets assume that you have already imported the
+<a href="#ingest-full-snapshots">shipping records</a>. Run each with its own copy.</p>
+<div class="sample"><div class="caption">rust<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">collections</span><span class="p">::</span><span class="n">BTreeMap</span><span class="p">;</span>
+<span class="k">use</span><span class="w"> </span><span class="n">elench_runtime</span><span class="p">::</span><span class="n">local</span><span class="p">::{</span><span class="n">Key</span><span class="p">,</span><span class="w"> </span><span class="n">LocalEngine</span><span class="p">,</span><span class="w"> </span><span class="n">LocalError</span><span class="p">};</span>
+<span class="k">use</span><span class="w"> </span><span class="n">serde_json</span><span class="p">::</span><span class="n">json</span><span class="p">;</span>
+
+<span class="k">fn</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">LocalError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LocalEngine</span><span class="p">::</span><span class="n">open_lazy</span><span class="p">(</span><span class="s">&quot;shipping.redb&quot;</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">_price</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="o">&amp;</span><span class="n">Key</span><span class="p">::</span><span class="n">field</span><span class="p">(</span><span class="s">&quot;orders&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;A&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;price&quot;</span><span class="p">))</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">_changes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">patch</span><span class="p">(</span><span class="s">&quot;orders&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;A&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">BTreeMap</span><span class="p">::</span><span class="n">from</span><span class="p">([(</span><span class="s">&quot;price&quot;</span><span class="p">.</span><span class="n">into</span><span class="p">(),</span><span class="w"> </span><span class="n">json</span><span class="o">!</span><span class="p">(</span><span class="mi">110</span><span class="p">))]))</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="n">reader</span><span class="p">.</span><span class="n">load</span><span class="p">()</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="nb">Ok</span><span class="p">(())</span>
+<span class="p">}</span>
+</code></pre></div><div class="sample"><div class="caption">python<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">elench</span>
+
+<span class="k">with</span> <span class="n">elench</span><span class="o">.</span><span class="n">Engine</span><span class="o">.</span><span class="n">local</span><span class="p">(</span><span class="s2">&quot;shipping.redb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">engine</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot;price&quot;</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">is_loaded</span><span class="p">())</span>
+    <span class="n">engine</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>
+</code></pre></div><p>Point reads and direct manifests do not require the whole graph. A
+request for row IDs reads the whole ID list for that document. A dirty
+output still requires recompute.</p>
+<p>On a clean generation, <code>patch</code> and <code>patch_many</code> can load only edited
+fields, their readers and the inputs of these readers. This also works
+with <code>recompute=True</code> in Python and with <code>patch_and_recompute</code>,
+<code>patch_many_and_recompute</code> or <code>prepare_patch</code> and <code>commit</code> in Rust.
+New reads inside a calculation fetch additional inputs. A new field
+can require the row ID list to check membership. The engine saves one
+delta and both index layers in the same transaction. A successful
+small patch can leave <code>is_loaded()</code> false. A batch prepared this way
+must go back to the same handle before a call to <code>load()</code>.</p>
+<p>The engine loads the full graph for pending dirty work, a checkpoint
+after 31 deltas, an empty patch map or a large planned walk. The
+planning limit is 4,096 fields, candidate readers per input or nodes
+and pending steps in a dependency walk. It bounds the initial work.
+A calculation that selects new inputs can read more. Full ingest,
+standalone calculations on missing or dirty outputs, a list of all
+dirty nodes, context selection and rollback also use the full graph.</p>
+<p>Both indexes cost extra space and write time. The generation format
+stays the same. Old stores can use full recovery until the next local
+commit builds the missing index. A failed checksum or a missing page
+during planning causes full recovery. If a new read fails after a
+calculation starts, discard the batch. The engine does not repeat the
+callback. Use <code>load()</code> to check the full generation before use. An
+indexed read does not validate unrelated graph data.</p>
+<h2 id="ingest-full-snapshots">Ingest full snapshots</h2>
+<div class="sample"><div class="caption">python<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">elench</span>
+
+<span class="k">with</span> <span class="n">elench</span><span class="o">.</span><span class="n">Engine</span><span class="o">.</span><span class="n">local</span><span class="p">(</span><span class="s2">&quot;shipping.redb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">engine</span><span class="p">:</span>
+    <span class="n">changes</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">ingest_many</span><span class="p">({</span>
+        <span class="s2">&quot;orders&quot;</span><span class="p">:</span> <span class="p">[{</span><span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot;tier&quot;</span><span class="p">:</span> <span class="s2">&quot;standard&quot;</span><span class="p">,</span> <span class="s2">&quot;price&quot;</span><span class="p">:</span> <span class="mi">100</span><span class="p">}],</span>
+        <span class="s2">&quot;fees&quot;</span><span class="p">:</span> <span class="p">[{</span><span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;standard&quot;</span><span class="p">,</span> <span class="s2">&quot;cost&quot;</span><span class="p">:</span> <span class="mi">5</span><span class="p">},</span> <span class="p">{</span><span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;express&quot;</span><span class="p">,</span> <span class="s2">&quot;cost&quot;</span><span class="p">:</span> <span class="mi">15</span><span class="p">}],</span>
+    <span class="p">})</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">changes</span><span class="p">[</span><span class="s2">&quot;generation&quot;</span><span class="p">],</span> <span class="n">changes</span><span class="p">[</span><span class="s2">&quot;changed&quot;</span><span class="p">],</span> <span class="n">changes</span><span class="p">[</span><span class="s2">&quot;dirty&quot;</span><span class="p">])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">keys</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="s2">&quot;fees&quot;</span><span class="p">,</span> <span class="s2">&quot;standard&quot;</span><span class="p">,</span> <span class="s2">&quot;cost&quot;</span><span class="p">))</span>
+</code></pre></div><p>Use one nonempty string ID per record, unique within the document.
+The identity of a field is the tuple of document name, record ID and
+field name. Use string field names. The <code>id</code> column selects a record.
+Use the record ID itself when you need that value. An object or array
+inside a field is one value. A change inside it invalidates readers of
+that entire field. The order of records and object fields has no effect.
+An array inside a field keeps its order.</p>
+<ul>
+<li><code>ingest(name, records)</code> replaces one named document. Pass an empty list
+to remove all records. A new name adds a document.</li>
+<li><code>ingest_many(snapshots)</code> commits all supplied documents together.
+Documents outside the mapping stay unchanged.</li>
+<li><code>ingest_document(path, name=None)</code> reads a UTF-8 file once. Pass
+<code>name=</code> to override the file stem. Call the method again after a file
+changes. A renamed file needs the same logical name to keep its history.</li>
+<li><code>keys(document)</code> returns the current sorted IDs. <code>field(document, id, field, default=None)</code> returns the current value or the given default.
+An explicit JSON null reads as None even with a different default.</li>
+</ul>
+<p>The Python file adapter accepts the following formats.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Extension</th>
+<th>Data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>.json</td>
+<td>Array of objects with a string id. Nested values are allowed.</td>
+</tr>
+<tr>
+<td>.csv</td>
+<td>Header with an id column and one row per record.</td>
+</tr>
+<tr>
+<td>.md, .markdown</td>
+<td>One pipe table with outer pipes, a header and a divider. No escaped pipes.</td>
+</tr>
+<tr>
+<td>.yaml, .yml</td>
+<td>A flat sequence of records. Start each record with <code>- id: &quot;A&quot;</code> and indent the other fields by two spaces. Use <code>[]</code> for an empty document.</td>
+</tr>
+</tbody>
+</table></div><p>CSV and Markdown IDs are strings. Empty table cells are absent fields.
+Other cells and flat YAML values can contain JSON numbers, booleans,
+nulls, double-quoted strings or plain text. Quote ambiguous strings
+with JSON double quotes. CSV quoting also applies. The YAML adapter
+accepts a restricted syntax. It has no anchors, tags or nested mappings.
+For other input formats, decode the records in the application and call
+<code>ingest</code>. Reject duplicate IDs before committing a snapshot.</p>
+<h2 id="change-selected-fields">Change selected fields</h2>
+<p>Use a patch to set one or more fields of an existing record. Use
+<code>patch_many</code> to commit several records from the same document together.</p>
+<div class="sample"><div class="caption">python<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">elench</span>
+
+<span class="k">with</span> <span class="n">elench</span><span class="o">.</span><span class="n">Engine</span><span class="o">.</span><span class="n">local</span><span class="p">(</span><span class="s2">&quot;shipping.redb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">engine</span><span class="p">:</span>
+    <span class="n">engine</span><span class="o">.</span><span class="n">patch</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;price&quot;</span><span class="p">:</span> <span class="mi">150</span><span class="p">})</span>
+    <span class="n">report</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">patch_many</span><span class="p">(</span><span class="s2">&quot;fees&quot;</span><span class="p">,</span> <span class="p">{</span>
+        <span class="s2">&quot;standard&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;cost&quot;</span><span class="p">:</span> <span class="mi">7</span><span class="p">},</span>
+        <span class="s2">&quot;express&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;cost&quot;</span><span class="p">:</span> <span class="mi">17</span><span class="p">},</span>
+    <span class="p">})</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="p">[</span><span class="s2">&quot;generation&quot;</span><span class="p">],</span> <span class="n">report</span><span class="p">[</span><span class="s2">&quot;changed&quot;</span><span class="p">],</span> <span class="n">report</span><span class="p">[</span><span class="s2">&quot;dirty&quot;</span><span class="p">])</span>
+</code></pre></div><p>By default, both methods return the same report as ingest. The engine keeps omitted
+records and fields. A new field invalidates readers of its default.
+None sets a JSON null. A nested object replaces the entire field.
+An edit alone creates no generation if all values are equal. Unknown documents
+or IDs, empty field mappings and edits to the ID reject the whole patch.
+To add or remove rows or remove fields, supply a full snapshot with
+<code>ingest</code>. These calls update the local store and leave input files alone.</p>
+<p>Rust callers pass a <code>BTreeMap&lt;String, Value&gt;</code> to <code>patch</code> and a <code>Records</code>
+map to <code>patch_many</code>.</p>
+<h2 id="calculate-and-refresh">Calculate and refresh</h2>
+<p>Register functions in each process that needs to compute new values.
+A clean stored output can be read without registering code. The store
+never saves or executes serialized Python functions.</p>
+<div class="sample"><div class="caption">python<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">elench</span>
+
+<span class="k">with</span> <span class="n">elench</span><span class="o">.</span><span class="n">Engine</span><span class="o">.</span><span class="n">local</span><span class="p">(</span><span class="s2">&quot;shipping.redb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">engine</span><span class="p">:</span>
+    <span class="nd">@engine</span><span class="o">.</span><span class="n">derived</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">invoice</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">item</span><span class="p">):</span>
+        <span class="n">order</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span>
+        <span class="n">rate</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">&quot;fees&quot;</span><span class="p">,</span> <span class="n">order</span><span class="o">.</span><span class="n">tier</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">order</span><span class="o">.</span><span class="n">price</span> <span class="o">-</span> <span class="n">order</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;discount&quot;</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="n">rate</span><span class="o">.</span><span class="n">cost</span>
+
+    <span class="nd">@engine</span><span class="o">.</span><span class="n">derived</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">total</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">output</span><span class="p">(</span><span class="s2">&quot;invoice&quot;</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">ctx</span><span class="o">.</span><span class="n">keys</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">))</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="n">total</span><span class="p">())</span>
+    <span class="n">report</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">patch</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;price&quot;</span><span class="p">:</span> <span class="mi">160</span><span class="p">},</span> <span class="n">recompute</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="p">[</span><span class="s2">&quot;generation&quot;</span><span class="p">],</span> <span class="n">report</span><span class="p">[</span><span class="s2">&quot;processed&quot;</span><span class="p">],</span> <span class="n">engine</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;total&quot;</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">manifest</span><span class="p">(</span><span class="s2">&quot;invoice&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">build_context_lock</span><span class="p">())</span>
+</code></pre></div><p>A calculation takes a read context and optionally one string argument.
+Its identity is the function name and that argument. Return a JSON value.
+Use pure synchronous functions. External reads, clock values and globals
+are outside the trace. When a formula changes, use new names for the
+formula and any consumers whose cached results must change. Code changes
+alone do not invalidate a stored value.</p>
+<ul>
+<li>Use <code>ctx.record(document, id)</code> to get a lazy record. Use <code>row.price</code>,
+<code>row[&quot;price&quot;]</code> or <code>row.get(&quot;price&quot;, 0)</code> to read a field. Use indexing
+if a field name is also a method name. A read of an absent field
+makes a dependency on that absence.</li>
+<li><code>ctx.keys(document)</code> records a dependency on the sorted set of IDs.
+Additions and removals invalidate the reader. A change to a value
+alone does not change the set.</li>
+<li><code>ctx.output(name, arg=None)</code> reads another output. A nested calculation
+records its own direct inputs. Cycles and empty manifests are errors.
+Each context and record view is valid only in its own callback.</li>
+<li>Call the decorated function or <code>compute(name, arg=None)</code> to obtain
+a current value. A clean result comes from the store. <code>get(name, arg=None)</code> never runs application code. It raises KeyError for an
+unknown output and RuntimeError for a dirty one.</li>
+<li><code>dirty_derived()</code> lists outputs to check in dependency order.
+<code>recompute_dirty()</code> checks them in one transaction. If all direct
+inputs kept their IDs, it clears the dirty flag without calling the
+function. If a new calculation returns an equal value, it keeps the
+output ID and replaces the manifest. This permits a change of branch
+even if two branches have equal values.</li>
+<li><code>manifest(name, arg=None)</code> lists the last direct inputs.
+<code>build_context_lock()</code> runs MaxSAT on current nodes with equal
+weights and no budget. It omits dirty outputs, replaced versions
+and absent field markers. It returns the generation and active nodes.</li>
+<li><code>head_generation()</code> returns None before the first commit.
+<code>rollback(generation)</code> restores values, manifests and dirty flags.
+A failed calculation leaves the head unchanged. A previous successful
+ingest stays committed. Use <code>close()</code> or a context manager.</li>
+</ul>
+<p>Deleting a record can leave a calculation without a required field.
+Use defaults or test membership in the callback if that is valid for
+your application. Otherwise the calculation fails and stays dirty.
+Handle a failed callback outside the transaction. Do not call the
+engine from a callback. Use the read context for tracked accesses.</p>
+<h2 id="commit-edits-and-results-together">Commit edits and results together</h2>
+<p>Use <code>recompute=True</code> with <code>patch</code> or <code>patch_many</code> to apply the edits
+and check all dirty outputs in dependency order. This includes pending
+work from earlier writes. Each function sees the new fields and the
+results of earlier calculations in the same batch. The engine saves
+one generation when the batch changes the graph. If the fields match
+and the graph is clean, it keeps the current generation.</p>
+<p>The report gives the generation, the changed field keys, an empty
+<code>dirty</code> list and a <code>processed</code> list. The last list includes outputs
+that the engine could reuse without a function call. If a required
+function is missing or raises an exception, the fields, results,
+dependencies and head stay as they were before the call. The engine
+cannot undo external actions of a function. Keep functions pure.</p>
+<h2 id="deferred-invalidation">Deferred invalidation</h2>
+<p>By default a patch returns the dirty output keys and leaves their
+calculations for later. With many readers of a single field the graph
+uses one bit per node to visit dependents once, including dependents
+that several paths reach. A sparse edit keeps the set of visited nodes
+small. Both paths return the same order. The engine reads keys directly
+from scheduled nodes and skips the stored result values when it builds
+the report.</p>
+<p>The store borrows changed nodes while it encodes a tracked delta. The
+transaction still saves the full node data and all outgoing edges of
+each changed node. A later process can open the dirty generation and
+call <code>recompute_dirty()</code> after it registers the functions.</p>
+<h2 id="batch-recompute">Batch recompute</h2>
+<p>Both <code>recompute_dirty()</code> and patches with <code>recompute=True</code> use the same
+batch plan. No Python API change is necessary. The engine resolves graph
+positions once, then checks each output after its inputs. Each function
+still runs separately. A nested calculation can finish a later output
+before its turn. The engine skips that call when it reaches the output.</p>
+<p>A read can reuse the last numeric, Boolean, null or absent field of the
+batch. The engine can also read a clean output from the old manifest
+when its key matches the request. It tracks each read, including cache
+hits. A change of branch records the new inputs. No read cache survives
+the batch.</p>
+<p>The engine groups up to 16,384 independent replacements. It checks
+the entire group before adding nodes and edges. It then updates the
+index of current output IDs and checks shared dependents once. A
+read of a pending result applies the group inside the transaction.
+Nested results are available immediately. Equal results keep their
+IDs and receive new manifests. Each group stays private until the
+transaction commits. A failure in a later group discards earlier
+groups in that transaction.</p>
+<h2 id="rust">Rust</h2>
+<p>See the <a href="rust.html">Rust guide</a> for read scopes, batch commits,
+copy-on-write pages and the complete example.</p>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/local.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="rust.html"><small>← Previous</small>Rust</a><a class="next" href="model-mode.html"><small>Next →</small>Model mode</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#use-an-mcp-client">Use an MCP client</a><a class="h2" href="#open-a-store">Open a store</a><a class="h2" href="#indexed-reads-and-patches-after-open">Indexed reads and patches after open</a><a class="h2" href="#ingest-full-snapshots">Ingest full snapshots</a><a class="h2" href="#change-selected-fields">Change selected fields</a><a class="h2" href="#calculate-and-refresh">Calculate and refresh</a><a class="h2" href="#commit-edits-and-results-together">Commit edits and results together</a><a class="h2" href="#deferred-invalidation">Deferred invalidation</a><a class="h2" href="#batch-recompute">Batch recompute</a><a class="h2" href="#rust">Rust</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

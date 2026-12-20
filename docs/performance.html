@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance · Elench</title>
+<meta name="description" content="Performance The local benchmark models orders with a price, unit count and tag.
+Each order has a subtotal and a bill. Every bill also depends on the
+same fee. A price edit changes two results. Th">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+  <a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>
+  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html">Upgrade from 0.1.x</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html" aria-current="page">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Reference</div>
+    <article><h1 id="performance">Performance</h1>
+<p>The local benchmark models orders with a price, unit count and tag.
+Each order has a subtotal and a bill. Every bill also depends on the
+same fee. A price edit changes two results. The fee can change all bills.</p>
+<h2 id="first-request">First request</h2>
+<p>Each measurement is a median of five trials on an Apple M1 Max with
+32 GiB of RAM, Rust 1.94.0 and a release build. Each worker opened a
+new process. The OS file cache stayed active. The test used local
+calculations without a model.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Local operation</th>
+<th style="text-align:right">10K nodes</th>
+<th style="text-align:right">100K nodes</th>
+<th style="text-align:right">1M nodes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open and read one manifest</td>
+<td style="text-align:right">10.43 ms</td>
+<td style="text-align:right">27.05 ms</td>
+<td style="text-align:right">126.17 ms</td>
+</tr>
+<tr>
+<td>Open, patch and refresh two outputs</td>
+<td style="text-align:right">14.58 ms</td>
+<td style="text-align:right">20.84 ms</td>
+<td style="text-align:right">69.92 ms</td>
+</tr>
+<tr>
+<td>Same edit with the graph in memory</td>
+<td style="text-align:right">5.03 ms</td>
+<td style="text-align:right">4.92 ms</td>
+<td style="text-align:right">7.62 ms</td>
+</tr>
+<tr>
+<td>Peak RSS for the first patch</td>
+<td style="text-align:right">9.22 MiB</td>
+<td style="text-align:right">27.77 MiB</td>
+<td style="text-align:right">173.14 MiB</td>
+</tr>
+</tbody>
+</table></div><p>At one million nodes the first price edit took 3,814.80 ms before
+the adjacency index and lazy patches. It took 69.92 ms with both
+changes. The smaller working set reduced peak memory from 962.06 MiB
+to 173.14 MiB. A process with an open graph pays a different cost.</p>
+<h2 id="write-costs">Write costs</h2>
+<p>The following results use the same one-million-node workload. They
+compare the point index alone with the point and adjacency indexes
+plus lazy edits.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Operation</th>
+<th style="text-align:right">Before</th>
+<th style="text-align:right">With both changes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Initial build</td>
+<td style="text-align:right">4.69 s</td>
+<td style="text-align:right">6.24 s</td>
+</tr>
+<tr>
+<td>Edit 2,000 prices and refresh</td>
+<td style="text-align:right">107.79 ms</td>
+<td style="text-align:right">113.16 ms</td>
+</tr>
+<tr>
+<td>Edit one fee and refresh 199,999 bills</td>
+<td style="text-align:right">1.55 s</td>
+<td style="text-align:right">2.75 s</td>
+</tr>
+<tr>
+<td>Edit the fee and defer refresh</td>
+<td style="text-align:right">401 ms</td>
+<td style="text-align:right">1,032 ms</td>
+</tr>
+<tr>
+<td>Allocated space after mixed edits</td>
+<td style="text-align:right">465 MiB</td>
+<td style="text-align:right">773 MiB</td>
+</tr>
+</tbody>
+</table></div><p>For a short process that changes a few records, measure startup and
+the first commit together. For large shared inputs, measure the full
+refresh and allocate space for both the graph and the saved indexes.
+The engine can <a href="local.html#indexed-reads-and-patches-after-open">load the full graph</a>
+for a checkpoint or a large update.</p>
+<h2 id="reproduce-the-measurements">Reproduce the measurements</h2>
+<p>Run the <a href="https://github.com/esshka/elench/blob/main/benchmarks/README.md#local-engine-scale">local scale benchmark</a>
+on macOS or Linux. The <a href="https://github.com/esshka/elench/blob/main/benchmarks/NOTEBOOK.md#persistent-adjacency-and-lazy-graph-mutations">notebook</a>
+lists the commits, checks, graph sizes and all three builds. Use
+<a href="https://github.com/esshka/elench/blob/main/benchmarks/analysis/adjacency.json">the trial data</a> to inspect
+individual times. These numbers describe this workload on one host.</p>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/performance.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="storage.html"><small>← Previous</small>Storage and recovery</a><a class="next" href="limitations.html"><small>Next →</small>Troubleshooting</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#first-request">First request</a><a class="h2" href="#write-costs">Write costs</a><a class="h2" href="#reproduce-the-measurements">Reproduce the measurements</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

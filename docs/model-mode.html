@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model mode · Elench</title>
+<meta name="description" content="Model mode Use HTTP mode to compare free text, generate a new plan or evaluate
+prompt rules. For records and calculations without model calls, use
+[local mode](local.md). A model store and a loca">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+  <a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>
+  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html">Upgrade from 0.1.x</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html" aria-current="page">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Use Elench</div>
+    <article><h1 id="model-mode">Model mode</h1>
+<p>Use HTTP mode to compare free text, generate a new plan or evaluate
+prompt rules. For records and calculations without model calls, use
+<a href="local.html">local mode</a>. A model store and a local store need separate
+paths.</p>
+<h2 id="select-the-providers">Select the providers</h2>
+<p>All model inference is external, through HTTP APIs, behind two traits:
+<code>System1Oracle</code> and <code>System2Oracle</code>. A third trait, <code>EmbeddingOracle</code>, gives
+text vectors to the optional hybrid retriever. Deterministic mocks serve the
+tests. Tests that require live services have the <code>#[ignore]</code> attribute.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Role</th>
+<th>Client</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>System 1</td>
+<td><code>TypeSafeJevClient</code>: Jev from TypeSafe, pinned id <code>jev-1.16.0</code></td>
+<td>Fast, calibrated, typed judgments (<code>Choice</code>, <code>Score</code>, <code>Noul</code>): edge class, early cutoff, rule routing, score of a run step</td>
+</tr>
+<tr>
+<td>System 1, with no Jev key</td>
+<td><code>OpenAiSystem1Client</code>: a server with the OpenAI chat completions API and structured outputs</td>
+<td>The same judgments. Each value is the estimate of a general model. It is not calibrated as a Jev value is</td>
+</tr>
+<tr>
+<td>System 2</td>
+<td><code>OpenAiCompatClient</code>: a server with the OpenAI chat completions API and structured outputs</td>
+<td>Task runs, rebuild of dirty derived memories, rule edits</td>
+</tr>
+<tr>
+<td>Embeddings, optional</td>
+<td><code>OpenAiEmbeddingClient</code>: a server with the OpenAI embeddings API</td>
+<td>One vector for each text, for the hybrid retriever</td>
+</tr>
+</tbody>
+</table></div><p>The Jev client rejects an alias that can move, such as <code>jev-latest</code>. The
+System 2 client cannot know if a model id can move, so the caller must give a
+pinned id. It rejects an empty id. <code>Cached</code> wraps an oracle and reads each
+answer from the API cache if the same call was made before. The cache key has
+the client version, the method name and all arguments. The version of the Jev
+client is the model id and a prompt-set version. The version of the System 2
+client also has the server URL, <code>task_temperature</code> and <code>extra_body</code>.</p>
+<p><code>OpenAiSystem1Client</code> sends one request for each item of a call, with
+temperature 0 and a strict JSON schema. Thus the answer for an item does not
+change with the other items of the call. The client rejects a value that is
+not in <code>[0, 1]</code>, and it divides the four edge probabilities by their sum. It
+rejects four edge probabilities with a sum below 0.5, because a division by a
+low sum makes a low probability high. Its version has the client kind
+(<code>openai-s1</code>), a prompt-set version, the server URL, the model id and
+<code>extra_body</code>. It rejects an empty model id. The sections below say Jev for
+System 1.</p>
+<p><code>OpenAiEmbeddingClient</code> rejects an empty model id too. It rejects a response
+with an empty vector, or with a value that is not a finite number. It also
+rejects a vector with a length that is different from <code>dimensions</code> or from
+the other vectors. Its version has the client kind (<code>openai-embed</code>), the
+server URL, the model id and <code>dimensions</code>.</p>
+<p>Each client tries a request again after a connection error, an error while
+the body is read, or a timeout (one time). It also tries again after the
+statuses 408, 429, 500, 502, 503, 504 and 529.</p>
+<h2 id="python-clients">Python clients</h2>
+<p>The examples in this section require credentials. Use a pinned model ID
+from your provider. Each alternative assumes a closed engine and the
+configuration dictionaries from the first example.</p>
+<p>An engine with real oracles. Python gives each endpoint, so a benchmark script
+can change the provider with no new build:</p>
+<div class="sample"><div class="caption">python<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">elench</span>
+
+<span class="n">jev_config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;api_key&quot;</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;TYPESAFE_API_KEY&quot;</span><span class="p">]}</span>
+<span class="n">llm_config</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;api_key&quot;</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;LLM_API_KEY&quot;</span><span class="p">],</span>
+    <span class="s2">&quot;model_id&quot;</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;ELENCH_LLM_MODEL&quot;</span><span class="p">],</span>
+    <span class="s2">&quot;base_url&quot;</span><span class="p">:</span> <span class="s2">&quot;https://api.openai.com/v1&quot;</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">engine</span> <span class="o">=</span> <span class="n">elench</span><span class="o">.</span><span class="n">Engine</span><span class="o">.</span><span class="n">with_http</span><span class="p">(</span>
+    <span class="s2">&quot;elench.redb&quot;</span><span class="p">,</span> <span class="n">jev_config</span><span class="p">,</span> <span class="n">llm_config</span><span class="p">,</span>
+    <span class="p">{</span><span class="s2">&quot;early_cutoff_threshold&quot;</span><span class="p">:</span> <span class="mf">0.85</span><span class="p">},</span>
+<span class="p">)</span>
+<span class="n">fact</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">ingest_fact</span><span class="p">(</span><span class="s2">&quot;The office is in Paris.&quot;</span><span class="p">,</span> <span class="s2">&quot;user&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">plan</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">add_derived</span><span class="p">(</span><span class="s2">&quot;Book a train to Paris.&quot;</span><span class="p">,</span> <span class="p">[</span><span class="n">fact</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]],</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="n">lock</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">build_context_lock</span><span class="p">(</span><span class="s2">&quot;The user plans a trip.&quot;</span><span class="p">,</span> <span class="s2">&quot;Where is the office?&quot;</span><span class="p">)</span>
+<span class="n">engine</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</code></pre></div><p>The System 2 dict can have <code>extra_body</code>. Its fields go into each request with
+no change. Use it for an option that only one server has, for example
+<code>{&quot;provider&quot;: {&quot;require_parameters&quot;: True}}</code> on OpenRouter.</p>
+<p>For System 1 with no Jev key, give <code>&quot;kind&quot;: &quot;openai&quot;</code> in the first dict. Then
+the dict has the keys of the System 2 dict, but not <code>task_temperature</code>:</p>
+<div class="sample"><div class="caption">python<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="n">system1</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;kind&quot;</span><span class="p">:</span> <span class="s2">&quot;openai&quot;</span><span class="p">,</span> <span class="s2">&quot;api_key&quot;</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;LLM_API_KEY&quot;</span><span class="p">],</span> <span class="s2">&quot;model_id&quot;</span><span class="p">:</span> <span class="s2">&quot;a-pinned-model-id&quot;</span><span class="p">}</span>
+<span class="n">engine</span> <span class="o">=</span> <span class="n">elench</span><span class="o">.</span><span class="n">Engine</span><span class="o">.</span><span class="n">with_http</span><span class="p">(</span><span class="s2">&quot;elench.redb&quot;</span><span class="p">,</span> <span class="n">system1</span><span class="p">,</span> <span class="n">llm_config</span><span class="p">)</span>
+</code></pre></div><p>With <code>embed_config</code>, the engine uses the hybrid retriever (see
+<a href="architecture.html#retrieval">Retrieval</a>). The dict has <code>api_key</code>, <code>model_id</code> and, if
+necessary, <code>base_url</code>, <code>dimensions</code>, <code>rrf_k</code> and <code>min_cosine</code>. Without it,
+the retriever is BM25:</p>
+<div class="sample"><div class="caption">python<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="n">embed</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;api_key&quot;</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;LLM_API_KEY&quot;</span><span class="p">],</span> <span class="s2">&quot;model_id&quot;</span><span class="p">:</span> <span class="s2">&quot;a-pinned-embedding-model-id&quot;</span><span class="p">}</span>
+<span class="n">engine</span> <span class="o">=</span> <span class="n">elench</span><span class="o">.</span><span class="n">Engine</span><span class="o">.</span><span class="n">with_http</span><span class="p">(</span><span class="s2">&quot;elench.redb&quot;</span><span class="p">,</span> <span class="n">jev_config</span><span class="p">,</span> <span class="n">llm_config</span><span class="p">,</span> <span class="n">embed_config</span><span class="o">=</span><span class="n">embed</span><span class="p">)</span>
+</code></pre></div><p>By default, the answers of the model calls go into the engine store. To keep
+them in a file of their own, give an <code>ApiCache</code>:</p>
+<div class="sample"><div class="caption">python<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="n">cache</span> <span class="o">=</span> <span class="n">elench</span><span class="o">.</span><span class="n">ApiCache</span><span class="p">(</span><span class="s2">&quot;api_cache.redb&quot;</span><span class="p">)</span>
+<span class="n">engine</span> <span class="o">=</span> <span class="n">elench</span><span class="o">.</span><span class="n">Engine</span><span class="o">.</span><span class="n">with_http</span><span class="p">(</span><span class="s2">&quot;elench.redb&quot;</span><span class="p">,</span> <span class="n">jev_config</span><span class="p">,</span> <span class="n">llm_config</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">cache</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">cache</span><span class="o">.</span><span class="n">stats</span><span class="p">())</span>  <span class="c1"># {&quot;hits&quot;: ..., &quot;misses&quot;: ...}</span>
+</code></pre></div><p>Many engines of one process can use one <code>ApiCache</code>. The answers stay when an
+engine store is erased, and a second experiment with different thresholds
+makes no new call for the same question. Only one process can have the file
+open. <code>cache.close()</code> releases the file, after each engine that uses the cache
+is closed too. <code>with elench.ApiCache(path) as cache:</code> closes the cache at the
+end.</p>
+<p><code>Engine.with_mocks(store_path, tables=None, thresholds=None)</code> makes an engine
+that answers from tables and makes no network call. The Python tests use it. With the key
+<code>embeddings</code> in the tables (a list of <code>[text, vector]</code>), the engine uses the
+hybrid retriever with these vectors.</p>
+<h2 id="python-method-reference">Python method reference</h2>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Method</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ingest_fact(text, source, event_time, gen_time, trust=1.0, relate=True)</code></td>
+<td><code>id</code>, <code>generation</code>, <code>edges</code>, <code>dirtied</code></td>
+</tr>
+<tr>
+<td><code>ingest_batch(facts, gen_time)</code></td>
+<td><code>generation</code>, and <code>facts</code>: one <code>id</code>, <code>edges</code>, <code>dirtied</code> for each fact. Each fact is a dict with <code>text</code>, <code>source</code>, <code>event_time</code> and, if necessary, <code>trust</code> and <code>relate</code></td>
+</tr>
+<tr>
+<td><code>add_derived(text, manifest_ids, event_time, gen_time)</code></td>
+<td><code>id</code>, <code>generation</code></td>
+</tr>
+<tr>
+<td><code>add_rule(text, token_cost, gen_time)</code></td>
+<td><code>id</code>, <code>generation</code></td>
+</tr>
+<tr>
+<td><code>recompute_dirty(gen_time)</code></td>
+<td><code>generation</code>, <code>unchanged</code>, <code>kept</code>, <code>replaced</code></td>
+</tr>
+<tr>
+<td><code>build_context_lock(compact_state, query, max_tokens=None, now=None, history_depth=1)</code></td>
+<td><code>generation</code>, <code>active_nodes</code> (id, kind, text, <code>replaces</code>: the nodes that the node superseded), <code>dropped_conflicts</code></td>
+</tr>
+<tr>
+<td><code>run_task(query, instructions=&quot;&quot;, max_tokens=None, now=None, history_depth=1, runner=None, runner_version=None)</code></td>
+<td><code>answer</code>, <code>steps</code>, <code>lock</code>: one deterministic run of the task with the served context. It changes nothing. <code>instructions</code> is text that the run gets after the query: it routes no rule and retrieves no fact</td>
+</tr>
+<tr>
+<td><code>evolve_rules_step(query, goal, evaluator, gen_time, instructions=&quot;&quot;, runner=None, runner_version=None)</code></td>
+<td><code>v_pre</code>, <code>probe</code>, <code>evidence</code>, <code>edits</code>, <code>outcome</code>, <code>tries</code>, <code>generation</code></td>
+</tr>
+<tr>
+<td><code>rules()</code></td>
+<td>the active rules: <code>id</code>, <code>text</code>, <code>trials</code>, <code>mean</code>, <code>lcb</code>, <code>token_cost</code> for each</td>
+</tr>
+<tr>
+<td><code>prune_rules(max_rules, min_trials, gen_time)</code></td>
+<td><code>retired</code> (rule ids), <code>generation</code></td>
+</tr>
+<tr>
+<td><code>rollback(target_gen)</code></td>
+<td><code>None</code></td>
+</tr>
+<tr>
+<td><code>head_generation()</code></td>
+<td>a number or <code>None</code></td>
+</tr>
+<tr>
+<td><code>graph_stats()</code></td>
+<td><code>head_generation</code>, and the counts <code>nodes</code>, <code>facts</code>, <code>derived</code>, <code>rules</code>, <code>retired</code>, <code>edges</code> and <code>superseded</code>. <code>dirty</code> is the number of nodes that wait for a rebuild</td>
+</tr>
+<tr>
+<td><code>dirty_derived()</code></td>
+<td>the derived memories that wait for a rebuild, sorted by id: <code>id</code>, <code>text</code>, <code>timestamp</code>, <code>manifest_ids</code>, <code>superseded_dependencies</code> and <code>dirty_dependencies</code> for each</td>
+</tr>
+<tr>
+<td><code>get_node(node_id, history_depth=1)</code></td>
+<td>all data of one node: <code>id</code>, <code>kind</code>, <code>text</code>, the fields of its kind, <code>superseded</code>, <code>edges</code> and <code>replaces</code></td>
+</tr>
+<tr>
+<td><code>list_nodes(kind=None, include_superseded=False, limit=50)</code></td>
+<td>the nodes, the newest first, then in id order: <code>id</code>, <code>kind</code>, <code>text</code>, <code>timestamp</code> and <code>superseded</code> for each. A rule has no time, so the rules come last. <code>kind</code> is <code>fact</code>, <code>derived</code> or <code>rule</code></td>
+</tr>
+<tr>
+<td><code>cache_stats()</code></td>
+<td><code>hits</code> and <code>misses</code> of the API cache that the engine uses</td>
+</tr>
+<tr>
+<td><code>llm_usage()</code></td>
+<td><code>calls</code>, <code>prompt_tokens</code>, <code>completion_tokens</code>, <code>reasoning_tokens</code> and <code>cost</code> of the System 2 requests of the engine. An answer from the cache is not in the sums</td>
+</tr>
+<tr>
+<td><code>close()</code></td>
+<td><code>None</code>. It releases the store file. <code>with Engine.with_http(...) as engine:</code> closes the engine at the end</td>
+</tr>
+</tbody>
+</table></div><p>Rules of the binding:</p>
+<ul>
+<li>Each result is a plain dict, a list, a number or <code>None</code>. A node id is 64
+hexadecimal characters.</li>
+<li>Each method that can take time releases the GIL while it works. Calls on
+one engine run one after the other.</li>
+<li><code>evaluator</code> is a callable <code>(answer, steps) -&gt; float</code> in <code>[0, 1]</code>. It must
+not call its engine. An exception in it comes back to the caller.</li>
+<li><code>compact_state</code> routes the rules. <code>query</code> retrieves the facts. <code>now</code> is
+necessary only if <code>recency_half_life</code> is set.</li>
+<li>An unknown key in a config dict is a <code>ValueError</code>. A threshold that is out
+of its range is a <code>ValueError</code> too.</li>
+<li>One store file can be open in one engine only.</li>
+</ul>
+<h2 id="mcp-server">MCP server</h2>
+<p><code>elench-mcp</code> gives the engine to an agent through the Model Context Protocol
+(MCP), version <code>2025-03-26</code>. It reads JSON-RPC messages from stdin and writes
+the answers to stdout.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.2.0
+elench-mcp<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb<span class="w">  </span><span class="c1"># structured data and saved formulas</span>
+elench-mcp<span class="w"> </span>--mock<span class="w"> </span>--store<span class="w"> </span>/tmp/elench.redb<span class="w">     </span><span class="c1"># no network call, no API key</span>
+elench-mcp<span class="w"> </span>--help<span class="w">                              </span><span class="c1"># all flags and variables</span>
+</code></pre></div><p>Use <code>--local</code> or <code>ELENCH_MODE=local</code> for <a href="local-mcp.html">local operations</a>.
+The two servers use the same Rust formula evaluator. The test mode
+<code>--mock</code> uses simulated model responses. With no mode selection,
+the server keeps its HTTP default.</p>
+<h3 id="http-and-mock-tools">HTTP and mock tools</h3>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Tool</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>elench_ingest_fact</code>, <code>elench_ingest_batch</code></td>
+<td>Add facts. A batch writes one generation.</td>
+</tr>
+<tr>
+<td><code>elench_add_derived</code></td>
+<td>Adds a conclusion with the ids of the items that it uses</td>
+</tr>
+<tr>
+<td><code>elench_recompute_dirty</code></td>
+<td>Builds the stale conclusions again</td>
+</tr>
+<tr>
+<td><code>elench_build_context_lock</code></td>
+<td>Selects the context for one task. It changes nothing.</td>
+</tr>
+<tr>
+<td><code>elench_add_rule</code>, <code>elench_rules</code>, <code>elench_prune_rules</code></td>
+<td>The playbook of rules</td>
+</tr>
+<tr>
+<td><code>elench_rollback</code></td>
+<td>Moves the head to a stored generation</td>
+</tr>
+<tr>
+<td><code>elench_graph_stats</code>, <code>elench_cache_stats</code></td>
+<td>Counts</td>
+</tr>
+<tr>
+<td><code>elench_list_dirty</code>, <code>elench_get_node</code>, <code>elench_list_nodes</code></td>
+<td>Show the stale conclusions, one item with all its data, and a list of items. They change nothing.</td>
+</tr>
+</tbody>
+</table></div><ul>
+<li>Each result is the JSON value of the Python method that the tool calls,
+as text and as <code>structuredContent</code>. A list is in an object (<code>rules</code>,
+<code>dirty</code>, <code>nodes</code>), and <code>elench_rollback</code> gives <code>head_generation</code>. A bad
+call is a result with <code>isError</code>.</li>
+<li>The resources <code>elench://graph/stats</code>, <code>elench://rules</code> and
+<code>elench://graph/dirty</code> give the same values as their tools.</li>
+<li>The two servers can write a small number in different forms. The Python
+server writes <code>1e-07</code> and <code>5e-05</code>, and <code>elench-mcp</code> writes <code>1e-7</code> and
+<code>0.00005</code>. The values are the same. All other bytes of the answers are
+the same.</li>
+<li>A call that gives no time uses the time of the call.</li>
+<li>In HTTP mode, <code>ELENCH_LLM_MODEL</code> and a key for System 2 are necessary.
+The key is <code>LLM_API_KEY</code>. If it has no value, the key is
+<code>OPEN_ROUTER_API_KEY</code>, then <code>OPENAI_API_KEY</code>. <code>TYPESAFE_API_KEY</code> is
+necessary only if System 1 is Jev.</li>
+<li>With <code>ELENCH_S1_MODEL</code>, System 1 is a model on a server with the OpenAI chat
+completions API, and <code>TYPESAFE_API_KEY</code> is not necessary. The defaults are
+the key and the server of System 2. <code>ELENCH_S1_MODE</code> (<code>jev</code> or <code>openai</code>)
+selects System 1 directly. <code>ELENCH_S1_EXTRA_BODY</code> is a JSON object
+that goes into each System 1 request. System 1 does not get the object of
+<code>ELENCH_LLM_EXTRA_BODY</code>, because the two servers can be different.</li>
+<li>With <code>ELENCH_EMBED_MODEL</code>, the retrieval uses BM25 and the embeddings of a
+server with the OpenAI embeddings API. The defaults are the key and the
+server of System 2. Without it, the retrieval is BM25 only.
+<code>ELENCH_EMBED_MIN_COSINE</code> (default 0.25) and <code>ELENCH_EMBED_RRF_K</code> (default
+60) set the two values of the hybrid retriever.</li>
+<li>One process can have a store file open at a time. A second server on the
+same file stops with an error that says so.</li>
+</ul>
+<p><code>crates/py-bridge/tools/elench_mcp.py</code> is the same server on the Python
+module, with the standard library only. A test runs one session against the
+two servers and compares the bytes of their answers.</p>
+<p>The instructions of the server give the agent the order of the steps, and
+each tool has its own text. No skill is necessary.</p>
+<p>The folder <a href="https://github.com/esshka/elench/blob/main/plugin/README.md"><code>plugin/</code></a> has a plugin for agents: the MCP
+server configuration and one rule that tells the agent when to call the
+tools. Its README has the setup for Antigravity, Claude Code and Cursor.</p>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/model-mode.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="local.html"><small>← Previous</small>Local data</a><a class="next" href="examples-orders.html"><small>Next →</small>Order totals</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#select-the-providers">Select the providers</a><a class="h2" href="#python-clients">Python clients</a><a class="h2" href="#python-method-reference">Python method reference</a><a class="h2" href="#mcp-server">MCP server</a><a class="h3" href="#http-and-mock-tools">HTTP and mock tools</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

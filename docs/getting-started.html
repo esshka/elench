@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started · Elench</title>
+<meta name="description" content="Getting started Choose one interface. Python and Rust run in your application. An MCP
+client starts the server as a separate process. Local calculations
+need no model or network connection after ">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+  <a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>
+  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html" aria-current="page">Quick start</a>
+    <a href="migration.html">Upgrade from 0.1.x</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Start here</div>
+    <article><h1 id="getting-started">Getting started</h1>
+<p>Choose one interface. Python and Rust run in your application. An MCP
+client starts the server as a separate process. Local calculations
+need no model or network connection after installation.</p>
+<h2 id="python">Python</h2>
+<p>Use Python 3.10 or later in a virtual environment. Install the published
+wheel for your platform. A source build also needs Rust 1.90 or later,
+a C++ compiler and libclang.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>elench-py<span class="o">==</span><span class="m">0</span>.2.0
+</code></pre></div><p>Run the following program. It creates a temporary store. The same order
+costs 200 before the update and 220 after it.</p>
+<div class="sample"><div class="caption">python<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">tempfile</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporaryDirectory</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">elench</span>
+
+<span class="k">with</span> <span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">folder</span><span class="p">,</span> <span class="n">elench</span><span class="o">.</span><span class="n">Engine</span><span class="o">.</span><span class="n">local</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span> <span class="o">/</span> <span class="s2">&quot;shop.redb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">db</span><span class="p">:</span>
+    <span class="n">db</span><span class="o">.</span><span class="n">ingest</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="p">[{</span><span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot;price&quot;</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span> <span class="s2">&quot;units&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="p">}])</span>
+
+    <span class="nd">@db</span><span class="o">.</span><span class="n">derived</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">subtotal</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span>
+        <span class="n">row</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">row</span><span class="o">.</span><span class="n">price</span> <span class="o">*</span> <span class="n">row</span><span class="o">.</span><span class="n">units</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="n">subtotal</span><span class="p">())</span>
+    <span class="n">db</span><span class="o">.</span><span class="n">patch</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;price&quot;</span><span class="p">:</span> <span class="mi">110</span><span class="p">},</span> <span class="n">recompute</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">db</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;subtotal&quot;</span><span class="p">))</span>
+</code></pre></div><p>Continue with <a href="python.html">Python callbacks</a> or <a href="local.html#ingest-full-snapshots">file imports</a>.</p>
+<h2 id="mcp-client">MCP client</h2>
+<p>Install the Rust program with Rust 1.90 or later, a C++ compiler and
+libclang. The executable must be on the client's PATH.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.2.0
+</code></pre></div><p>Add the following entry to the client configuration. Replace the path
+with an absolute path on the client machine.</p>
+<div class="sample"><div class="caption">json<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;mcpServers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;elench&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;elench-mcp&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;args&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;--local&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;--store&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;/absolute/path/to/project/.elench/local.redb&quot;</span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div><p>Ask the client to call <code>elench_status</code>. On a new file the mode is
+<code>local</code> and the head generation is null. To test without a client,
+run the <a href="local-mcp.html#complete-stdio-session">complete stdio session</a>.
+See <a href="https://github.com/esshka/elench/blob/main/plugin/README.md">plugin setup</a> for other client configurations.</p>
+<h2 id="rust">Rust</h2>
+<p>In a Cargo project, add the runtime and the JSON library.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>add<span class="w"> </span>elench-runtime@0.2.0<span class="w"> </span>serde_json@1
+</code></pre></div><p>Copy the <a href="rust.html#track-a-calculation">Rust example</a> to <code>src/main.rs</code>
+and run <code>cargo run</code>. It checks both the original and the updated price.</p>
+<h2 id="keep-the-data">Keep the data</h2>
+<p>Use a persistent file path in place of the temporary directory. Only one
+engine can open that path at a time. Close the application before you
+open the file with another process. Use separate files for model and
+local data. See <a href="migration.html">Migration</a> before upgrading a 0.1.x store.</p>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/getting-started.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="index.html"><small>← Previous</small>Overview</a><a class="next" href="migration.html"><small>Next →</small>Upgrade from 0.1.x</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#python">Python</a><a class="h2" href="#mcp-client">MCP client</a><a class="h2" href="#rust">Rust</a><a class="h2" href="#keep-the-data">Keep the data</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

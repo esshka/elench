@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rust guide · Elench</title>
+<meta name="description" content="Rust guide Use the published runtime in an application. The Rust crate name has
+an underscore in source code and a hyphen in Cargo commands.">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+  <a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>
+  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html">Upgrade from 0.1.x</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="rust.html" aria-current="page">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Use Elench</div>
+    <article><h1 id="rust-guide">Rust guide</h1>
+<p>Use the published runtime in an application. The Rust crate name has
+an underscore in source code and a hyphen in Cargo commands.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>add<span class="w"> </span>elench-runtime@0.2.0<span class="w"> </span>serde_json@1
+</code></pre></div><h2 id="track-a-calculation">Track a calculation</h2>
+<p>The runtime accepts records as ordered maps. Applications can use the
+same read scopes without Python. A batch can contain nested scopes.
+<code>finish</code> adds the inner output as a dependency of its parent.
+Commit the batch only after all calculations succeed.</p>
+<div class="sample"><div class="caption">rust<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="k">use</span><span class="w"> </span><span class="n">elench_runtime</span><span class="p">::</span><span class="n">local</span><span class="p">::{</span><span class="n">Key</span><span class="p">,</span><span class="w"> </span><span class="n">LocalEngine</span><span class="p">,</span><span class="w"> </span><span class="n">LocalError</span><span class="p">,</span><span class="w"> </span><span class="n">Records</span><span class="p">};</span>
+<span class="k">use</span><span class="w"> </span><span class="n">serde_json</span><span class="p">::</span><span class="n">json</span><span class="p">;</span>
+
+<span class="k">fn</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">LocalError</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">engine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LocalEngine</span><span class="p">::</span><span class="n">open</span><span class="p">(</span><span class="s">&quot;local.redb&quot;</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">records</span><span class="p">:</span><span class="w"> </span><span class="nc">Records</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">serde_json</span><span class="p">::</span><span class="n">from_value</span><span class="p">(</span><span class="n">json</span><span class="o">!</span><span class="p">({</span><span class="s">&quot;A&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="s">&quot;price&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">}}))</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="n">engine</span><span class="p">.</span><span class="n">ingest_document</span><span class="p">(</span><span class="s">&quot;orders&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">records</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Key</span><span class="p">::</span><span class="n">output</span><span class="p">(</span><span class="s">&quot;price&quot;</span><span class="p">,</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="s">&quot;A&quot;</span><span class="p">));</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">batch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">engine</span><span class="p">.</span><span class="n">batch</span><span class="p">();</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">batch</span><span class="p">.</span><span class="n">output</span><span class="p">(</span><span class="o">&amp;</span><span class="n">key</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">is_none</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">batch</span><span class="p">.</span><span class="n">begin</span><span class="p">(</span><span class="n">key</span><span class="p">.</span><span class="n">clone</span><span class="p">())</span><span class="o">?</span><span class="p">;</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">price</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">batch</span><span class="p">.</span><span class="n">field</span><span class="p">(</span><span class="s">&quot;orders&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;A&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;price&quot;</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">unwrap_or</span><span class="p">(</span><span class="n">json</span><span class="o">!</span><span class="p">(</span><span class="mi">0</span><span class="p">));</span>
+<span class="w">        </span><span class="n">batch</span><span class="p">.</span><span class="n">finish</span><span class="p">(</span><span class="n">price</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">engine</span><span class="p">.</span><span class="n">commit</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">engine</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="o">&amp;</span><span class="n">key</span><span class="p">)</span><span class="o">?</span><span class="p">,</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">json</span><span class="o">!</span><span class="p">(</span><span class="mi">100</span><span class="p">)));</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">edits</span><span class="p">:</span><span class="w"> </span><span class="nc">Records</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">serde_json</span><span class="p">::</span><span class="n">from_value</span><span class="p">(</span><span class="n">json</span><span class="o">!</span><span class="p">({</span><span class="s">&quot;A&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="s">&quot;price&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">120</span><span class="p">}}))</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">report</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">engine</span><span class="p">.</span><span class="n">patch_many_and_recompute</span><span class="p">(</span><span class="s">&quot;orders&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">edits</span><span class="p">,</span><span class="w"> </span><span class="o">|</span><span class="n">batch</span><span class="p">,</span><span class="w"> </span><span class="n">output</span><span class="o">|</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">output</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">key</span><span class="p">);</span>
+<span class="w">        </span><span class="nb">Ok</span><span class="p">(</span><span class="n">batch</span><span class="p">.</span><span class="n">field</span><span class="p">(</span><span class="s">&quot;orders&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;A&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;price&quot;</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">unwrap_or</span><span class="p">(</span><span class="n">json</span><span class="o">!</span><span class="p">(</span><span class="mi">0</span><span class="p">)))</span>
+<span class="w">    </span><span class="p">})</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">report</span><span class="p">.</span><span class="n">processed</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="n">key</span><span class="p">.</span><span class="n">clone</span><span class="p">()]);</span>
+<span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">engine</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="o">&amp;</span><span class="n">key</span><span class="p">)</span><span class="o">?</span><span class="p">,</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">json</span><span class="o">!</span><span class="p">(</span><span class="mi">120</span><span class="p">)));</span>
+<span class="w">    </span><span class="nb">Ok</span><span class="p">(())</span>
+<span class="p">}</span>
+</code></pre></div><h2 id="refresh-a-batch">Refresh a batch</h2>
+<p>Use <code>patch_and_recompute</code> for one record. Both atomic methods open the
+read scope for each calculation. Read inputs from the batch and return
+the value or an error. For previously committed edits, pass the same
+callback to <code>engine.recompute_dirty(calculate)</code>.</p>
+<p>To control the loop, call <code>prepare_patch</code> or <code>batch</code>. Call
+<code>batch.next_recompute()?</code> until it returns <code>None</code>. For <code>Some((key, true))</code>,
+read inputs and call <code>batch.finish(value)?</code> in the open scope. For
+<code>Some((_, false))</code>, continue to the next item. Commit the batch once.
+The engine rejects an incomplete refresh. On any error, drop the batch.</p>
+<h2 id="memory-and-transactions">Memory and transactions</h2>
+<p>A batch belongs to the state from which it started. A write or rollback
+makes outstanding batches stale. Drop a batch to discard it. The engine
+reconstructs the current index when it loads the full graph.
+It keeps the graph in memory. A batch shares pages with the original
+graph and the current record index. The first write copies the page
+directory and affected pages. A graph page holds up to 64 nodes, their
+links and separate bit masks for dirty and superseded nodes. Incoming
+and outgoing edges share four slots per node. Larger lists can grow
+independently. A page copy shares those lists and the node payloads
+until they change. Opening a generation moves the decoded nodes into
+the graph. The ordered indexes split full pages before insertion. Each
+page holds up to 128 entries. Changes to
+a shared input with many readers can still touch most graph pages.
+The current index uses three string pools. One holds document and
+function names, one holds record IDs and function arguments, and one
+holds field names. Each distinct string in a pool gets a 32-bit symbol.
+The index stores those symbols in its keys. Looking up an unknown key
+does not add strings. A batch shares the original pools until it adds
+a string. A discarded batch cannot extend its parent.</p>
+<p>Symbols are private to one state. Opening or rolling back a generation
+rebuilds them from the current nodes. Their numbers can change. The
+public API, payloads, hashes, reports and stored snapshots use the
+original strings. The pools do not change text in facts, calculations
+or source tags. A workload with few repeated keys can get less benefit
+because the pools need their own indexes.
+This mode does not infer relations from arbitrary prose or monitor files
+for changes.</p>
+<h2 id="run-the-complete-example">Run the complete example</h2>
+<p><a href="https://github.com/esshka/elench/blob/main/examples/rust/src/main.rs">The standalone Rust project</a> calculates
+a subtotal, closes the store, opens it lazily and updates a price.
+Run it from the repository root.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>run<span class="w"> </span>--locked<span class="w"> </span>--manifest-path<span class="w"> </span>examples/rust/Cargo.toml
+</code></pre></div><p>The output is <code>Subtotal 200 -&gt; 220</code>. The program checks that the small
+edit did not load the full graph. See <a href="https://docs.rs/elench-runtime/0.2.0/elench_runtime/local/">the runtime API</a>.</p>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/rust.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="local-mcp.html"><small>← Previous</small>MCP server</a><a class="next" href="local.html"><small>Next →</small>Local data</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#track-a-calculation">Track a calculation</a><a class="h2" href="#refresh-a-batch">Refresh a batch</a><a class="h2" href="#memory-and-transactions">Memory and transactions</a><a class="h2" href="#run-the-complete-example">Run the complete example</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

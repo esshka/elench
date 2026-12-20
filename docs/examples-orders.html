@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculate a bill · Elench</title>
+<meta name="description" content="Calculate a bill A customer buys two units at $100 each. The initial fee is $5. Increase the price and then change only the fee.">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+  <a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>
+  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html">Upgrade from 0.1.x</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html" aria-current="page">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Examples</div>
+    <article><h1 id="calculate-a-bill">Calculate a bill</h1>
+<p>A customer buys two units at $100 each. The initial fee is $5. Increase the price and then change only the fee.</p>
+<h2 id="run-the-example">Run the example</h2>
+<p>Install <a href="getting-started.html#python">the Python package</a>. Run this command from the repository root.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>python<span class="w"> </span>examples/orders.py
+</code></pre></div><h2 id="expected-result">Expected result</h2>
+<div class="sample"><div class="caption">text<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>Bill 205 -&gt; 225 -&gt; 230
+</code></pre></div><p>The first patch runs the subtotal and bill functions. The second patch reuses the subtotal. The program checks the processed keys and reads the final bill after it reopens the store.</p>
+<h2 id="source">Source</h2>
+<p><a href="https://github.com/esshka/elench/blob/main/examples/orders.py">Open the complete program</a>. The example uses a temporary store.</p>
+<div class="sample"><div class="caption">python<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="sd">&quot;&quot;&quot;Change one price, then change only the fee.&quot;&quot;&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">tempfile</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporaryDirectory</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">elench</span>
+
+<span class="k">with</span> <span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">folder</span><span class="p">:</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span> <span class="o">/</span> <span class="s2">&quot;orders.redb&quot;</span>
+    <span class="k">with</span> <span class="n">elench</span><span class="o">.</span><span class="n">Engine</span><span class="o">.</span><span class="n">local</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">engine</span><span class="p">:</span>
+        <span class="n">engine</span><span class="o">.</span><span class="n">ingest</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="p">[{</span><span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot;price&quot;</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span> <span class="s2">&quot;units&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">&quot;fee&quot;</span><span class="p">:</span> <span class="mi">5</span><span class="p">}])</span>
+
+        <span class="nd">@engine</span><span class="o">.</span><span class="n">derived</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">subtotal</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">item</span><span class="p">):</span>
+            <span class="n">order</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">order</span><span class="o">.</span><span class="n">price</span> <span class="o">*</span> <span class="n">order</span><span class="o">.</span><span class="n">units</span>
+
+        <span class="nd">@engine</span><span class="o">.</span><span class="n">derived</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">bill</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">item</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">ctx</span><span class="o">.</span><span class="n">output</span><span class="p">(</span><span class="s2">&quot;subtotal&quot;</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span> <span class="o">+</span> <span class="n">ctx</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span><span class="o">.</span><span class="n">fee</span>
+
+        <span class="k">assert</span> <span class="n">bill</span><span class="p">(</span><span class="s2">&quot;A&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="mi">205</span>
+        <span class="n">update</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">patch</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;price&quot;</span><span class="p">:</span> <span class="mi">110</span><span class="p">},</span> <span class="n">recompute</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">assert</span> <span class="p">[</span><span class="n">k</span><span class="p">[</span><span class="s2">&quot;name&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">update</span><span class="p">[</span><span class="s2">&quot;processed&quot;</span><span class="p">]]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">&quot;subtotal&quot;</span><span class="p">,</span> <span class="s2">&quot;bill&quot;</span><span class="p">]</span>
+        <span class="k">assert</span> <span class="n">engine</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;bill&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="mi">225</span>
+        <span class="n">update</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">patch</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;fee&quot;</span><span class="p">:</span> <span class="mi">10</span><span class="p">},</span> <span class="n">recompute</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">assert</span> <span class="p">[</span><span class="n">k</span><span class="p">[</span><span class="s2">&quot;name&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">update</span><span class="p">[</span><span class="s2">&quot;processed&quot;</span><span class="p">]]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">&quot;bill&quot;</span><span class="p">]</span>
+
+    <span class="k">with</span> <span class="n">elench</span><span class="o">.</span><span class="n">Engine</span><span class="o">.</span><span class="n">local</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">reader</span><span class="p">:</span>
+        <span class="k">assert</span> <span class="n">reader</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;bill&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="mi">230</span>
+        <span class="k">assert</span> <span class="ow">not</span> <span class="n">reader</span><span class="o">.</span><span class="n">is_loaded</span><span class="p">()</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Bill 205 -&gt; 225 -&gt; 230&quot;</span><span class="p">)</span>
+</code></pre></div></article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/examples/orders.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="model-mode.html"><small>← Previous</small>Model mode</a><a class="next" href="examples-configuration.html"><small>Next →</small>Configuration</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#run-the-example">Run the example</a><a class="h2" href="#expected-result">Expected result</a><a class="h2" href="#source">Source</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

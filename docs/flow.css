@@ -1,0 +1,48 @@
+/* The arrows run from each input to the result that reads it. */
+.flow { padding: clamp(36px, 5vw, 72px) 0; border-bottom: 1px solid var(--line-strong); }
+.flow header { display: flex; flex-wrap: wrap; gap: 14px 36px; align-items: end; justify-content: space-between; }
+.flow h2 { font-size: clamp(1.8rem, 3.4vw, 2.5rem); }
+.flow header p { margin: 0 0 12px; color: var(--cobalt); font: 600 .76rem var(--mono); letter-spacing: .07em; }
+.flow-intro { color: var(--muted); max-width: 50ch; margin: 0; }
+.flow figure { border: 1px solid var(--line-strong); background: var(--surface); margin: 26px 0 16px; }
+.flow-controls, .flow figcaption { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 16px 22px; }
+.flow-controls { border-bottom: 1px solid var(--line); }
+.flow-controls div { display: flex; align-items: center; gap: 4px; }
+.flow-controls span, .flow-version { color: var(--muted); font: 600 .73rem var(--mono); letter-spacing: .06em; margin-right: 8px; }
+.flow-controls button { min-height: 42px; background: transparent; border: 1px solid transparent; font: 500 .88rem var(--body); color: var(--muted); border-radius: 2px; padding: 9px 13px; cursor: pointer; }
+.flow-controls button:hover { border-color: var(--line-strong); color: var(--ink); }
+.flow-controls button[aria-pressed="true"] { background: var(--cobalt-soft); color: var(--cobalt); border-color: currentColor; }
+.flow-controls [data-step][aria-pressed="true"] { background: var(--cobalt); border-color: var(--cobalt); color: var(--cobalt-ink); }
+.flow-graph { --vertical: 0; display: grid; position: relative; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 7%; padding: 35px 3%; background: radial-gradient(var(--line) .8px, transparent 1px) 0 0 / 16px 16px; }
+.flow-graph svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; pointer-events: none; }
+.flow-graph path { stroke: var(--base-bar); stroke-width: 1.6; stroke-linejoin: round; }
+.flow-graph path[data-state="stale"] { stroke: var(--amber); stroke-width: 2.5; }
+.flow-graph path[data-state="fresh"] { stroke: var(--teal); stroke-width: 2.5; }
+.flow-graph [data-node] { display: grid; gap: 5px; align-self: center; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 4px; padding: 14px 16px; }
+.flow-graph [data-node] span { font: 600 .74rem var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+.flow-graph strong { font: 600 clamp(1.3rem, 2.4vw, 1.9rem)/1.2 var(--head); letter-spacing: -.035em; }
+.flow-graph small { color: var(--muted); font-size: .81rem; }
+.flow-graph [data-node="bill"] { grid-area: 1 / 3 / 3 / 4; }
+.flow-graph [data-node="context"] { grid-area: 1 / 4 / 3 / 5; }
+.flow-graph [data-state="edit"] { color: var(--cobalt); border-color: currentColor; background: var(--cobalt-soft); }
+.flow-graph [data-state="stale"] { color: var(--amber-ink); border-color: currentColor; background: var(--amber-soft); }
+.flow-graph [data-state="fresh"] { color: var(--teal); border-color: currentColor; background: var(--teal-soft); }
+.flow figcaption { border-top: 1px solid var(--line); justify-content: start; }
+.flow-version { color: var(--ink); }
+.flow-note { flex: 1 1 360px; }
+.flow-foot { margin: 0; font-size: .9rem; color: var(--muted); }
+.flow-foot a { color: var(--cobalt); }
+@media (max-width: 850px) {
+  .flow-graph { --vertical: 1; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 22px 5%; gap: 40px 8%; }
+  .flow-graph [data-node="units"] { grid-area: 1 / 2; }
+  .flow-graph [data-node="bill"], .flow-graph [data-node="context"] { grid-area: auto / 1 / auto / 3; justify-self: center; width: 60%; }
+  .flow-graph [data-node] { padding: 10px; text-align: center; }
+  .flow-controls, .flow figcaption { padding: 12px; }
+  .flow-controls button { font-size: .8rem; padding: 9px 8px; }
+  .flow-controls div { gap: 2px; }
+}
+@media (max-width: 410px) {
+  .flow-controls button { padding: 9px 5px; font-size: .74rem; }
+  .flow-graph small { font-size: .72rem; }
+  .flow-graph [data-node] { padding: 8px 4px; }
+}

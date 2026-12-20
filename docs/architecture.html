@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture · Elench</title>
+<meta name="description" content="Architecture Elench stores source facts and calculated results in a versioned graph.
+The local and HTTP engines use the same graph primitives. They use
+different methods to choose inputs and calc">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+  <a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>
+  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html">Upgrade from 0.1.x</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html" aria-current="page">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Reference</div>
+    <article><h1 id="architecture">Architecture</h1>
+<p>Elench stores source facts and calculated results in a versioned graph.
+The local and HTTP engines use the same graph primitives. They use
+different methods to choose inputs and calculate results.</p>
+<h2 id="local-update-path">Local update path</h2>
+<ol>
+<li>Ingest compares two snapshots by document, record ID and field name.
+A patch checks only the supplied fields.</li>
+<li>A calculation reads fields, record lists or previous results. Each
+read adds a direct input to its manifest. The graph stores reverse
+links so a changed input can find its readers.</li>
+<li>The engine marks the readers and their dependents dirty. A context
+excludes these outputs until they are current.</li>
+<li>Recompute checks inputs in dependency order. If a calculation returns
+the same JSON value, it keeps its ID and updates its manifest. A
+dependent whose inputs have the same IDs can reuse its value.</li>
+<li>The store writes a generation and its indexes together. Rollback
+selects a previous generation without erasing later versions.</li>
+</ol>
+<p>See <a href="local.html#indexed-reads-and-patches-after-open">local storage and reads</a>
+and <a href="examples-orders.html">the orders example</a>.</p>
+<h2 id="identity-and-state">Identity and state</h2>
+<p>A node id is the BLAKE3 hash of the immutable content of the node:</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Node</th>
+<th>In the id</th>
+<th>State (not in the id)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SourceFact</code></td>
+<td>text, source, timestamp</td>
+<td>trust</td>
+</tr>
+<tr>
+<td><code>DerivedMemory</code></td>
+<td>text, timestamp</td>
+<td>dirty flag, manifest</td>
+</tr>
+<tr>
+<td><code>Rule</code></td>
+<td>text</td>
+<td>trials, mean reward, token cost, retired flag</td>
+</tr>
+</tbody>
+</table></div><p>The kind of the node is in the id too. Thus a fact and a rule with the same
+text have different ids.</p>
+<p>State is not in the id because early cutoff must keep the id of a derived
+memory when its manifest changes. If the id changed, each dependent would
+change too, and the cascade would not stop.</p>
+<p>The timestamp is in the id so that a fact or a derived memory that comes again
+with the same text is a new node.</p>
+<p>The <code>DependsOn</code> edges define the manifest of a derived memory. The local
+store also saves a copy in a disposable index for reads after restart.</p>
+<h2 id="http-engine">HTTP engine</h2>
+<p>The following sections describe model-assisted operations. For the
+local engine, see <a href="local.html">Local structured memory</a>. Jev is one
+option for System 1. See <a href="model-mode.html">Model mode</a>.</p>
+<h2 id="evidence-graph">Evidence graph</h2>
+<p>The four edge types are <code>Supports</code>, <code>Contradicts</code>, <code>DependsOn</code> and <code>Supersedes</code>.</p>
+<p>Ingest of a new fact (<code>ingest_fact</code>):</p>
+<ol>
+<li>A <code>CandidateRetriever</code> selects the top-K nodes. See
+<a href="#retrieval">Retrieval</a>.</li>
+<li>Jev classifies each pair as <code>Supports | Contradicts | Supersedes | Unrelated</code>. All pairs go in one Jev call.</li>
+<li>The engine adds an edge:
+<ul>
+<li><code>Supersedes</code>, if <code>Supersedes</code> plus <code>Contradicts</code> is <code>conflict_threshold</code>
+(0.9) or more, <code>Supersedes</code> is <code>supersedes_min</code> (0.5) or more, and the
+two facts have different event times. Jev gets no dates, so it divides a
+true update between the two classes. The engine knows which fact is
+newer. Two facts with the same event time get no <code>Supersedes</code> edge.
+A derived memory gets no <code>Supersedes</code> edge from a fact: it goes out of
+date through its dependencies, and a rebuild replaces it.</li>
+<li>If not, <code>Supports</code>, if it is the best class and has <code>edge_threshold</code>
+(0.5) or more.</li>
+<li>If not, <code>Contradicts</code>, if it is the best class and has
+<code>contradicts_threshold</code> (0.8) or more. This value is higher, because a
+<code>Contradicts</code> edge takes one of its two nodes out of a context.</li>
+</ul>
+</li>
+<li>If a candidate fact has a later event time than the new fact, the
+<code>Supersedes</code> edge goes from the candidate to the new fact.</li>
+<li>The engine writes a new generation.</li>
+</ol>
+<p><code>ingest_batch</code> does steps 1 to 4 for each fact of a list, in the order of the
+list. Then it writes one generation for the full list. The graph is the same
+as after one <code>ingest_fact</code> for each fact. Use it for a session of facts
+to share one durable commit across the batch.</p>
+<p>A fact with <code>relate = false</code> skips steps 1 to 3: it gets no edge to an older
+node, and Jev is not asked. Use it for text that is not a statement about the
+world, such as the advice of an assistant. A later fact can still get an edge
+to it.</p>
+<p>Rules that the graph enforces:</p>
+<ul>
+<li>A derived memory must have a manifest that is not empty.</li>
+<li><code>DependsOn</code> starts at a derived memory and never makes a cycle.</li>
+<li><code>Supersedes</code> never makes a cycle. A fact that becomes true again is a new
+node with a new timestamp, and it supersedes the fact between.</li>
+<li><code>Supports</code> and <code>Contradicts</code> can make cycles.</li>
+<li><code>Supersedes(new, old)</code> marks each direct and indirect dependent of <code>old</code>
+dirty.</li>
+<li>A derived memory and all its dependents are marked dirty when it gets a
+<code>DependsOn</code> edge to a superseded or dirty node.</li>
+<li><code>replace_manifest</code> replaces all <code>DependsOn</code> edges of a derived memory in
+one step.</li>
+<li><code>clear_dirty</code> refuses a node that has a dirty or superseded dependency.</li>
+</ul>
+<p>Lazy recompute (<code>recompute</code>):</p>
+<ol>
+<li>The engine rebuilds the dirty derived memories in dependency order.</li>
+<li>If no dependency of a node changed, the node becomes clean with no oracle
+call. This stops the cascade.</li>
+<li>If a dependency changed, System 2 rebuilds the node from the latest versions
+of its dependencies. It cites the dependencies that the new text uses.</li>
+<li>Jev compares the old and the new text. At the cutoff threshold or above
+(0.85, not calibrated), the node keeps its id and gets the new manifest.</li>
+<li>Below the threshold, the new text is a new node that supersedes the old
+node. The dependents are then rebuilt from the new node.</li>
+</ol>
+<h2 id="retrieval">Retrieval</h2>
+<p>A <code>CandidateRetriever</code> selects the nodes for an ingest and for a context. It
+gives each node a score, and the best node comes first. It selects no rule
+and no superseded node.</p>
+<p><code>Bm25Retriever</code> is the default. It finds a node only if the node has a word
+of the query.</p>
+<p><code>HybridRetriever</code> also finds a node that has the meaning of the query and
+none of its words. Examples are a paraphrase and a text in a different
+language. It is optional, and an <code>EmbeddingOracle</code> is necessary for it:</p>
+<ol>
+<li>It gets a vector for the query and for each node that has no vector yet.
+The texts of these nodes go to the oracle in one call, in id order.
+<code>Cached</code> keeps one entry for each text in the API cache. Thus the caller
+pays for a vector one time, and a rollback does not remove it.</li>
+<li>It makes two lists: the BM25 list, and the nodes in the order of their
+cosine similarity to the query. A node below <code>min_cosine</code> (0.25) is not in
+the second list, so a node on a different subject does not become a
+candidate.</li>
+<li>It makes one list from the two lists with Reciprocal Rank Fusion. The
+score of a node is the sum of <code>1 / (rrf_k + rank)</code> over the lists that
+have the node. <code>rrf_k</code> is 60, and the best node of a list has rank 1.
+Equal scores are in id order.</li>
+</ol>
+<p>The search compares the query with the vector of each node. It uses no index
+and no vector database. The vectors are in memory: a generation does not hold
+them.</p>
+<p>The scores of the hybrid retriever are near to each other. A context divides
+each score by the best score. If the best node is first in the two lists, a
+node at rank 10 in the two lists has the weight 0.87. A node at rank 1 in one
+list has the weight 0.5. BM25 scores have a larger range. Thus, with the
+hybrid retriever, <code>conflict_recency_margin</code> (0.1) includes more conflicts.</p>
+<h2 id="contextlock"><code>context.lock</code></h2>
+<p>The candidates are the nodes that the caller gives a weight. Each candidate is
+one boolean variable: true means &quot;in the context&quot;.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Edge</th>
+<th>Hard clause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Contradicts(a, b)</code></td>
+<td><code>!a | !b</code></td>
+</tr>
+<tr>
+<td><code>Supersedes(new, old)</code></td>
+<td><code>!old</code></td>
+</tr>
+<tr>
+<td><code>DependsOn(derived, fact)</code></td>
+<td><code>!derived | fact</code></td>
+</tr>
+</tbody>
+</table></div><p>Each candidate with a weight above 0 also gets a soft clause. The weight of a
+fact or a derived memory comes from relevance, trust and recency. The weight
+of a rule comes from its LCB and the Jev routing probability. The solver takes
+integer weights, so the score in <code>[0, 1]</code> is scaled to an integer.</p>
+<p>More hard rules:</p>
+<ul>
+<li>A superseded candidate is never selected. This is also true when the new
+node is not a candidate.</li>
+<li>A dirty derived memory is never selected.</li>
+<li>A retired rule is never selected.</li>
+<li>A node that is not a candidate is never selected. Thus a derived memory is
+selected only if all its dependencies are candidates.</li>
+</ul>
+<p>The SAT solver is CaDiCaL, through <code>rustsat</code>. The search is core-guided MaxSAT
+with the MaxRes rule. Without a token budget, the result has the maximum total
+weight. A candidate with weight 0 is selected only if a selected node depends
+on it.</p>
+<p>A token budget is a hard limit. The caller gives one token cost for each
+candidate. The budget step is greedy. It removes the nodes with the lowest
+weight for each token until the selection fits. Then it adds back the removed
+nodes that fit. The result obeys the limit, but its weight is not always the
+maximum.</p>
+<p>The result is a <code>ContextLock</code>: the generation number, the active node ids, and
+the dropped conflicts. A dropped conflict is a pair <code>(kept, dropped)</code>.</p>
+<p>The solver reads only the edges of the candidates, so the solve time does not
+grow with the graph. For a graph of 900 facts and 7164 edges, a context lock
+with 10 candidates takes 1.1 ms.</p>
+<p>Solve time in a release build, on one development computer:</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Candidates</th>
+<th>No budget</th>
+<th>With budget</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>200</td>
+<td>1.8 ms</td>
+<td>2.4 ms</td>
+</tr>
+<tr>
+<td>500</td>
+<td>3.3 ms</td>
+<td>13 ms</td>
+</tr>
+<tr>
+<td>2000</td>
+<td>24 ms</td>
+<td>251 ms</td>
+</tr>
+</tbody>
+</table></div><h2 id="rules">Rules</h2>
+<p>Valuation of a rule, as implemented in <code>elench-core</code>:</p>
+<ul>
+<li>Leave-out reward: <code>q = clip(0.5 + 0.5 * (v_pre - v_sub), 0, 1)</code>. <code>v_pre</code> is
+the score with the rule, <code>v_sub</code> is the score without it.</li>
+<li>Mean: a rule with no trials has the neutral mean 0.5. <code>RewardEstimator</code>
+selects the update. <code>SampleMean</code> is the default. <code>Ema { alpha }</code> is the
+moving average <code>mean = (1 - alpha) * mean + alpha * q</code>. The first reward of
+a rule sets its mean.</li>
+<li>Bounds: <code>mean ± beta * sqrt(ln(T + 1) / max(1, trials))</code>. <code>T</code> is the sum of
+trials over all active rules.</li>
+<li>The next rules to probe are the rules with no trial, then the rules with
+the highest UCB. A tie goes to the smallest id.</li>
+</ul>
+<p>Routing at run time (<code>build_context_lock</code>):</p>
+<ul>
+<li>An active rule is a rule that is not superseded and not retired.</li>
+<li>Jev gives each active rule a probability that it applies to the current
+state. All rules go in one Jev call. The rule weight is that probability
+times the rule LCB. A rule below the routing threshold gets weight 0.</li>
+<li>A fact or a derived memory gets the weight <code>relevance * trust * recency</code>.
+The trust of a derived memory is the lowest trust of the facts that it
+depends on, through all levels.
+The relevance comes from the retriever.</li>
+<li>For two facts with different event times that contradict, the newer fact
+gets the higher weight if the two weights are close
+(<code>conflict_recency_margin</code>).</li>
+<li>The dependencies of each candidate are candidates too, with weight 0. Then
+the solver makes the <code>ContextLock</code>.</li>
+</ul>
+<p>Evolution (<code>evolve_rules_step</code>), for one task and an <code>Evaluator</code> from the
+caller:</p>
+<p>Each score that measures a playbook (<code>v_pre</code>, <code>v_sub</code>, <code>v_post</code>) comes from
+one run with deterministic decoding (temperature 0), as in RACE. Thus a
+difference of two scores is an effect of the rules, not of the sampling.
+Some models give different runs for an equal request at temperature 0. For
+them, <code>eval_runs</code> makes each score the mean of some runs, which run at the
+same time. <code>min_gain</code> is the lowest gain that the gate of step 5 accepts.</p>
+<p>Without a runner, one System 2 call makes a run. For a task of many model
+calls (an agent with tools), a runner of the caller is necessary: <code>TaskRunner</code>
+in Rust, or the <code>runner</code> callable in Python. The engine gives it the context
+text, the task, the decoding and a prefix, and gets the steps and the answer.
+A step has a short <code>text</code> (for the evaluator, the curator and Jev) and a
+<code>state</code> (the data that the runner uses to continue after the step). A runner
+must not call the engine that calls it.</p>
+<p>With a prefix, a run continues after these steps of an earlier run. The
+sample runs of step 3 start from some of the first steps of the measured run.
+Thus the runs of a step are a tree. In Python, each run goes into the API
+cache with the version text of the runner. The text must name each thing that
+can change a run. In Rust, <code>CachedRunner</code> does this for a runner.</p>
+<ol>
+<li>The engine solves a <code>ContextLock</code> for the task. The task runs one time
+with that context: rules, facts and derived memories. Its score is <code>v_pre</code>.</li>
+<li>The engine selects a group of <code>max(1, floor(sqrt(M)))</code> rules from the <code>M</code>
+rules of that context. The rules with no trial come first, then the rules
+with the highest UCB. The engine solves the context again without the
+group, and the task runs one time. Each rule of the group gets the same
+leave-out reward.</li>
+<li>If the task is not solved (<code>v_pre</code> below 1), the task runs
+<code>rollout_branches</code> times more as sample runs. The branch number is part
+of each request, so the runs are different. These runs are evidence only.
+A solved task gets no sample run.</li>
+<li>The evidence is a text with the task, the goal, and each run with its
+steps, its answer and its score. Equal first steps of all runs show one
+time. Jev scores each different step one time, all in one call.
+System 2 gets the evidence and the rules of the context of step 1, and
+gives edits: <code>Add</code>, <code>Replace</code> or <code>Retire</code>. It cannot edit a different
+rule. A retired rule stays in the graph, but it is not active, and its
+text cannot come back as a new rule.</li>
+<li>The edits go to a copy of the graph. The engine solves the context on the
+copy and the task runs one time. The copy becomes a new generation if the
+task scores higher with it (<code>v_post &gt; v_pre</code>). Edits that make the token
+cost of the active rules lower are kept also if the score is not lower
+and is above 0. Thus a rule that does not help can be retired. In each
+other case, the edits are dropped. They are never written, so no rollback
+is necessary. A new rule of an accepted edit starts with one trial and the
+mean <code>clip(0.5 + 0.5 * (v_post - v_pre), 0, 1)</code>.</li>
+<li>After edits that are not kept, System 2 gets them with the reason and
+tries again. One step asks System 2 <code>curator_tries</code> times at most
+(default 3). A solved task gets one try, because only a shorter playbook
+can be kept for it. The loop stops when System 2 gives no edit, or the
+edits of an earlier try.</li>
+</ol>
+<p>The reward update of step 2 is stored also when the edits of step 5 are
+dropped. An edit that cannot be applied is a result, not an error, because the
+cache gives the same edit again on a retry.</p>
+<p>The contexts of these runs give a rule the weight <code>ucb * routing</code>, not
+<code>lcb * routing</code>. The LCB of a rule with few trials is below 0, so with the LCB
+no run could measure such a rule. The task query routes the rules and
+retrieves the memory. These contexts have no token budget.</p>
+<p>Removal after the training (<code>retire_lowest_lcb_rules</code>): the caller gives a
+number, and the engine retires that many active rules with the lowest LCB. The
+RACE paper does this on a finished playbook and calls the LCB a coarse guide
+for it. Two limits are ours: a rule with fewer trials than <code>min_trials</code> stays,
+and a rule with a mean of 0.5 or more stays. A mean of 0.5 is no evidence
+against a rule: it is also the result when each run has the score 0.</p>
+<h2 id="engine">Engine</h2>
+<p><code>Engine</code> holds the graph in memory, the store, the two oracles and the
+retriever. Each workflow changes a copy of the graph, writes it as a new
+generation, and only then replaces the graph. Thus an oracle error leaves the
+graph equal to the head generation, and a retry is cheap because the cache has
+the answers.</p>
+<p>The engine has no clock. The caller gives the time to each workflow.</p>
+<p><code>Engine::rollback</code> moves the head of the store to an earlier generation and
+loads its graph.</p>
+<h2 id="origins">Origins</h2>
+<p>Elench puts the ideas of two papers into one architecture.</p>
+<ul>
+<li><strong>DUNE</strong>: Ma et al., <em>DUNE: Keeping Derived Memories Consistent with
+Changing Facts</em>, <a href="https://arxiv.org/abs/2612.03740">arXiv:2612.03740</a>.
+Evidence is a graph, and an update to a source propagates to the memories
+derived from it. Elench takes the graph and the propagation.</li>
+<li><strong>RACE</strong>: Chen et al., <em>RACE: Rule-evolving Agentic Context Engineering</em>,
+<a href="https://arxiv.org/abs/2612.03366">arXiv:2612.03366</a>. A playbook evolves one
+rule at a time, with tree-structured rollouts, a UCB-guided leave-out
+valuation and gated acceptance. Elench takes the rule pool and its
+valuation.</li>
+</ul>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/architecture.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="examples-agent-memory.html"><small>← Previous</small>Agent memory</a><a class="next" href="storage.html"><small>Next →</small>Storage and recovery</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#local-update-path">Local update path</a><a class="h2" href="#identity-and-state">Identity and state</a><a class="h2" href="#http-engine">HTTP engine</a><a class="h2" href="#evidence-graph">Evidence graph</a><a class="h2" href="#retrieval">Retrieval</a><a class="h2" href="#contextlock">context.lock</a><a class="h2" href="#rules">Rules</a><a class="h2" href="#engine">Engine</a><a class="h2" href="#origins">Origins</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

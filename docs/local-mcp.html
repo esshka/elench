@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local MCP server · Elench</title>
+<meta name="description" content="Local MCP server Use this mode for structured records and deterministic calculations.
+The server compares snapshots, records each read and excludes stale
+outputs from the context. It makes no mod">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+  <a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>
+  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html">Upgrade from 0.1.x</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html" aria-current="page">MCP server</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Use Elench</div>
+    <article><h1 id="local-mcp-server">Local MCP server</h1>
+<p>Use this mode for structured records and deterministic calculations.
+The server compares snapshots, records each read and excludes stale
+outputs from the context. It makes no model calls. It accepts data
+and expressions over standard input. It cannot run client code or
+read a file named in a tool call.</p>
+<h2 id="start-a-server">Start a server</h2>
+<p>Install the server with Rust 1.90 or later and a C++ compiler.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.2.0
+elench-mcp<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb
+</code></pre></div><p>Use a separate store for each process. To use the alternative Python
+server, install <code>elench-py==0.2.0</code> and run the following command from
+the matching repository checkout.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>python3<span class="w"> </span>crates/py-bridge/tools/elench_mcp.py<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb
+</code></pre></div><p>Both programs use MCP over stdio. Each request is a JSON-RPC message
+on one line. Diagnostics go to stderr. See the <a href="getting-started.html#mcp-client">Getting started</a>
+for a complete session and a client configuration. Use the
+<a href="https://github.com/esshka/elench/blob/main/plugin/mcp_config.local.json">local plugin configuration</a> if the
+client accepts a configuration file.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Setting</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--local</code> or <code>ELENCH_MODE=local</code></td>
+<td>Use the local engine. A mode flag takes precedence over a valid environment setting.</td>
+</tr>
+<tr>
+<td><code>--store PATH</code></td>
+<td>Select the database. The fallback is <code>ELENCH_STORE</code>, then <code>elench-local.redb</code> in the working directory.</td>
+</tr>
+<tr>
+<td><code>--cache</code> or <code>--mock</code> with <code>--local</code></td>
+<td>The server rejects the combination.</td>
+</tr>
+<tr>
+<td>API keys, model variables, <code>ELENCH_CACHE</code> and model thresholds</td>
+<td>Local mode ignores them.</td>
+</tr>
+</tbody>
+</table></div><p>HTTP remains the default if there is no mode selection. The HTTP
+server can use Jev or an OpenAI-compatible judge. Mock mode simulates
+model answers for tests. Use a different file for model data.</p>
+<h2 id="complete-stdio-session">Complete stdio session</h2>
+<p>Run this example in a POSIX shell with a fresh store. Each input line
+is a complete request. The last response contains a bill of 225.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>elench-mcp<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>mktemp<span class="w"> </span>-d<span class="k">)</span><span class="s2">/example.redb&quot;</span><span class="w"> </span><span class="s">&lt;&lt;&#39;JSON&#39;</span>
+<span class="s">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;initialize&quot;,&quot;params&quot;:{&quot;protocolVersion&quot;:&quot;2025-03-26&quot;,&quot;capabilities&quot;:{},&quot;clientInfo&quot;:{&quot;name&quot;:&quot;example&quot;,&quot;version&quot;:&quot;1&quot;}}}</span>
+<span class="s">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;method&quot;:&quot;notifications/initialized&quot;}</span>
+<span class="s">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:2,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;elench_ingest_document&quot;,&quot;arguments&quot;:{&quot;document&quot;:&quot;orders&quot;,&quot;records&quot;:[{&quot;id&quot;:&quot;A&quot;,&quot;price&quot;:100,&quot;units&quot;:2,&quot;fee&quot;:5}]}}}</span>
+<span class="s">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:3,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;elench_define&quot;,&quot;arguments&quot;:{&quot;name&quot;:&quot;subtotal&quot;,&quot;formula&quot;:{&quot;op&quot;:&quot;multiply&quot;,&quot;left&quot;:{&quot;op&quot;:&quot;field&quot;,&quot;document&quot;:&quot;orders&quot;,&quot;record&quot;:&quot;A&quot;,&quot;field&quot;:&quot;price&quot;},&quot;right&quot;:{&quot;op&quot;:&quot;field&quot;,&quot;document&quot;:&quot;orders&quot;,&quot;record&quot;:&quot;A&quot;,&quot;field&quot;:&quot;units&quot;}}}}}</span>
+<span class="s">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:4,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;elench_define&quot;,&quot;arguments&quot;:{&quot;name&quot;:&quot;bill&quot;,&quot;formula&quot;:{&quot;op&quot;:&quot;add&quot;,&quot;left&quot;:{&quot;op&quot;:&quot;output&quot;,&quot;name&quot;:&quot;subtotal&quot;},&quot;right&quot;:{&quot;op&quot;:&quot;field&quot;,&quot;document&quot;:&quot;orders&quot;,&quot;record&quot;:&quot;A&quot;,&quot;field&quot;:&quot;fee&quot;}}}}}</span>
+<span class="s">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:5,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;elench_patch&quot;,&quot;arguments&quot;:{&quot;document&quot;:&quot;orders&quot;,&quot;record&quot;:&quot;A&quot;,&quot;fields&quot;:{&quot;price&quot;:110},&quot;recompute&quot;:true}}}</span>
+<span class="s">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:6,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;elench_get&quot;,&quot;arguments&quot;:{&quot;name&quot;:&quot;bill&quot;}}}</span>
+<span class="s">JSON</span>
+</code></pre></div><p>The first bill is 205. The patch updates both outputs in one generation.
+Changing only the fee keeps the subtotal.</p>
+<h2 id="operations">Operations</h2>
+<p>Call <code>tools/list</code> for the schemas. Send each argument object to
+<code>tools/call</code> under <code>params.arguments</code>. Read <code>result.structuredContent</code>
+after checking <code>result.isError</code>. An invalid tool call returns an error
+message in <code>result.content</code>. The process continues.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Tool</th>
+<th>Arguments and effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>elench_status</code></td>
+<td>No arguments. Read the mode, head generation and full graph load state.</td>
+</tr>
+<tr>
+<td><code>elench_ingest_document</code></td>
+<td>Supply <code>document</code> and <code>records</code>. Replace the entire named document.</td>
+</tr>
+<tr>
+<td><code>elench_ingest_documents</code></td>
+<td>Supply <code>documents</code>, a map from document names to complete snapshots. Commit all snapshots together.</td>
+</tr>
+<tr>
+<td><code>elench_list_documents</code></td>
+<td>No arguments. List document names in order.</td>
+</tr>
+<tr>
+<td><code>elench_keys</code></td>
+<td>Supply <code>document</code>. Read its sorted record IDs.</td>
+</tr>
+<tr>
+<td><code>elench_field</code></td>
+<td>Supply <code>document</code>, <code>record</code> and <code>field</code>. Read a single value.</td>
+</tr>
+<tr>
+<td><code>elench_patch</code></td>
+<td>Supply <code>document</code>, <code>record</code> and a <code>fields</code> object. Set <code>recompute</code> to true for an atomic refresh.</td>
+</tr>
+<tr>
+<td><code>elench_patch_many</code></td>
+<td>Supply <code>document</code> and <code>updates</code>, a map from record IDs to changed fields. The same <code>recompute</code> option applies.</td>
+</tr>
+<tr>
+<td><code>elench_define</code></td>
+<td>Supply <code>name</code>, optional <code>arg</code> and a <code>formula</code>. Calculate and save the result. The graph must be clean.</td>
+</tr>
+<tr>
+<td><code>elench_get</code></td>
+<td>Supply <code>name</code> and optional <code>arg</code>. Read the stored output. A dirty output gives an error.</td>
+</tr>
+<tr>
+<td><code>elench_manifest</code></td>
+<td>Supply <code>name</code> and optional <code>arg</code>. List direct application inputs of the latest calculation.</td>
+</tr>
+<tr>
+<td><code>elench_list_outputs</code></td>
+<td>List output keys, formulas and dirty flags. Optional <code>offset</code> starts at zero. The default <code>limit</code> is 50 and the maximum is 500.</td>
+</tr>
+<tr>
+<td><code>elench_list_dirty</code></td>
+<td>No arguments. List pending results in dependency order.</td>
+</tr>
+<tr>
+<td><code>elench_recompute_dirty</code></td>
+<td>No arguments. Calculate pending results and save all changes in one transaction.</td>
+</tr>
+<tr>
+<td><code>elench_build_context_lock</code></td>
+<td>No arguments. Return the generation and selected current nodes with their direct inputs.</td>
+</tr>
+<tr>
+<td><code>elench_graph_stats</code></td>
+<td>No arguments. Count graph nodes and edges, including history and internal formula records.</td>
+</tr>
+<tr>
+<td><code>elench_generations</code></td>
+<td>No arguments. List the head and all saved generation numbers.</td>
+</tr>
+<tr>
+<td><code>elench_rollback</code></td>
+<td>Supply <code>target_gen</code>. Restore the records, formulas, outputs and dirty flags of that generation. Later generations stay available.</td>
+</tr>
+</tbody>
+</table></div><p>For <code>resources/read</code>, use <code>elench://local/status</code>, <code>elench://graph/stats</code>
+or <code>elench://graph/dirty</code>. They give the same data as the corresponding
+tools. The status resource does not load the full graph.</p>
+<h2 id="records-and-changes">Records and changes</h2>
+<p>A snapshot is a list of objects with unique, nonempty string IDs or a
+map from record IDs to field objects. The following inputs are equivalent.</p>
+<div class="sample"><div class="caption">json<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="p">[{</span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="s2">&quot;A&quot;</span><span class="p">,</span><span class="nt">&quot;price&quot;</span><span class="p">:</span><span class="mi">100</span><span class="p">,</span><span class="nt">&quot;units&quot;</span><span class="p">:</span><span class="mi">2</span><span class="p">},{</span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="s2">&quot;B&quot;</span><span class="p">,</span><span class="nt">&quot;price&quot;</span><span class="p">:</span><span class="mi">60</span><span class="p">,</span><span class="nt">&quot;units&quot;</span><span class="p">:</span><span class="mi">1</span><span class="p">}]</span>
+</code></pre></div><div class="sample"><div class="caption">json<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="p">{</span><span class="nt">&quot;A&quot;</span><span class="p">:{</span><span class="nt">&quot;price&quot;</span><span class="p">:</span><span class="mi">100</span><span class="p">,</span><span class="nt">&quot;units&quot;</span><span class="p">:</span><span class="mi">2</span><span class="p">},</span><span class="nt">&quot;B&quot;</span><span class="p">:{</span><span class="nt">&quot;price&quot;</span><span class="p">:</span><span class="mi">60</span><span class="p">,</span><span class="nt">&quot;units&quot;</span><span class="p">:</span><span class="mi">1</span><span class="p">}}</span>
+</code></pre></div><p>Ingest removes omitted records and fields in the supplied documents.
+A patch only changes specified fields of existing records. Use ingest
+to add or remove a record. A JSON null is a present value. Check
+<code>found</code> in a field or output read to distinguish null from absence.</p>
+<p>By default a change returns <code>changed</code>, <code>dirty</code> and <code>generation</code>.
+Read the dirty list and call <code>elench_recompute_dirty</code> when ready.
+With <code>recompute: true</code> on a patch, the result includes <code>processed</code>
+instead of <code>dirty</code>. A failed refresh discards the entire atomic patch.
+A failed separate refresh leaves the earlier change in the store.
+Fix the input or roll back to a clean generation. An unchanged edit
+on a clean graph does not write a generation.</p>
+<h2 id="formulas">Formulas</h2>
+<p>Define inputs before their consumers. The pair of <code>name</code> and optional
+string <code>arg</code> identifies one output. An argument is part of the key.
+Write record IDs explicitly. For example, use these arguments for
+<code>elench_define</code> after ingesting the orders above under <code>orders</code>.</p>
+<div class="sample"><div class="caption">json<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;subtotal&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;arg&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;A&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;formula&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;op&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;multiply&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;left&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;op&quot;</span><span class="p">:</span><span class="s2">&quot;field&quot;</span><span class="p">,</span><span class="nt">&quot;document&quot;</span><span class="p">:</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span><span class="nt">&quot;record&quot;</span><span class="p">:</span><span class="s2">&quot;A&quot;</span><span class="p">,</span><span class="nt">&quot;field&quot;</span><span class="p">:</span><span class="s2">&quot;price&quot;</span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;right&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;op&quot;</span><span class="p">:</span><span class="s2">&quot;field&quot;</span><span class="p">,</span><span class="nt">&quot;document&quot;</span><span class="p">:</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span><span class="nt">&quot;record&quot;</span><span class="p">:</span><span class="s2">&quot;A&quot;</span><span class="p">,</span><span class="nt">&quot;field&quot;</span><span class="p">:</span><span class="s2">&quot;units&quot;</span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div><div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Operation</th>
+<th>Fields</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>field</code></td>
+<td><code>document</code>, <code>record</code>, <code>field</code>, optional <code>default</code></td>
+<td>Current field or the default if absent. A missing field without a default gives an error.</td>
+</tr>
+<tr>
+<td><code>output</code></td>
+<td><code>name</code>, optional <code>arg</code></td>
+<td>Current result of another calculation.</td>
+</tr>
+<tr>
+<td><code>count</code></td>
+<td><code>document</code></td>
+<td>Number of records.</td>
+</tr>
+<tr>
+<td><code>sum_field</code></td>
+<td><code>document</code>, <code>field</code></td>
+<td>Sum of that numeric field across records. Tracks membership and field reads.</td>
+</tr>
+<tr>
+<td><code>literal</code></td>
+<td><code>value</code></td>
+<td>JSON constant. A complete calculation must read at least one input.</td>
+</tr>
+<tr>
+<td><code>add</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code></td>
+<td><code>left</code>, <code>right</code></td>
+<td>Arithmetic on the two expressions. Division by zero is an error.</td>
+</tr>
+<tr>
+<td><code>concat</code></td>
+<td><code>left</code>, <code>right</code></td>
+<td>Join two strings. The result can have at most 1 MiB of UTF-8 text.</td>
+</tr>
+<tr>
+<td><code>select</code></td>
+<td><code>condition</code>, <code>yes</code>, <code>no</code></td>
+<td>Read a boolean expression and evaluate only the selected branch.</td>
+</tr>
+</tbody>
+</table></div><p>Integer addition, subtraction and multiplication check the signed
+64-bit range. Division and operations with a fractional operand use
+floating point. Use integer minor units for exact amounts. Nonfinite
+results are errors.</p>
+<p>The engine stores the formula as a private input of the output in the
+same generation. The public manifest and context omit this input. An
+identical definition on a clean graph reuses the result. A replacement
+updates dependent outputs in the same commit. A cycle or a failed
+calculation leaves the head unchanged.</p>
+<p>A formula uses only the listed operations. A Rust or Python callback
+is application code and has no saved expression. In the output list
+its formula is null. Use the original application to refresh such
+outputs. Keep a dedicated MCP store if you need unattended refresh.</p>
+<h2 id="operating-limits">Operating limits</h2>
+<p>Point reads, manifests and small patches can use disk indexes. Full
+ingest, formula definition, catalog scans, context selection, graph
+statistics, standalone refresh and rollback load the graph. A large
+patch or a checkpoint can also load it. See <a href="local.html">local storage</a>
+for the fallback conditions and <a href="https://github.com/esshka/elench/blob/main/benchmarks/NOTEBOOK.md#persistent-adjacency-and-lazy-graph-mutations">measurements</a>
+for memory and write costs. Do not grant an untrusted client access
+to a store. The client can read and modify the records and roll back
+to earlier data.</p>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/local-mcp.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="python.html"><small>← Previous</small>Python</a><a class="next" href="rust.html"><small>Next →</small>Rust</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#start-a-server">Start a server</a><a class="h2" href="#complete-stdio-session">Complete stdio session</a><a class="h2" href="#operations">Operations</a><a class="h2" href="#records-and-changes">Records and changes</a><a class="h2" href="#formulas">Formulas</a><a class="h2" href="#operating-limits">Operating limits</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

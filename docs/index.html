@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elench documentation · Elench</title>
+<meta name="description" content="Elench documentation Elench tracks the inputs of each calculation. Change one field and see
+which results need an update, which can stay in the context and which
+version you can restore.">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="flow.css"><script defer src="flow.js"></script><link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+  <a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>
+  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html" aria-current="page">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html">Upgrade from 0.1.x</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Start here</div>
+    <article><h1 id="elench-documentation">Elench documentation</h1>
+<p>Elench tracks the inputs of each calculation. Change one field and see
+which results need an update, which can stay in the context and which
+version you can restore.</p>
+<h2 id="choose-an-interface">Choose an interface</h2>
+<ul>
+<li><a href="python.html">Python</a> Register a function and track its reads.</li>
+<li><a href="local-mcp.html">MCP</a> Give an agent a local store and saved formulas.</li>
+<li><a href="rust.html">Rust</a> Control read scopes, batches and lazy loading.</li>
+</ul>
+<h2 id="follow-a-change">Follow a change</h2>
+<p>Try the <a href="https://esshka.github.io/elench/#local-graph">interactive graph</a>
+or run <a href="examples-orders.html">the orders example</a>. A price change updates
+two results. A fee change updates only the bill.</p>
+<div class="flow" data-local-flow><figure>
+      <div class="flow-controls">
+        <div role="group" aria-label="Choose a field to change">
+          <span>CHANGE</span>
+          <button type="button" data-edit="price" aria-pressed="true">Unit price</button>
+          <button type="button" data-edit="fee" aria-pressed="false">Fee</button>
+        </div>
+        <div role="group" aria-label="Inspect a step">
+          <button type="button" data-step="0" aria-pressed="false">1. Original</button>
+          <button type="button" data-step="1" aria-pressed="true">2. Edit</button>
+          <button type="button" data-step="2" aria-pressed="false">3. Recompute</button>
+        </div>
+      </div>
+      <div class="flow-graph" role="group" aria-label="Unit price and units determine the subtotal. The subtotal and fee determine the bill. Only a current bill can enter the context.">
+        <svg aria-hidden="true"></svg>
+        <div data-node="price" data-state="edit"><span>Unit price</span><strong>$110</strong><small>Was $100</small></div>
+        <div data-node="subtotal" data-state="stale"><span>Subtotal</span><strong>Stale</strong><small>Price × units</small></div>
+        <div data-node="units"><span>Units</span><strong>2</strong><small>Order A</small></div>
+        <div data-node="fee"><span>Fee</span><strong>$5</strong><small>Flat rate</small></div>
+        <div data-node="bill" data-state="stale"><span>Bill</span><strong>Stale</strong><small>Subtotal + fee</small></div>
+        <div data-node="context" data-state="stale"><span>context.lock</span><strong>Withheld</strong><small>Bill excluded</small></div>
+      </div>
+      <figcaption aria-live="polite" aria-atomic="true">
+        <span class="flow-version">VERSION 3</span>
+        <span class="flow-note">The price rose by $10. The subtotal and the bill are stale. Both stay out of the context.</span>
+      </figcaption>
+    </figure></div><h2 id="guides">Guides</h2>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Goal</th>
+<th>Start here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Install a package and verify it</td>
+<td><a href="getting-started.html">Getting started</a></td>
+</tr>
+<tr>
+<td>Import a snapshot and update selected fields</td>
+<td><a href="local.html">Local structured memory</a></td>
+</tr>
+<tr>
+<td>Restore an earlier version</td>
+<td><a href="storage.html">Storage and recovery</a></td>
+</tr>
+<tr>
+<td>Upgrade an existing installation</td>
+<td><a href="migration.html">Migration</a></td>
+</tr>
+<tr>
+<td>Compare free text and generate plans</td>
+<td><a href="model-mode.html">Model mode</a></td>
+</tr>
+<tr>
+<td>Understand dependency tracking and context selection</td>
+<td><a href="architecture.html">Architecture</a></td>
+</tr>
+<tr>
+<td>Estimate memory, latency and disk use</td>
+<td><a href="performance.html">Performance</a></td>
+</tr>
+<tr>
+<td>Diagnose an error</td>
+<td><a href="limitations.html">Limits and troubleshooting</a></td>
+</tr>
+<tr>
+<td>Compile and test Elench</td>
+<td><a href="development.html">Build from source</a></td>
+</tr>
+</tbody>
+</table></div><h2 id="more-examples">More examples</h2>
+<ul>
+<li><a href="examples-configuration.html">Configuration</a> follows a change of region and a rollback.</li>
+<li><a href="examples-document-updates.html">Document updates</a> replaces a CSV snapshot.</li>
+<li><a href="examples-agent-memory.html">Agent memory</a> restarts the MCP server and refreshes a travel plan.</li>
+</ul>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/README.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a class="next" href="getting-started.html"><small>Next →</small>Quick start</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#choose-an-interface">Choose an interface</a><a class="h2" href="#follow-a-change">Follow a change</a><a class="h2" href="#guides">Guides</a><a class="h2" href="#more-examples">More examples</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

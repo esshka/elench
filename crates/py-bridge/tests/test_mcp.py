@@ -686,3 +686,84 @@ def test_the_plugin_agrees_with_the_server():
         named |= set(re.findall(r"\belench_[a-z_]+", path.read_text()))
     assert named - {"elench_mcp"} <= set(TOOLS)
     assert {"elench_build_context_lock", "elench_add_derived", "elench_ingest_batch", "elench_recompute_dirty"} <= named
+
+
+def test_local_configuration():
+    assert mcp.parse(["--local"], {"ELENCH_MODE": "http", "ELENCH_CACHE": "unused"}) == {
+        "store": "elench-local.redb", "local": True,
+    }
+    assert mcp.parse([], {"ELENCH_MODE": "local", "ELENCH_STORE": "data"})["store"] == "data"
+    assert mcp.parse(["--mock"], {"ELENCH_MODE": "local"})["mock"]
+    for args in (["--local", "--mock"], ["--local", "--cache", "cache"], ["--store", "--local"]):
+        with pytest.raises(mcp.ConfigError):
+            mcp.parse(args, {})
+
+
+def test_local_offline_sessions_and_restart(tmp_path):
+    definition = json.loads((ROOT / "crates/mcp/src/local.json").read_text())
+    assert mcp.LOCAL_DEFINITION == definition
+    servers = [python_server(tmp_path / "python.redb", "--local")]
+    binary = rust_server()
+    if binary:
+        servers.append([str(binary), "--store", str(tmp_path / "rust.redb"), "--local"])
+    query = {"name": "sum"}
+    commands = [
+        '{"id":1,"method":"initialize","jsonrpc":"2.0"}',
+        '{"id":2,"method":"tools/list","jsonrpc":"2.0"}',
+        '{"id":3,"method":"resources/list","jsonrpc":"2.0"}',
+        call(4, "elench_ingest_documents", {"documents": {"d": [{"id": "A", "n": 4, "x": None}]}}),
+        call(5, "elench_define", {**query, "formula": {"op": "sum_field", "document": "d", "field": "n"}}),
+        call(6, "elench_field", {"document": "d", "record": "A", "field": "x"}),
+        call(7, "elench_field", {"document": "d", "record": "A", "field": "y"}),
+        call(8, "elench_keys", {"document": "d"}),
+        call(9, "elench_list_documents"),
+        call(10, "elench_ingest_fact", {"text": "not available"}),
+        call(11, "elench_status", {"unknown": 1}),
+    ]
+    more = [
+        call(1, "elench_patch_many", {"document": "d", "updates": {"A": {"n": 8}}, "recompute": True}),
+        call(2, "elench_status"),
+        call(3, "elench_manifest", query),
+        call(4, "elench_get", query),
+        call(5, "elench_patch", {"document": "d", "record": "A", "fields": {"n": 9}}),
+        call(6, "elench_get", query),
+        '{"id":7,"method":"resources/read","params":{"uri":"elench://graph/dirty"}}',
+        call(8, "elench_build_context_lock"),
+        call(9, "elench_recompute_dirty"),
+        call(10, "elench_get", query),
+        call(11, "elench_rollback", {"target_gen": 2}),
+        call(12, "elench_get", query),
+        call(13, "elench_generations"),
+        call(14, "elench_list_outputs"),
+        call(15, "elench_graph_stats"),
+        '{"id":16,"method":"resources/read","params":{"uri":"elench://rules"}}',
+        call(17, "elench_ingest_document", {"document": "d", "records": {"B": {"n": 5}, "C": {"n": 6}}}),
+        call(18, "elench_list_dirty"),
+        call(19, "elench_recompute_dirty"),
+        call(20, "elench_get", query),
+    ]
+
+    def session(lines):
+        results = []
+        for command in servers:
+            done = run(command, lines, ELENCH_EMBED_MODEL="invalid-latest", ELENCH_LLM_EXTRA_BODY="bad")
+            assert done.returncode == 0, done.stderr
+            results.append([json.loads(line) for line in done.stdout.splitlines()])
+        assert all(result == results[0] for result in results)
+        return {r["id"]: r.get("result", {}).get("structuredContent", r.get("result", r.get("error"))) for r in results[0]}
+
+    first = session(commands)
+    assert first[2]["tools"] == definition["tools"] and first[3]["resources"] == definition["resources"]
+    assert first[5]["value"] == 4
+    assert first[6] == {"found": True, "value": None} and not first[7]["found"]
+    assert first[8]["keys"] == ["A"] and first[9]["documents"] == ["d"]
+    assert first[10]["isError"] and first[11]["isError"]
+    after = session(more)
+    assert after[2] == {"mode": "local", "head_generation": 3, "is_loaded": False}
+    assert len(after[3]["manifest"]) == 2 and after[4]["value"] == 8
+    assert after[6]["isError"] and json.loads(after[7]["contents"][0]["text"])["dirty"] == after[5]["dirty"]
+    assert all(node["key"]["kind"] != "output" for node in after[8]["active_nodes"])
+    assert after[10]["value"] == 9 and after[12]["value"] == 4
+    assert after[13]["generations"] == [1, 2, 3, 4, 5] and after[14]["total"] == 1
+    assert after[15]["head_generation"] == 2 and after[16]["code"] == -32002
+    assert after[18]["dirty"] and after[20]["value"] == 11

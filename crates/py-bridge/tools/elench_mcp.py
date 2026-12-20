@@ -29,7 +29,7 @@ RESOURCES = {"elench://graph/stats": "elench_graph_stats", "elench://rules": "el
 LLM_KEYS = ("LLM_API_KEY", "OPEN_ROUTER_API_KEY", "OPENAI_API_KEY")
 
 USAGE = """\
-Usage: elench_mcp.py [--store <path>] [--cache <path>] [--mock]
+Usage: elench_mcp.py [--store <path>] [--cache <path>] [--local | --mock]
 
 An MCP server for the Elench memory engine. It reads JSON-RPC messages from stdin and
 writes the answers to stdout.
@@ -37,10 +37,12 @@ writes the answers to stdout.
   --store <path>   The store file. Variable: ELENCH_STORE. Default: elench.redb
   --cache <path>   A file for the answers of the model calls, apart from the store.
                    Variable: ELENCH_CACHE
+  --local          Local documents and calculations. No API keys or models.
+                   Variable: ELENCH_MODE=local. Default store: elench-local.redb
   --mock           Mock oracles that make no network call, for a test with no API key.
                    Variable: ELENCH_MODE=mock
 
-Without --mock, these variables set the two model clients:
+In HTTP mode, these variables set the two model clients:
   TYPESAFE_API_KEY        The key for Jev (System 1). Necessary if ELENCH_S1_MODEL has
                           no value.
   ELENCH_JEV_MODEL        Default: jev-1.16.0. The server refuses an alias: jev-latest.
@@ -282,6 +284,430 @@ DEFINITION = json.loads("""
 """)
 
 
+# A standalone copy of crates/mcp/src/local.json. The parity test checks it.
+LOCAL_DEFINITION = json.loads(r"""
+{
+  "instructions": "Local structured memory. Use elench_ingest_document for full records and elench_patch for field changes. Use elench_define to save calculations. For example, multiply two field expressions with op multiply, left and right. Each field expression needs op field, document, record and field. Use elench_recompute_dirty after a change or request recompute in the patch. Read only clean results. No model, shell command or file path is necessary.",
+  "tools": [
+    {
+      "name": "elench_status",
+      "description": "Read the current generation and the full graph load state without loading the graph.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_ingest_document",
+      "description": "Replace a complete document. Send records as a list with string id fields or as a map by ID. Omitted fields and records are removed. Use patch for a partial change.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "minLength": 1
+          },
+          "records": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "document",
+          "records"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_ingest_documents",
+      "description": "Replace several complete documents in one generation. Each document is a list of records or a map by ID.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "additionalProperties": true
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "documents"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_patch",
+      "description": "Set fields of one existing record. A null is a value. Set recompute to true for an atomic refresh of all dirty outputs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "minLength": 1
+          },
+          "record": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "recompute": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "document",
+          "record",
+          "fields"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_patch_many",
+      "description": "Set fields on several existing records in one document. Key updates by record ID. Set recompute to true to refresh in the same transaction.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "minLength": 1
+          },
+          "updates": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "recompute": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "document",
+          "updates"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_list_documents",
+      "description": "List the names of the current documents.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_keys",
+      "description": "Read the record IDs of a document.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "document"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_field",
+      "description": "Read a field. The found flag distinguishes a missing field from a JSON null.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "minLength": 1
+          },
+          "record": {
+            "type": "string",
+            "minLength": 1
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "document",
+          "record",
+          "field"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_define",
+      "description": "Save or replace a formula for one output on a clean graph. The optional arg identifies the output. Use explicit record IDs. At least one read is necessary. The result includes its value.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "arg": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formula": {
+            "type": "object",
+            "required": [
+              "op"
+            ],
+            "properties": {
+              "op": {
+                "type": "string",
+                "enum": [
+                  "field",
+                  "output",
+                  "count",
+                  "sum_field",
+                  "literal",
+                  "add",
+                  "subtract",
+                  "multiply",
+                  "divide",
+                  "concat",
+                  "select"
+                ]
+              }
+            },
+            "description": "Use op field with document, record and field plus an optional default. Use output with name and optional arg. Use count with document, sum_field with document and field, or literal with value. Arithmetic and concat take left and right formulas. Select takes condition, yes and no formulas."
+          }
+        },
+        "required": [
+          "name",
+          "formula"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_get",
+      "description": "Read an output without running its formula. A stale result gives an error.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "arg": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_manifest",
+      "description": "List the direct inputs recorded by the last calculation.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "arg": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_list_outputs",
+      "description": "List output keys, dirty flags and saved formulas. The default page has 50 outputs. A null formula requires an application callback.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_list_dirty",
+      "description": "List stale outputs in dependency order.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_recompute_dirty",
+      "description": "Refresh pending outputs from their saved formulas in one transaction. An error discards the entire refresh.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_build_context_lock",
+      "description": "Select current records and clean results with their direct inputs. This operation loads the full graph.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_graph_stats",
+      "description": "Count graph nodes, edges, historical versions and pending results. Loads the full graph.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_generations",
+      "description": "Read the current head and all available generation numbers.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_rollback",
+      "description": "Select a saved generation with its data, formulas and results. Later generations remain available.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target_gen": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "target_gen"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "resources": [
+    {
+      "uri": "elench://local/status",
+      "name": "Local status",
+      "mimeType": "application/json",
+      "description": "Current generation and graph load state."
+    },
+    {
+      "uri": "elench://graph/stats",
+      "name": "Graph statistics",
+      "mimeType": "application/json",
+      "description": "Node and edge counts."
+    },
+    {
+      "uri": "elench://graph/dirty",
+      "name": "Dirty outputs",
+      "mimeType": "application/json",
+      "description": "Outputs that need a refresh."
+    }
+  ]
+}
+""")
+
+
 class Fault(Exception):
     """A fault of a request: the JSON-RPC error code and its text."""
 
@@ -376,7 +802,10 @@ class Server:
     """`engine` is an `elench.Engine`. `clock` gives the Unix seconds for a call that
     gives no time."""
 
-    def __init__(self, engine, clock=lambda: int(time.time())):
+    def __init__(self, engine, clock=lambda: int(time.time()), *, local=False):
+        self.local = local
+        self.definition = LOCAL_DEFINITION if local else DEFINITION
+        self.resources = ({"elench://local/status": "elench_status", "elench://graph/dirty": "elench_list_dirty", "elench://graph/stats": "elench_graph_stats"} if local else RESOURCES)
         self.engine, self.clock = engine, clock
 
     def handle_line(self, line):
@@ -415,12 +844,12 @@ class Server:
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {"tools": {}, "resources": {}},
                 "serverInfo": {"name": "elench", "version": importlib.metadata.version("elench-py")},
-                "instructions": DEFINITION["instructions"],
+                "instructions": self.definition["instructions"],
             }
         if method == "ping":
             return {}
         if method == "tools/list":
-            return {"tools": DEFINITION["tools"]}
+            return {"tools": self.definition["tools"]}
         if method == "tools/call":
             name = text_param(params, "name")
             arguments = given(params, "arguments", {})
@@ -430,13 +859,13 @@ class Server:
                 return {"content": [{"type": "text", "text": str(error)}], "isError": True}
             return {"content": [{"type": "text", "text": dumps(result)}], "structuredContent": result, "isError": False}
         if method == "resources/list":
-            return {"resources": DEFINITION["resources"]}
+            return {"resources": self.definition["resources"]}
         if method == "resources/read":
             uri = text_param(params, "uri")
-            if uri not in RESOURCES:
+            if uri not in self.resources:
                 raise Fault(UNKNOWN_RESOURCE, f"unknown resource: {uri}")
             try:
-                text = dumps(self.call_tool(RESOURCES[uri], {}))
+                text = dumps(self.call_tool(self.resources[uri], {}))
             except ToolError as error:
                 raise Fault(INVALID_PARAMS, str(error)) from error
             return {"contents": [{"uri": uri, "mimeType": "application/json", "text": text}]}
@@ -444,11 +873,13 @@ class Server:
 
     def call_tool(self, name, arguments):
         """The result of a tool. A bad call is a `ToolError`."""
-        tool = next((tool for tool in DEFINITION["tools"] if tool["name"] == name), None)
+        tool = next((tool for tool in self.definition["tools"] if tool["name"] == name), None)
         if tool is None:
             raise ToolError(f"unknown tool: {name}")
-        check(tool["inputSchema"], arguments)
         try:
+            if self.local:
+                return self.engine.run_command(name.removeprefix("elench_"), arguments)
+            check(tool["inputSchema"], arguments)
             return self.run(name, arguments)
         except Exception as error:  # noqa: BLE001 - an error of the engine must not stop the server
             raise ToolError(str(error)) from error
@@ -534,23 +965,35 @@ def parse(arguments, environ):
     variable = lambda name: environ.get(name) or None  # noqa: E731
     store, cache = variable("ELENCH_STORE"), variable("ELENCH_CACHE")
     mode = variable("ELENCH_MODE")
-    if mode not in (None, "http", "mock"):
-        raise invalid("ELENCH_MODE", mode, "`mock` or `http`")
-    mock = mode == "mock"
+    if mode not in (None, "http", "mock", "local"):
+        raise invalid("ELENCH_MODE", mode, "`local`, `mock` or `http`")
+    mock = local = explicit_cache = False
 
     arguments = iter(arguments)
     for argument in arguments:
         if argument in ("--store", "--cache"):
             value = next(arguments, None)
-            if value is None:
+            if not value or value.startswith("--"):
                 raise ConfigError(f"{argument} must have a value")
+            explicit_cache |= argument == "--cache"
             store, cache = (value, cache) if argument == "--store" else (store, value)
+        elif argument == "--local":
+            local = True
         elif argument == "--mock":
             mock = True
         elif argument in ("--help", "-h"):
             return None
         else:
             raise ConfigError(f"`{argument}` is not an argument of elench_mcp.py. See --help.")
+
+    if local and mock:
+        raise invalid("mode", "--local --mock", "only one mode")
+    if not local and not mock:
+        local, mock = mode == "local", mode == "mock"
+    if local:
+        if explicit_cache:
+            raise invalid("option", "--cache", "omitted in local mode")
+        return {"store": store or "elench-local.redb", "local": True}
 
     config = {"store": store or "elench.redb", "cache": cache, "mock": mock, "thresholds": numbers(variable, THRESHOLDS)}
     embed = variable("ELENCH_EMBED_MODEL")
@@ -671,6 +1114,10 @@ def open_engine(config):
         except ValueError as error:
             raise ConfigError(str(error)) from error
 
+    if config.get("local"):
+        from elench.elench import _Local
+
+        return opened(config["store"], lambda: _Local(config["store"]))
     store, values = config["store"], config["thresholds"]
     if config["mock"]:
         return opened(store, lambda: elench.Engine.with_mocks(store, {"embeddings": []} if config.get("embed") else None, values))
@@ -691,7 +1138,7 @@ def main(arguments):
         print(f"elench_mcp.py: {error}", file=sys.stderr)
         return 2
     print(f"elench_mcp.py: ready ({engine!r})", file=sys.stderr)
-    serve(Server(engine), sys.stdin.buffer, answers)
+    serve(Server(engine, local=config.get("local", False)), sys.stdin.buffer, answers)
     return 0
 
 

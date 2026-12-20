@@ -141,7 +141,11 @@ impl LocalBatch {
         }
     }
 
-    fn read(&mut self, key: Key, default: Data) -> Result<Data, LocalError> {
+    pub(super) fn input_count(&self) -> usize {
+        self.frames.last().map_or(0, |frame| frame.inputs.len())
+    }
+
+    pub(super) fn read(&mut self, key: Key, default: Data) -> Result<Data, LocalError> {
         if self.frames.is_empty() {
             return Err(LocalError::Invalid("read outside a calculation"));
         }

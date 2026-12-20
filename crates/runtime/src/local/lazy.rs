@@ -96,12 +96,13 @@ impl LazyLocalEngine {
                 .store
                 .adjacency(&links, &serde_json::to_vec(key)?)?
             {
-                if let Ok(keys) = row
+                if let Ok(mut keys) = row
                     .inputs
                     .iter()
                     .map(|k| serde_json::from_slice(k))
-                    .collect()
+                    .collect::<Result<Vec<Key>, _>>()
                 {
+                    keys.retain(super::formula::visible);
                     return Ok(keys);
                 }
             }

@@ -150,6 +150,23 @@ impl CurrentIndex {
         self.entries.values()
     }
 
+    pub(super) fn documents(&self) -> impl Iterator<Item = &str> {
+        self.entries.keys().filter_map(|key| match key {
+            IndexKey::Rows(doc) => Some(self.names.text(*doc)),
+            _ => None,
+        })
+    }
+
+    pub(super) fn output_keys(&self) -> impl Iterator<Item = Key> + '_ {
+        self.entries.keys().filter_map(|key| match key {
+            IndexKey::Output(name, arg) => Some(Key::output(
+                self.names.text(*name),
+                arg.map(|s| self.records.text(s)),
+            )),
+            _ => None,
+        })
+    }
+
     pub(super) fn document_fields<'a>(&'a self, name: &'a str) -> impl Iterator<Item = Key> + 'a {
         let wanted = self.names.get(name);
         self.entries.keys().filter_map(move |key| match *key {

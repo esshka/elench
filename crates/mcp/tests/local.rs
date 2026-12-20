@@ -1,0 +1,184 @@
+//! Offline sessions with a real local store.
+use std::io::Write;
+use std::process::{Command, Stdio};
+
+use elench_mcp::LocalServer;
+use serde_json::{Value, json};
+
+fn request(server: &mut LocalServer, name: &str, args: Value) -> Value {
+    let mut line = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":format!("elench_{name}")}});
+    line["params"]["arguments"] = args;
+    let response = server.handle_line(&line.to_string()).unwrap();
+    serde_json::from_str::<Value>(&response).unwrap()["result"].take()
+}
+
+fn call(server: &mut LocalServer, name: &str, args: Value) -> Value {
+    let mut response = request(server, name, args);
+    assert_eq!(response["isError"], false, "{response}");
+    response["structuredContent"].take()
+}
+
+fn field(name: &str) -> Value {
+    json!({"op":"field","document":"d","record":"A","field":name})
+}
+
+fn set(server: &mut LocalServer, fields: Value) -> Value {
+    let mut args = json!({"document":"d","record":"A","recompute":true});
+    args["fields"] = fields;
+    call(server, "patch", args)
+}
+
+#[test]
+fn restart_refresh_and_rollback_preserve_formulas() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("nested/db");
+    let mut s = LocalServer::open(&path).unwrap();
+    call(
+        &mut s,
+        "ingest_document",
+        json!({"document":"d","records":[{"id":"A","x":10,"y":3}]}),
+    );
+    let expr = json!({"op":"multiply","left":field("x"),"right":field("y")});
+    let derived = json!({"name":"amount","arg":"A","formula":expr});
+    for _ in 0..2 {
+        assert_eq!(call(&mut s, "define", derived.clone())["generation"], 2);
+    }
+    let bill = json!({"name":"bill","formula":{"op":"add","left":{"op":"output","name":"amount","arg":"A"},"right":{"op":"literal","value":5}}});
+    assert_eq!(call(&mut s, "define", bill)["value"], 35);
+    drop(s);
+    let mut s = LocalServer::open(&path).unwrap();
+    assert_eq!(
+        set(&mut s, json!({"x":20}))["processed"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(call(&mut s, "get", json!({"name":"bill"}))["value"], 65);
+    assert_eq!(
+        call(&mut s, "manifest", json!({"name":"bill"}))["manifest"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(call(&mut s, "status", json!({}))["is_loaded"], false);
+    let changed = json!({"name":"amount","arg":"A","formula":field("x")});
+    assert_eq!(call(&mut s, "define", changed)["generation"], 5);
+    assert_eq!(call(&mut s, "get", json!({"name":"bill"}))["value"], 25);
+    call(&mut s, "rollback", json!({"target_gen":3}));
+    drop(s);
+    let mut s = LocalServer::open(&path).unwrap();
+    assert_eq!(set(&mut s, json!({"y":4}))["generation"], 6);
+    assert_eq!(call(&mut s, "get", json!({"name":"bill"}))["value"], 45);
+    let context = call(&mut s, "build_context_lock", json!({}));
+    assert_eq!(context["active_nodes"].as_array().unwrap().len(), 5);
+    assert!(!context.to_string().contains("formula"));
+}
+
+#[test]
+fn dynamic_reads_and_invalid_calls_leave_no_partial_edits() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = LocalServer::open(dir.path().join("memory")).unwrap();
+    call(
+        &mut s,
+        "ingest_documents",
+        json!({"documents":{"d":{"A":{"enabled":true,"x":12,"y":2}}}}),
+    );
+    let expr = json!({"op":"select","condition":field("enabled"),"yes":{"op":"divide","left":field("x"),"right":field("y")},"no":field("x")});
+    call(&mut s, "define", json!({"name":"out","formula":expr}));
+    for (tool, args) in [
+        (
+            "patch",
+            json!({"document":"d","record":"A","fields":{"y":0},"recompute":true}),
+        ),
+        (
+            "patch_many",
+            json!({"document":"d","updates":{"A":{"x":20},"B":{"x":2}}}),
+        ),
+        (
+            "ingest_document",
+            json!({"document":"d","records":[{"id":"A"},{"id":"A"}]}),
+        ),
+        (
+            "define",
+            json!({"name":"out","formula":{"op":"output","name":"out"}}),
+        ),
+        (
+            "define",
+            json!({"name":"constant","formula":{"op":"literal","value":7}}),
+        ),
+        (
+            "define",
+            json!({"name":"bad","formula":{"op":"exec","value":"invalid"}}),
+        ),
+        ("field", json!({"document":"","record":"A","field":"x"})),
+        ("status", json!({"unexpected":true})),
+        ("status", json!([])),
+        ("ingest_fact", json!({})),
+        ("rollback", json!({"target_gen":999})),
+    ] {
+        assert_eq!(request(&mut s, tool, args)["isError"], true, "{tool}");
+    }
+    assert_eq!(
+        call(&mut s, "generations", json!({}))["generations"],
+        json!([1, 2])
+    );
+    assert_eq!(
+        call(&mut s, "get", json!({"name":"out"}))["value"],
+        json!(6.0)
+    );
+    set(&mut s, json!({"enabled":false}));
+    assert_eq!(set(&mut s, json!({"y":0}))["processed"], json!([]));
+    assert_eq!(call(&mut s, "get", json!({"name":"out"}))["value"], 12);
+}
+
+#[test]
+fn local_mode_does_not_use_client_configuration_or_cache() {
+    let folder = tempfile::tempdir().unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_elench-mcp"))
+        .current_dir(folder.path())
+        .env_clear()
+        .env("ELENCH_MODE", "local")
+        .env("ELENCH_CACHE", "unused.redb")
+        .env("ELENCH_EMBED_MODEL", "invalid-latest")
+        .env("ELENCH_CONTEXT_TOP_K", "bad")
+        .env("ELENCH_LLM_EXTRA_BODY", "bad")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    writeln!(stdin,"{}",json!({"jsonrpc":"2.0","id":1,"method":"resources/read","params":{"uri":"elench://local/status"}})).unwrap();
+    drop(stdin);
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(folder.path().join("elench-local.redb").exists());
+    assert!(!folder.path().join("unused.redb").exists());
+    let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(
+        result["result"]["contents"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("local")
+    );
+    for flags in [
+        vec!["--local", "--mock"],
+        vec!["--local", "--cache", "x"],
+        vec!["--store", "--local"],
+    ] {
+        let result = Command::new(env!("CARGO_BIN_EXE_elench-mcp"))
+            .current_dir(folder.path())
+            .args(flags)
+            .env_clear()
+            .output()
+            .unwrap();
+        assert_eq!(result.status.code(), Some(2));
+        assert!(result.stdout.is_empty());
+    }
+}

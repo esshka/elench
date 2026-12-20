@@ -1,0 +1,235 @@
+//! Typed, offline operations for clients that send JSON instead of callbacks.
+use super::{BTreeMap, Key, LazyLocalEngine, LocalEngine, LocalError, Records, Value, formula};
+use LocalError::Invalid;
+use serde::Deserialize;
+use serde_json::json;
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Snapshot {
+    Map(Records),
+    Rows(Vec<BTreeMap<String, Value>>),
+}
+
+impl Snapshot {
+    fn records(self) -> Result<Records, LocalError> {
+        match self {
+            Self::Map(records) => {
+                if records.values().any(|fields| fields.contains_key("id")) {
+                    return Err(Invalid("use the record key as the id"));
+                }
+                Ok(records)
+            }
+            Self::Rows(rows) => {
+                let mut records = Records::new();
+                for mut row in rows {
+                    let Some(Value::String(id)) = row.remove("id") else {
+                        return Err(Invalid("each record needs a string id"));
+                    };
+                    if records.insert(id, row).is_some() {
+                        return Err(Invalid("duplicate record id"));
+                    }
+                }
+                Ok(records)
+            }
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(
+    tag = "operation",
+    content = "arguments",
+    rename_all = "snake_case",
+    deny_unknown_fields
+)]
+enum Command {
+    IngestDocument {
+        document: String,
+        records: Snapshot,
+    },
+    IngestDocuments {
+        documents: BTreeMap<String, Snapshot>,
+    },
+    Patch {
+        document: String,
+        record: String,
+        fields: BTreeMap<String, Value>,
+        #[serde(default)]
+        recompute: bool,
+    },
+    PatchMany {
+        document: String,
+        updates: Records,
+        #[serde(default)]
+        recompute: bool,
+    },
+    Field {
+        document: String,
+        record: String,
+        field: String,
+    },
+    Keys {
+        document: String,
+    },
+    Define {
+        name: String,
+        arg: Option<String>,
+        formula: Value,
+    },
+    Get {
+        name: String,
+        arg: Option<String>,
+    },
+    Manifest {
+        name: String,
+        arg: Option<String>,
+    },
+    ListDocuments {},
+    ListOutputs {
+        offset: Option<usize>,
+        limit: Option<usize>,
+    },
+    RecomputeDirty {},
+    ListDirty {},
+    BuildContextLock {},
+    Status {},
+    GraphStats {},
+    Generations {},
+    Rollback {
+        target_gen: u64,
+    },
+}
+
+fn output(name: String, arg: Option<String>) -> Result<Key, LocalError> {
+    if name.is_empty() {
+        return Err(Invalid("empty output name"));
+    }
+    Ok(Key::Output { name, arg })
+}
+
+fn lookup(value: Option<Value>) -> Value {
+    let mut result = json!({"found":value.is_some()});
+    result["value"] = value.unwrap_or(Value::Null);
+    result
+}
+
+fn catalog(engine: &LocalEngine, offset: usize, limit: usize) -> Result<Value, LocalError> {
+    if !(1..=500).contains(&limit) {
+        return Err(Invalid("limit must be from 1 to 500"));
+    }
+    let mut keys = engine.state.current.output_keys().collect::<Vec<_>>();
+    keys.sort_unstable();
+    let mut outputs = vec![];
+    for key in keys.iter().skip(offset).take(limit) {
+        let id = engine
+            .state
+            .current
+            .get(key)
+            .ok_or(LocalError::InvalidStore)?;
+        let formula = engine.get(&formula::definition(key)?)?;
+        outputs.push(json!({"key":key,"dirty":engine.state.is_dirty(*id),"formula":formula}));
+    }
+    Ok(json!({"outputs":outputs,"total":keys.len()}))
+}
+
+impl LazyLocalEngine {
+    fn apply(&mut self, doc: &str, updates: Records, recompute: bool) -> Result<Value, LocalError> {
+        if doc.is_empty() {
+            return Err(Invalid("empty document"));
+        }
+        if recompute {
+            Ok(json!(self.patch_many_and_recompute(
+                doc,
+                updates,
+                formula::calculate
+            )?))
+        } else {
+            Ok(json!(self.patch_many(doc, updates)?))
+        }
+    }
+
+    /// Run a named, structured operation. Formulas are data and have no
+    /// access to the host file system, the network or a command interpreter.
+    pub fn run_command(&mut self, operation: &str, arguments: Value) -> Result<Value, LocalError> {
+        if !arguments.is_object() {
+            return Err(Invalid("the arguments must be an object"));
+        }
+        let mut request = json!({"operation":operation});
+        request["arguments"] = arguments;
+        let command: Command = serde_json::from_value(request)?;
+        Ok(match command {
+            Command::IngestDocument { document, records } => {
+                let records = records.records()?;
+                json!(self.load()?.ingest_document(&document, records)?)
+            }
+            Command::IngestDocuments { documents } => {
+                let records = documents
+                    .into_iter()
+                    .map(|(name, doc)| Ok((name, doc.records()?)))
+                    .collect::<Result<_, LocalError>>()?;
+                json!(self.load()?.ingest_documents(records)?)
+            }
+            Command::Patch {
+                document,
+                record,
+                fields,
+                recompute,
+            } => self.apply(&document, BTreeMap::from([(record, fields)]), recompute)?,
+            Command::PatchMany {
+                document,
+                updates,
+                recompute,
+            } => self.apply(&document, updates, recompute)?,
+            Command::Field {
+                document,
+                record,
+                field,
+            } => {
+                if document.is_empty() || record.is_empty() || field.is_empty() {
+                    return Err(Invalid("empty document, record or field"));
+                }
+                lookup(self.get(&Key::field(&document, &record, &field))?)
+            }
+            Command::Keys { document } => {
+                if document.is_empty() {
+                    return Err(Invalid("empty document"));
+                }
+                let keys = self.get(&Key::rows(&document))?;
+                json!({"found":keys.is_some(),"keys":keys.unwrap_or_else(||json!([]))})
+            }
+            Command::Define { name, arg, formula } => {
+                formula::define(self.load()?, &output(name, arg)?, formula)?
+            }
+            Command::Get { name, arg } => lookup(self.get(&output(name, arg)?)?),
+            Command::Manifest { name, arg } => {
+                json!({"manifest":self.manifest(&output(name,arg)?)?})
+            }
+            Command::ListDocuments {} => {
+                let mut docs = self.load()?.state.current.documents().collect::<Vec<_>>();
+                docs.sort_unstable();
+                json!({"documents":docs})
+            }
+            Command::ListOutputs { offset, limit } => {
+                catalog(self.load()?, offset.unwrap_or(0), limit.unwrap_or(50))?
+            }
+            Command::RecomputeDirty {} => json!(self.load()?.recompute_dirty(formula::calculate)?),
+            Command::ListDirty {} => json!({"dirty":self.load()?.dirty()?}),
+            Command::BuildContextLock {} => json!(self.load()?.build_context_lock()?),
+            Command::Status {} => {
+                json!({"mode":"local","head_generation":self.head_generation(),"is_loaded":self.is_loaded()})
+            }
+            Command::GraphStats {} => {
+                let engine = self.load()?;
+                crate::report::stats(engine.graph(), engine.head_generation())
+            }
+            Command::Generations {} => {
+                json!({"head_generation":self.head_generation(),"generations":self.engine.store.generation_ids()?})
+            }
+            Command::Rollback { target_gen } => {
+                self.load()?.rollback(target_gen)?;
+                json!({"head_generation":target_gen})
+            }
+        })
+    }
+}

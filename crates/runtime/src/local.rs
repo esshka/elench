@@ -13,6 +13,8 @@ use serde_json::Value;
 use thiserror::Error;
 
 mod batch;
+mod commands;
+mod formula;
 mod index;
 mod lazy;
 mod sparse;
@@ -539,12 +541,15 @@ impl LocalEngine {
             .current
             .get(key)
             .ok_or(LocalError::Invalid("unknown key"))?;
-        self.state
+        let mut inputs: Vec<Key> = self
+            .state
             .graph
             .manifest(*id)?
             .into_iter()
             .map(|dep| Ok(self.state.payload(dep)?.key))
-            .collect()
+            .collect::<Result<_, LocalError>>()?;
+        inputs.retain(formula::visible);
+        Ok(inputs)
     }
 
     /// Internal guards participate in the solve but do not become user data.
@@ -559,7 +564,9 @@ impl LocalEngine {
         let mut active_nodes = vec![];
         for id in lock.active_nodes {
             let Payload { key, data } = self.state.payload(id)?;
-            if let Data::Value(value) = data {
+            if let Data::Value(value) = data
+                && formula::visible(&key)
+            {
                 let manifest = self.manifest(&key)?;
                 active_nodes.push(LocalNode {
                     id: id.to_string(),

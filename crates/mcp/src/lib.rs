@@ -3,6 +3,8 @@
 //! the same tools, resources and answers.
 
 pub mod config;
+mod local;
+pub use local::LocalServer;
 mod schema;
 mod tools;
 
@@ -68,9 +70,34 @@ where
         })
     }
 
+    /// Serve a stream of line-delimited JSON-RPC requests.
+    pub fn serve(&mut self, input: impl io::BufRead, output: impl io::Write) -> io::Result<()> {
+        Rpc::serve(self, input, output)
+    }
+
+    /// Handle one line. Notifications have no response.
+    pub fn handle_line(&mut self, line: &str) -> Option<String> {
+        Rpc::handle_line(self, line)
+    }
+}
+
+impl<S1: System1Oracle, S2: System2Oracle, R: CandidateRetriever> Rpc for McpServer<S1, S2, R> {
+    fn definition(&self) -> &Value {
+        &self.definition
+    }
+
+    fn call_tool(&mut self, name: &str, args: &Value) -> Result<Value, String> {
+        McpServer::call_tool(self, name, args)
+    }
+}
+
+trait Rpc {
+    fn definition(&self) -> &Value;
+    fn call_tool(&mut self, name: &str, args: &Value) -> Result<Value, String>;
+
     /// Reads one message from each line of `input` and writes each answer as one line
     /// to `output`, until `input` ends.
-    pub fn serve(&mut self, mut input: impl BufRead, mut output: impl Write) -> io::Result<()> {
+    fn serve(&mut self, mut input: impl BufRead, mut output: impl Write) -> io::Result<()> {
         let mut bytes = Vec::new();
         while input.read_until(b'\n', &mut bytes)? > 0 {
             // A line that is not UTF-8 gets a parse error. It must not stop the server.
@@ -87,7 +114,7 @@ where
     }
 
     /// The answer to one line, or `None` for a notification.
-    pub fn handle_line(&mut self, line: &str) -> Option<String> {
+    fn handle_line(&mut self, line: &str) -> Option<String> {
         let answer = match serde_json::from_str::<Value>(line) {
             Err(_) => Some(failure(
                 &Value::Null,
@@ -131,10 +158,10 @@ where
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": { "tools": {}, "resources": {} },
                 "serverInfo": { "name": "elench", "version": env!("CARGO_PKG_VERSION") },
-                "instructions": self.definition["instructions"],
+                "instructions": self.definition()["instructions"],
             })),
             "ping" => Ok(json!({})),
-            "tools/list" => Ok(json!({ "tools": self.definition["tools"] })),
+            "tools/list" => Ok(json!({ "tools": self.definition()["tools"] })),
             "tools/call" => {
                 let name = text_param(params, "name")?;
                 let arguments = match params.get("arguments") {
@@ -153,11 +180,18 @@ where
                     }),
                 })
             }
-            "resources/list" => Ok(json!({ "resources": self.definition["resources"] })),
+            "resources/list" => Ok(json!({ "resources": self.definition()["resources"] })),
             "resources/read" => {
                 let uri = text_param(params, "uri")?;
+                if !self.definition()["resources"]
+                    .as_array()
+                    .is_some_and(|resources| resources.iter().any(|r| r["uri"] == uri))
+                {
+                    return Err((UNKNOWN_RESOURCE, format!("unknown resource: {uri}")));
+                }
                 let tool = match uri {
                     "elench://graph/stats" => "elench_graph_stats",
+                    "elench://local/status" => "elench_status",
                     "elench://rules" => "elench_rules",
                     "elench://graph/dirty" => "elench_list_dirty",
                     _ => return Err((UNKNOWN_RESOURCE, format!("unknown resource: {uri}"))),
@@ -189,6 +223,13 @@ fn failure(id: &Value, (code, message): Fault) -> Value {
 /// Opens a store file, and makes its folder if necessary. The text of an error says
 /// what to do if a different process has the file.
 pub fn open_store(path: &Path) -> Result<Arc<Store>, String> {
+    prepare_folder(path)?;
+    Store::open(path)
+        .map(Arc::new)
+        .map_err(|error| store_error(path, &error))
+}
+
+fn prepare_folder(path: &Path) -> Result<(), String> {
     // The folder of a new store does not always exist.
     if let Some(folder) = path
         .parent()
@@ -197,16 +238,18 @@ pub fn open_store(path: &Path) -> Result<Arc<Store>, String> {
         std::fs::create_dir_all(folder)
             .map_err(|error| format!("cannot open the store `{}`: {error}", path.display()))?;
     }
-    Store::open(path).map(Arc::new).map_err(|error| {
-        if error.is_locked() {
-            format!(
-                "the store `{}` is open in a different process. One process can have a \
+    Ok(())
+}
+
+fn store_error(path: &Path, error: &elench_store::StoreError) -> String {
+    if error.is_locked() {
+        format!(
+            "the store `{}` is open in a different process. One process can have a \
                  store file open at a time. Stop the other process (a second MCP server, a \
                  Python engine or a benchmark), or give a different file with --store.",
-                path.display()
-            )
-        } else {
-            format!("cannot open the store `{}`: {error}", path.display())
-        }
-    })
+            path.display()
+        )
+    } else {
+        format!("cannot open the store `{}`: {error}", path.display())
+    }
 }

@@ -69,9 +69,20 @@ fn retriever(retrieval: Retrieval, answers: &Arc<Store>) -> Result<AnyRetriever,
 fn run() -> Result<(), String> {
     let mut config = config::parse(std::env::args().skip(1), |name| std::env::var(name).ok())
         .map_err(|error| error.to_string())?;
+    if matches!(config.oracles, Oracles::Local) {
+        let mut server = elench_mcp::LocalServer::open(&config.store)?;
+        eprintln!(
+            "elench-mcp: ready (local, store {})",
+            config.store.display()
+        );
+        return server
+            .serve(io::stdin().lock(), io::stdout().lock())
+            .map_err(|e| e.to_string());
+    }
     let store = open_store(&config.store)?;
     let retrieval = std::mem::replace(&mut config.retrieval, Retrieval::Bm25);
     match std::mem::replace(&mut config.oracles, Oracles::Mock) {
+        Oracles::Local => unreachable!(),
         Oracles::Mock => {
             let retriever = retriever(retrieval, &store)?;
             let (system1, system2) = (MockSystem1::default(), MockSystem2::default());

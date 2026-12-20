@@ -1,0 +1,419 @@
+{
+  "instructions": "Local structured memory. Use elench_ingest_document for full records and elench_patch for field changes. Use elench_define to save calculations. For example, multiply two field expressions with op multiply, left and right. Each field expression needs op field, document, record and field. Use elench_recompute_dirty after a change or request recompute in the patch. Read only clean results. No model, shell command or file path is necessary.",
+  "tools": [
+    {
+      "name": "elench_status",
+      "description": "Read the current generation and the full graph load state without loading the graph.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_ingest_document",
+      "description": "Replace a complete document. Send records as a list with string id fields or as a map by ID. Omitted fields and records are removed. Use patch for a partial change.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "minLength": 1
+          },
+          "records": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "document",
+          "records"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_ingest_documents",
+      "description": "Replace several complete documents in one generation. Each document is a list of records or a map by ID.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "additionalProperties": true
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "documents"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_patch",
+      "description": "Set fields of one existing record. A null is a value. Set recompute to true for an atomic refresh of all dirty outputs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "minLength": 1
+          },
+          "record": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "recompute": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "document",
+          "record",
+          "fields"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_patch_many",
+      "description": "Set fields on several existing records in one document. Key updates by record ID. Set recompute to true to refresh in the same transaction.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "minLength": 1
+          },
+          "updates": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "recompute": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "document",
+          "updates"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_list_documents",
+      "description": "List the names of the current documents.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_keys",
+      "description": "Read the record IDs of a document.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "document"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_field",
+      "description": "Read a field. The found flag distinguishes a missing field from a JSON null.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "minLength": 1
+          },
+          "record": {
+            "type": "string",
+            "minLength": 1
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "document",
+          "record",
+          "field"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_define",
+      "description": "Save or replace a formula for one output on a clean graph. The optional arg identifies the output. Use explicit record IDs. At least one read is necessary. The result includes its value.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "arg": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formula": {
+            "type": "object",
+            "required": [
+              "op"
+            ],
+            "properties": {
+              "op": {
+                "type": "string",
+                "enum": [
+                  "field",
+                  "output",
+                  "count",
+                  "sum_field",
+                  "literal",
+                  "add",
+                  "subtract",
+                  "multiply",
+                  "divide",
+                  "concat",
+                  "select"
+                ]
+              }
+            },
+            "description": "Use op field with document, record and field plus an optional default. Use output with name and optional arg. Use count with document, sum_field with document and field, or literal with value. Arithmetic and concat take left and right formulas. Select takes condition, yes and no formulas."
+          }
+        },
+        "required": [
+          "name",
+          "formula"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_get",
+      "description": "Read an output without running its formula. A stale result gives an error.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "arg": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_manifest",
+      "description": "List the direct inputs recorded by the last calculation.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "arg": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_list_outputs",
+      "description": "List output keys, dirty flags and saved formulas. The default page has 50 outputs. A null formula requires an application callback.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_list_dirty",
+      "description": "List stale outputs in dependency order.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_recompute_dirty",
+      "description": "Refresh pending outputs from their saved formulas in one transaction. An error discards the entire refresh.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_build_context_lock",
+      "description": "Select current records and clean results with their direct inputs. This operation loads the full graph.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_graph_stats",
+      "description": "Count graph nodes, edges, historical versions and pending results. Loads the full graph.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_generations",
+      "description": "Read the current head and all available generation numbers.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_rollback",
+      "description": "Select a saved generation with its data, formulas and results. Later generations remain available.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target_gen": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "target_gen"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "resources": [
+    {
+      "uri": "elench://local/status",
+      "name": "Local status",
+      "mimeType": "application/json",
+      "description": "Current generation and graph load state."
+    },
+    {
+      "uri": "elench://graph/stats",
+      "name": "Graph statistics",
+      "mimeType": "application/json",
+      "description": "Node and edge counts."
+    },
+    {
+      "uri": "elench://graph/dirty",
+      "name": "Dirty outputs",
+      "mimeType": "application/json",
+      "description": "Outputs that need a refresh."
+    }
+  ]
+}

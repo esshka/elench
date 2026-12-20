@@ -7,7 +7,7 @@ use elench_runtime::{EmbedConfig, EngineConfig, JevConfig, LlmConfig};
 use thiserror::Error;
 
 pub const USAGE: &str = "\
-Usage: elench-mcp [--store <path>] [--cache <path>] [--mock]
+Usage: elench-mcp [--store <path>] [--cache <path>] [--local | --mock]
 
 An MCP server for the Elench memory engine. It reads JSON-RPC messages from stdin and
 writes the answers to stdout.
@@ -15,10 +15,12 @@ writes the answers to stdout.
   --store <path>   The store file. Variable: ELENCH_STORE. Default: elench.redb
   --cache <path>   A file for the answers of the model calls, apart from the store.
                    Variable: ELENCH_CACHE
+  --local          Local documents and calculations. No API keys or models.
+                   Variable: ELENCH_MODE=local. Default store: elench-local.redb
   --mock           Mock oracles that make no network call, for a test with no API key.
                    Variable: ELENCH_MODE=mock
 
-Without --mock, these variables set the two model clients:
+In HTTP mode, these variables set the two model clients:
   TYPESAFE_API_KEY        The key for Jev (System 1). Necessary if ELENCH_S1_MODEL has
                           no value.
   ELENCH_JEV_MODEL        Default: jev-1.16.0. The server refuses an alias: jev-latest.
@@ -80,6 +82,7 @@ pub enum Retrieval {
     reason = "a process has one value of this type"
 )]
 pub enum Oracles {
+    Local,
     Mock,
     Http { system1: System1, llm: LlmConfig },
 }
@@ -117,71 +120,62 @@ pub fn parse(
 ) -> Result<Config, ConfigError> {
     let variable = |name: &str| variable(name).filter(|value| !value.is_empty());
     let mut store = variable("ELENCH_STORE");
-    let mut cache = variable("ELENCH_CACHE");
-    let mut mock = match variable("ELENCH_MODE").as_deref() {
-        None | Some("http") => false,
-        Some("mock") => true,
-        Some(value) => return Err(invalid("ELENCH_MODE", value, "`mock` or `http`")),
-    };
-
+    let mut cache = None;
+    let mode = variable("ELENCH_MODE");
+    if let Some(value) = mode.as_deref() {
+        if !matches!(value, "http" | "mock" | "local") {
+            return Err(invalid("ELENCH_MODE", value, "`local`, `mock` or `http`"));
+        }
+    }
+    let mut mock = false;
+    let mut local = false;
     let mut arguments = arguments.into_iter();
     while let Some(argument) = arguments.next() {
         match argument.as_str() {
-            "--store" => store = Some(arguments.next().ok_or(ConfigError::NoValue(argument))?),
-            "--cache" => cache = Some(arguments.next().ok_or(ConfigError::NoValue(argument))?),
+            "--store" | "--cache" => {
+                let dst = if argument == "--store" {
+                    &mut store
+                } else {
+                    &mut cache
+                };
+                *dst = Some(
+                    arguments
+                        .next()
+                        .filter(|s| !s.is_empty() && !s.starts_with("--"))
+                        .ok_or(ConfigError::NoValue(argument))?,
+                );
+            }
             "--mock" => mock = true,
+            "--local" => local = true,
             "--help" | "-h" => return Err(ConfigError::Help),
             _ => return Err(ConfigError::UnknownArgument(argument)),
         }
     }
 
+    if local && mock {
+        return Err(invalid("mode", "--local --mock", "only one mode"));
+    }
+    if !local && !mock {
+        local = mode.as_deref() == Some("local");
+        mock = mode.as_deref() == Some("mock");
+    }
+    if local {
+        if cache.is_some() {
+            return Err(invalid("option", "--cache", "omitted in local mode"));
+        }
+        return Ok(Config {
+            store: store.unwrap_or_else(|| "elench-local.redb".into()).into(),
+            cache: None,
+            oracles: Oracles::Local,
+            retrieval: Retrieval::Bm25,
+            engine: EngineConfig::default(),
+        });
+    }
+    let cache = cache.or_else(|| variable("ELENCH_CACHE"));
     let oracles = if mock {
         Oracles::Mock
     } else {
-        let necessary = |name| variable(name).ok_or(ConfigError::Missing(name));
-        let key = LLM_KEYS.iter().find_map(|name| variable(name));
-        let openai = match variable("ELENCH_S1_MODE").as_deref() {
-            None => variable("ELENCH_S1_MODEL").is_some(),
-            Some("jev") => false,
-            Some("openai") => true,
-            Some(value) => return Err(invalid("ELENCH_S1_MODE", value, "`jev` or `openai`")),
-        };
-        let system1 = if openai {
-            let key = variable("ELENCH_S1_API_KEY").or_else(|| key.clone());
-            let mut client = LlmConfig::new(
-                key.ok_or(ConfigError::Missing("LLM_API_KEY"))?,
-                necessary("ELENCH_S1_MODEL")?,
-            );
-            let base_url = variable("ELENCH_S1_BASE_URL");
-            if let Some(base_url) = base_url.or_else(|| variable("ELENCH_LLM_BASE_URL")) {
-                client.base_url = base_url;
-            }
-            // Not the options of System 2: the two servers can be different.
-            if let Some(extra_body) = json_object(&variable, "ELENCH_S1_EXTRA_BODY")? {
-                client.extra_body = extra_body;
-            }
-            System1::OpenAi(client)
-        } else {
-            let mut jev = JevConfig::new(necessary("TYPESAFE_API_KEY")?);
-            if let Some(model) = variable("ELENCH_JEV_MODEL") {
-                jev.model = model;
-            }
-            if let Some(base_url) = variable("ELENCH_JEV_BASE_URL") {
-                jev.base_url = base_url;
-            }
-            System1::Jev(jev)
-        };
-        let mut llm = LlmConfig::new(
-            key.ok_or(ConfigError::Missing("LLM_API_KEY"))?,
-            necessary("ELENCH_LLM_MODEL")?,
-        );
-        if let Some(base_url) = variable("ELENCH_LLM_BASE_URL") {
-            llm.base_url = base_url;
-        }
-        if let Some(extra_body) = json_object(&variable, "ELENCH_LLM_EXTRA_BODY")? {
-            llm.extra_body = extra_body;
-        }
-        Oracles::Http { system1, llm }
+        http_oracles(&variable)?
     };
     let retrieval = retrieval(&variable, mock)?;
 
@@ -192,6 +186,53 @@ pub fn parse(
         retrieval,
         engine: thresholds(variable)?,
     })
+}
+
+fn http_oracles(variable: &impl Fn(&str) -> Option<String>) -> Result<Oracles, ConfigError> {
+    let necessary = |name| variable(name).ok_or(ConfigError::Missing(name));
+    let key = LLM_KEYS.iter().find_map(|name| variable(name));
+    let openai = match variable("ELENCH_S1_MODE").as_deref() {
+        None => variable("ELENCH_S1_MODEL").is_some(),
+        Some("jev") => false,
+        Some("openai") => true,
+        Some(value) => return Err(invalid("ELENCH_S1_MODE", value, "`jev` or `openai`")),
+    };
+    let system1 = if openai {
+        let key = variable("ELENCH_S1_API_KEY").or_else(|| key.clone());
+        let mut client = LlmConfig::new(
+            key.ok_or(ConfigError::Missing("LLM_API_KEY"))?,
+            necessary("ELENCH_S1_MODEL")?,
+        );
+        let base_url = variable("ELENCH_S1_BASE_URL");
+        if let Some(base_url) = base_url.or_else(|| variable("ELENCH_LLM_BASE_URL")) {
+            client.base_url = base_url;
+        }
+        // Not the options of System 2: the two servers can be different.
+        if let Some(extra_body) = json_object(variable, "ELENCH_S1_EXTRA_BODY")? {
+            client.extra_body = extra_body;
+        }
+        System1::OpenAi(client)
+    } else {
+        let mut jev = JevConfig::new(necessary("TYPESAFE_API_KEY")?);
+        if let Some(model) = variable("ELENCH_JEV_MODEL") {
+            jev.model = model;
+        }
+        if let Some(base_url) = variable("ELENCH_JEV_BASE_URL") {
+            jev.base_url = base_url;
+        }
+        System1::Jev(jev)
+    };
+    let mut llm = LlmConfig::new(
+        key.ok_or(ConfigError::Missing("LLM_API_KEY"))?,
+        necessary("ELENCH_LLM_MODEL")?,
+    );
+    if let Some(base_url) = variable("ELENCH_LLM_BASE_URL") {
+        llm.base_url = base_url;
+    }
+    if let Some(extra_body) = json_object(variable, "ELENCH_LLM_EXTRA_BODY")? {
+        llm.extra_body = extra_body;
+    }
+    Ok(Oracles::Http { system1, llm })
 }
 
 fn invalid(name: &'static str, value: &str, permitted: &'static str) -> ConfigError {

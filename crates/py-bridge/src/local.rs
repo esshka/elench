@@ -49,6 +49,20 @@ impl Local {
         )))
     }
 
+    fn run_command(
+        &mut self,
+        py: Python<'_>,
+        operation: &str,
+        arguments: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let args = from_python(py, arguments, "arguments")?;
+        let handle = self.handle()?;
+        let value = py
+            .detach(|| handle.run_command(operation, args))
+            .map_err(error)?;
+        to_python(py, &value)
+    }
+
     fn ingest(&mut self, py: Python<'_>, documents: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
         let docs: BTreeMap<String, Records> = from_python(py, documents, "documents")?;
         let engine = self.engine(py)?;

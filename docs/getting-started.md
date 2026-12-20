@@ -1,0 +1,85 @@
+# Getting started
+
+Choose one interface. Python and Rust run in your application. An MCP
+client starts the server as a separate process. Local calculations
+need no model or network connection after installation.
+
+## Python
+
+Use Python 3.10 or later in a virtual environment. Install the published
+wheel for your platform. A source build also needs Rust 1.90 or later,
+a C++ compiler and libclang.
+
+```bash
+python -m pip install elench-py==0.2.0
+```
+
+Run the following program. It creates a temporary store. The same order
+costs 200 before the update and 220 after it.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import elench
+
+with TemporaryDirectory() as folder, elench.Engine.local(Path(folder) / "shop.redb") as db:
+    db.ingest("orders", [{"id": "A", "price": 100, "units": 2}])
+
+    @db.derived
+    def subtotal(ctx):
+        row = ctx.record("orders", "A")
+        return row.price * row.units
+
+    print(subtotal())
+    db.patch("orders", "A", {"price": 110}, recompute=True)
+    print(db.get("subtotal"))
+```
+
+Continue with [Python callbacks](python.md) or [file imports](local.md#ingest-full-snapshots).
+
+## MCP client
+
+Install the Rust program with Rust 1.90 or later, a C++ compiler and
+libclang. The executable must be on the client's PATH.
+
+```bash
+cargo install --locked elench-mcp --version 0.2.0
+```
+
+Add the following entry to the client configuration. Replace the path
+with an absolute path on the client machine.
+
+```json
+{
+  "mcpServers": {
+    "elench": {
+      "command": "elench-mcp",
+      "args": ["--local", "--store", "/absolute/path/to/project/.elench/local.redb"]
+    }
+  }
+}
+```
+
+Ask the client to call `elench_status`. On a new file the mode is
+`local` and the head generation is null. To test without a client,
+run the [complete stdio session](local-mcp.md#complete-stdio-session).
+See [plugin setup](../plugin/README.md) for other client configurations.
+
+## Rust
+
+In a Cargo project, add the runtime and the JSON library.
+
+```bash
+cargo add elench-runtime@0.2.0 serde_json@1
+```
+
+Copy the [Rust example](rust.md#track-a-calculation) to `src/main.rs`
+and run `cargo run`. It checks both the original and the updated price.
+
+## Keep the data
+
+Use a persistent file path in place of the temporary directory. Only one
+engine can open that path at a time. Close the application before you
+open the file with another process. Use separate files for model and
+local data. See [Migration](migration.md) before upgrading a 0.1.x store.

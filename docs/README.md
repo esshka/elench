@@ -1,0 +1,37 @@
+# Elench documentation
+
+Elench tracks the inputs of each calculation. Change one field and see
+which results need an update, which can stay in the context and which
+version you can restore.
+
+## Choose an interface
+
+- [Python](python.md) Register a function and track its reads.
+- [MCP](local-mcp.md) Give an agent a local store and saved formulas.
+- [Rust](rust.md) Control read scopes, batches and lazy loading.
+
+## Follow a change
+
+Try the [interactive graph](https://esshka.github.io/elench/#local-graph)
+or run [the orders example](examples/orders.md). A price change updates
+two results. A fee change updates only the bill.
+
+## Guides
+
+| Goal | Start here |
+| --- | --- |
+| Install a package and verify it | [Getting started](getting-started.md) |
+| Import a snapshot and update selected fields | [Local structured memory](local.md) |
+| Restore an earlier version | [Storage and recovery](storage.md) |
+| Upgrade an existing installation | [Migration](migration.md) |
+| Compare free text and generate plans | [Model mode](model-mode.md) |
+| Understand dependency tracking and context selection | [Architecture](architecture.md) |
+| Estimate memory, latency and disk use | [Performance](performance.md) |
+| Diagnose an error | [Limits and troubleshooting](limitations.md) |
+| Compile and test Elench | [Build from source](development.md) |
+
+## More examples
+
+- [Configuration](examples/configuration.md) follows a change of region and a rollback.
+- [Document updates](examples/document-updates.md) replaces a CSV snapshot.
+- [Agent memory](examples/agent-memory.md) restarts the MCP server and refreshes a travel plan.

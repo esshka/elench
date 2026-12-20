@@ -20,12 +20,11 @@ use that file as `mcp_config.json` in a copy of this folder. The supplied
 `mcp_config.json` retains the HTTP setup for existing installations.
 
 ```bash
-cargo install --locked --path crates/mcp
+cargo install --locked elench-mcp --version 0.2.0
 elench-mcp --local --store .elench/local.redb
 ```
 
-Run the commands from the repository root. Stop the manual server before
-the client opens the same file. For Claude Code, use this command.
+Stop the manual server before the client opens the same file. For Claude Code, use this command.
 
 ```bash
 claude mcp add elench -- elench-mcp --local --store "$PWD/.elench/local.redb"

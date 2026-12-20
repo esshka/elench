@@ -8,20 +8,23 @@ read a file named in a tool call.
 
 ## Start a server
 
-From this checkout, run one of the following commands. Use a separate
-store for each process. The Python script requires the Python module
-from the same release.
+Install the server with Rust 1.90 or later and a C++ compiler.
 
 ```bash
-cargo run --locked --release -p elench-mcp -- --local --store .elench/local.redb
+cargo install --locked elench-mcp --version 0.2.0
+elench-mcp --local --store .elench/local.redb
 ```
+
+Use a separate store for each process. To use the alternative Python
+server, install `elench-py==0.2.0` and run the following command from
+the matching repository checkout.
 
 ```bash
 python3 crates/py-bridge/tools/elench_mcp.py --local --store .elench/local.redb
 ```
 
 Both programs use MCP over stdio. Each request is a JSON-RPC message
-on one line. Diagnostics go to stderr. See the [Quick start](../README.md#quick-start)
+on one line. Diagnostics go to stderr. See the [Getting started](getting-started.md#mcp-client)
 for a complete session and a client configuration. Use the
 [local plugin configuration](../plugin/mcp_config.local.json) if the
 client accepts a configuration file.
@@ -36,6 +39,26 @@ client accepts a configuration file.
 HTTP remains the default if there is no mode selection. The HTTP
 server can use Jev or an OpenAI-compatible judge. Mock mode simulates
 model answers for tests. Use a different file for model data.
+
+## Complete stdio session
+
+Run this example in a POSIX shell with a fresh store. Each input line
+is a complete request. The last response contains a bill of 225.
+
+```bash
+elench-mcp --local --store "$(mktemp -d)/example.redb" <<'JSON'
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"example","version":"1"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"elench_ingest_document","arguments":{"document":"orders","records":[{"id":"A","price":100,"units":2,"fee":5}]}}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"elench_define","arguments":{"name":"subtotal","formula":{"op":"multiply","left":{"op":"field","document":"orders","record":"A","field":"price"},"right":{"op":"field","document":"orders","record":"A","field":"units"}}}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"elench_define","arguments":{"name":"bill","formula":{"op":"add","left":{"op":"output","name":"subtotal"},"right":{"op":"field","document":"orders","record":"A","field":"fee"}}}}}
+{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"elench_patch","arguments":{"document":"orders","record":"A","fields":{"price":110},"recompute":true}}}
+{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"elench_get","arguments":{"name":"bill"}}}
+JSON
+```
+
+The first bill is 205. The patch updates both outputs in one generation.
+Changing only the fee keeps the subtotal.
 
 ## Operations
 

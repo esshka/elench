@@ -1,0 +1,75 @@
+# Limits and troubleshooting
+
+## Local mode
+
+| Symptom | Action |
+| --- | --- |
+| The server requests a model key | Start it with `--local`. Without a mode flag or environment setting the default is HTTP. |
+| The server starts and waits | This is a stdio server. Connect an MCP client or send one JSON-RPC request per line. |
+| The database is already open | Stop the other process or choose a different path. |
+| A result needs recompute | Inspect its manifest. Refresh saved formulas in MCP or register the original callbacks in the application. |
+| A patch cannot find a record | Ingest the complete document to add the record. A patch only updates existing IDs. |
+| The process loads the whole graph | Check for pending work, a large dependency walk or a checkpoint. See [indexed reads](local.md#indexed-reads-and-patches-after-open). |
+| A file change has no effect | Import the document again. The Python adapter reads the file on request. |
+
+The local engine tracks reads through the calculation context. It cannot
+observe arbitrary reads from global variables, files or external services.
+Record those inputs as fields. Local calculations compare JSON values
+and do not infer semantic relationships from prose.
+
+## Model mode and solver
+
+- **Exact token budget.** The budget step is greedy. A budget as a SAT
+  constraint was too slow: 200 candidates did not finish in 120 s. An ILP
+  solver can give an exact result.
+- **Equal solutions.** If two selections have the same weight, the SAT solver
+  selects one. The result is stable for the same input and solver version.
+- **Thresholds.** The edge, early cutoff and rule routing thresholds are not
+  calibrated.
+- **System 1 on a general model.** `OpenAiSystem1Client` ran against a local
+  test server only. The thresholds of the engine come from Jev answers.
+- **Hybrid retrieval.** `min_cosine` (0.25) and `rrf_k` (60) are not
+  calibrated. The range of the cosine similarity is different for each
+  embedding model. `OpenAiEmbeddingClient` ran against a local test server
+  only, and no benchmark used the hybrid retriever.
+- **System 2 client.** `OpenAiCompatClient` ran against one real server only:
+  OpenRouter with `qwen/qwen4-35b-a3b`, from Rust and from Python. It always
+  sends a strict JSON schema and a seed, and some providers do not accept
+  them.
+- **One model id, many providers.** OpenRouter sends one model id to different
+  providers. They use different quantizations, so their answers can be
+  different. The cache key has the options of `extra_body`, not the provider
+  that answered. For a benchmark, select one provider in `extra_body`.
+- **Rules with few trials.** The served context gives a rule the weight
+  `lcb * routing`. With `ucb_beta = 1.0`, the LCB of a rule with few trials is
+  below 0. In a test with two rules, the rule that was not probed stayed out
+  of the served context for 12 evolution steps. With `ucb_beta = 0.3`, the
+  good rule and the neutral rule stayed in, and the harmful rule dropped out
+  after one probe. The benchmarks use 0.2 or 0.3. The default is 1.0.
+- **A rule that is never routed stays.** The curator can edit only the rules
+  of the task context, and `retire_lowest_lcb_rules` retires only a rule
+  with trials. A rule that is never in a context gets no trial, so it is
+  never retired.
+- **Evolution task.** An `EvalTask` has no state text and no token budget.
+  The query routes the rules, and the context of a run has no limit.
+- **No stop for a call in progress.** Ctrl-C in Python does not stop a method
+  that waits for an HTTP answer.
+- **Jev request size.** The questions of one call go into requests of about
+  48k tokens or less. The size is an estimate (four bytes for each token),
+  and Jev has a limit of 64k tokens for each request.
+- **Jev answers change.** Two equal calls gave 0.96 and 0.95. Use the cache
+  for each run that must be repeatable.
+- **A conflict keeps the newer fact only if the weights are close.** The
+  limit is `conflict_recency_margin` (0.1): see [Rules](architecture.md#rules). With a
+  larger difference, the more relevant fact stays. The value is not
+  calibrated.
+- **Edges of a rebuilt memory.** Only an ingest (`ingest_fact` or
+  `ingest_batch`) asks Jev for `Supports` and `Contradicts` edges. A derived
+  memory that `recompute` makes gets none, so a contradiction with it is not
+  found.
+- **Retained history.** Checkpoints and deltas stay in the file after
+  rollback. Graph versions share memory pages until a write changes them.
+- **Cache writes in async code.** Each cache write blocks its thread for about
+  6 ms.
+- **Token estimate.** The context budget counts four characters as one token
+  for facts and derived memories.

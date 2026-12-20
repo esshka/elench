@@ -35,3 +35,8 @@ two results. A fee change updates only the bill.
 - [Configuration](examples/configuration.md) follows a change of region and a rollback.
 - [Document updates](examples/document-updates.md) replaces a CSV snapshot.
 - [Agent memory](examples/agent-memory.md) restarts the MCP server and refreshes a travel plan.
+
+## Roadmap
+
+The [v0.3.0 implementation plan](plans/v0.3.0.md) describes the proposed
+derivation records, portable `context.lock` format and reproducibility tests.

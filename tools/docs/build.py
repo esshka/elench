@@ -46,6 +46,7 @@ GROUPS = {
         "limitations": "Troubleshooting",
         "development": "Development",
     },
+    "Roadmap": {"plans/v0.3.0": "v0.3.0 plan"},
 }
 LABELS = {k: v for items in GROUPS.values() for k, v in items.items()}
 SOURCES = {(DOCS / (key + ".md")).resolve(): key for key in LABELS}

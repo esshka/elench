@@ -500,3 +500,96 @@ fn rebuilding_symbol_pools_keeps_ids_reports_and_removed_fields() {
     };
     assert_eq!(run("original", false), run("restored", true));
 }
+
+#[test]
+fn indexed_reads_match_eager_state_across_checkpoints_and_branches() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("indexed");
+    let mut engine = LocalEngine::open(&path).unwrap();
+    let mut data = Records::new();
+    for n in 0..300 {
+        data.insert(
+            format!("строка/{n}"),
+            BTreeMap::from([("x".into(), json!({"n":n,"items":[1, null, false]}))]),
+        );
+    }
+    engine.ingest_document("d", data).unwrap();
+    for n in 1..=34 {
+        engine
+            .patch_many("d", rows(json!({"строка/1":{"count":n}})))
+            .unwrap();
+    }
+    drop(engine);
+    let mut lazy = LocalEngine::open_lazy(&path).unwrap();
+    assert!(!lazy.is_loaded());
+    assert_eq!(lazy.head_generation(), Some(35));
+    for n in 0..300 {
+        assert_eq!(
+            lazy.get(&Key::field("d", &format!("строка/{n}"), "x"))
+                .unwrap(),
+            Some(json!({"n":n,"items":[1,null,false]}))
+        );
+    }
+    let key = Key::field("d", "строка/1", "count");
+    assert_eq!(lazy.get(&key).unwrap(), Some(json!(34)));
+    assert_eq!(lazy.get(&Key::output("absent", None)).unwrap(), None);
+    assert!(!lazy.is_loaded());
+    let engine = lazy.load().unwrap();
+    engine.rollback(3).unwrap();
+    engine
+        .patch_many("d", rows(json!({"строка/2":{"value":null}})))
+        .unwrap();
+    drop(lazy);
+    let mut lazy = LocalEngine::open_lazy(&path).unwrap();
+    assert_eq!(lazy.head_generation(), Some(36));
+    assert_eq!(lazy.get(&key).unwrap(), Some(json!(2)));
+    assert_eq!(
+        lazy.get(&Key::field("d", "строка/2", "value")).unwrap(),
+        Some(Value::Null)
+    );
+    assert!(!lazy.is_loaded());
+    lazy.load()
+        .unwrap()
+        .ingest_document("d", Records::new())
+        .unwrap();
+    drop(lazy);
+    let mut lazy = LocalEngine::open_lazy(&path).unwrap();
+    assert_eq!(lazy.get(&key).unwrap(), None);
+    assert_eq!(lazy.get(&Key::rows("d")).unwrap(), Some(json!([])));
+    assert!(!lazy.is_loaded());
+}
+
+#[test]
+fn a_legacy_generation_uses_normal_recovery_until_the_next_write() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("legacy");
+    let store = Store::open(&path).unwrap();
+    let mut state = State::default();
+    state
+        .ingest("d", rows(json!({"a":{"x":1,"y":3}})), 1)
+        .unwrap();
+    store.commit_generation(&state.graph, None, 1).unwrap();
+    drop(store);
+    let mut lazy = LocalEngine::open_lazy(&path).unwrap();
+    assert!(lazy.is_loaded());
+    assert_eq!(
+        lazy.get(&Key::field("d", "a", "x")).unwrap(),
+        Some(json!(1))
+    );
+    lazy.load()
+        .unwrap()
+        .patch_many("d", rows(json!({"a":{"x":2}})))
+        .unwrap();
+    drop(lazy);
+    let mut lazy = LocalEngine::open_lazy(path).unwrap();
+    assert!(!lazy.is_loaded());
+    assert_eq!(
+        lazy.get(&Key::field("d", "a", "x")).unwrap(),
+        Some(json!(2))
+    );
+    assert_eq!(
+        lazy.get(&Key::field("d", "a", "y")).unwrap(),
+        Some(json!(3))
+    );
+    assert!(!lazy.is_loaded());
+}

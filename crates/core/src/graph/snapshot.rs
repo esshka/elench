@@ -37,6 +37,29 @@ impl EvidenceGraph {
         base
     }
 
+    /// Return current nodes for a read index. Limit the scan to edits
+    /// when the supplied tracking point belongs to this graph.
+    pub fn current_nodes_since(&self, base: Option<&GraphBase>) -> impl Iterator<Item = &Node> {
+        let tracked = self
+            .base
+            .as_ref()
+            .zip(base)
+            .is_some_and(|(a, b)| Arc::ptr_eq(&a.0, &b.0));
+        let edited =
+            self.changed
+                .iter()
+                .copied()
+                .take(if tracked { self.changed.len() } else { 0 });
+        let all = self
+            .graph
+            .node_indices()
+            .take(if tracked { 0 } else { self.len() });
+        edited
+            .chain(all)
+            .filter(|&ix| !self.graph.superseded(ix))
+            .map(|ix| &self.graph[ix])
+    }
+
     /// Return edited nodes with all their outgoing edges. Other endpoints
     /// can be in the base. An unrelated graph must use a full snapshot.
     #[must_use]

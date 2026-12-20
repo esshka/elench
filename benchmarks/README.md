@@ -682,6 +682,16 @@ keys. Run both commands with `--atomic` and separate names, such as
 Use `peak_mib.edits` for peak memory during mixed edits and
 `stages.open.rss_mib` for memory after opening the initial graph.
 
+For the [lazy loading comparison](NOTEBOOK.md#resolved-symbols-and-lazy-loading),
+run both series with `--atomic` at each revision. The worker checks
+one bill before loading the full graph. The `open_to_read_ms` and
+`reopen_to_read_ms` totals include the first point read. The
+`open_to_graph_ms` and `reopen_to_graph_ms` totals include full graph
+recovery as well. The driver takes the median after adding the
+stages in each trial. On an eager build, graph recovery is already
+part of open. Use the worker from `476a104` for the eager baseline
+at `1856b5f` to get separate first-read measurements.
+
 For N initial nodes the worker makes N/5 minus one orders. Each has
 three fields (price, units, tag) and two results (subtotal and bill).
 The subtotal reads price and units. The bill reads its subtotal and

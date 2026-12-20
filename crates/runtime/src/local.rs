@@ -14,8 +14,10 @@ use thiserror::Error;
 
 mod batch;
 mod index;
+mod lazy;
 pub use batch::LocalBatch;
 use index::{CurrentIndex, IndexKey};
+pub use lazy::LazyLocalEngine;
 
 struct Edit {
     key: Key,
@@ -262,15 +264,27 @@ impl LocalEngine {
     pub fn open(path: impl AsRef<Path>) -> Result<Self, LocalError> {
         let store = Store::open(path)?;
         let head = store.head_generation()?;
-        let state = match head {
-            Some(id) => State::restore(store.generation(id)?.graph)?,
-            None => State::default(),
-        };
+        Self::from_store(store, head, false)
+    }
+
+    fn next_generation(store: &Store) -> Result<i64, LocalError> {
         let last = store.generation_ids()?.last().copied().unwrap_or(0);
-        let next = i64::try_from(last)
+        i64::try_from(last)
             .ok()
             .and_then(|n| n.checked_add(1))
-            .ok_or(LocalError::InvalidStore)?;
+            .ok_or(LocalError::InvalidStore)
+    }
+
+    fn from_store(store: Store, head: Option<u64>, defer: bool) -> Result<Self, LocalError> {
+        let state = match head {
+            Some(id) if !defer => State::restore(store.generation(id)?.graph)?,
+            _ => State::default(),
+        };
+        let next = if defer {
+            0
+        } else {
+            Self::next_generation(&store)?
+        };
         Ok(Self {
             store,
             state,
@@ -298,7 +312,7 @@ impl LocalEngine {
         let next = self.next.checked_add(1).ok_or(LocalError::InvalidStore)?;
         let id = self
             .store
-            .commit_tracked(&mut state.graph, None, self.next)?;
+            .commit_indexed(&mut state.graph, self.next, lazy::project)?;
         self.state = state;
         self.head = Some(id);
         self.next = next;

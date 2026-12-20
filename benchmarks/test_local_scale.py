@@ -39,3 +39,10 @@ def test_totals_keep_the_timing_pairs_and_memory_units():
     atomic = local_scale.summarize([combined], atomic=True)
     assert atomic["edit_and_refresh_ms"] == {"one": 4, "bulk": 4, "shared": 4}
     assert atomic["initial_ms"] == 13
+
+    combined[0]["stages"].extend(
+        [sample("open", 2), sample("open_first", 0.25), sample("open_graph", 20)]
+    )
+    lazy = local_scale.summarize([combined], atomic=True)
+    assert lazy["open_to_read_ms"] == 2.25
+    assert lazy["open_to_graph_ms"] == 22.25

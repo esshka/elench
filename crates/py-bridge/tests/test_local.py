@@ -369,3 +369,43 @@ def test_batch_uses_actual_reads_when_the_input_branch_changes(tmp_path):
         ]
         engine.patch("d", "a", {"y": 4}, recompute=True)
         assert engine.get("converted") == 40
+
+
+def test_indexed_reads_and_explicit_load_after_reopen(tmp_path):
+    path = tmp_path / "local"
+    with elench.Engine.local(path) as engine:
+        engine.ingest("d", [{"id": "a", "x": 1}, {"id": "b", "x": None}])
+
+        @engine.derived
+        def fee(ctx, key):
+            return ctx.record("d", key).x
+
+        assert fee("a") == 1
+        assert fee("b") is None
+        saved = engine.head_generation()
+        engine.patch("d", "a", {"x": 2})
+    with elench.Engine.local(path) as engine:
+        assert not engine.is_loaded()
+        assert engine.keys("d") == ["a", "b"]
+        assert engine.field("d", "a", "x") == 2
+        assert engine.get("fee", "b") is None
+        assert engine.field("d", "b", "x", 3) is None
+        assert engine.field("d", "b", "absent", 3) == 3
+        with pytest.raises(RuntimeError, match="recompute"):
+            engine.get("fee", "a")
+        with pytest.raises(KeyError):
+            engine.get("unknown")
+        assert not engine.is_loaded()
+        engine.load()
+        assert engine.is_loaded()
+        engine.rollback(saved)
+    with elench.Engine.local(path) as engine:
+        assert not engine.is_loaded()
+        assert engine.get("fee", "a") == 1
+        assert engine.field("d", "a", "x") == 1
+        engine.patch("d", "b", {"x": 3})
+        assert engine.is_loaded()
+    with elench.Engine.local(path) as engine:
+        assert not engine.is_loaded()
+        assert engine.get("fee", "a") == 1
+        assert engine.field("d", "b", "x") == 3

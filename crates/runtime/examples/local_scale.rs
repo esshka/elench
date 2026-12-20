@@ -362,7 +362,7 @@ fn main() {
     assert_eq!(path.exists(), mode != "setup");
     let mut samples = vec![];
     let start = Instant::now();
-    let mut engine = LocalEngine::open(path).unwrap();
+    let mut handle = LocalEngine::open_lazy(path).unwrap();
     let open_ms = ms(start);
     if mode != "setup" {
         let (name, count, expected) = match mode {
@@ -370,12 +370,14 @@ fn main() {
             "diagnose" => ("reopen", nodes + 20, 205),
             _ => ("open", nodes, 205),
         };
-        let head = engine.head_generation();
+        let head = handle.head_generation();
         samples.push(sample_at(path, count, head, name, open_ms));
+        assert!(!handle.is_loaded());
         let first = Instant::now();
-        let value = engine.get(&output("bill", 0)).unwrap();
+        let value = handle.get(&output("bill", 0)).unwrap();
         let first_ms = ms(first);
         assert_eq!(value, Some(json!(expected)));
+        assert!(!handle.is_loaded());
         samples.push(sample_at(
             path,
             count,
@@ -384,7 +386,7 @@ fn main() {
             first_ms,
         ));
         let load = Instant::now();
-        let actual = engine.graph().len();
+        let actual = handle.load().unwrap().graph().len();
         let full_ms = ms(load);
         assert_eq!(count, actual);
         samples.push(sample_at(
@@ -395,22 +397,23 @@ fn main() {
             full_ms,
         ));
     }
+    let engine = handle.load().unwrap();
     match mode {
-        "setup" => samples = setup(&mut engine, path, n),
+        "setup" => samples = setup(engine, path, n),
         "edits" => {
             assert_eq!(engine.graph().len(), nodes);
-            samples.extend(edits(&mut engine, path, n, bulk, write_mode));
+            samples.extend(edits(engine, path, n, bulk, write_mode));
         }
         "verify" => {
             assert_eq!(engine.head_generation(), Some(write_mode.final_head()));
             assert_eq!(engine.graph().len(), nodes + 5 + 3 * bulk + n);
-            check_bills(&engine, n, bulk + 1, 7);
+            check_bills(engine, n, bulk + 1, 7);
         }
         "history" => {
             assert_eq!(engine.head_generation(), Some(2));
             for i in 1..=20 {
                 samples.extend(apply(
-                    &mut engine,
+                    engine,
                     path,
                     setting_edit(write_mode, i, 5),
                     "settings",
@@ -419,20 +422,20 @@ fn main() {
                     write_mode,
                 ));
             }
-            check_bills(&engine, n, 0, 5);
+            check_bills(engine, n, 0, 5);
         }
         "diagnose" => {
             assert_eq!(engine.head_generation(), Some(22));
             assert_eq!(engine.graph().len(), nodes + 20);
-            check_bills(&engine, n, 0, 5);
+            check_bills(engine, n, 0, 5);
             // Compare the cost of finding the dirty set with the full shared update.
             let input = setting_edit(write_mode, 20, 7);
             let start = Instant::now();
-            let update = input.write(&mut engine, "settings");
-            samples.push(sample(path, &engine, "shared", ms(start)));
+            let update = input.write(engine, "settings");
+            samples.push(sample(path, engine, "shared", ms(start)));
             let start = Instant::now();
             let dirty = engine.graph().recompute_order();
-            samples.push(sample(path, &engine, "order", ms(start)));
+            samples.push(sample(path, engine, "order", ms(start)));
             assert_eq!(dirty.len(), n);
             assert_eq!(update.dirty.len(), n);
         }

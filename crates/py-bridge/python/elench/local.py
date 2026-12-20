@@ -89,6 +89,16 @@ class LocalEngine:
         self.close()
 
     @_exclusive
+    def is_loaded(self):
+        """Return True when the full graph is in memory."""
+        return self._store.is_loaded()
+
+    @_exclusive
+    def load(self):
+        """Load the graph now to prepare for writes or graph queries."""
+        self._store.load()
+
+    @_exclusive
     def close(self):
         self._store.close()
         self._functions.clear()

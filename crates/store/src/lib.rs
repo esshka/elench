@@ -2,6 +2,8 @@
 
 mod cache;
 mod delta;
+mod local_index;
+pub use local_index::{IndexedValue, LocalIndex};
 
 use std::path::Path;
 use std::sync::Mutex;
@@ -108,6 +110,7 @@ impl Store {
         lift(write.open_table(GENERATIONS))?;
         lift(write.open_table(META))?;
         lift(write.open_table(API_CACHE))?;
+        local_index::init(&write)?;
         lift(write.commit())?;
         Ok(Self {
             db,
@@ -125,7 +128,7 @@ impl Store {
         lock: Option<&ContextLock>,
         timestamp: i64,
     ) -> Result<u64, StoreError> {
-        self.write_generation(graph, lock, timestamp)
+        self.write_generation(graph, lock, timestamp, None)
             .map(|(id, _)| id)
     }
 
@@ -137,7 +140,20 @@ impl Store {
         lock: Option<&ContextLock>,
         timestamp: i64,
     ) -> Result<u64, StoreError> {
-        let (id, depth) = self.write_generation(graph, lock, timestamp)?;
+        let (id, depth) = self.write_generation(graph, lock, timestamp, None)?;
+        self.remember(id, depth, graph);
+        Ok(id)
+    }
+
+    /// Save a local generation and its point-read pages in the same
+    /// transaction. The projection returns the key and encoded value.
+    pub fn commit_indexed(
+        &self,
+        graph: &mut EvidenceGraph,
+        timestamp: i64,
+        project: local_index::Project,
+    ) -> Result<u64, StoreError> {
+        let (id, depth) = self.write_generation(graph, None, timestamp, Some(project))?;
         self.remember(id, depth, graph);
         Ok(id)
     }
@@ -155,6 +171,7 @@ impl Store {
         graph: &EvidenceGraph,
         lock: Option<&ContextLock>,
         timestamp: i64,
+        project: Option<local_index::Project>,
     ) -> Result<(u64, u8), StoreError> {
         let write = lift(self.db.begin_write())?;
         let result = {
@@ -177,6 +194,30 @@ impl Store {
                 depth,
             )?;
             lift(generations.insert(id, bytes.as_slice()))?;
+            drop(bytes);
+            if let Some(project) = project {
+                let hint = self
+                    .baseline
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .clone();
+                let mut base = None;
+                if let Some((prev, _, token)) =
+                    hint.filter(|(prev, _, _)| depth > 0 && parent == Some(*prev))
+                {
+                    if local_index::available(&write, prev)? {
+                        base = Some(token);
+                    }
+                }
+                let prior = parent.filter(|_| base.is_some());
+                local_index::write(
+                    &write,
+                    id,
+                    prior,
+                    graph.current_nodes_since(base.as_ref()),
+                    project,
+                )?;
+            }
             lift(meta.insert(HEAD, id))?;
             (id, depth)
         };

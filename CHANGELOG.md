@@ -9,6 +9,10 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **core**: Use `current_nodes_since` to scan live nodes or changes from a tracking point.
+- **store**: Save a generation and its optional read index together with `commit_indexed`. Read index pages by key with `local_index` and `indexed_value`.
+- **runtime**: Use `LocalEngine::open_lazy` for indexed reads of fields, row lists and results. Call `load` before operations that need the graph.
+- **py**: Use `is_loaded()` to check whether the graph is in memory and `load()` to load it explicitly.
 - **core**: Use `current_position` and `RecomputeTarget::position` for indexes that last only as long as the graph.
 - **core**: Use `OrderedIndex::get_borrowed` to look up a key without allocating an owned copy.
 - **core**: Use `EvidenceGraph::restore_owned` to move a snapshot into the graph when the caller no longer needs it.
@@ -25,6 +29,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **py**: `Engine.local(path)` opens a local store with document ingest, tracked Python calculations, recompute, context selection and rollback.
 
 ### Changed
+- **runtime**, **py**: Local writes save a read index in the database. This takes additional disk space and write time. Older generations remain readable.
+- **py**: `Engine.local` defers graph recovery on indexed stores. Errors in graph data can surface at first graph use. Call `load()` to check recovery at startup.
 - **runtime**: Local edits and recompute reuse resolved key symbols. The public keys and stored node IDs stay the same.
 - **runtime**, **py**: Local indexes share repeated key strings in memory. Public keys, node IDs and stored generations stay unchanged.
 - **core**, **store**: Graph pages and index pages use less space. Opening a generation reuses the decoded node payloads. Existing files need no migration.

@@ -25,6 +25,49 @@ subsequent write gets a new number. Keep the file on local disk and use
 the access controls of the operating system. Old generations retain old
 values, including fields that a new document removes.
 
+## Indexed reads on open
+
+Each local write saves a read index in a separate redb table in the
+same transaction as the generation. The index maps a digest of the
+original key to a value, a missing field marker or a dirty flag. A
+directory points to sorted pages of up to 128 entries. Each directory
+and page has a checksum. A full index starts a chain. Later layers
+contain only the current nodes that changed. A read checks the newest
+layer first and follows at most 31 parent links. Rollback selects the
+index of the selected generation. A branch refers to its actual parent.
+
+Python uses indexed reads by default. In Rust, use the lazy handle
+for point reads. The original `LocalEngine::open` still loads the
+entire graph.
+
+```rust
+let mut reader = LocalEngine::open_lazy("shipping.redb")?;
+let price = reader.get(&Key::field("orders", "A", "price"))?;
+let engine = reader.load()?;
+```
+
+```python
+with elench.Engine.local("shipping.redb") as engine:
+    print(engine.field("orders", "A", "price"))
+    print(engine.is_loaded())
+    engine.load()
+```
+
+Point reads, including cached results, do not require the whole graph.
+A request for row IDs reads the whole ID list for that document. A
+dirty output still requires recompute. Writes, tracked calculations,
+dependency queries, context selection and rollback load the graph
+and reconstruct its in-memory indexes. Use `load()` at startup if
+you need to check the entire generation before serving requests.
+
+The index costs extra space and write time. It does not change the
+generation format. An empty database starts with a loaded empty graph.
+If an older file has no matching index, the engine uses full recovery
+until a new local write saves an index. A missing or invalid directory
+also causes full recovery. If an index page is missing or fails its
+checksum, the engine reads the original generation. An indexed read
+does not validate unrelated graph data.
+
 ## Ingest full snapshots
 
 ```python
@@ -271,7 +314,7 @@ The engine rejects an incomplete refresh. On any error, drop the batch.
 
 A batch belongs to the state from which it started. A write or rollback
 makes outstanding batches stale. Drop a batch to discard it. The engine
-reconstructs the current index from the graph when it opens a generation.
+reconstructs the current index when it loads the full graph.
 It keeps the graph in memory. A batch shares pages with the original
 graph and the current record index. The first write copies the page
 directory and affected pages. A graph page holds up to 64 nodes, their

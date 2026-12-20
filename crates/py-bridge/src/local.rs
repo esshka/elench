@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use elench_runtime::local::{Key, LocalBatch, LocalEngine, LocalError, Records};
+use elench_runtime::local::{Key, LazyLocalEngine, LocalBatch, LocalEngine, LocalError, Records};
 use pyo3::exceptions::PyRuntimeError;
 use pyo3::prelude::*;
 use serde::Serialize;
@@ -27,14 +27,16 @@ fn lookup(py: Python<'_>, value: Option<Value>) -> PyResult<(bool, Py<PyAny>)> {
 }
 
 #[pyclass(name = "_Local", module = "elench.elench")]
-pub(crate) struct Local(Option<LocalEngine>);
+pub(crate) struct Local(Option<LazyLocalEngine>);
 
 impl Local {
-    fn engine(&self) -> PyResult<&LocalEngine> {
-        Ok(self.0.as_ref().ok_or_else(closed)?)
-    }
-    fn engine_mut(&mut self) -> PyResult<&mut LocalEngine> {
+    fn handle(&mut self) -> PyResult<&mut LazyLocalEngine> {
         Ok(self.0.as_mut().ok_or_else(closed)?)
+    }
+
+    fn engine(&mut self, py: Python<'_>) -> PyResult<&mut LocalEngine> {
+        let handle = self.handle()?;
+        py.detach(move || handle.load()).map_err(error)
     }
 }
 
@@ -43,13 +45,13 @@ impl Local {
     #[new]
     fn open(py: Python<'_>, path: &str) -> PyResult<Self> {
         Ok(Self(Some(
-            py.detach(|| LocalEngine::open(path)).map_err(error)?,
+            py.detach(|| LocalEngine::open_lazy(path)).map_err(error)?,
         )))
     }
 
     fn ingest(&mut self, py: Python<'_>, documents: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
         let docs: BTreeMap<String, Records> = from_python(py, documents, "documents")?;
-        let engine = self.engine_mut()?;
+        let engine = self.engine(py)?;
         let changes = py.detach(|| engine.ingest_documents(docs)).map_err(error)?;
         result(py, &changes)
     }
@@ -61,7 +63,7 @@ impl Local {
         records: &Bound<'_, PyAny>,
     ) -> PyResult<Py<PyAny>> {
         let records: Records = from_python(py, records, "records")?;
-        let engine = self.engine_mut()?;
+        let engine = self.engine(py)?;
         let changes = py
             .detach(|| engine.patch_many(document, records))
             .map_err(error)?;
@@ -69,45 +71,45 @@ impl Local {
     }
 
     fn prepare_patch(
-        &self,
+        &mut self,
         py: Python<'_>,
         document: &str,
         records: &Bound<'_, PyAny>,
     ) -> PyResult<(Batch, Py<PyAny>)> {
         let records: Records = from_python(py, records, "records")?;
-        let engine = self.engine()?;
+        let engine = self.engine(py)?;
         let (batch, changed) = py
             .detach(|| engine.prepare_patch(document, records))
             .map_err(error)?;
         Ok((Batch(Some(batch)), result(py, &changed)?))
     }
 
-    fn batch(&self, py: Python<'_>) -> PyResult<Batch> {
-        let engine = self.engine()?;
+    fn batch(&mut self, py: Python<'_>) -> PyResult<Batch> {
+        let engine = self.engine(py)?;
         Ok(Batch(Some(py.detach(|| engine.batch()))))
     }
 
     fn commit(&mut self, py: Python<'_>, mut batch: PyRefMut<'_, Batch>) -> PyResult<Option<u64>> {
         let batch = batch.0.take().ok_or_else(closed)?;
-        let engine = self.engine_mut()?;
+        let engine = self.engine(py)?;
         py.detach(|| engine.commit(batch)).map_err(error)
     }
 
     fn get(
-        &self,
+        &mut self,
         py: Python<'_>,
         name: &str,
         arg: Option<&str>,
         allow_dirty_miss: bool,
     ) -> PyResult<(bool, Py<PyAny>)> {
-        match self.engine()?.get(&Key::output(name, arg)) {
+        match self.handle()?.get(&Key::output(name, arg)) {
             Err(LocalError::Dirty) if allow_dirty_miss => lookup(py, None),
             value => lookup(py, value.map_err(error)?),
         }
     }
 
     fn field(
-        &self,
+        &mut self,
         py: Python<'_>,
         doc: &str,
         row: &str,
@@ -115,44 +117,53 @@ impl Local {
     ) -> PyResult<(bool, Py<PyAny>)> {
         lookup(
             py,
-            self.engine()?
+            self.handle()?
                 .get(&Key::field(doc, row, field))
                 .map_err(error)?,
         )
     }
 
-    fn keys(&self, py: Python<'_>, doc: &str) -> PyResult<Py<PyAny>> {
-        let value = self.engine()?.get(&Key::rows(doc)).map_err(error)?;
+    fn keys(&mut self, py: Python<'_>, doc: &str) -> PyResult<Py<PyAny>> {
+        let value = self.handle()?.get(&Key::rows(doc)).map_err(error)?;
         to_python(py, &value.unwrap_or_else(|| Value::Array(vec![])))
     }
 
-    fn manifest(&self, py: Python<'_>, name: &str, arg: Option<&str>) -> PyResult<Py<PyAny>> {
+    fn manifest(&mut self, py: Python<'_>, name: &str, arg: Option<&str>) -> PyResult<Py<PyAny>> {
         result(
             py,
             &self
-                .engine()?
+                .engine(py)?
                 .manifest(&Key::output(name, arg))
                 .map_err(error)?,
         )
     }
 
-    fn dirty(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
-        result(py, &self.engine()?.dirty().map_err(error)?)
+    fn dirty(&mut self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        result(py, &self.engine(py)?.dirty().map_err(error)?)
     }
 
-    fn head_generation(&self) -> PyResult<Option<u64>> {
-        Ok(self.engine()?.head_generation())
+    fn head_generation(&mut self) -> PyResult<Option<u64>> {
+        Ok(self.handle()?.head_generation())
     }
 
     fn rollback(&mut self, py: Python<'_>, generation: u64) -> PyResult<()> {
-        let engine = self.engine_mut()?;
+        let engine = self.engine(py)?;
         py.detach(|| engine.rollback(generation)).map_err(error)
     }
 
-    fn build_context_lock(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
-        let engine = self.engine()?;
+    fn build_context_lock(&mut self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let engine = self.engine(py)?;
         let lock = py.detach(|| engine.build_context_lock()).map_err(error)?;
         result(py, &lock)
+    }
+
+    fn is_loaded(&mut self) -> PyResult<bool> {
+        Ok(self.handle()?.is_loaded())
+    }
+
+    fn load(&mut self, py: Python<'_>) -> PyResult<()> {
+        self.engine(py)?;
+        Ok(())
     }
 
     fn close(&mut self, py: Python<'_>) {

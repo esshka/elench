@@ -71,6 +71,12 @@ def summarize(trials, *, atomic=False):
     by_trial = [{s["name"]: s["ms"] for w in trial for s in w["stages"]} for trial in trials]
     result = dict(stages=medians, peak_mib=peaks)
     result["initial_ms"] = median(t["load"] + t["derive"] for t in by_trial)
+    for name in ("open", "reopen"):
+        if name + "_graph" in medians:
+            result[name + "_to_read_ms"] = median(t[name] + t[name + "_first"] for t in by_trial)
+            result[name + "_to_graph_ms"] = median(
+                t[name] + t[name + "_first"] + t[name + "_graph"] for t in by_trial
+            )
     if "write_1" in medians:
         result["history_write_ms"] = median(t[f"write_{i}"] for t in by_trial for i in range(1, 21))
     else:

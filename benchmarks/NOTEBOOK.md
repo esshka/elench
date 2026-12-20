@@ -4176,3 +4176,192 @@ checked every bill. The reverse combination also passed. Rust tests
 compare the graph snapshots and change reports with and without a
 reopen that rebuilds the symbol pools. They also check copy-on-write
 isolation, both directions of a link and changes across page boundaries.
+
+## Resolved symbols and lazy loading
+
+2026-12-20. [Measurements](analysis/lazy_indexes.json) and
+[run instructions](README.md#local-engine-scale). Apple M1 Max,
+32 GiB RAM, Darwin 27.2.0, Rust 1.94.0. Each build used the Rust
+release worker and atomic edits without model calls.
+
+- Baseline `1856b5f` used the original string pools. The baseline
+  worker included the first-read and graph access timers from
+  `476a104`. It used the original engine.
+- Resolved `476a104` reused the compact keys from patch validation.
+  Recompute used a paged mapping from graph positions to output
+  symbols. Reopening the database rebuilt the mapping.
+- Indexed kept those changes. It saved a separate read index in the
+  generation transaction and used `open_lazy`. This is a point-read
+  index. Operations that need the graph still load the generation
+  and rebuild the in-memory symbol pools.
+
+The main series used five trials of mixed edits and five of history
+writes per size on each build. Every trial started with a new database
+and used three separate processes. Sizes alternated and builds ran in
+sequence. The tables show medians. Each percentage compares with the
+preceding column using unrounded medians.
+
+### Startup and first read
+
+Open returns a handle. The first read checks the first bill, including
+its exact expected value. The indexed worker asserts that the graph
+is still unloaded. It then requests the entire graph and checks its
+size before any update. Totals use the sum of the timed stages in each
+trial. They exclude RSS sampling and validation. A new worker opens
+the database after mixed edits and repeats the same checks. The OS
+file cache was not cleared.
+
+| Initial nodes | Operation | Baseline | Resolved | Step 1 | Indexed | Step 2 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | Open, ms | 31.66 | 31.63 | -0.1% | 10.37 | -67.2% |
+| 10,000 | First read only, µs | 11.08 | 9.33 | -15.8% | 58.54 | +527.3% |
+| 10,000 | Open through first read, ms | 31.67 | 31.64 | -0.1% | 10.52 | -66.8% |
+| 10,000 | Open through full graph, ms | 31.67 | 31.64 | -0.1% | 37.51 | +18.6% |
+| 10,000 | Reopen through first read, ms | 41.09 | 39.05 | -5.0% | 10.21 | -73.8% |
+| 10,000 | Reopen through full graph, ms | 41.09 | 39.05 | -5.0% | 46.05 | +17.9% |
+| 100,000 | Open, ms | 261.11 | 261.86 | +0.3% | 10.51 | -96.0% |
+| 100,000 | First read only, µs | 9.54 | 10.25 | +7.4% | 70.88 | +591.5% |
+| 100,000 | Open through first read, ms | 261.13 | 261.87 | +0.3% | 10.58 | -96.0% |
+| 100,000 | Open through full graph, ms | 261.13 | 261.87 | +0.3% | 399.24 | +52.5% |
+| 100,000 | Reopen through first read, ms | 346.22 | 354.12 | +2.3% | 10.32 | -97.1% |
+| 100,000 | Reopen through full graph, ms | 346.22 | 354.12 | +2.3% | 528.41 | +49.2% |
+| 1,000,000 | Open, ms | 3,683.10 | 3,686.67 | +0.1% | 12.18 | -99.7% |
+| 1,000,000 | First read only, µs | 11.75 | 12.17 | +3.5% | 72.00 | +491.8% |
+| 1,000,000 | Open through first read, ms | 3,683.11 | 3,686.68 | +0.1% | 12.27 | -99.7% |
+| 1,000,000 | Open through full graph, ms | 3,683.11 | 3,686.68 | +0.1% | 6,045.39 | +64.0% |
+| 1,000,000 | Reopen through first read, ms | 4,862.42 | 4,956.30 | +1.9% | 11.71 | -99.8% |
+| 1,000,000 | Reopen through full graph, ms | 4,862.42 | 4,956.30 | +1.9% | 7,873.56 | +58.9% |
+
+### Writes and controls
+
+Times in milliseconds include commits. The price tests refresh two
+outputs per price. The common fee refreshes 1,999, 19,999 or 199,999
+bills. The history test performs 20 writes to an unused setting.
+Its median uses all 100 samples per size. A separate fee change after
+reopening the history file leaves the bills dirty. The last row for
+each size times a walk on that dirty graph. The walk itself makes no
+index writes.
+
+| Initial nodes | Operation | Baseline | Resolved | Step 1 | Indexed | Step 2 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | Initial build | 48.31 | 46.49 | -3.8% | 62.93 | +35.3% |
+| 10,000 | Unchanged price | 0.01 | 0.01 | +2.3% | 0.03 | +93.7% |
+| 10,000 | Unused setting | 5.08 | 4.83 | -4.9% | 5.99 | +23.9% |
+| 10,000 | One price | 5.23 | 5.45 | +4.3% | 5.31 | -2.6% |
+| 10,000 | 20 prices | 5.62 | 5.70 | +1.4% | 6.70 | +17.5% |
+| 10,000 | Common fee | 18.54 | 17.73 | -4.4% | 22.14 | +24.9% |
+| 10,000 | History write | 4.63 | 4.50 | -2.8% | 5.10 | +13.3% |
+| 10,000 | Reopen through first read | 32.73 | 32.94 | +0.6% | 10.58 | -67.9% |
+| 10,000 | Reopen through full graph | 32.73 | 32.94 | +0.6% | 38.97 | +18.3% |
+| 10,000 | Deferred fee | 7.15 | 7.45 | +4.2% | 10.02 | +34.6% |
+| 10,000 | Extra dependency walk | 0.12 | 0.09 | -21.9% | 0.19 | +104.9% |
+| 100,000 | Initial build | 357.45 | 328.54 | -8.1% | 536.95 | +63.4% |
+| 100,000 | Unchanged price | 0.02 | 0.02 | -3.3% | 0.04 | +53.6% |
+| 100,000 | Unused setting | 5.85 | 6.00 | +2.5% | 5.98 | -0.4% |
+| 100,000 | One price | 5.66 | 5.85 | +3.4% | 5.78 | -1.3% |
+| 100,000 | 200 prices | 10.40 | 10.78 | +3.7% | 16.31 | +51.2% |
+| 100,000 | Common fee | 115.19 | 101.54 | -11.8% | 159.92 | +57.5% |
+| 100,000 | History write | 4.88 | 4.58 | -6.0% | 5.17 | +12.7% |
+| 100,000 | Reopen through first read | 267.43 | 269.48 | +0.8% | 10.17 | -96.2% |
+| 100,000 | Reopen through full graph | 267.43 | 269.48 | +0.8% | 422.10 | +56.6% |
+| 100,000 | Deferred fee | 27.42 | 28.37 | +3.5% | 57.65 | +103.2% |
+| 100,000 | Extra dependency walk | 1.54 | 1.59 | +3.0% | 2.58 | +62.9% |
+| 1,000,000 | Initial build | 4,056.00 | 3,905.21 | -3.7% | 6,312.23 | +61.6% |
+| 1,000,000 | Unchanged price | 0.07 | 0.06 | -4.7% | 0.09 | +52.1% |
+| 1,000,000 | Unused setting | 7.40 | 8.52 | +15.1% | 9.52 | +11.8% |
+| 1,000,000 | One price | 6.05 | 6.89 | +13.8% | 7.47 | +8.4% |
+| 1,000,000 | 2,000 prices | 95.97 | 90.51 | -5.7% | 161.68 | +78.6% |
+| 1,000,000 | Common fee | 1,479.98 | 1,300.02 | -12.2% | 2,018.67 | +55.3% |
+| 1,000,000 | History write | 4.92 | 4.90 | -0.2% | 5.71 | +16.5% |
+| 1,000,000 | Reopen through first read | 3,741.29 | 3,724.73 | -0.4% | 12.29 | -99.7% |
+| 1,000,000 | Reopen through full graph | 3,741.29 | 3,724.73 | -0.4% | 6,393.12 | +71.6% |
+| 1,000,000 | Deferred fee | 275.53 | 257.87 | -6.4% | 637.93 | +147.4% |
+| 1,000,000 | Extra dependency walk | 23.49 | 23.34 | -0.6% | 34.46 | +47.6% |
+
+### Memory and storage
+
+Values in MiB. RSS samples come from ps. Peak values come from wait4.
+File allocation counts blocks on disk after reopen. Logical length
+can be higher. The read index stores copies of encoded values and
+dirty markers. This adds disk and commit costs. The index has no
+effect on the number of graph nodes or committed generations.
+
+| Initial nodes | Metric | Baseline | Resolved | Step 1 | Indexed | Step 2 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | Peak build RSS | 22.11 | 22.39 | +1.3% | 23.89 | +6.7% |
+| 10,000 | RSS after open | 16.44 | 16.55 | +0.7% | 6.77 | -59.1% |
+| 10,000 | RSS after first read | 16.44 | 16.56 | +0.8% | 6.88 | -58.5% |
+| 10,000 | RSS with full graph | 16.44 | 16.56 | +0.8% | 16.66 | +0.6% |
+| 10,000 | Peak mixed RSS | 23.44 | 23.69 | +1.1% | 23.34 | -1.5% |
+| 10,000 | Peak verification RSS | 20.20 | 20.39 | +0.9% | 19.62 | -3.8% |
+| 10,000 | Mixed file allocation | 5.00 | 5.00 | +0.0% | 8.27 | +65.3% |
+| 10,000 | Mixed file length | 5.00 | 5.00 | +0.0% | 8.27 | +65.3% |
+| 10,000 | Peak history RSS | 17.22 | 17.28 | +0.3% | 17.73 | +2.6% |
+| 10,000 | History file allocation | 4.00 | 4.00 | +0.0% | 4.14 | +3.3% |
+| 100,000 | Peak build RSS | 161.16 | 162.78 | +1.0% | 172.80 | +6.2% |
+| 100,000 | RSS after open | 104.84 | 107.78 | +2.8% | 6.95 | -93.5% |
+| 100,000 | RSS after first read | 104.86 | 107.78 | +2.8% | 7.09 | -93.4% |
+| 100,000 | RSS with full graph | 104.86 | 107.78 | +2.8% | 106.97 | -0.8% |
+| 100,000 | Peak mixed RSS | 170.61 | 172.36 | +1.0% | 175.11 | +1.6% |
+| 100,000 | Peak verification RSS | 145.83 | 145.97 | +0.1% | 147.25 | +0.9% |
+| 100,000 | Mixed file allocation | 64.00 | 64.00 | +0.0% | 96.14 | +50.2% |
+| 100,000 | Mixed file length | 64.00 | 64.00 | +0.0% | 96.14 | +50.2% |
+| 100,000 | Peak history RSS | 106.47 | 106.75 | +0.3% | 109.16 | +2.3% |
+| 100,000 | History file allocation | 48.07 | 48.07 | +0.0% | 48.07 | +0.0% |
+| 1,000,000 | Peak build RSS | 1,601.03 | 1,610.36 | +0.6% | 1,438.70 | -10.7% |
+| 1,000,000 | RSS after open | 947.77 | 957.80 | +1.1% | 8.19 | -99.1% |
+| 1,000,000 | RSS after first read | 947.80 | 957.81 | +1.1% | 8.30 | -99.1% |
+| 1,000,000 | RSS with full graph | 947.80 | 957.81 | +1.1% | 799.75 | -16.5% |
+| 1,000,000 | Peak mixed RSS | 1,532.81 | 1,527.36 | -0.4% | 1,466.05 | -4.0% |
+| 1,000,000 | Peak verification RSS | 1,293.75 | 1,306.81 | +1.0% | 1,184.12 | -9.4% |
+| 1,000,000 | Mixed file allocation | 388.35 | 388.35 | +0.0% | 465.49 | +19.9% |
+| 1,000,000 | Mixed file length | 640.00 | 640.00 | +0.0% | 1,024.27 | +60.0% |
+| 1,000,000 | Peak history RSS | 949.22 | 959.12 | +1.0% | 905.22 | -5.6% |
+| 1,000,000 | History file allocation | 256.29 | 256.29 | +0.0% | 320.62 | +25.1% |
+
+### Alternating control at one million nodes
+
+The main series showed a change in host performance. For example,
+the separate graph walk grew from 23.34 to 34.46 ms. To check this
+effect, a second series ran the two last builds in three pairs.
+The order was resolved then indexed, indexed then resolved, resolved
+then indexed. Each run repeated the entire mixed test with a new file.
+The table uses the median of the three times per build in milliseconds.
+These six trials are separate from the 90 main trials.
+
+| Operation | Resolved | Indexed | Change |
+| --- | ---: | ---: | ---: |
+| Build | 5,475.47 | 6,406.98 | +17.0% |
+| Open through first read | 5,971.66 | 12.60 | -99.8% |
+| Open through full graph | 5,971.66 | 5,874.00 | -1.6% |
+| One price | 7.05 | 7.23 | +2.6% |
+| 2,000 prices | 142.22 | 174.32 | +22.6% |
+| Common fee | 1,871.05 | 2,042.74 | +9.2% |
+| Reopen through first read | 7,835.22 | 12.23 | -99.8% |
+| Reopen through full graph | 7,835.22 | 7,707.77 | -1.6% |
+
+The resolved build took 1,300.02 ms for the common fee in the main
+series and 1,871.05 ms in the control. The two main series alone
+therefore overstate the evidence for an index cost. In the control
+the index reduced time to first value to about 13 ms. Time to a
+fully loaded graph was similar. The indexed writes took longer.
+The short control is an estimate for this host and workload. It
+covers mixed edits only. The large increase for the deferred fee in
+the history test has no alternating control.
+
+The persistent index trades disk and write time for fast point reads.
+At one million nodes the first bill required 8.30 MiB of process RSS
+on the indexed build. A graph operation then loaded all nodes and
+edges. The RSS after full recovery and the peak RSS for the mixed
+worker include different amounts of file cache and allocator memory.
+The index does not guarantee a lower peak for a write workload.
+
+### Checks
+
+The workers compared bill values before and after edits and after
+reopen. Tests covered clean and dirty reads, missing and null fields,
+checkpoint boundaries, rollback and a new branch. The store tests
+rejected a damaged page and a damaged directory and recovered the
+original generation. The baseline worker also verified all bills
+after edits to an indexed database at 100,000 nodes. Legacy files
+without a matching directory still use full graph recovery.

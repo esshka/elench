@@ -15,7 +15,7 @@ writes the answers to stdout.
   --store <path>   The store file. Variable: ELENCH_STORE. Default: elench.redb
   --cache <path>   A file for the answers of the model calls, apart from the store.
                    Variable: ELENCH_CACHE
-  --strict         Use a separate v4 store with --local.
+  --strict         Use a separate strict store with --local.
   --local          Local documents and calculations. No API keys or models.
                    Variable: ELENCH_MODE=local. Default store: elench-local.redb
   --mock           Mock oracles that make no network call, for a test with no API key.

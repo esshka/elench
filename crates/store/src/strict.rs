@@ -12,6 +12,7 @@ use std::path::Path;
 
 mod packed;
 mod pages;
+mod revision_blob;
 pub use pages::RecordReader;
 
 type Result<T> = std::result::Result<T, StoreError>;
@@ -29,19 +30,21 @@ const RESULTS: TableDefinition<&Digest, &Digest> = TableDefinition::new("results
 const FORMAT: u8 = 4;
 const PACKED: u8 = 5;
 const PAGED: u8 = 6;
+const CHUNKED: u8 = 7;
 
 pub(super) fn init(tx: &WriteTransaction) -> Result<()> {
     let mut fence = lift(tx.open_table(FENCE))?;
     let format = lift(fence.get("format"))?.map(|v| v.value());
     match format {
         None => {
-            lift(fence.insert("format", PAGED))?;
+            lift(fence.insert("format", CHUNKED))?;
         }
-        Some(FORMAT | PACKED | PAGED) => (),
+        Some(FORMAT | PACKED | PAGED | CHUNKED) => (),
         _ => return Err(StoreError::Integrity),
     }
     packed::init(tx)?;
     pages::init(tx)?;
+    revision_blob::init(tx)?;
     lift(tx.open_table(LAYERS))?;
     lift(tx.open_table(OBJECTS))?;
     lift(tx.open_table(OUTPUTS))?;
@@ -196,9 +199,7 @@ pub(super) fn write(
         _ => Vec::new(),
     };
     let directory = pages::write(tx, id, base, journal)?;
-    if !directory.is_empty() {
-        lift(lift(tx.open_table(FENCE))?.insert("format", PAGED))?;
-    }
+
     for (name, (spec, body)) in &journal.definitions {
         lift(objects.insert(spec.as_bytes(), body.as_slice()))?;
         revision.definitions.insert(name.clone(), Some(*spec));
@@ -211,6 +212,10 @@ pub(super) fn write(
         packed::write(tx, id, journal)?;
     }
     let (rid, body) = revision.encode()?;
+    let body = revision_blob::store(tx, rid.as_bytes(), body)?;
+    if !directory.is_empty() || body.starts_with(revision_blob::MARKER) {
+        lift(lift(tx.open_table(FENCE))?.insert("format", CHUNKED))?;
+    }
     lift(objects.insert(rid.as_bytes(), body.as_slice()))?;
     drop(body);
     drop(revision);
@@ -255,10 +260,7 @@ pub struct RevisionInfo {
 fn verify_revision(read: &redb::ReadTransaction, id: &Digest) -> Result<()> {
     let objects = lift(read.open_table(OBJECTS))?;
     let bytes = lift(objects.get(id))?.ok_or(StoreError::Integrity)?;
-    if blake3::derive_key("elench derivation revision v1", bytes.value()) != *id {
-        return Err(StoreError::Integrity);
-    }
-    Ok(())
+    revision_blob::verify(read, id, bytes.value())
 }
 
 impl Store {
@@ -339,7 +341,12 @@ impl Store {
         let value = lift(table.get(id))?;
         let unpacked;
         let raw = if let Some(object) = &value {
-            object.value()
+            if domain == "revision" && object.value().starts_with(revision_blob::MARKER) {
+                unpacked = revision_blob::unpack(&read, id, object.value())?;
+                &unpacked
+            } else {
+                object.value()
+            }
         } else {
             unpacked = packed::read(&read, id)?;
             &unpacked

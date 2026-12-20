@@ -262,7 +262,7 @@ mod tests {
 
     #[test]
     fn packed_writer_checks_unpacked_builds_before_switching_formats() {
-        use super::super::{FENCE, FORMAT, OBJECTS, PAGED};
+        use super::super::{CHUNKED, FENCE, FORMAT, OBJECTS};
         let dir = tempfile::tempdir().unwrap();
         let store = Store::open_strict(dir.path().join("db")).unwrap();
         let row = fixture();
@@ -314,7 +314,7 @@ mod tests {
         store
             .commit_recorded(&mut graph, 1, |_| None, &journal)
             .unwrap();
-        assert_eq!(format(), PAGED);
+        assert_eq!(format(), CHUNKED);
         store.object("build", encoded.key.as_bytes()).unwrap();
         store.object("record", encoded.id.as_bytes()).unwrap();
     }

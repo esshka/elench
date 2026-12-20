@@ -76,6 +76,32 @@ accepts a restricted syntax. It has no anchors, tags or nested mappings.
 For other input formats, decode the records in the application and call
 `ingest`. Reject duplicate IDs before committing a snapshot.
 
+## Change selected fields
+
+Use a patch to set one or more fields of an existing record. Use
+`patch_many` to commit several records from the same document together.
+
+```python
+with elench.Engine.local("shipping.redb") as engine:
+    engine.patch("orders", "A", {"price": 150})
+    report = engine.patch_many("fees", {
+        "standard": {"cost": 7},
+        "express": {"cost": 17},
+    })
+    print(report["generation"], report["changed"], report["dirty"])
+```
+
+Both methods return the same report as ingest. The engine keeps omitted
+records and fields. A new field invalidates readers of its default.
+None sets a JSON null. A nested object replaces the entire field.
+If all values are equal, the generation stays the same. Unknown documents
+or IDs, empty field mappings and edits to the ID reject the whole patch.
+To add or remove rows or remove fields, supply a full snapshot with
+`ingest`. These calls update the local store and leave input files alone.
+
+Rust callers pass a `BTreeMap<String, Value>` to `patch` and a `Records`
+map to `patch_many`.
+
 ## Calculate and refresh
 
 Register functions in each process that needs to compute new values.

@@ -15,10 +15,12 @@ PROBE = ROOT.parent / "target/release/examples/local_scale"
 MIB = 1024**2
 
 
-def worker(path, nodes, phase):
+def worker(path, nodes, phase, patch):
     with tempfile.TemporaryFile() as output:
         actions = [(os.POSIX_SPAWN_DUP2, output.fileno(), 1)]
         args = [str(PROBE), str(path), str(nodes), phase]
+        if patch:
+            args.append("--patch")
         pid = os.posix_spawn(args[0], args, os.environ, file_actions=actions)
         _, status, usage = os.wait4(pid, 0)
         if status:
@@ -30,11 +32,11 @@ def worker(path, nodes, phase):
     return dict(phase=phase, peak_mib=round(peak, 2), stages=stages)
 
 
-def run(nodes, history):
+def run(nodes, history, patch):
     phases = ("setup", "history", "diagnose") if history else ("setup", "edits", "verify")
     with tempfile.TemporaryDirectory(prefix="elench-scale-") as folder:
         path = pathlib.Path(folder) / "graph.redb"
-        return [worker(path, nodes, phase) for phase in phases]
+        return [worker(path, nodes, phase, patch) for phase in phases]
 
 
 def summarize(trials):
@@ -86,6 +88,7 @@ def main():
     parser.add_argument(
         "--history", action="store_true", help="time 20 small writes and the shared dependency walk"
     )
+    parser.add_argument("--patch", action="store_true", help="apply the same edits as partial updates")
     args = parser.parse_args()
     if sys.platform not in ("darwin", "linux"):
         parser.error("use macOS or Linux for wait4 RSS measurements")
@@ -96,6 +99,8 @@ def main():
     ):
         parser.error("use positive trials and distinct multiples of five at least 1000")
     folder = ROOT / "runs" / args.run
+    if args.patch:
+        folder = folder / "patch"
     if args.history:
         folder = folder / "history"
     folder.mkdir(parents=True, exist_ok=True)
@@ -105,11 +110,12 @@ def main():
         release=platform.release(),
         rust=subprocess.check_output(["rustc", "--version"], text=True).strip(),
         trials=args.trials,
+        patch=args.patch,
     )
     results = {n: [] for n in args.nodes}
     for i in range(args.trials):
         for n in args.nodes if i % 2 == 0 else args.nodes[::-1]:
-            trial = run(n, args.history)
+            trial = run(n, args.history, args.patch)
             results[n].append(trial)
             print(
                 i + 1,

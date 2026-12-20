@@ -305,6 +305,83 @@ impl LocalEngine {
         self.ingest_documents(BTreeMap::from([(name.into(), records)]))
     }
 
+    /// Set fields of one existing record. A JSON null is a value.
+    pub fn patch(
+        &mut self,
+        document: &str,
+        record: &str,
+        fields: BTreeMap<String, Value>,
+    ) -> Result<Changes, LocalError> {
+        self.patch_many(document, BTreeMap::from([(record.into(), fields)]))
+    }
+
+    /// Apply all edits to one document in a single generation. Omitted
+    /// fields and records stay unchanged. Use ingest to change membership.
+    pub fn patch_many(&mut self, document: &str, records: Records) -> Result<Changes, LocalError> {
+        let rows = Key::rows(document);
+        if !self.state.current.contains_key(&rows) {
+            return Err(LocalError::Invalid("unknown document"));
+        }
+        let mut membership: Option<Vec<String>> = None;
+        let mut edits = Vec::new();
+        for (record, fields) in records {
+            if record.is_empty() || fields.is_empty() {
+                return Err(LocalError::Invalid(
+                    "expected a record ID and at least one field",
+                ));
+            }
+            let mut exists = false;
+            for (field, value) in fields {
+                if field.is_empty() || field == "id" {
+                    return Err(LocalError::Invalid("empty field name or immutable id"));
+                }
+                let key = Key::field(document, &record, &field);
+                // A present field proves membership. An absence marker can
+                // also belong to a removed record. Check the ID list then.
+                if let Some(current) = self.get(&key)? {
+                    exists = true;
+                    if current == value {
+                        continue;
+                    }
+                }
+                edits.push((key, value));
+            }
+            if !exists {
+                if membership.is_none() {
+                    membership = Some(serde_json::from_value(
+                        self.get(&rows)?.ok_or(LocalError::InvalidStore)?,
+                    )?);
+                }
+                if membership
+                    .as_ref()
+                    .is_none_or(|ids| ids.binary_search(&record).is_err())
+                {
+                    return Err(LocalError::Invalid("unknown record"));
+                }
+            }
+        }
+        if edits.is_empty() {
+            return Ok(Changes {
+                generation: self.head,
+                changed: vec![],
+                dirty: self.dirty()?,
+            });
+        }
+        let mut state = self.state.clone();
+        let mut changed = Vec::with_capacity(edits.len());
+        for (key, value) in edits {
+            state.fact(key.clone(), Data::Value(value), self.next)?;
+            changed.push(key);
+        }
+        let dirty = state.dirty()?;
+        self.save(state)?;
+        Ok(Changes {
+            generation: self.head,
+            changed,
+            dirty,
+        })
+    }
+
     /// Drop the batch to discard all reads and computed results.
     #[must_use]
     pub fn batch(&self) -> LocalBatch {

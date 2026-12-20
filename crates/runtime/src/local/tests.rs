@@ -124,3 +124,68 @@ fn an_ordinary_graph_cannot_be_loaded_as_a_local_graph() {
         Err(LocalError::InvalidStore)
     ));
 }
+
+#[test]
+fn patches_preserve_other_values_and_only_commit_actual_changes() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("patch");
+    let mut local = LocalEngine::open(&path).unwrap();
+    local
+        .ingest_document("d", rows(json!({"a":{"x":0,"y":2},"b":{},"c":{"z":1}})))
+        .unwrap();
+    let updates = rows(json!({"a":{"x":1},"b":{"value":null}}));
+    let changes = local.patch_many("d", updates.clone()).unwrap();
+    assert_eq!(changes.generation, Some(2));
+    assert_eq!(
+        changes.changed,
+        [Key::field("d", "a", "x"), Key::field("d", "b", "value")]
+    );
+    assert!(local.patch_many("d", updates).unwrap().changed.is_empty());
+    assert_eq!(local.head_generation(), Some(2));
+    drop(local);
+    let mut local = LocalEngine::open(path).unwrap();
+    assert_eq!(
+        local.get(&Key::field("d", "a", "y")).unwrap(),
+        Some(json!(2))
+    );
+    assert_eq!(
+        local.get(&Key::field("d", "c", "z")).unwrap(),
+        Some(json!(1))
+    );
+    assert_eq!(
+        local.get(&Key::field("d", "b", "value")).unwrap(),
+        Some(Value::Null)
+    );
+    assert_eq!(
+        local.get(&Key::rows("d")).unwrap(),
+        Some(json!(["a", "b", "c"]))
+    );
+    local.rollback(1).unwrap();
+    assert_eq!(
+        local.get(&Key::field("d", "a", "x")).unwrap(),
+        Some(json!(0))
+    );
+    assert_eq!(local.get(&Key::field("d", "b", "value")).unwrap(), None);
+}
+
+#[test]
+fn a_patch_cannot_resurrect_a_removed_record() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut local = LocalEngine::open(dir.path().join("patch")).unwrap();
+    local
+        .ingest_document("d", rows(json!({"a":{"x":1},"b":{"x":1}})))
+        .unwrap();
+    local
+        .ingest_document("d", rows(json!({"a":{"x":1}})))
+        .unwrap();
+    let before = local.graph().snapshot();
+    for bad in [
+        json!({"a":{"x":2},"b":{"x":2}}),
+        json!({"a":{"id":3}}),
+        json!({"a":{}}),
+    ] {
+        assert!(local.patch_many("d", rows(bad)).is_err());
+    }
+    assert_eq!(local.graph().snapshot(), before);
+    assert_eq!(local.head_generation(), Some(2));
+}

@@ -109,10 +109,64 @@ fn refresh(engine: &mut LocalEngine, keys: &[Key]) -> (f64, f64, f64) {
     (clone, compute, ms(write))
 }
 
+enum Edit {
+    Snapshot(Records),
+    Field(String, BTreeMap<String, Value>),
+    Batch(Records),
+}
+
+impl Edit {
+    fn write(self, engine: &mut LocalEngine, doc: &str) -> elench_runtime::local::Changes {
+        match self {
+            Self::Snapshot(rows) => engine.ingest_document(doc, rows),
+            Self::Field(id, fields) => engine.patch(doc, &id, fields),
+            Self::Batch(rows) => engine.patch_many(doc, rows),
+        }
+        .unwrap()
+    }
+}
+
+fn setting_edit(partial: bool, tag: usize, fee: usize) -> Edit {
+    if !partial {
+        return Edit::Snapshot(settings(tag, fee));
+    }
+    let (field, value) = if fee == 5 {
+        ("unused", tag)
+    } else {
+        ("fee", fee)
+    };
+    Edit::Field(
+        "main".into(),
+        BTreeMap::from([(field.into(), json!(value))]),
+    )
+}
+
+fn price_edit(partial: bool, n: usize, edited: usize) -> Edit {
+    if !partial {
+        return Edit::Snapshot(orders(n, edited));
+    }
+    let price = |i: usize| {
+        BTreeMap::from([(
+            "price".to_owned(),
+            json!(100 + i % 100 + usize::from(i < edited)),
+        )])
+    };
+    if edited <= 1 {
+        Edit::Field("R000000".into(), price(0))
+    } else {
+        // The first order changed in the preceding single edit.
+        Edit::Batch(
+            (1..edited)
+                .map(|i| (format!("R{i:06}"), price(i)))
+                .collect(),
+        )
+    }
+}
+
 fn apply(
     engine: &mut LocalEngine,
     path: &Path,
-    rows: Records,
+    edit: Edit,
     doc: &str,
     name: &str,
     changed: usize,
@@ -120,7 +174,7 @@ fn apply(
 ) -> Vec<Value> {
     let head = engine.head_generation().unwrap_or(0);
     let start = Instant::now();
-    let report = engine.ingest_document(doc, rows).unwrap();
+    let report = edit.write(engine, doc);
     let elapsed = ms(start);
     assert_eq!(report.changed.len(), changed);
     assert_eq!(report.dirty.len(), dirty);
@@ -179,25 +233,47 @@ fn check_bills(engine: &LocalEngine, n: usize, edited: usize, fee: usize) {
     }
 }
 
-fn edits(engine: &mut LocalEngine, path: &Path, n: usize, bulk: usize) -> Vec<Value> {
+fn edits(
+    engine: &mut LocalEngine,
+    path: &Path,
+    n: usize,
+    bulk: usize,
+    partial: bool,
+) -> Vec<Value> {
     let mut samples = vec![];
     check_bills(engine, n, 0, 5);
-    samples.extend(apply(engine, path, orders(n, 0), "orders", "noop", 0, 0));
     samples.extend(apply(
         engine,
         path,
-        settings(1, 5),
+        price_edit(partial, n, 0),
+        "orders",
+        "noop",
+        0,
+        0,
+    ));
+    samples.extend(apply(
+        engine,
+        path,
+        setting_edit(partial, 1, 5),
         "settings",
         "small",
         1,
         0,
     ));
-    samples.extend(apply(engine, path, orders(n, 1), "orders", "one", 1, 2));
+    samples.extend(apply(
+        engine,
+        path,
+        price_edit(partial, n, 1),
+        "orders",
+        "one",
+        1,
+        2,
+    ));
     check_bills(engine, n, 1, 5);
     samples.extend(apply(
         engine,
         path,
-        orders(n, bulk + 1),
+        price_edit(partial, n, bulk + 1),
         "orders",
         "bulk",
         bulk,
@@ -207,7 +283,7 @@ fn edits(engine: &mut LocalEngine, path: &Path, n: usize, bulk: usize) -> Vec<Va
     samples.extend(apply(
         engine,
         path,
-        settings(1, 7),
+        setting_edit(partial, 1, 7),
         "settings",
         "shared",
         1,
@@ -227,6 +303,7 @@ fn main() {
     let n = nodes / 5 - 1;
     let bulk = (nodes / 5) / 100;
     let mode = args[3].as_str();
+    let partial = args.get(4).is_some_and(|arg| arg == "--patch");
     assert_eq!(path.exists(), mode != "setup");
     let start = Instant::now();
     let mut engine = LocalEngine::open(path).unwrap();
@@ -237,7 +314,7 @@ fn main() {
         "edits" => {
             samples.push(sample(path, &engine, "open", open_ms));
             assert_eq!(engine.graph().len(), nodes);
-            samples.extend(edits(&mut engine, path, n, bulk));
+            samples.extend(edits(&mut engine, path, n, bulk, partial));
         }
         "verify" => {
             samples.push(sample(path, &engine, "reopen", open_ms));
@@ -252,7 +329,7 @@ fn main() {
                 samples.extend(apply(
                     &mut engine,
                     path,
-                    settings(i, 5),
+                    setting_edit(partial, i, 5),
                     "settings",
                     &format!("write_{i}"),
                     1,
@@ -267,9 +344,9 @@ fn main() {
             samples.push(sample(path, &engine, "reopen", open_ms));
             check_bills(&engine, n, 0, 5);
             // Compare the cost of finding the dirty set with the full shared update.
-            let input = settings(20, 7);
+            let input = setting_edit(partial, 20, 7);
             let start = Instant::now();
-            let update = engine.ingest_document("settings", input).unwrap();
+            let update = input.write(&mut engine, "settings");
             samples.push(sample(path, &engine, "shared", ms(start)));
             let start = Instant::now();
             let dirty = engine.graph().recompute_order();
@@ -293,12 +370,35 @@ mod tests {
         let mut engine = LocalEngine::open(&path).unwrap();
         setup(&mut engine, &path, 199);
         assert_eq!(engine.graph().len(), 1000);
-        let rows = edits(&mut engine, &path, 199, 2);
+        let rows = edits(&mut engine, &path, 199, 2, false);
         assert_eq!(rows[0]["generation"], 2);
         assert_eq!(rows.last().unwrap()["generation"], 9);
         drop(engine);
         let engine = LocalEngine::open(path).unwrap();
         assert_eq!(engine.graph().len(), 1210);
         check_bills(&engine, 199, 3, 7);
+    }
+
+    #[test]
+    fn patches_and_full_snapshots_give_the_same_generations() {
+        let dir = tempfile::tempdir().unwrap();
+        let run = |file: &str, partial| {
+            let path = dir.path().join(file);
+            let mut engine = LocalEngine::open(&path).unwrap();
+            setup(&mut engine, &path, 199);
+            edits(&mut engine, &path, 199, 2, partial);
+            drop(engine);
+            let store = elench_store::Store::open(path).unwrap();
+            store
+                .generation_ids()
+                .unwrap()
+                .into_iter()
+                .map(|id| {
+                    let generation = store.generation(id).unwrap();
+                    (id, generation.parent, generation.graph.snapshot())
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(run("full", false), run("partial", true));
     }
 }

@@ -639,6 +639,12 @@ The driver alternates the order of graph sizes. Use `--trials N` to
 change the default of five trials. Use `--nodes 10000 100000` to set
 the sizes. Each must be a multiple of five and at least 1,000.
 
+Add `--patch` to either run to send only changed fields through
+`patch` and `patch_many`. Setup still loads complete documents. For
+the no-op, supply the same price for one record. The partial run saves
+results in a `patch/` subfolder. The two methods use the same inputs
+for the calculations and the same checks after edits and at reopen.
+
 For N initial nodes the worker makes N/5 minus one orders. Each has
 three fields (price, units, tag) and two results (subtotal and bill).
 The subtotal reads price and units. The bill reads its subtotal and

@@ -103,6 +103,22 @@ class LocalEngine:
     def ingest(self, name, records):
         return self.ingest_many({name: records})
 
+    def patch(self, document, record, fields):
+        """Set fields of an existing record. None stores a JSON null."""
+        return self.patch_many(document, {record: fields})
+
+    @_exclusive
+    def patch_many(self, document, updates):
+        """Commit a mapping of record IDs to changed fields in one generation."""
+        if not isinstance(document, str) or not document or not isinstance(updates, dict):
+            raise ValueError("expected a document name and a mapping of updates")
+        for record, fields in updates.items():
+            if not isinstance(record, str) or not record or not isinstance(fields, dict) or not fields:
+                raise ValueError("expected a nonempty string id and a nonempty field mapping")
+            if not all(isinstance(k, str) and k and k != "id" for k in fields):
+                raise ValueError("expected nonempty field names other than id")
+        return self._store.patch_many(document, updates)
+
     def ingest_document(self, path, *, name=None):
         """Use the file stem as its logical name unless the caller supplies a name."""
         return self.ingest(Path(path).stem if name is None else name, documents.load(path))

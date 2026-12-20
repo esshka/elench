@@ -201,3 +201,43 @@ with elench.Engine.local(sys.argv[1]) as e:
 
         engine.recompute_dirty()
         assert price("item") == 10
+
+
+def test_patch_records_and_refresh_after_restart(tmp_path):
+    path = tmp_path / "store"
+    with elench.Engine.local(path) as engine:
+        engine.ingest("d", [{"id": "a", "x": 3, "y": 4}, {"id": "b", "x": 2}])
+
+        @engine.derived
+        def amount(ctx, key):
+            row = ctx.record("d", key)
+            return row.x - row.get("discount", 0)
+
+        @engine.derived
+        def keys(ctx):
+            return ctx.keys("d")
+
+        assert (amount("a"), amount("b"), keys()) == (3, 2, ["a", "b"])
+        head = engine.head_generation()
+        assert engine.patch("d", "a", {"x": 3})["generation"] == head
+        with pytest.raises(RuntimeError, match="unknown record"):
+            engine.patch_many("d", {"a": {"x": 10}, "z": {"x": 5}})
+        assert engine.head_generation() == head
+        assert engine.field("d", "a", "x") == 3
+        for invalid in ({"id": "c"}, {}, {1: 5}):
+            with pytest.raises(ValueError):
+                engine.patch("d", "a", invalid)
+        updated = engine.patch_many("d", {"a": {"discount": 1, "z": None}, "b": {"x": 8}})
+        assert updated["generation"] == head + 1
+        assert len(updated["changed"]) == 3
+        assert {k["arg"] for k in updated["dirty"]} == {"a", "b"}
+        assert engine.get("keys") == ["a", "b"]
+        assert amount("a") == 2
+    with elench.Engine.local(path) as engine:
+        assert engine.field("d", "a", "z", 9) is None
+        assert engine.field("d", "a", "y") == 4
+        assert engine.get("amount", "a") == 2
+        assert engine.dirty_derived() == [{"kind": "output", "name": "amount", "arg": "b"}]
+        engine.rollback(head)
+        assert engine.get("amount", "b") == 2
+        assert engine.field("d", "a", "z", 9) == 9

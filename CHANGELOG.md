@@ -9,6 +9,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **runtime**, **py**: Use `LocalEngine.patch` and `patch_many` to set fields on existing records in one generation without resubmitting the document.
 - **core**: Track edits from a graph state and get the changed nodes and their outgoing edges.
 - **store**: Use `commit_tracked` to save edits from a graph and its clones without comparing two complete snapshots.
 - **runtime**: `LocalEngine` tracks changes to structured documents and records dependencies of local calculations without model calls.

@@ -54,6 +54,20 @@ impl Local {
         result(py, &changes)
     }
 
+    fn patch_many(
+        &mut self,
+        py: Python<'_>,
+        document: &str,
+        records: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let records: Records = from_python(py, records, "records")?;
+        let engine = self.engine_mut()?;
+        let changes = py
+            .detach(|| engine.patch_many(document, records))
+            .map_err(error)?;
+        result(py, &changes)
+    }
+
     fn batch(&self, py: Python<'_>) -> PyResult<Batch> {
         let engine = self.engine()?;
         Ok(Batch(Some(py.detach(|| engine.batch()))))

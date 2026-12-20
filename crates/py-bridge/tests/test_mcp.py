@@ -684,7 +684,11 @@ def test_the_plugin_agrees_with_the_server():
     named = set()
     for path in [*PLUGIN.rglob("*.md"), *PLUGIN.rglob("*.json")]:
         named |= set(re.findall(r"\belench_[a-z_]+", path.read_text()))
-    assert named - {"elench_mcp"} <= set(TOOLS)
+    local = json.loads((PLUGIN / "mcp_config.local.json").read_text())["mcpServers"]["elench"]
+    assert local["command"] == "elench-mcp" and local["args"][:2] == ["--local", "--store"]
+    local_tools = {tool["name"] for tool in mcp.LOCAL_DEFINITION["tools"]}
+    assert named - {"elench_mcp"} <= set(TOOLS) | local_tools
+    assert {"elench_define", "elench_patch", "elench_ingest_document"} <= named
     assert {"elench_build_context_lock", "elench_add_derived", "elench_ingest_batch", "elench_recompute_dirty"} <= named
 
 

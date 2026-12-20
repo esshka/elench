@@ -1,9 +1,74 @@
 # Elench
 
-A deterministic memory and context engine for LLM agents, written in Rust.
+A local memory and context engine for applications and agents, written in Rust.
+Elench tracks which data each calculation reads. When an input changes,
+it keeps stale results out of the context until they are current.
 
 The [announcement page](https://esshka.github.io/elench/) gives a short
 description, two examples and a comparison with other memory systems.
+
+## Quick start
+
+Use **local mode** for records, calculations and automatic dependency
+tracking. The server needs no API key, model or network connection.
+Use **HTTP mode** for model judgments and text generation. Jev is an
+optional judge in HTTP mode. The embedding service is a separate option.
+
+### Start the local MCP server
+
+Use Rust 1.90 or later and a C++ compiler. From a checkout of this
+version, install the program and start it.
+
+```bash
+cargo install --locked --path crates/mcp
+elench-mcp --local --store .elench/local.redb
+```
+
+After publication, use `cargo install --locked elench-mcp --version 0.2.0`
+to install from crates.io. The server waits for JSON-RPC on stdin. Stop it before an MCP client
+opens the same file. To let the client start the process, use this
+configuration and supply an absolute path.
+
+```json
+{
+  "mcpServers": {
+    "elench": {
+      "command": "elench-mcp",
+      "args": ["--local", "--store", "/absolute/path/to/project/.elench/local.redb"]
+    }
+  }
+}
+```
+
+### Try one change
+
+Run this example in a POSIX shell with a fresh store. Each input line
+is a complete request. The last response contains a bill of 225.
+
+```bash
+elench-mcp --local --store "$(mktemp -d)/example.redb" <<'JSON'
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"example","version":"1"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"elench_ingest_document","arguments":{"document":"orders","records":[{"id":"A","price":100,"units":2,"fee":5}]}}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"elench_define","arguments":{"name":"subtotal","formula":{"op":"multiply","left":{"op":"field","document":"orders","record":"A","field":"price"},"right":{"op":"field","document":"orders","record":"A","field":"units"}}}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"elench_define","arguments":{"name":"bill","formula":{"op":"add","left":{"op":"output","name":"subtotal"},"right":{"op":"field","document":"orders","record":"A","field":"fee"}}}}}
+{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"elench_patch","arguments":{"document":"orders","record":"A","fields":{"price":110},"recompute":true}}}
+{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"elench_get","arguments":{"name":"bill"}}}
+JSON
+```
+
+The first bill is 205. The patch updates both outputs in one generation.
+Changing only the fee keeps the subtotal. Each formula stays in the
+store across restarts. See the [local MCP guide](docs/local-mcp.md)
+for all 18 tools, rollback and recovery. For your own functions, see
+[local Python and Rust](#local-structured-memory).
+
+**Upgrade from 0.1.x.** Copy the closed database before the first write
+if you need to return to an older reader. Version 0.2.0 reads earlier
+checkpoints. An older reader cannot read version 3 deltas. Use separate
+paths for local and model stores. The API cache stays valid.
+
+## Agent memory
 
 Usual agent memory (append-only retrieval and a static system prompt) has two
 problems:
@@ -22,7 +87,7 @@ manager treat their data:
   generation.
 - **Lazy incremental recompute**, as in Salsa. An update marks the dependent
   derived memories dirty. A dirty node stays out of each context, and it is
-  rebuilt only when the caller asks. A **semantic early cutoff** stops the
+  rebuilt only when the caller asks. In model mode a **semantic early cutoff** stops the
   cascade when the new output means the same as the old one.
 - **Weighted MaxSAT** for `context.lock`. Before each LLM call, the engine
   solves for the consistent set of facts, derived memories and rules that has
@@ -92,7 +157,7 @@ If a calculation fails, the edits are discarded. To load a file, use
 See [Local mode](docs/local.md) for the input formats, the Rust API,
 callback rules, recovery and limits.
 
-## Two oracles
+## Two oracles in HTTP mode
 
 All model inference is external, through HTTP APIs, behind two traits:
 `System1Oracle` and `System2Oracle`. A third trait, `EmbeddingOracle`, gives
@@ -333,10 +398,18 @@ Rules of the binding:
 the answers to stdout.
 
 ```bash
-cargo install elench-mcp
+cargo install --locked --path crates/mcp
+elench-mcp --local --store .elench/local.redb  # structured data and saved formulas
 elench-mcp --mock --store /tmp/elench.redb     # no network call, no API key
 elench-mcp --help                              # all flags and variables
 ```
+
+Use `--local` or `ELENCH_MODE=local` for [local operations](docs/local-mcp.md).
+The two servers use the same Rust formula evaluator. The test mode
+`--mock` uses simulated model responses. With no mode selection,
+the server keeps its HTTP default.
+
+### HTTP and mock tools
 
 | Tool | Does |
 | --- | --- |
@@ -360,7 +433,7 @@ elench-mcp --help                              # all flags and variables
   `0.00005`. The values are the same. All other bytes of the answers are
   the same.
 - A call that gives no time uses the time of the call.
-- Without `--mock`, `ELENCH_LLM_MODEL` and a key for System 2 are necessary.
+- In HTTP mode, `ELENCH_LLM_MODEL` and a key for System 2 are necessary.
   The key is `LLM_API_KEY`. If it has no value, the key is
   `OPEN_ROUTER_API_KEY`, then `OPENAI_API_KEY`. `TYPESAFE_API_KEY` is
   necessary only if System 1 is Jev.

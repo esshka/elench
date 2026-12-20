@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "elench": {
+      "command": "elench-mcp",
+      "args": ["--local", "--store", "/absolute/path/to/project/.elench/local.redb"]
+    }
+  }
+}

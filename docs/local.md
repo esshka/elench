@@ -6,6 +6,14 @@ new snapshot. It records the fields, collections and prior outputs that
 the code read. It uses no model, oracle, API cache or network connection.
 Application functions run in the caller's process with its permissions.
 
+## Use an MCP client
+
+Start `elench-mcp --local --store memory.redb`. The [local MCP guide](local-mcp.md)
+describes the tools and the expression syntax. The server can save
+and refresh a formula without a callback. Rust and Python application
+callbacks still need the application to run them. Give the MCP server
+its own file if the application uses custom calculations.
+
 ## Open a store
 
 Use `elench.Engine.local("memory.redb")` in Python or

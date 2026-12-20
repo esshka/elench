@@ -1,0 +1,153 @@
+# Local MCP server
+
+Use this mode for structured records and deterministic calculations.
+The server compares snapshots, records each read and excludes stale
+outputs from the context. It makes no model calls. It accepts data
+and expressions over standard input. It cannot run client code or
+read a file named in a tool call.
+
+## Start a server
+
+From this checkout, run one of the following commands. Use a separate
+store for each process. The Python script requires the Python module
+from the same release.
+
+```bash
+cargo run --locked --release -p elench-mcp -- --local --store .elench/local.redb
+```
+
+```bash
+python3 crates/py-bridge/tools/elench_mcp.py --local --store .elench/local.redb
+```
+
+Both programs use MCP over stdio. Each request is a JSON-RPC message
+on one line. Diagnostics go to stderr. See the [Quick start](../README.md#quick-start)
+for a complete session and a client configuration. Use the
+[local plugin configuration](../plugin/mcp_config.local.json) if the
+client accepts a configuration file.
+
+| Setting | Effect |
+| --- | --- |
+| `--local` or `ELENCH_MODE=local` | Use the local engine. A mode flag takes precedence over a valid environment setting. |
+| `--store PATH` | Select the database. The fallback is `ELENCH_STORE`, then `elench-local.redb` in the working directory. |
+| `--cache` or `--mock` with `--local` | The server rejects the combination. |
+| API keys, model variables, `ELENCH_CACHE` and model thresholds | Local mode ignores them. |
+
+HTTP remains the default if there is no mode selection. The HTTP
+server can use Jev or an OpenAI-compatible judge. Mock mode simulates
+model answers for tests. Use a different file for model data.
+
+## Operations
+
+Call `tools/list` for the schemas. Send each argument object to
+`tools/call` under `params.arguments`. Read `result.structuredContent`
+after checking `result.isError`. An invalid tool call returns an error
+message in `result.content`. The process continues.
+
+| Tool | Arguments and effect |
+| --- | --- |
+| `elench_status` | No arguments. Read the mode, head generation and full graph load state. |
+| `elench_ingest_document` | Supply `document` and `records`. Replace the entire named document. |
+| `elench_ingest_documents` | Supply `documents`, a map from document names to complete snapshots. Commit all snapshots together. |
+| `elench_list_documents` | No arguments. List document names in order. |
+| `elench_keys` | Supply `document`. Read its sorted record IDs. |
+| `elench_field` | Supply `document`, `record` and `field`. Read a single value. |
+| `elench_patch` | Supply `document`, `record` and a `fields` object. Set `recompute` to true for an atomic refresh. |
+| `elench_patch_many` | Supply `document` and `updates`, a map from record IDs to changed fields. The same `recompute` option applies. |
+| `elench_define` | Supply `name`, optional `arg` and a `formula`. Calculate and save the result. The graph must be clean. |
+| `elench_get` | Supply `name` and optional `arg`. Read the stored output. A dirty output gives an error. |
+| `elench_manifest` | Supply `name` and optional `arg`. List direct application inputs of the latest calculation. |
+| `elench_list_outputs` | List output keys, formulas and dirty flags. Optional `offset` starts at zero. The default `limit` is 50 and the maximum is 500. |
+| `elench_list_dirty` | No arguments. List pending results in dependency order. |
+| `elench_recompute_dirty` | No arguments. Calculate pending results and save all changes in one transaction. |
+| `elench_build_context_lock` | No arguments. Return the generation and selected current nodes with their direct inputs. |
+| `elench_graph_stats` | No arguments. Count graph nodes and edges, including history and internal formula records. |
+| `elench_generations` | No arguments. List the head and all saved generation numbers. |
+| `elench_rollback` | Supply `target_gen`. Restore the records, formulas, outputs and dirty flags of that generation. Later generations stay available. |
+
+For `resources/read`, use `elench://local/status`, `elench://graph/stats`
+or `elench://graph/dirty`. They give the same data as the corresponding
+tools. The status resource does not load the full graph.
+
+## Records and changes
+
+A snapshot is a list of objects with unique, nonempty string IDs or a
+map from record IDs to field objects. The following inputs are equivalent.
+
+```json
+[{"id":"A","price":100,"units":2},{"id":"B","price":60,"units":1}]
+```
+
+```json
+{"A":{"price":100,"units":2},"B":{"price":60,"units":1}}
+```
+
+Ingest removes omitted records and fields in the supplied documents.
+A patch only changes specified fields of existing records. Use ingest
+to add or remove a record. A JSON null is a present value. Check
+`found` in a field or output read to distinguish null from absence.
+
+By default a change returns `changed`, `dirty` and `generation`.
+Read the dirty list and call `elench_recompute_dirty` when ready.
+With `recompute: true` on a patch, the result includes `processed`
+instead of `dirty`. A failed refresh discards the entire atomic patch.
+A failed separate refresh leaves the earlier change in the store.
+Fix the input or roll back to a clean generation. An unchanged edit
+on a clean graph does not write a generation.
+
+## Formulas
+
+Define inputs before their consumers. The pair of `name` and optional
+string `arg` identifies one output. An argument is part of the key.
+Write record IDs explicitly. For example, use these arguments for
+`elench_define` after ingesting the orders above under `orders`.
+
+```json
+{
+  "name": "subtotal",
+  "arg": "A",
+  "formula": {
+    "op": "multiply",
+    "left": {"op":"field","document":"orders","record":"A","field":"price"},
+    "right": {"op":"field","document":"orders","record":"A","field":"units"}
+  }
+}
+```
+
+| Operation | Fields | Result |
+| --- | --- | --- |
+| `field` | `document`, `record`, `field`, optional `default` | Current field or the default if absent. A missing field without a default gives an error. |
+| `output` | `name`, optional `arg` | Current result of another calculation. |
+| `count` | `document` | Number of records. |
+| `sum_field` | `document`, `field` | Sum of that numeric field across records. Tracks membership and field reads. |
+| `literal` | `value` | JSON constant. A complete calculation must read at least one input. |
+| `add`, `subtract`, `multiply`, `divide` | `left`, `right` | Arithmetic on the two expressions. Division by zero is an error. |
+| `concat` | `left`, `right` | Join two strings. The result can have at most 1 MiB of UTF-8 text. |
+| `select` | `condition`, `yes`, `no` | Read a boolean expression and evaluate only the selected branch. |
+
+Integer addition, subtraction and multiplication check the signed
+64-bit range. Division and operations with a fractional operand use
+floating point. Use integer minor units for exact amounts. Nonfinite
+results are errors.
+
+The engine stores the formula as a private input of the output in the
+same generation. The public manifest and context omit this input. An
+identical definition on a clean graph reuses the result. A replacement
+updates dependent outputs in the same commit. A cycle or a failed
+calculation leaves the head unchanged.
+
+A formula uses only the listed operations. A Rust or Python callback
+is application code and has no saved expression. In the output list
+its formula is null. Use the original application to refresh such
+outputs. Keep a dedicated MCP store if you need unattended refresh.
+
+## Operating limits
+
+Point reads, manifests and small patches can use disk indexes. Full
+ingest, formula definition, catalog scans, context selection, graph
+statistics, standalone refresh and rollback load the graph. A large
+patch or a checkpoint can also load it. See [local storage](local.md)
+for the fallback conditions and [measurements](../benchmarks/NOTEBOOK.md#persistent-adjacency-and-lazy-graph-mutations)
+for memory and write costs. Do not grant an untrusted client access
+to a store. The client can read and modify the records and roll back
+to earlier data.

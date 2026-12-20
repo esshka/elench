@@ -12,6 +12,29 @@ its instructions, and each tool has its own text. Thus the plugin has no skill.
 | `mcp_config.json` | The MCP server `elench`, which runs the program `elench-mcp` |
 | `rules/AGENTS.md` | A rule that is always on: when to call the tools |
 
+## Local quick start
+
+Use [mcp_config.local.json](mcp_config.local.json) for the local server.
+Replace the example path with an absolute path. For a plugin installation,
+use that file as `mcp_config.json` in a copy of this folder. The supplied
+`mcp_config.json` retains the HTTP setup for existing installations.
+
+```bash
+cargo install --locked --path crates/mcp
+elench-mcp --local --store .elench/local.redb
+```
+
+Run the commands from the repository root. Stop the manual server before
+the client opens the same file. For Claude Code, use this command.
+
+```bash
+claude mcp add elench -- elench-mcp --local --store "$PWD/.elench/local.redb"
+```
+
+Local mode accepts complete snapshots, field patches and stored formulas.
+No API key or model is necessary. See [local MCP](../docs/local-mcp.md).
+The remaining instructions describe the HTTP and test modes.
+
 ## 1. Build the server
 
 There are two servers with the same tools and the same answers. Use one.

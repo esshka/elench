@@ -52,6 +52,8 @@ pub struct EvidenceGraph {
     /// The id of each node, by its position in `graph`. An id is a hash of the node
     /// content, so it is calculated one time. No node is removed, so a position stays.
     ids: Vec<NodeId>,
+    /// A Supersedes edge is permanent. Rebuild these flags through link on restore.
+    superseded: Vec<bool>,
 }
 
 impl EvidenceGraph {
@@ -227,6 +229,9 @@ impl EvidenceGraph {
             return Err(GraphError::Cycle { kind, from, to });
         }
         self.graph.add_edge(a, b, kind);
+        if kind == EdgeKind::Supersedes {
+            self.superseded[b.index()] = true;
+        }
         Ok(Some((a, b)))
     }
 
@@ -361,6 +366,7 @@ impl EvidenceGraph {
         }
         self.index.insert(id, self.graph.add_node(node));
         self.ids.push(id);
+        self.superseded.push(false);
         Ok(id)
     }
 
@@ -403,11 +409,7 @@ impl EvidenceGraph {
     }
 
     fn is_stale(&self, ix: NodeIndex) -> bool {
-        let superseded = self
-            .graph
-            .edges_directed(ix, Direction::Incoming)
-            .any(|edge| *edge.weight() == EdgeKind::Supersedes);
-        superseded
+        self.superseded[ix.index()]
             || matches!(
                 self.graph[ix].kind,
                 NodeKind::DerivedMemory { dirty: true, .. }

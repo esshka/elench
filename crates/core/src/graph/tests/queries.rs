@@ -182,3 +182,44 @@ fn replaces_gives_the_replaced_nodes_to_the_given_depth() {
         Err(GraphError::UnknownNode(UNKNOWN))
     );
 }
+
+#[test]
+fn shared_split_replacements_preserve_sorted_levels_after_restore() {
+    let mut graph = EvidenceGraph::new();
+    let source = fact(&mut graph, "source");
+    let a = fact(&mut graph, "a");
+    let b = fact(&mut graph, "b");
+    let left = derived(&mut graph, "left", &[source]);
+    let right = derived(&mut graph, "right", &[source]);
+    let users: Vec<_> = (0..64)
+        .map(|i| derived(&mut graph, &format!("user {i}"), &[a, b]))
+        .collect();
+    let end = derived(&mut graph, "end", &users);
+    supersede(&mut graph, left, a);
+    supersede(&mut graph, right, a);
+    supersede(&mut graph, right, b);
+    let new = fact(&mut graph, "changed");
+    supersede(&mut graph, new, source);
+    let mut expected = sorted(vec![left, right]);
+    expected.extend(sorted(users));
+    expected.push(end);
+    assert_eq!(graph.recompute_order(), expected);
+    let restored = EvidenceGraph::restore(&graph.snapshot()).unwrap();
+    assert_eq!(restored.recompute_order(), expected);
+    assert_eq!(restored.latest(a).unwrap(), sorted(vec![left, right]));
+}
+
+#[test]
+fn a_long_dirty_chain_is_emitted_in_dependency_order() {
+    let mut graph = EvidenceGraph::new();
+    let old = fact(&mut graph, "start");
+    let mut parent = old;
+    let mut expected = Vec::new();
+    for i in 0..4096 {
+        parent = derived(&mut graph, &i.to_string(), &[parent]);
+        expected.push(parent);
+    }
+    let new = fact(&mut graph, "new");
+    supersede(&mut graph, new, old);
+    assert_eq!(graph.recompute_order(), expected);
+}

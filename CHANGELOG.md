@@ -13,6 +13,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **py**: `Engine.local(path)` opens a local store with document ingest, tracked Python calculations, recompute, context selection and rollback.
 
 ### Changed
+- **core**: Shared inputs and long dependency chains take less work to order for recompute. The order stays the same.
 - **BREAKING** **runtime**: The oracle engine rejects a local store. Add a case for `EngineError::LocalStore` to exhaustive matches and open that file with `LocalEngine`.
 
 ## [0.1.2] - 2026-12-20

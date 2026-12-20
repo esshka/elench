@@ -1,6 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use petgraph::Direction;
 use petgraph::graph::NodeIndex;
 use petgraph::visit::EdgeRef;
 
@@ -60,42 +59,69 @@ impl EvidenceGraph {
     /// is superseded counts as its latest nodes. Nodes of one level are sorted by id.
     #[must_use]
     pub fn recompute_order(&self) -> Vec<NodeId> {
-        let mut remaining: BTreeSet<NodeIndex> = self
-            .index
-            .values()
-            .copied()
-            .filter(|&ix| self.is_dirty(ix) && !self.superseded(ix))
-            .collect();
-        let waits_for: BTreeMap<NodeIndex, BTreeSet<NodeIndex>> = remaining
-            .iter()
-            .map(|&ix| {
-                let dependencies = self
-                    .dependencies(ix)
-                    .flat_map(|dep| self.latest_of(dep))
-                    .filter(|dep| remaining.contains(dep))
-                    .collect();
-                (ix, dependencies)
-            })
-            .collect();
-
-        let mut order = Vec::new();
-        while !remaining.is_empty() {
-            let mut level: Vec<(NodeId, NodeIndex)> = remaining
-                .iter()
-                .filter(|ix| waits_for[ix].is_disjoint(&remaining))
-                .map(|&ix| (self.id_of(ix), ix))
-                .collect();
-            // `DependsOn` and `Supersedes` together can make a loop. Then no node is
-            // ready, and the remaining nodes go in id order.
-            if level.is_empty() {
-                level = remaining.iter().map(|&ix| (self.id_of(ix), ix)).collect();
+        // Count only dependencies on live dirty nodes. Resolve a shared
+        // replacement once per walk, even if thousands of nodes read it.
+        let mut latest = BTreeMap::new();
+        let mut users = BTreeMap::<NodeIndex, Vec<NodeIndex>>::new();
+        let mut waiting = BTreeMap::new();
+        let mut level = Vec::new();
+        for ix in self.graph.node_indices() {
+            if !self.is_dirty(ix) || self.superseded(ix) {
+                continue;
             }
-            level.sort_unstable();
-            for (id, ix) in level {
-                remaining.remove(&ix);
-                order.push(id);
+            let mut count = 0_usize;
+            for dep in self.dependencies(ix) {
+                let current = if self.superseded(dep) {
+                    latest
+                        .entry(dep)
+                        .or_insert_with(|| {
+                            self.latest_of(dep)
+                                .into_iter()
+                                .filter(|&d| self.is_dirty(d))
+                                .collect::<Vec<_>>()
+                        })
+                        .as_slice()
+                } else if self.is_dirty(dep) {
+                    std::slice::from_ref(&dep)
+                } else {
+                    continue;
+                };
+                for &input in current {
+                    users.entry(input).or_default().push(ix);
+                    count += 1;
+                }
+            }
+            if count == 0 {
+                level.push(ix);
+            } else {
+                waiting.insert(ix, count);
             }
         }
+
+        let mut order = Vec::with_capacity(waiting.len() + level.len());
+        let mut next = Vec::new();
+        while !level.is_empty() {
+            level.sort_unstable_by_key(|&ix| self.id_of(ix));
+            for ix in level.drain(..) {
+                order.push(self.id_of(ix));
+                if let Some(children) = users.get(&ix) {
+                    for child in children {
+                        let count = waiting.get_mut(child).unwrap();
+                        *count -= 1;
+                        if *count == 0 {
+                            waiting.remove(child);
+                            next.push(*child);
+                        }
+                    }
+                }
+            }
+            std::mem::swap(&mut level, &mut next);
+        }
+        // A loop across edge kinds can block a whole suffix. Keep the
+        // original fallback order for all nodes in that suffix.
+        let start = order.len();
+        order.extend(waiting.keys().map(|&ix| self.id_of(ix)));
+        order[start..].sort_unstable();
         order
     }
 
@@ -107,9 +133,7 @@ impl EvidenceGraph {
     }
 
     fn superseded(&self, ix: NodeIndex) -> bool {
-        self.graph
-            .edges_directed(ix, Direction::Incoming)
-            .any(|edge| *edge.weight() == EdgeKind::Supersedes)
+        self.superseded[ix.index()]
     }
 
     fn latest_of(&self, ix: NodeIndex) -> BTreeSet<NodeIndex> {

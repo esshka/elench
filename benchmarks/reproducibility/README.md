@@ -186,3 +186,43 @@ arrays retain trial order. A comparison needs five completed trials at
 each size. The separate identity check creates disposable 10K stores,
 checks them with the current reader and compares their full histories.
 Use only trusted binaries.
+
+## PR 05 portable local locks
+
+Use the revisions and binary names in the [PR 05 report](results-pr05.md).
+Build each revision in a separate checkout with a separate Cargo target
+directory. Use the same toolchain and the same machine. In each checkout,
+build the old worker. Starting at PR 05.1 also build the portable worker.
+
+```bash
+cargo build --release --locked -p elench-runtime --example local_scale
+cargo build --release --locked -p elench-runtime --example portable_scale
+cargo build --release --locked -p elench-mcp
+(cd crates/py-bridge && VIRTUAL_ENV="$PWD/.venv" .venv/bin/maturin develop --release --uv)
+```
+
+For each revision, use the two strict case commands above. Put the code
+and closure results in `benchmarks/runs/p5-cases-STAGE/` in the final
+checkout. Replace STAGE with the binary name. Copy the release
+`local_scale` to `target/p5/STAGE` and `portable_scale` to
+`target/p5/STAGE-new`. Build the CLI at PR 05.4. Keep the fixture
+and worker inputs unchanged. Use the reader environment from E04.
+
+```bash
+cargo build --release --locked -p elench-cli
+cp target/release/elench target/p5/elench
+target/reader/bin/python -m benchmarks.reproducibility.portable_identity
+python3 -m benchmarks.reproducibility.portable target/p5 benchmarks/runs/p5-portable
+python3 -m benchmarks.reproducibility.portable_control target/p5 benchmarks/runs/p5-control
+python3 -m benchmarks.reproducibility.portable_report benchmarks/runs target/p5/results.json
+```
+
+Run the measurements in sequence. Use macOS or Linux and Python 3.10 or
+later. Do not use Python optimization flags. The workers require a fresh
+directory. The control rotates the five stages within each graph size
+and uses the original mixed and history trial. The portable comparison
+copies the same base store for all producers at each size. It removes
+the working copy before the offline checks. The final CLI tests each
+producer's bundle with a missing, truncated and changed render object.
+The optional report flag `--pilot` also imports the initial, unbalanced
+runs from `benchmarks/runs/p5-STAGE`. The tables exclude those runs.

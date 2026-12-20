@@ -29,3 +29,28 @@ def test_inventory_detects_wrong_length(tmp_path):
     (folder / "one").write_bytes(b"broken")
     with pytest.raises(AssertionError):
         inventory(tmp_path)
+
+
+def test_report_rejects_missing_checks_and_different_locks():
+    from .portable_report import PORTABLE, SIZES, STAGES, validate
+
+    def sample(stage):
+        data = {"a": "first", "b": "second", "damage_checks": 6}
+        for metric in PORTABLE:
+            if stage == "capture" and metric.startswith(("verify", "replay")):
+                continue
+            if stage in ("capture", "verify") and metric.startswith(("rebuild", "current", "diff")):
+                continue
+            data[metric] = 1
+        return data
+
+    series = {n: {s: [sample(s) for _ in range(5)] for s in STAGES} for n in SIZES}
+    validate(series)
+    last = series["1000000"]["cli"][-1]
+    last["a"] = "another"
+    with pytest.raises(ValueError, match="deterministic"):
+        validate(series)
+    last["a"] = "first"
+    del last["rebuild_ms"]
+    with pytest.raises(ValueError, match="rebuild_ms"):
+        validate(series)

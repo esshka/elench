@@ -36,9 +36,9 @@ METRICS = {
 }
 
 
-def collect(folders):
+def collect(folders, stages=STAGES):
     report = {"workers": {}, "series": {}}
-    for stage, folder in zip(STAGES, folders, strict=True):
+    for stage, folder in zip(stages, folders, strict=True):
         runs = {}
         for name in METRICS:
             stats = json.loads((folder / f"{name}-summary.json").read_text())
@@ -59,7 +59,7 @@ def collect(folders):
             name: {n: samples(trials, name == "history") for n, trials in run.items()}
             for name, run in runs.items()
         }
-    if len(set(report["workers"].values())) != len(STAGES):
+    if len(set(report["workers"].values())) != len(stages):
         raise ValueError("a binary was used for two stages")
     return report
 

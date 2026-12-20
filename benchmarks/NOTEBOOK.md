@@ -2361,3 +2361,147 @@ calls. The estimate for them is $0.04.
 
 Limits: 13 scenarios with a changed answer, one run. The pilot makes no
 statement about a gap.
+
+### Result of all scenarios (2026-12-20, one run)
+
+```bash
+$PY -I benchmarks/drm_gen_run.py --provider alibaba --run gen-full
+```
+
+168 scenarios, 24 minutes with 4 workers. The first 20 scenarios are the
+scenarios of the pilot, and their answers came from the caches.
+
+The question about the last conclusion, for the 108 `update` and
+`multi-update` scenarios:
+
+| Mode | Correct | Stale conclusion in context | New value in context | Context tokens |
+| --- | --- | --- | --- | --- |
+| `full` | 108 of 108 | 108 | 108 | 785 |
+| `rag` | 17 of 108 | 108 | 17 | 183 |
+| `elench` | 108 of 108 | 0 | 108 | 173 |
+| `elench-agent-manifest` | 105 of 105, and 3 error rows | 0 | 105 | 171 |
+| `elench-missing-edge` | 52 of 108 | 108 | 53 | 162 |
+
+For each depth of the chain:
+
+| Kind | Depth | `rag` | `elench` | `elench-agent-manifest` | `elench-missing-edge` |
+| --- | --- | --- | --- | --- | --- |
+| `update` | 1 | 4 of 24 | 24 of 24 | 24 of 24 | 10 of 24 |
+| `update` | 2 | 7 of 24 | 24 of 24 | 23 of 23 | 18 of 24 |
+| `update` | 3 | 2 of 24 | 24 of 24 | 23 of 23 | 8 of 24 |
+| `multi-update` | 1 | 2 of 12 | 12 of 12 | 12 of 12 | 6 of 12 |
+| `multi-update` | 2 | 1 of 12 | 12 of 12 | 12 of 12 | 6 of 12 |
+| `multi-update` | 3 | 1 of 12 | 12 of 12 | 11 of 11 | 4 of 12 |
+
+- Each mode is correct on the 24 `cosmetic` and the 36 `control` scenarios,
+  and on the question about the fact (but `elench-missing-edge` has 106 of
+  108 there).
+- Jev found the update edge in 168 of 168 scenarios, and after each of the
+  two updates of a `multi-update` scenario. The engine rebuilt each chain.
+- No `control` scenario made a conclusion dirty, in each mode.
+- Early cutoff in the 24 `cosmetic` scenarios: 24 rebuild calls and 36 calls
+  saved in `elench`. The first conclusion kept its id in 24 of 24.
+
+**The rule for a real gap, written before the first paid call:**
+
+| Pair | Scenarios | Net difference | Mean of d | 95 % interval |
+| --- | --- | --- | --- | --- |
+| `elench` minus `rag` | 108 | 91 (91 higher, 0 lower) | 0.843 | 0.774 to 0.912 |
+| `elench-agent-manifest` minus `rag` | 105 | 88 (88 higher, 0 lower) | 0.838 | 0.767 to 0.909 |
+| `elench` minus `elench-agent-manifest` | 105 | 0 | 0.000 | 0 to 0 |
+
+1. Condition 1 (a net difference of 11 or more) is true for the first two
+   pairs.
+2. Condition 2 (the interval does not have 0 in it) is true for the first
+   two pairs.
+3. Condition 3 asks for a person. **No person read the scenarios yet.** The
+   item file gives this for all 91 scenarios where `elench` and `rag`
+   differ: the `rag` context has the stale conclusion and not the new value,
+   and the `elench` context has the rebuilt chain and the new value. A model
+   read the answers of 20 of them (seed 0): in each one, `rag` gives the
+   value of the old conclusion. The 20 are `gen-004`, `013`, `015`, `016`,
+   `019`, `036`, `039`, `046`, `050`, `057`, `063`, `073`, `076`, `078`,
+   `090`, `093`, `113`, `138`, `145` and `149`.
+
+Thus the gap of `elench` against `rag`, and of `elench-agent-manifest`
+against `rag`, is real by conditions 1 and 2, and condition 3 is open. The
+manifest of the model gave no loss against the manifest of the generator.
+
+- `rag` is correct only in the 17 scenarios where the new value is in the
+  five places.
+- **The rebuilt conclusion is correct.** In `elench`, a conclusion about the
+  user in the context has the value of the correct answer in 108 of 108
+  scenarios (104 of 105 in `elench-agent-manifest`, 10 of 108 in `rag`). The
+  count is a word match of the first word of the answer.
+- For a person, the 20 scenarios are in
+  `benchmarks/runs/gen-full/condition3_sample.md` (not in git): the
+  question, the correct answer, and the context and the answer of each of
+  the two modes. `gen-078` is an error row in `elench-agent-manifest`.
+- With each of the 3 error rows as a wrong answer, `elench-agent-manifest`
+  has 105 of 108.
+
+**The manifest of the model.** 137 of the 165 selections are equal to the
+manifest of the generator (recall 0.96, precision 0.93).
+
+- The 28 others are in chains of two and three conclusions, most of them in
+  the templates `reviewer` and `trip-city`. For 33 conclusions the model
+  gave the facts of the earlier conclusion and not that conclusion. For 4 it
+  gave one more fact of the scenario.
+- The model selected no distractor, and it did not select the control fact
+  (0 of 36).
+- The first fact is a source of the last conclusion in 105 of 105.
+- The cost of such a selection is in the `cosmetic` scenarios: 31 rebuild
+  calls and 29 calls saved, against 24 and 36 with the manifest of the
+  generator. A conclusion that declares the first fact directly is rebuilt,
+  and early cutoff cannot stop it.
+
+| Depth | Selections equal to the generator | Recall | Precision | `cosmetic`: rebuild calls and calls saved, model | The same, generator |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 48 of 48 | 1.00 | 1.00 | - | - |
+| 2 | 46 of 59 | 0.95 | 0.92 | 14 and 10 | 12 and 12 |
+| 3 | 43 of 58 | 0.94 | 0.90 | 17 and 19 | 12 and 24 |
+
+- 3 error rows (`gen-078`, `gen-123`, `gen-144`): the answer of the model
+  did not stop before the limit of 4096 tokens.
+
+**Wrong edges to other persons.** 34 of the 168 scenarios have 74
+`Supersedes` edges from the new value of the user to the same attribute of a
+different person. All are in `update` and `multi-update` scenarios, in six
+templates: `bus-tickets` 9, `trip-pills` 9, `dinner-rice` 8,
+`grocery-budget` 5, `gym-contract` 2 and `class-days` 1. No new value
+superseded a different fact of the user.
+
+- The engine made 101 rebuild calls for conclusions about other persons.
+- No question asks about a different person, so the accuracy does not show
+  this damage.
+- `elench-missing-edge` is correct in 28 of the 34 scenarios with such an
+  edge, and in 24 of the 74 scenarios with none. Thus the result of a
+  missing edge without this help is 24 of 74, not 52 of 108.
+- The first fact is a source in each manifest of the model, so this route
+  did not hide a bad manifest in `elench-agent-manifest`.
+
+**A stale conclusion can remove the new fact.** In `elench-missing-edge`,
+two questions about the fact are wrong (`gen-079`, `gen-127`, the two in
+`flight-clock`). The new value got a `Contradicts` edge to a stale
+conclusion (0.80 to 0.85). The solver kept the stale conclusion and dropped
+the new fact, because a conclusion has no event time. With a full manifest,
+the conclusion is rebuilt and this does not occur. The runner does not count
+these edges.
+
+Cost: 2287 LLM calls made ($0.12) and 1165 read from the cache, and 15,388
+engine calls made. The engine does not give the cost of its Jev and System 2
+calls. The estimate for the full run is $0.50.
+
+Limits of this result:
+
+- One run. Jev answers near a threshold change between runs.
+- Templates that we wrote, and a rebuild needs only the sources of a
+  conclusion. The suite has no conclusion that needs a different fact after
+  an update.
+- The scenarios are small and clean: 2 to 5 facts of the user, and the
+  conclusions come from the generator, not from an agent.
+- The model selects the manifest from a list. It does not write the
+  conclusion, and it does not work in a long session.
+- 42 distractors and five places in the context. With more places, `rag`
+  gets the new value more frequently.
+- No question measures the damage of a wrong edge to a different person.

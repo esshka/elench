@@ -354,6 +354,7 @@ rules.
 | --- | --- |
 | `drm-mini-drm-distract.json` | The distractor run of the small suite, with `contradicts_threshold` 0.80 |
 | `longmemeval-s20-knowledge-update.json` | The 20 full histories with 5 and 10 facts in a context |
+| `drm-gen-gen-pilot.json`, `drm-gen-gen-full.json` | The generated suite for derived memories: the first 20 scenarios, and all 168 |
 | `race-bioasq-race-test.json` | The rule evolution arms on the 100 test questions |
 | `race-bioasq-race-dev.json` | The same playbooks (round 2) on the 40 dev questions |
 | `race-bioasq-race-round1-dev.json` | Round 1 on dev, with the faulty curator prompt. Its stores are gone, so a rule has no value |
@@ -364,6 +365,7 @@ rules.
 | --- | --- |
 | Small suite for derived memories, distractor mode | [Runs with the rule for updates in the engine (2026-12-05)](NOTEBOOK.md#runs-with-the-rule-for-updates-in-the-engine-2026-12-05) |
 | Small suite for derived memories, a conclusion with a missing edge | [A conclusion with a missing edge (2026-12-07)](NOTEBOOK.md#a-conclusion-with-a-missing-edge-2026-12-07) |
+| Generated suite for derived memories, 168 scenarios | [Result of all scenarios (2026-12-20, one run)](NOTEBOOK.md#result-of-all-scenarios-2026-12-20-one-run) |
 | LongMemEval, 20 full histories | [Full histories with a small context (2026-12-05)](NOTEBOOK.md#full-histories-with-a-small-context-2026-12-05) |
 | Rule evolution on BioASQ, test set | [Rule evolution on BioASQ factoid questions (2026-12-05)](NOTEBOOK.md#rule-evolution-on-bioasq-factoid-questions-2026-12-05) |
 | Rule evolution on GDVBench, test set | [Rule evolution on GDVBench (2026-12-06)](NOTEBOOK.md#rule-evolution-on-gdvbench-2026-12-06) |

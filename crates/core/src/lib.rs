@@ -11,7 +11,7 @@ pub use bandit::{
     BanditError, NEUTRAL_REWARD, RewardEstimator, RuleStats, leave_out_reward, probe_group_size,
     select_ucb,
 };
-pub use graph::{EvidenceGraph, GraphError, GraphSnapshot};
+pub use graph::{EvidenceGraph, GraphBase, GraphError, GraphSnapshot};
 pub use id::{NodeId, ParseNodeIdError};
 pub use lock::ContextLock;
 pub use node::{EdgeKind, Node, NodeKind};

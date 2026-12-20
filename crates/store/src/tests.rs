@@ -5,6 +5,11 @@ use tempfile::TempDir;
 
 use super::*;
 
+// Freeze the original version 2 checkpoint independently of delta records.
+fn encode(stored: &Stored) -> Result<Vec<u8>, StoreError> {
+    delta::encode(stored, 0)
+}
+
 fn new_store() -> (TempDir, Store) {
     let dir = tempfile::tempdir().unwrap();
     let store = Store::open(dir.path().join("elench.redb")).unwrap();
@@ -274,7 +279,7 @@ fn the_stored_format_is_frozen() {
     })
     .unwrap();
 
-    assert_eq!(bytes[0], FORMAT_VERSION);
+    assert_eq!(bytes[0], delta::FULL);
     assert_eq!(
         blake3::hash(&bytes).to_hex().as_str(),
         "41111ec6b173af0382bf07f19edcf109711c26dcc255f1ce6e8f17d29422179c"
@@ -516,4 +521,184 @@ fn cache_put_many_keeps_the_first_value_for_each_key() {
     assert_eq!(store.cache_get(&old).unwrap(), Some(b"stored".to_vec()));
     assert_eq!(store.cache_get(&new).unwrap(), Some(b"first".to_vec()));
     assert!(store.cache_put_many(&[]).unwrap().is_empty());
+}
+
+fn raw(store: &Store, id: u64) -> Vec<u8> {
+    let read = store.db.begin_read().unwrap();
+    let table = read.open_table(GENERATIONS).unwrap();
+    table.get(id).unwrap().unwrap().value().to_vec()
+}
+
+#[test]
+fn tracked_deltas_keep_old_manifests_dirty_flags_rules_and_locks() {
+    let (dir, store) = new_store();
+    let path = dir.path().join("elench.redb");
+    let mut graph = EvidenceGraph::new();
+    let a = graph.insert_fact("a", "doc", 1, 1.0).unwrap();
+    let b = graph.insert_fact("b", "doc", 1, 1.0).unwrap();
+    let d = graph.insert_derived("value", 1, &[a, b]).unwrap();
+    let rule = graph.insert_rule("rule", 7).unwrap();
+    let first = graph.snapshot();
+    store.commit_tracked(&mut graph, None, 10).unwrap();
+    assert_eq!(raw(&store, 1)[0], delta::FULL);
+    let c = graph.insert_fact("c", "doc", 2, 1.0).unwrap();
+    graph.add_edge(c, a, EdgeKind::Supersedes).unwrap();
+    graph
+        .record_reward(rule, 0.5, RewardEstimator::SampleMean)
+        .unwrap();
+    let second = graph.snapshot();
+    let lock = ContextLock {
+        generation: 2,
+        active_nodes: BTreeSet::from([c]),
+        ..ContextLock::default()
+    };
+    store.commit_tracked(&mut graph, Some(&lock), 20).unwrap();
+    assert_eq!(&raw(&store, 2)[..2], &[FORMAT_VERSION, 1]);
+    graph.replace_manifest(d, &[c]).unwrap();
+    graph.clear_dirty(d).unwrap();
+    graph.retire_rule(rule).unwrap();
+    graph.add_edge(b, c, EdgeKind::Supports).unwrap();
+    store.commit_tracked(&mut graph, None, 30).unwrap();
+    let third = graph.snapshot();
+    assert_eq!(&raw(&store, 3)[..2], &[FORMAT_VERSION, 2]);
+    drop(store);
+    let store = Store::open(path).unwrap();
+    let restored = store.generation(3).unwrap();
+    assert_eq!(restored.graph.snapshot(), third);
+    assert_eq!(restored.lock, None);
+    assert_eq!(restored.graph.manifest(d).unwrap(), [c]);
+    assert!(restored.graph.dirty().is_empty());
+    let mut restored = store.generation(2).unwrap();
+    assert_eq!(restored.graph.snapshot(), second);
+    assert_eq!(restored.graph.dirty(), [d]);
+    assert_eq!(restored.timestamp, 20);
+    assert_eq!(restored.lock, Some(lock));
+    store.rollback(2).unwrap();
+    restored.graph.replace_manifest(d, &[b]).unwrap();
+    restored.graph.clear_dirty(d).unwrap();
+    let branch = restored.graph.snapshot();
+    assert_eq!(
+        store.commit_tracked(&mut restored.graph, None, 40).unwrap(),
+        4
+    );
+    assert_eq!(store.generation(4).unwrap().parent, Some(2));
+    assert_eq!(store.generation(4).unwrap().graph.snapshot(), branch);
+    assert_eq!(store.generation(3).unwrap().graph.snapshot(), third);
+    assert_eq!(store.generation(1).unwrap().graph.snapshot(), first);
+}
+
+#[test]
+fn checkpoints_bound_replay_and_bad_deltas_fail_closed() {
+    let (_dir, store) = new_store();
+    let mut graph = small_graph("base");
+    let mut snapshots = Vec::new();
+    for i in 1..=u64::from(delta::MAX_DEPTH) + 3 {
+        graph.insert_fact(i.to_string(), "f", 1, 1.0).unwrap();
+        store.commit_tracked(&mut graph, None, 0).unwrap();
+        snapshots.push(graph.snapshot());
+    }
+    for (i, snapshot) in (1..).zip(snapshots) {
+        assert_eq!(store.generation(i).unwrap().graph.snapshot(), snapshot);
+    }
+    let checkpoint = u64::from(delta::MAX_DEPTH) + 2;
+    assert_eq!(raw(&store, checkpoint)[0], delta::FULL);
+    assert_eq!(&raw(&store, checkpoint + 1)[..2], &[FORMAT_VERSION, 1]);
+    let mut bytes = raw(&store, 2);
+    bytes[3] ^= 1;
+    write_raw(&store, 2, &bytes);
+    assert!(matches!(
+        store.generation(3),
+        Err(StoreError::Decode { generation: 2, .. })
+    ));
+    assert!(store.generation(checkpoint + 1).is_ok());
+}
+
+#[test]
+fn an_untracked_graph_can_replace_nodes_or_change_only_edges() {
+    let (_dir, store) = new_store();
+    let mut graph = small_graph("old");
+    let a = graph.nodes().next().unwrap().0;
+    let b = graph.insert_fact("b", "f", 1, 1.0).unwrap();
+    store.commit_generation(&graph, None, 0).unwrap();
+    graph.add_edge(b, a, EdgeKind::Contradicts).unwrap();
+    store.commit_generation(&graph, None, 1).unwrap();
+    assert_eq!(raw(&store, 2)[0], FORMAT_VERSION);
+    assert_eq!(
+        store.generation(2).unwrap().graph.snapshot(),
+        graph.snapshot()
+    );
+    let other = small_graph("other");
+    store.commit_generation(&other, None, 2).unwrap();
+    assert_eq!(raw(&store, 3)[0], delta::FULL);
+    assert_eq!(
+        store.generation(3).unwrap().graph.snapshot(),
+        other.snapshot()
+    );
+}
+
+#[test]
+fn a_small_update_does_not_copy_a_large_unchanged_fact() {
+    let (_dir, store) = new_store();
+    let mut graph = small_graph(&"z".repeat(100_000));
+    store.commit_tracked(&mut graph, None, 1).unwrap();
+    let mut fork = graph.clone();
+    graph.insert_fact("new", "doc", 2, 1.0).unwrap();
+    store.commit_tracked(&mut graph, None, 2).unwrap();
+    assert!(raw(&store, 2).len() < 256);
+    // The fork did not inherit the second generation.
+    fork.insert_fact("other", "doc", 3, 1.0).unwrap();
+    store.commit_tracked(&mut fork, None, 3).unwrap();
+    assert_eq!(
+        store.generation(3).unwrap().graph.snapshot(),
+        fork.snapshot()
+    );
+}
+
+#[test]
+fn delta_bytes_are_independent_of_insertion_order() {
+    let build = |reverse| {
+        let (_dir, store) = new_store();
+        let mut graph = small_graph("unchanged");
+        store.commit_tracked(&mut graph, None, 1).unwrap();
+        let mut texts = ["a", "b", "c"];
+        if reverse {
+            texts.reverse();
+        }
+        let inputs: Vec<_> = texts
+            .iter()
+            .map(|text| graph.insert_fact(*text, "test", 2, 1.0).unwrap())
+            .collect();
+        graph.insert_derived("output", 2, &inputs).unwrap();
+        store.commit_tracked(&mut graph, None, 2).unwrap();
+        assert_eq!(
+            store.generation(2).unwrap().graph.snapshot(),
+            graph.snapshot()
+        );
+        raw(&store, 2)
+    };
+    let bytes = build(false);
+    assert_eq!(bytes, build(true));
+    assert_eq!(
+        blake3::hash(&bytes).to_hex().as_str(),
+        "8ce714a12c529cb7e92b57fe4d423152e771064512abccfa6a306722b535157d"
+    );
+}
+
+#[test]
+fn reject_invalid_delta_links_even_with_a_valid_checksum() {
+    let (_dir, store) = new_store();
+    store.commit_generation(&small_graph("a"), None, 1).unwrap();
+    for (parent, depth) in [(Some(2), 1), (None, 1), (Some(1), 2)] {
+        let record = Stored {
+            graph: small_graph("b").snapshot(),
+            lock: None,
+            parent,
+            timestamp: 2,
+        };
+        write_raw(&store, 2, &delta::encode(&record, depth).unwrap());
+        assert!(matches!(
+            store.generation(2),
+            Err(StoreError::Decode { generation: 2, .. })
+        ));
+    }
 }

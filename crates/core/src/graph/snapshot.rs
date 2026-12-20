@@ -1,8 +1,15 @@
+use std::sync::Arc;
+
+use petgraph::visit::EdgeRef;
 use serde::{Deserialize, Serialize};
 
 use super::{EvidenceGraph, GraphError};
 use crate::id::NodeId;
 use crate::node::{EdgeKind, Node, NodeKind};
+
+/// Identity of a graph state before edits. This token stays in memory.
+#[derive(Debug, Clone)]
+pub struct GraphBase(Arc<()>);
 
 /// All data of a graph as plain values. Two graphs with the same content give equal
 /// snapshots: the insertion order has no effect.
@@ -15,6 +22,37 @@ pub struct GraphSnapshot {
 }
 
 impl EvidenceGraph {
+    /// Track edits from this state. A clone retains the same starting point.
+    pub fn track_changes(&mut self) -> GraphBase {
+        let base = GraphBase(Arc::new(()));
+        self.base = Some(base.clone());
+        self.changed.clear();
+        base
+    }
+
+    /// Return edited nodes with all their outgoing edges. Other endpoints
+    /// can be in the base. An unrelated graph must use a full snapshot.
+    #[must_use]
+    pub fn changes_since(&self, base: &GraphBase) -> Option<GraphSnapshot> {
+        if !Arc::ptr_eq(&self.base.as_ref()?.0, &base.0) {
+            return None;
+        }
+        let mut indices: Vec<_> = self.changed.iter().copied().collect();
+        indices.sort_unstable_by_key(|&ix| self.id_of(ix));
+        let mut edges = Vec::new();
+        let mut nodes = Vec::with_capacity(indices.len());
+        for ix in indices {
+            nodes.push(self.graph[ix].clone());
+            edges.extend(
+                self.graph
+                    .edges(ix)
+                    .map(|e| (self.id_of(ix), self.id_of(e.target()), *e.weight())),
+            );
+        }
+        edges.sort_unstable();
+        Some(GraphSnapshot { nodes, edges })
+    }
+
     #[must_use]
     pub fn snapshot(&self) -> GraphSnapshot {
         GraphSnapshot {

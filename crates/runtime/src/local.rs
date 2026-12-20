@@ -268,11 +268,11 @@ impl LocalEngine {
         self.state.dirty()
     }
 
-    fn save(&mut self, state: State) -> Result<(), LocalError> {
+    fn save(&mut self, mut state: State) -> Result<(), LocalError> {
         let next = self.next.checked_add(1).ok_or(LocalError::InvalidStore)?;
         let id = self
             .store
-            .commit_generation(&state.graph, None, self.next)?;
+            .commit_tracked(&mut state.graph, None, self.next)?;
         self.state = state;
         self.head = Some(id);
         self.next = next;

@@ -12,7 +12,7 @@ use crate::node::{EdgeKind, Node, NodeKind};
 mod queries;
 mod snapshot;
 
-pub use snapshot::GraphSnapshot;
+pub use snapshot::{GraphBase, GraphSnapshot};
 
 #[derive(Clone, Copy, Debug, PartialEq, Error)]
 pub enum GraphError {
@@ -54,6 +54,9 @@ pub struct EvidenceGraph {
     ids: Vec<NodeId>,
     /// A Supersedes edge is permanent. Rebuild these flags through link on restore.
     superseded: Vec<bool>,
+    // Clones share the baseline but have separate sets of modified nodes.
+    base: Option<GraphBase>,
+    changed: BTreeSet<NodeIndex>,
 }
 
 impl EvidenceGraph {
@@ -184,6 +187,7 @@ impl EvidenceGraph {
             }
         }
 
+        self.touch(ix);
         // Only the edges of this node are examined. A removal moves a different edge
         // to the free position, so the next edge is searched again after each removal.
         while let Some(edge) = self
@@ -229,6 +233,7 @@ impl EvidenceGraph {
             return Err(GraphError::Cycle { kind, from, to });
         }
         self.graph.add_edge(a, b, kind);
+        self.touch(a);
         if kind == EdgeKind::Supersedes {
             self.superseded[b.index()] = true;
         }
@@ -315,6 +320,7 @@ impl EvidenceGraph {
         }
         if let NodeKind::DerivedMemory { dirty, .. } = &mut self.graph[ix].kind {
             *dirty = false;
+            self.touch(ix);
         }
         Ok(())
     }
@@ -329,6 +335,7 @@ impl EvidenceGraph {
         match &mut self.graph[ix].kind {
             NodeKind::Rule { stats, .. } => {
                 *stats = stats.record(reward, estimator)?;
+                self.touch(ix);
                 Ok(())
             }
             _ => Err(GraphError::NotRule(rule)),
@@ -341,6 +348,7 @@ impl EvidenceGraph {
         match &mut self.graph[ix].kind {
             NodeKind::Rule { retired, .. } => {
                 *retired = true;
+                self.touch(ix);
                 Ok(())
             }
             _ => Err(GraphError::NotRule(rule)),
@@ -359,12 +367,20 @@ impl EvidenceGraph {
             .collect()
     }
 
+    fn touch(&mut self, ix: NodeIndex) {
+        if self.base.is_some() {
+            self.changed.insert(ix);
+        }
+    }
+
     fn insert_node(&mut self, node: Node) -> Result<NodeId, GraphError> {
         let id = node.id();
         if self.index.contains_key(&id) {
             return Err(GraphError::DuplicateNode(id));
         }
-        self.index.insert(id, self.graph.add_node(node));
+        let ix = self.graph.add_node(node);
+        self.index.insert(id, ix);
+        self.touch(ix);
         self.ids.push(id);
         self.superseded.push(false);
         Ok(id)
@@ -436,6 +452,7 @@ impl EvidenceGraph {
             if let NodeKind::DerivedMemory { dirty, .. } = &mut self.graph[ix].kind {
                 if !*dirty {
                     *dirty = true;
+                    self.touch(ix);
                     marked.push(self.ids[ix.index()]);
                 }
             }

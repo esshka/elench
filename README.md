@@ -433,9 +433,8 @@ Ingest of a new fact (`ingest_fact`):
 
 `ingest_batch` does steps 1 to 4 for each fact of a list, in the order of the
 list. Then it writes one generation for the full list. The graph is the same
-as after one `ingest_fact` for each fact. Use it for a session of facts: one
-generation holds the full graph, so one generation for each fact makes the
-store large.
+as after one `ingest_fact` for each fact. Use it for a session of facts
+to share one durable commit across the batch.
 
 A fact with `relate = false` skips steps 1 to 3: it gets no edge to an older
 node, and Jev is not asked. Use it for text that is not a statement about the
@@ -687,14 +686,28 @@ parent and a timestamp. The caller gives the timestamp: the store has no
 clock. The engine stores no `ContextLock`: `build_context_lock` gives the lock
 to the caller.
 
-The stored bytes are `postcard` with one format-version byte in front. They
-are the same for the same graph content: the insertion order has no effect.
+The first generation is a full version 2 checkpoint. Up to 31 version 3
+deltas can follow a checkpoint on a branch. The next write makes another
+checkpoint. A delta stores the changed nodes and their complete outgoing
+edge lists, including replacements of old manifests. The nodes and edges
+are sorted by ID. Each delta has a depth byte, a `postcard` payload and
+a BLAKE3 checksum. A read follows parent IDs to the checkpoint and merges
+the latest changes before validating the graph.
+
+Version 2 generations and API cache entries remain usable without migration.
+Older releases cannot read version 3 deltas. Keep a copy before the first
+write if an older release must still open the file.
 
 Commit and rollback:
 
 - `commit_generation` writes a new generation and makes it the head. Its
   number is one more than the highest stored number, so a number is never
   used again. Its parent is the head at that time.
+- Both engines use `commit_tracked`. After a successful commit, the graph
+  and its clones track edits from that generation. The store checks the
+  parent ID and the graph's in-memory identity before using the edits.
+  For an unrelated graph, the store compares snapshots. If the caller
+  removed a node, it writes a checkpoint.
 - `rollback` moves the head to an earlier generation, as a Nix rollback does.
   It erases nothing. The later generations stay readable, and a rollback to
   them is possible.
@@ -766,9 +779,8 @@ computer:
   `ingest_batch`) asks Jev for `Supports` and `Contradicts` edges. A derived
   memory that `recompute` makes gets none, so a contradiction with it is not
   found.
-- **One generation holds the full graph.** With `ingest_fact`, a history of
-  910 facts made a store file of 143 MB. Use `ingest_batch` for long
-  histories. Generations do not share their nodes on disk.
+- **Retained history.** Checkpoints and deltas stay in the file after
+  rollback. The engine still copies the current graph in memory for a write.
 - **Cache writes in async code.** Each cache write blocks its thread for about
   6 ms.
 - **Token estimate.** The context budget counts four characters as one token

@@ -228,8 +228,8 @@ where
         Ok(())
     }
 
-    fn commit(&mut self, next: EvidenceGraph, now: i64) -> Result<u64, EngineError> {
-        let generation = self.store.commit_generation(&next, None, now)?;
+    fn commit(&mut self, mut next: EvidenceGraph, now: i64) -> Result<u64, EngineError> {
+        let generation = self.store.commit_tracked(&mut next, None, now)?;
         self.graph = next;
         Ok(generation)
     }

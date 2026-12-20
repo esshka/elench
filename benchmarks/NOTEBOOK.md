@@ -3536,3 +3536,66 @@ Every run verified graph sizes, dirty counts and bill values. These
 numbers cover the Rust API and local persistence. They exclude Python
 conversion, parsing input files, MaxSAT context selection and network
 calls. All graphs have two calculation levels and one shared fee.
+
+## Recompute order and delta generations
+
+[Commands and graph shape](README.md#local-engine-scale).
+[Measurements](analysis/local_optimizations.json) include the five
+observations for each stage. Each array starts with its median. The
+history write median uses all 100 writes. The test used the same Rust
+release worker and Python driver in all three runs on the same Apple M1
+Max with 32 GiB RAM. Each run used five fresh stores per size per test.
+
+- Before is a new run at `d8dc072`.
+- Order is `e22f720`. The graph records which nodes have replacements.
+  It resolves shared replacements once per walk and releases the next
+  level when its inputs are ready.
+- Delta adds tracked edits and version 3 deltas to Order. Both runtime
+  engines use this write path.
+
+### Time in milliseconds
+
+Totals include ingest and refresh. The order row times a separate call
+on the dirty graph after the shared fee changes in the history test.
+
+| Operation | 10K before | 10K order | 10K delta | 100K before | 100K order | 100K delta |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Initial load and calculation | 77.12 | 62.19 | 55.31 | 1217.11 | 525.86 | 471.31 |
+| Open the populated graph | 29.82 | 28.63 | 32.10 | 268.39 | 249.87 | 278.80 |
+| Same order document | 16.13 | 14.88 | 13.54 | 199.04 | 187.95 | 169.63 |
+| One price, total | 39.79 | 36.49 | 26.58 | 289.51 | 278.00 | 194.14 |
+| About 1% of prices, total | 37.09 | 34.23 | 24.90 | 318.87 | 262.69 | 191.24 |
+| Shared fee, total | 58.12 | 34.20 | 31.76 | 2324.93 | 278.65 | 198.50 |
+| Reopen after the mixed workload | 38.09 | 35.10 | 38.22 | 364.51 | 344.42 | 372.50 |
+| One unused setting in the 20-write run | 10.25 | 10.39 | 6.13 | 53.12 | 51.71 | 20.74 |
+| Reopen after 20 small writes | 37.43 | 36.46 | 30.01 | 339.02 | 334.83 | 247.87 |
+| Order calculation alone | 14.834 | 0.157 | 0.135 | 1285.473 | 1.330 | 1.088 |
+
+### Memory and allocated disk space in MiB
+
+| Metric | 10K before | 10K order | 10K delta | 100K before | 100K order | 100K delta |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Peak RSS during mixed edits | 68.94 | 65.84 | 34.31 | 431.61 | 462.72 | 251.77 |
+| Reopened file after mixed edits | 24 | 24 | 5 | 192 | 192 | 56 |
+| Peak RSS during 20 small writes | 85.80 | 84.67 | 29.25 | 597.20 | 602.33 | 239.00 |
+| RSS after reopening that history | 58.20 | 58.17 | 18.39 | 428.41 | 427.03 | 120.77 |
+| Reopened file after 20 small writes | 46 | 46 | 4 | 368 | 368 | 48.07 |
+
+On 100K nodes the order change cut the shared fee cycle by a factor of
+8.34. Deltas cut the remaining time by a factor of 1.40. The graph had
+19,999 affected bills. Reopening after the mixed workload took 8.2%
+longer with deltas than with Order. Reopening after 20 small writes
+took 26.0% less time. The two workloads have different delta sizes.
+
+The history test starts at generation 2. With deltas, the file at
+generation 22 still fits the allocation at generation 2. This does
+not imply zero bytes per write. The test stops before the next full
+checkpoint. The store writes a checkpoint after at most 31 deltas on
+one branch. The store tests cover that boundary and rollback branches.
+
+All workers checked node counts, dirty outputs and bill values. The
+public API replay also passed all 512 paired and 288 sequential edits
+with 6,400 checked values. The scale test excludes file parsing, Python
+conversion and context selection. A single price edit still supplies
+the entire orders document. Testing a field update API is the next
+step for that workload.

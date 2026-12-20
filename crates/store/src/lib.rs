@@ -1,11 +1,13 @@
 //! Generations of the evidence graph and the API cache, in one `redb` file.
 
 mod cache;
+mod delta;
 
 use std::path::Path;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use elench_core::{ContextLock, EvidenceGraph, GraphError, GraphSnapshot};
+use elench_core::{ContextLock, EvidenceGraph, GraphBase, GraphError, GraphSnapshot};
 use redb::{Database, ReadableDatabase, ReadableTable, TableDefinition};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -19,7 +21,7 @@ const HEAD: &str = "head_generation";
 
 // The first byte of each stored generation. Increase it when the stored bytes change,
 // and add a FORMAT entry to CHANGELOG.md.
-const FORMAT_VERSION: u8 = 2;
+const FORMAT_VERSION: u8 = 3;
 
 #[derive(Debug, Error)]
 pub enum StoreError {
@@ -28,7 +30,7 @@ pub enum StoreError {
     #[error("generation {0} is not in the store")]
     UnknownGeneration(u64),
     #[error(
-        "generation {generation} has format version {found}, but this build reads version {FORMAT_VERSION}"
+        "generation {generation} has format version {found}, but this build reads versions 2 and {FORMAT_VERSION}"
     )]
     FormatVersion { generation: u64, found: u8 },
     #[error("generation {generation} has damaged bytes: {source}")]
@@ -75,6 +77,8 @@ struct Stored {
 
 pub struct Store {
     db: Database,
+    // A hint only. Check both the transactional parent and the graph token.
+    baseline: Mutex<Option<(u64, u8, GraphBase)>>,
     cache_hits: AtomicU64,
     cache_misses: AtomicU64,
 }
@@ -98,6 +102,7 @@ impl Store {
         lift(write.commit())?;
         Ok(Self {
             db,
+            baseline: Mutex::new(None),
             cache_hits: AtomicU64::new(0),
             cache_misses: AtomicU64::new(0),
         })
@@ -111,24 +116,91 @@ impl Store {
         lock: Option<&ContextLock>,
         timestamp: i64,
     ) -> Result<u64, StoreError> {
+        self.write_generation(graph, lock, timestamp)
+            .map(|(id, _)| id)
+    }
+
+    /// Commit and track edits on the supplied graph and its future clones.
+    /// On error the previous tracking point stays valid.
+    pub fn commit_tracked(
+        &self,
+        graph: &mut EvidenceGraph,
+        lock: Option<&ContextLock>,
+        timestamp: i64,
+    ) -> Result<u64, StoreError> {
+        let (id, depth) = self.write_generation(graph, lock, timestamp)?;
+        self.remember(id, depth, graph);
+        Ok(id)
+    }
+
+    fn remember(&self, id: u64, depth: u8, graph: &mut EvidenceGraph) {
+        let mut baseline = self
+            .baseline
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        *baseline = Some((id, depth, graph.track_changes()));
+    }
+
+    fn write_generation(
+        &self,
+        graph: &EvidenceGraph,
+        lock: Option<&ContextLock>,
+        timestamp: i64,
+    ) -> Result<(u64, u8), StoreError> {
         let write = lift(self.db.begin_write())?;
-        let id = {
+        let result = {
             let mut generations = lift(write.open_table(GENERATIONS))?;
             let mut meta = lift(write.open_table(META))?;
             let parent = lift(meta.get(HEAD))?.map(|head| head.value());
             let id = lift(generations.last())?.map_or(1, |(last, _)| last.value() + 1);
-            let bytes = encode(&Stored {
-                graph: graph.snapshot(),
-                lock: lock.cloned(),
-                parent,
-                timestamp,
-            })?;
+            let (snapshot, depth) = if let Some(parent) = parent {
+                self.patch(&generations, parent, graph)?
+            } else {
+                (graph.snapshot(), 0)
+            };
+            let bytes = delta::encode(
+                &Stored {
+                    graph: snapshot,
+                    lock: lock.cloned(),
+                    parent,
+                    timestamp,
+                },
+                depth,
+            )?;
             lift(generations.insert(id, bytes.as_slice()))?;
             lift(meta.insert(HEAD, id))?;
-            id
+            (id, depth)
         };
         lift(write.commit())?;
-        Ok(id)
+        Ok(result)
+    }
+
+    fn patch(
+        &self,
+        table: &impl ReadableTable<u64, &'static [u8]>,
+        parent: u64,
+        graph: &EvidenceGraph,
+    ) -> Result<(GraphSnapshot, u8), StoreError> {
+        let hint = self
+            .baseline
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        if let Some((_, depth, base)) = hint.filter(|(id, _, _)| *id == parent) {
+            if depth == delta::MAX_DEPTH {
+                return Ok((graph.snapshot(), 0));
+            }
+            if let Some(patch) = graph.changes_since(&base) {
+                return Ok((patch, depth + 1));
+            }
+        }
+        let (prior, depth) = delta::load(table, parent)?;
+        let mut snapshot = graph.snapshot();
+        if depth < delta::MAX_DEPTH && delta::compare(&prior.graph, &mut snapshot)? {
+            Ok((snapshot, depth + 1))
+        } else {
+            Ok((snapshot, 0))
+        }
     }
 
     /// `None` for a store with no generation.
@@ -141,13 +213,13 @@ impl Store {
     pub fn generation(&self, id: u64) -> Result<Generation, StoreError> {
         let read = lift(self.db.begin_read())?;
         let generations = lift(read.open_table(GENERATIONS))?;
-        let bytes = lift(generations.get(id))?.ok_or(StoreError::UnknownGeneration(id))?;
-        let stored = decode(id, bytes.value())?;
-        let graph =
+        let (stored, depth) = delta::load(&generations, id)?;
+        let mut graph =
             EvidenceGraph::restore(&stored.graph).map_err(|source| StoreError::InvalidGraph {
                 generation: id,
                 source,
             })?;
+        self.remember(id, depth, &mut graph);
         Ok(Generation {
             id,
             graph,
@@ -236,23 +308,6 @@ impl Store {
         lift(write.commit())?;
         Ok(before)
     }
-}
-
-fn encode(stored: &Stored) -> Result<Vec<u8>, StoreError> {
-    let mut bytes = vec![FORMAT_VERSION];
-    bytes.extend(postcard::to_stdvec(stored).map_err(StoreError::Encode)?);
-    Ok(bytes)
-}
-
-fn decode(generation: u64, bytes: &[u8]) -> Result<Stored, StoreError> {
-    let damaged = |source| StoreError::Decode { generation, source };
-    let (&found, body) = bytes
-        .split_first()
-        .ok_or_else(|| damaged(postcard::Error::DeserializeUnexpectedEnd))?;
-    if found != FORMAT_VERSION {
-        return Err(StoreError::FormatVersion { generation, found });
-    }
-    postcard::from_bytes(body).map_err(damaged)
 }
 
 // redb has one error type for each operation. Each converts to `redb::Error`.

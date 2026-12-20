@@ -16,7 +16,9 @@ The source tag `elench:local:v1` is reserved for local facts. Local
 stores and oracle stores are separate. Existing generations and API
 caches need no migration.
 
-Each successful write creates one immutable generation. An identical
+Each successful write creates one immutable generation. After a full
+checkpoint the store can write up to 31 deltas along a branch. A delta
+contains changed nodes and their outgoing edges. An identical
 snapshot or a clean read does not create one. Local timestamps are
 logical revision numbers. A rollback selects a saved generation. A
 subsequent write gets a new number. Keep the file on local disk and use

@@ -1,0 +1,590 @@
+{
+  "config": {
+    "pairs": 20,
+    "reads": 10,
+    "repeats": 5,
+    "run": "reactive-final",
+    "scale": true,
+    "seed": 0
+  },
+  "control": "walk",
+  "cpu": "arm64",
+  "methods": {
+    "bm25": {
+      "both": 120,
+      "build_us": 370.64,
+      "by_depth": {
+        "1": 30,
+        "10": 30,
+        "3": 30,
+        "6": 30
+      },
+      "by_group": {
+        "access": 20,
+        "gate": 20,
+        "rate": 20,
+        "route": 20,
+        "shift": 20,
+        "stock": 20
+      },
+      "ci_pp": [
+        0.0,
+        0.0
+      ],
+      "hits": {
+        "1": 240,
+        "10": 240,
+        "5": 240
+      },
+      "keep": 120,
+      "move": 120,
+      "p95_read_us": 656.04,
+      "read_us": 367.24,
+      "search_us": 254.62,
+      "total_us": 3715.63,
+      "write_us": 43.22
+    },
+    "frozen": {
+      "both": 21,
+      "build_us": 1567.22,
+      "by_depth": {
+        "1": 7,
+        "10": 5,
+        "3": 3,
+        "6": 6
+      },
+      "by_group": {
+        "access": 8,
+        "gate": 4,
+        "rate": 2,
+        "route": 0,
+        "shift": 0,
+        "stock": 7
+      },
+      "ci_pp": [
+        -95.0,
+        -67.5
+      ],
+      "hits": {
+        "1": 87,
+        "10": 177,
+        "5": 132
+      },
+      "keep": 109,
+      "move": 23,
+      "p95_read_us": 214.46,
+      "read_us": 135.0,
+      "search_us": 26.5,
+      "total_us": 1395.85,
+      "write_us": 45.88
+    },
+    "indexed-linear": {
+      "both": 120,
+      "build_us": 1011.55,
+      "by_depth": {
+        "1": 30,
+        "10": 30,
+        "3": 30,
+        "6": 30
+      },
+      "by_group": {
+        "access": 20,
+        "gate": 20,
+        "rate": 20,
+        "route": 20,
+        "shift": 20,
+        "stock": 20
+      },
+      "ci_pp": [
+        0.0,
+        0.0
+      ],
+      "hits": {
+        "1": 240,
+        "10": 240,
+        "5": 240
+      },
+      "keep": 120,
+      "move": 120,
+      "p95_read_us": 189.0,
+      "read_us": 112.45,
+      "search_us": 8.41,
+      "total_us": 1228.15,
+      "write_us": 103.64
+    },
+    "linear": {
+      "both": 120,
+      "build_us": 861.52,
+      "by_depth": {
+        "1": 30,
+        "10": 30,
+        "3": 30,
+        "6": 30
+      },
+      "by_group": {
+        "access": 20,
+        "gate": 20,
+        "rate": 20,
+        "route": 20,
+        "shift": 20,
+        "stock": 20
+      },
+      "ci_pp": [
+        0.0,
+        0.0
+      ],
+      "hits": {
+        "1": 240,
+        "10": 240,
+        "5": 240
+      },
+      "keep": 120,
+      "move": 120,
+      "p95_read_us": 208.58,
+      "read_us": 128.67,
+      "search_us": 22.13,
+      "total_us": 1363.25,
+      "write_us": 76.59
+    },
+    "max": {
+      "both": 70,
+      "build_us": 454.65,
+      "by_depth": {
+        "1": 20,
+        "10": 16,
+        "3": 16,
+        "6": 18
+      },
+      "by_group": {
+        "access": 6,
+        "gate": 20,
+        "rate": 10,
+        "route": 20,
+        "shift": 6,
+        "stock": 8
+      },
+      "ci_pp": [
+        -65.83,
+        -16.67
+      ],
+      "hits": {
+        "1": 95,
+        "10": 240,
+        "5": 175
+      },
+      "keep": 92,
+      "move": 83,
+      "p95_read_us": 200.62,
+      "read_us": 123.55,
+      "search_us": 20.32,
+      "total_us": 1279.8,
+      "write_us": 44.29
+    },
+    "mix": {
+      "both": 108,
+      "build_us": 1505.19,
+      "by_depth": {
+        "1": 30,
+        "10": 24,
+        "3": 26,
+        "6": 28
+      },
+      "by_group": {
+        "access": 18,
+        "gate": 20,
+        "rate": 13,
+        "route": 18,
+        "shift": 19,
+        "stock": 20
+      },
+      "ci_pp": [
+        -21.67,
+        -1.67
+      ],
+      "hits": {
+        "1": 161,
+        "10": 239,
+        "5": 220
+      },
+      "keep": 109,
+      "move": 111,
+      "p95_read_us": 214.92,
+      "read_us": 134.49,
+      "search_us": 27.42,
+      "total_us": 1449.85,
+      "write_us": 104.99
+    },
+    "postings": {
+      "both": 120,
+      "build_us": 610.03,
+      "by_depth": {
+        "1": 30,
+        "10": 30,
+        "3": 30,
+        "6": 30
+      },
+      "by_group": {
+        "access": 20,
+        "gate": 20,
+        "rate": 20,
+        "route": 20,
+        "shift": 20,
+        "stock": 20
+      },
+      "ci_pp": [
+        0.0,
+        0.0
+      ],
+      "hits": {
+        "1": 240,
+        "10": 240,
+        "5": 240
+      },
+      "keep": 120,
+      "move": 120,
+      "p95_read_us": 191.08,
+      "read_us": 115.44,
+      "search_us": 10.97,
+      "total_us": 1210.37,
+      "write_us": 55.95
+    },
+    "walk": {
+      "both": 120,
+      "build_us": 454.78,
+      "by_depth": {
+        "1": 30,
+        "10": 30,
+        "3": 30,
+        "6": 30
+      },
+      "by_group": {
+        "access": 20,
+        "gate": 20,
+        "rate": 20,
+        "route": 20,
+        "shift": 20,
+        "stock": 20
+      },
+      "ci_pp": [
+        0.0,
+        0.0
+      ],
+      "hits": {
+        "1": 240,
+        "10": 240,
+        "5": 240
+      },
+      "keep": 120,
+      "move": 120,
+      "p95_read_us": 201.42,
+      "read_us": 127.97,
+      "search_us": 21.43,
+      "total_us": 1322.6,
+      "write_us": 42.89
+    }
+  },
+  "pairs": 120,
+  "python": "3.13.0",
+  "scale": [
+    {
+      "methods": {
+        "indexed-linear": {
+          "build_us": 284.98,
+          "p95_read_us": 62.25,
+          "read_us": 54.89,
+          "search_us": 1.51,
+          "total_100_us": 5510.13,
+          "total_10_us": 565.1,
+          "total_1_us": 94.11,
+          "total_us": 5510.13,
+          "write_us": 20.63
+        },
+        "linear": {
+          "build_us": 208.34,
+          "p95_read_us": 68.54,
+          "read_us": 61.54,
+          "search_us": 6.53,
+          "total_100_us": 6166.65,
+          "total_10_us": 619.24,
+          "total_1_us": 86.75,
+          "total_us": 6166.65,
+          "write_us": 12.19
+        },
+        "postings": {
+          "build_us": 274.77,
+          "p95_read_us": 62.25,
+          "read_us": 54.51,
+          "search_us": 1.71,
+          "total_100_us": 5468.33,
+          "total_10_us": 575.83,
+          "total_1_us": 92.06,
+          "total_us": 5468.33,
+          "write_us": 16.84
+        },
+        "walk": {
+          "build_us": 172.45,
+          "p95_read_us": 68.92,
+          "read_us": 61.97,
+          "search_us": 7.83,
+          "total_100_us": 6208.92,
+          "total_10_us": 631.41,
+          "total_1_us": 93.69,
+          "total_us": 6208.92,
+          "write_us": 12.29
+        }
+      },
+      "outputs": 64,
+      "width": 2
+    },
+    {
+      "methods": {
+        "indexed-linear": {
+          "build_us": 955.93,
+          "p95_read_us": 123.04,
+          "read_us": 109.19,
+          "search_us": 2.58,
+          "total_100_us": 10964.97,
+          "total_10_us": 1224.12,
+          "total_1_us": 188.57,
+          "total_us": 10964.97,
+          "write_us": 46.31
+        },
+        "linear": {
+          "build_us": 717.13,
+          "p95_read_us": 150.58,
+          "read_us": 118.65,
+          "search_us": 10.66,
+          "total_100_us": 11890.88,
+          "total_10_us": 1159.48,
+          "total_1_us": 167.7,
+          "total_us": 11890.88,
+          "write_us": 25.86
+        },
+        "postings": {
+          "build_us": 1030.57,
+          "p95_read_us": 216.67,
+          "read_us": 126.41,
+          "search_us": 3.89,
+          "total_100_us": 12668.88,
+          "total_10_us": 1354.88,
+          "total_1_us": 169.17,
+          "total_us": 12668.88,
+          "write_us": 27.39
+        },
+        "walk": {
+          "build_us": 547.98,
+          "p95_read_us": 159.38,
+          "read_us": 135.3,
+          "search_us": 23.82,
+          "total_100_us": 13550.96,
+          "total_10_us": 1273.67,
+          "total_1_us": 177.16,
+          "total_us": 13550.96,
+          "write_us": 21.22
+        }
+      },
+      "outputs": 64,
+      "width": 8
+    },
+    {
+      "methods": {
+        "indexed-linear": {
+          "build_us": 3633.92,
+          "p95_read_us": 363.92,
+          "read_us": 337.13,
+          "search_us": 5.92,
+          "total_100_us": 33854.13,
+          "total_10_us": 3995.01,
+          "total_1_us": 511.66,
+          "total_us": 33854.13,
+          "write_us": 141.57
+        },
+        "linear": {
+          "build_us": 2864.08,
+          "p95_read_us": 373.21,
+          "read_us": 328.61,
+          "search_us": 20.13,
+          "total_100_us": 32933.78,
+          "total_10_us": 3378.43,
+          "total_1_us": 445.24,
+          "total_us": 32933.78,
+          "write_us": 72.87
+        },
+        "postings": {
+          "build_us": 3786.57,
+          "p95_read_us": 366.38,
+          "read_us": 326.61,
+          "search_us": 8.94,
+          "total_100_us": 32723.45,
+          "total_10_us": 3335.55,
+          "total_1_us": 434.92,
+          "total_us": 32723.45,
+          "write_us": 62.25
+        },
+        "walk": {
+          "build_us": 2047.66,
+          "p95_read_us": 511.88,
+          "read_us": 443.42,
+          "search_us": 84.43,
+          "total_100_us": 44392.18,
+          "total_10_us": 4043.19,
+          "total_1_us": 477.21,
+          "total_us": 44392.18,
+          "write_us": 50.19
+        }
+      },
+      "outputs": 64,
+      "width": 32
+    },
+    {
+      "methods": {
+        "indexed-linear": {
+          "build_us": 4718.29,
+          "p95_read_us": 85.0,
+          "read_us": 72.65,
+          "search_us": 7.13,
+          "total_100_us": 7354.77,
+          "total_10_us": 862.21,
+          "total_1_us": 204.83,
+          "total_us": 7354.77,
+          "write_us": 89.42
+        },
+        "linear": {
+          "build_us": 3318.79,
+          "p95_read_us": 187.79,
+          "read_us": 156.96,
+          "search_us": 84.74,
+          "total_100_us": 15755.3,
+          "total_10_us": 1597.83,
+          "total_1_us": 247.24,
+          "total_us": 15755.3,
+          "write_us": 59.27
+        },
+        "postings": {
+          "build_us": 4545.06,
+          "p95_read_us": 79.42,
+          "read_us": 73.46,
+          "search_us": 10.24,
+          "total_100_us": 7424.25,
+          "total_10_us": 889.17,
+          "total_1_us": 213.63,
+          "total_us": 7424.25,
+          "write_us": 77.79
+        },
+        "walk": {
+          "build_us": 2818.01,
+          "p95_read_us": 194.08,
+          "read_us": 175.53,
+          "search_us": 106.19,
+          "total_100_us": 17613.7,
+          "total_10_us": 1832.42,
+          "total_1_us": 271.8,
+          "total_us": 17613.7,
+          "write_us": 60.33
+        }
+      },
+      "outputs": 1024,
+      "width": 2
+    },
+    {
+      "methods": {
+        "indexed-linear": {
+          "build_us": 16659.14,
+          "p95_read_us": 165.21,
+          "read_us": 141.18,
+          "search_us": 14.69,
+          "total_100_us": 14331.58,
+          "total_10_us": 2423.21,
+          "total_1_us": 408.85,
+          "total_us": 14331.58,
+          "write_us": 214.08
+        },
+        "linear": {
+          "build_us": 12037.03,
+          "p95_read_us": 372.79,
+          "read_us": 289.6,
+          "search_us": 153.48,
+          "total_100_us": 29149.98,
+          "total_10_us": 3151.38,
+          "total_1_us": 511.67,
+          "total_us": 29149.98,
+          "write_us": 190.0
+        },
+        "postings": {
+          "build_us": 16968.88,
+          "p95_read_us": 178.33,
+          "read_us": 149.67,
+          "search_us": 26.1,
+          "total_100_us": 15141.74,
+          "total_10_us": 1838.84,
+          "total_1_us": 398.18,
+          "total_us": 15141.74,
+          "write_us": 174.9
+        },
+        "walk": {
+          "build_us": 9239.88,
+          "p95_read_us": 552.54,
+          "read_us": 481.33,
+          "search_us": 337.25,
+          "total_100_us": 48266.23,
+          "total_10_us": 4878.68,
+          "total_1_us": 617.92,
+          "total_us": 48266.23,
+          "write_us": 133.16
+        }
+      },
+      "outputs": 1024,
+      "width": 8
+    },
+    {
+      "methods": {
+        "indexed-linear": {
+          "build_us": 65678.27,
+          "p95_read_us": 551.58,
+          "read_us": 436.52,
+          "search_us": 39.88,
+          "total_100_us": 44578.54,
+          "total_10_us": 5448.94,
+          "total_1_us": 1426.78,
+          "total_us": 44578.54,
+          "write_us": 926.75
+        },
+        "linear": {
+          "build_us": 52666.21,
+          "p95_read_us": 1038.71,
+          "read_us": 784.32,
+          "search_us": 354.74,
+          "total_100_us": 79246.04,
+          "total_10_us": 8642.76,
+          "total_1_us": 1696.02,
+          "total_us": 79246.04,
+          "write_us": 813.54
+        },
+        "postings": {
+          "build_us": 73712.8,
+          "p95_read_us": 628.08,
+          "read_us": 498.1,
+          "search_us": 101.6,
+          "total_100_us": 50662.92,
+          "total_10_us": 6322.21,
+          "total_1_us": 1462.48,
+          "total_us": 50662.92,
+          "write_us": 852.94
+        },
+        "walk": {
+          "build_us": 37911.99,
+          "p95_read_us": 2142.17,
+          "read_us": 1717.29,
+          "search_us": 1254.2,
+          "total_100_us": 172570.42,
+          "total_10_us": 17208.16,
+          "total_1_us": 2453.25,
+          "total_us": 172570.42,
+          "write_us": 841.81
+        }
+      },
+      "outputs": 1024,
+      "width": 32
+    }
+  ]
+}

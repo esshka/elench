@@ -1,6 +1,6 @@
 # Benchmarks
 
-Scripts that measure Elench against two baselines. They use the Python module
+Scripts that measure Elench against baselines. The model runs use the Python module
 `elench`, Jev and one System 2 model on OpenRouter. They use the standard
 library only. Only the `index` command of `search_qa.py` uses `pyarrow`.
 The records of the benchmark runs, with all results, are in
@@ -8,6 +8,7 @@ The records of the benchmark runs, with all results, are in
 
 | File | Content |
 | --- | --- |
+| [`reactive.py`](#reactive-embeddings-offline) | Source walks and reactive vectors. No model or API key |
 | `longmemeval.py` | LongMemEval (`xiaowu0162/longmemeval-cleaned` on Hugging Face) |
 | `drm_mini.py` | A small suite for derived memories. It is our own data, not DRM-Bench |
 | `drm_mini.jsonl` | The 20 scenarios of the small suite |
@@ -381,3 +382,80 @@ rules.
 | LongMemEval, 20 full histories | [Full histories with a small context (2026-12-05)](NOTEBOOK.md#full-histories-with-a-small-context-2026-12-05) |
 | Rule evolution on BioASQ, test set | [Rule evolution on BioASQ factoid questions (2026-12-05)](NOTEBOOK.md#rule-evolution-on-bioasq-factoid-questions-2026-12-05) |
 | Rule evolution on GDVBench, test set | [Rule evolution on GDVBench (2026-12-06)](NOTEBOOK.md#rule-evolution-on-gdvbench-2026-12-06) |
+
+## Reactive embeddings, offline
+
+This pilot needs only Python 3.10 or later and the Rust example below.
+It does not use the Python binding, a model, an API key or an API cache.
+See the [pilot results](NOTEBOOK.md#reactive-embeddings-results-2026-12-20).
+
+```bash
+cargo build --offline --release -p elench-runtime --example reactive_probe
+PY=crates/py-bridge/.venv/bin/python
+$PY -IB benchmarks/reactive.py --scale --run reactive-final
+$PY -IB benchmarks/reactive.py --seed 1 --scale --run reactive-repeat
+$PY -IB benchmarks/reactive.py --scale-only --repeats 20 --run reactive-time
+cargo test --offline -p elench-runtime --example reactive_probe
+```
+
+Run from the repository root with the default Cargo target directory.
+The first build needs the workspace dependencies in the local Cargo cache.
+The Python script generates new inputs. It sends JSON lines to
+`crates/runtime/examples/reactive_probe.rs`. The example uses the Elench
+evidence graph and solver in memory. Only the Python script has the answer key.
+
+Each of six groups has 20 pairs. The first question in each world asks
+for one of 64 outputs. A swap changes which output is correct in one
+world. In the other world, a swap of two other records must leave the
+answer unchanged. Depth is 1, 3, 6 or 10. The first step joins two
+facts. Each later step has one input. A rate applies to eight outputs.
+Each output has a stable label. Only the source records have values.
+The input gives the dependencies and the records to replace.
+
+| Method | When and how it gets the score |
+| --- | --- |
+| `walk` | At query time, take the dot product for each source, then the mean at each dependent in graph order |
+| `postings` | The same walk with an inverted index on the source trigrams |
+| `max` | The walk with the maximum input score at each step |
+| `bm25` | Take BM25 scores of source records from the Elench retriever, then use the mean walk |
+| `frozen` | Use the initial mixture for ranking. The graph still selects current evidence |
+| `mix` | After a write, update each affected vector. Normalize twice the label vector plus the sum of the input vectors |
+| `linear` | After a write, update each affected vector to the mean of its input vectors |
+| `indexed-linear` | The linear method with an inverted index on the output trigrams |
+
+All vector methods count overlapping trigrams of lower-case ASCII text
+and normalize each input text to unit length. The linear method does not
+normalize the mean. The dot product with a mean is the mean of the dot
+products. The example checks that both linear methods and both mean walks
+give the same ranking and lock on each warm-up query. It checks changed
+vectors against a full rebuild. Scores are rounded to ten decimal places
+before the tie break by node ID.
+
+For each method, the solver gets the first five outputs with a positive
+score, weighted by reciprocal rank, plus their dependencies with weight
+zero. The limit is 2,048 bytes of node text, one line end per node. A
+pair passes if both locks contain the correct output and all its current
+sources. The other queries measure time only.
+
+`--pairs` sets the number of pairs per group. `--seed` changes assignments
+and identifiers. `--repeats 0` runs the quality check only. By default
+one warm-up and five timed rounds each start from the same initial graph.
+The order of the methods rotates. `--reads` selects 1 to 64 reads per
+swap (default 10). `--scale` adds six graphs with 100 reads per swap.
+
+The script writes `items.jsonl` and `summary.json` in
+`benchmarks/runs/<run>/`. Each timed round in the item file has the build
+time, the time for a swap, and the search and full read times for each
+query, in ns. The summary uses µs. Full read time includes search and
+the solver. The total includes one swap and the reads. Build time is
+separate. No time includes disk storage or network calls.
+
+`--scale-only` writes `scale.json` only. It compares the four methods
+that have the same ranks. For each of 64 and 1,024 orders, one order
+has a gate and 1, 7 or 31 other item codes. Two orders exchange gates.
+Each question gives a gate code. The script times the first 1, 10 and
+100 reads from the same sequence. The 64-order test repeats the first
+36 queries at the end. There is no query cache. The output includes
+all samples for the swap and ten reads. The scale test measures time.
+It checks that the first query finds the new order and compares all
+ranks and locks against the mean walk.

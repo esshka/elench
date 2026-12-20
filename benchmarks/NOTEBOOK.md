@@ -2878,3 +2878,127 @@ engine does not give the cost of its Jev calls. The estimate is $0.12.
 Limits: one run of each. The LongMemEval questions are the 30 of the oracle
 file, with 35 to 47 facts each, not full histories. The wording names "the
 user", so it is for memories that are written about a user.
+
+## Reactive embeddings without models: pilot design
+
+Decision rule before the first run. Test retrieval with known dependencies.
+Use no model, API cache, reader or judge. The application gives the active
+source slots and the graph. A change replaces two source values. It does
+not give the system the answer or the ID of the output to find.
+
+- Six groups of 20 pairs. One edit moves the target, the other changes
+  unrelated records. Use both readable words and codes, and depths 1, 3,
+  6 and 10. Give each method the same graph, edits and questions.
+- Primary measure: in both worlds the final lock must contain the right
+  output and all its current sources. Use five candidates and 2,048 UTF-8
+  bytes including the line ends. Also report ranks and preservation.
+- Compare a normalized mixture with a frozen one and a walk that takes the
+  mean of the input scores at each step. Also test a maximum, BM25 with
+  a walk, and a cached linear combination with the same weights as the
+  mean walk. Check each incremental index against a full rebuild.
+- A candidate needs at least 3 percentage points more pair success than
+  the strongest walk with a paired 95% interval above zero, or at least
+  20% less total time at ten reads per write with the lower quality
+  bound above -1 point and at most 10% more p95 read time. No stale facts.
+  Use the same control for both tests. Break ties in favor of the mean
+  walk, then the maximum. This small pilot can select a method for another
+  test only. Do not use its results as a release claim.
+
+The first run of the pilot gave 120 pairs of 120 for the mean walk and
+the linear index. The mixture gave 108. The linear index took 1,555 µs
+per write with ten reads, against 1,487 for the mean walk. The graph had
+64 outputs, each with only two source facts.
+
+**Additional check after the pilot.** Give an output 2, 8 or 32 private
+sources. Compare 64 and 1,024 outputs, with one swap, and one, ten and
+100 reads. Add an inverted index on the sources as a control for the
+cost of scanning each source vector. It still walks the dependencies at
+each query. Keep the original pilot comparison separate. A faster search
+alone does not count as a gain on the full write and read path.
+
+## Reactive embeddings results (2026-12-20)
+
+[Commands and methods](README.md#reactive-embeddings-offline).
+The pilot compares two ways to get from a query to a result. The walk
+scores active source facts, then passes their scores to dependent nodes.
+The reactive index computes vectors at write time for the affected nodes.
+Both use the same evidence graph and the same MaxSAT solver.
+
+### Results on 120 pairs
+
+Each run has 240 separate graphs. The ID of the correct output stays
+in the Python scorer. Only the first question of each world gets a score.
+A change of seed changes assignments, names of codes and questions within
+the same six templates. The second run is a check of sensitivity to these
+changes. It is not an independent test set.
+
+| Method | Both worlds correct, seed 0 | Seed 1 | First at rank 1, of 240, seed 0 | Write, µs | Search, µs | Full read, µs | Write and 10 reads, µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mean walk | 120 | 120 | 240 | 43 | 21 | 128 | 1323 |
+| Linear vector | 120 | 120 | 240 | 77 | 22 | 129 | 1363 |
+| Mean walk with source index | 120 | 120 | 240 | 56 | 11 | 115 | 1210 |
+| Linear vector with output index | 120 | 120 | 240 | 104 | 8 | 112 | 1228 |
+| BM25 walk | 120 | 120 | 240 | 43 | 255 | 367 | 3716 |
+| Maximum walk | 70 | 67 | 95 | 44 | 20 | 124 | 1280 |
+| Frozen mixture | 21 | 20 | 87 | 46 | 27 | 135 | 1396 |
+| Updated mixture | 108 | 109 | 161 | 105 | 27 | 134 | 1450 |
+
+Times are means for seed 0, with one warm-up and five timed rounds,
+Rust 1.94.0 in release mode on arm64, Python 3.13.0. Initial build times
+are separate. The raw summaries are [seed 0](analysis/reactive_seed0.json)
+and [seed 1](analysis/reactive_seed1.json). They include the tests with five
+rounds on larger graphs. The matching inverted index for the linear method
+was added after the first scale test to check the cost of a vector scan.
+
+- The updated mixture gains 87 pairs over the frozen one. It loses 12
+  against the mean walk. The difference from the walk is -10 percentage
+  points, with a paired 95% bootstrap interval of -21.67 to -1.67. The
+  interval uses 10,000 draws of six groups, then pairs within each group.
+  It covers only this small set of templates.
+- The mixture has 30, 26, 28 and 24 of 30 at depths 1, 3, 6 and 10.
+  It has 13 of 20 on shared rates. The source signal can have less weight
+  after each step that adds the label again. This is one formula only.
+- All four linear variants have equal rankings and locks on all 2,400
+  warm-up reads per run. Each incremental vector equals its full rebuild.
+  The largest of the scored contexts has 1,438 bytes. The budget did not
+  limit this test. No lock returned a superseded source.
+- **The pilot does not meet the rule for an advantage.** A cached mean
+  cannot improve the ranking of the mean walk in exact arithmetic. Its
+  extra write time offsets the small savings on indexed reads here. The
+  mean walk and BM25 already solve all pairs.
+
+### Scale test
+
+The five-round times had large differences between runs. We ran the scale
+test again with 20 rounds and kept the samples for a write and ten reads.
+The table gives medians in µs for this extra test, seed 0. See
+[the scale file](analysis/reactive_scale.json) for means, p95 reads and
+the times at 1 and 100 reads.
+
+| Outputs | Sources per output | Mean walk | Linear | Source index and walk | Indexed linear |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 | 2 | 660 | 662 | 584 | 586 |
+| 64 | 8 | 1309 | 1195 | 1100 | 1081 |
+| 64 | 32 | 4256 | 3660 | 3382 | 3512 |
+| 1024 | 2 | 1864 | 1644 | 916 | 879 |
+| 1024 | 8 | 4956 | 2970 | 1818 | 1765 |
+| 1024 | 32 | 17955 | 8759 | 6012 | 5550 |
+
+At 1,024 outputs and 32 sources, the linear vector saves 51.2% against
+the scan and walk. With an inverted index on each side the saving is
+7.7% (15 of 20 rounds faster). At one read the indexed walk takes
+1,471 µs and the indexed vector takes 1,494 µs. At 100 reads the times
+are 53,764 and 45,436 µs. The queries name a gate by its exact code.
+They are a favorable case for an index. This is a timing probe only.
+
+**Decision.** Keep the source index and walk as the reference for the
+next test. Do not add the mixture to the engine. Test a cached mean again
+if a real workload has many inputs per output and many reads per write.
+Measure the extra index memory, storage and frequent changes to shared
+sources before a product decision.
+
+Limits: synthetic ASCII text, sparse trigrams, fixed dependencies, known
+source replacements, one swap on an in-memory graph. This test measures
+retrieval of evidence. It does not measure detection of updates, generation
+of answers, dense encoders or the cost of persistent generations. The
+small groups share templates. The run gives no general speed guarantee.

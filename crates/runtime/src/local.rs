@@ -270,6 +270,11 @@ impl LocalEngine {
         Self::from_store(store, head, false)
     }
 
+    pub fn open_strict(path: impl AsRef<Path>) -> Result<Self, LocalError> {
+        let store = Store::open_strict(path)?;
+        let head = store.head_generation()?;
+        Self::from_store(store, head, false)
+    }
     fn next_generation(store: &Store) -> Result<i64, LocalError> {
         let last = store.generation_ids()?.last().copied().unwrap_or(0);
         i64::try_from(last)

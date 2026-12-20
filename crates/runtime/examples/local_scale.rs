@@ -347,7 +347,9 @@ fn edits(
 
 fn cold(path: &Path, nodes: usize, mode: &str) {
     let start = Instant::now();
-    let mut handle = LocalEngine::open_lazy(path).unwrap();
+    let mut handle =
+        LocalEngine::open_lazy_with_mode(path, env::var_os("ELENCH_SCALE_STRICT").is_some())
+            .unwrap();
     assert!(!handle.is_loaded());
     let row = if mode == "manifest" {
         let inputs = handle.manifest(&output("bill", 0)).unwrap();
@@ -392,7 +394,9 @@ fn main() {
     }
     let mut samples = vec![];
     let start = Instant::now();
-    let mut handle = LocalEngine::open_lazy(path).unwrap();
+    let mut handle =
+        LocalEngine::open_lazy_with_mode(path, env::var_os("ELENCH_SCALE_STRICT").is_some())
+            .unwrap();
     let open_ms = ms(start);
     if mode != "setup" {
         let (name, count, expected) = match mode {

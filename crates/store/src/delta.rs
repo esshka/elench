@@ -37,12 +37,17 @@ pub(super) fn encode(
     Ok(bytes)
 }
 
-fn read(
+pub(super) fn read(
     table: &impl ReadableTable<u64, &'static [u8]>,
     id: u64,
+    strict: bool,
 ) -> Result<(Stored, u8), StoreError> {
     let value = lift(table.get(id))?.ok_or(StoreError::UnknownGeneration(id))?;
-    let bytes = value.value();
+    let bytes = if strict {
+        super::strict::unwrap(value.value())?
+    } else {
+        value.value()
+    };
     let (body, depth) = match bytes {
         [FULL, body @ ..] => (body, 0),
         [FORMAT_VERSION, depth @ 1..=MAX_DEPTH, rest @ ..] if rest.len() >= 32 => {
@@ -75,8 +80,9 @@ fn read(
 pub(super) fn load(
     table: &impl ReadableTable<u64, &'static [u8]>,
     id: u64,
+    strict: bool,
 ) -> Result<(Stored, u8), StoreError> {
-    let (mut layer, depth) = read(table, id)?;
+    let (mut layer, depth) = read(table, id, strict)?;
     if depth == 0 {
         return Ok((layer, 0));
     }
@@ -107,7 +113,7 @@ pub(super) fn load(
                 edges.push(edge);
             }
         }
-        let (prior, prior_depth) = read(table, prev)?;
+        let (prior, prior_depth) = read(table, prev, strict)?;
         if prior_depth + 1 != distance {
             return Err(damaged(current));
         }

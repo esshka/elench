@@ -76,8 +76,8 @@ def _exclusive(method):
 class LocalEngine:
     """An offline Elench store. Register functions again after opening the file."""
 
-    def __init__(self, store_path):
-        self._store = _Local(str(Path(store_path)))
+    def __init__(self, store_path, strict=False):
+        self._store = _Local(str(Path(store_path)), strict)
         self._lock = RLock()
         self._functions = {}
         self._scope = None

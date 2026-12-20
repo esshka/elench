@@ -56,7 +56,8 @@ def mcp_session(binary, store, group):
         positions.append(len(requests) - 1)
         call("build_context_lock")
     data = "".join(json.dumps(item) + "\n" for item in requests)
-    lines = invoke([binary, "--local", "--store", store], data)
+    flags = [] if group["mode"] == "baseline" else ["--strict"]
+    lines = invoke([binary, "--local", *flags, "--store", store], data)
     replies = [json.loads(line) for line in lines]
     if [item["id"] for item in replies] != list(range(len(requests))):
         raise ValueError("Missing or reordered MCP response")
@@ -109,13 +110,14 @@ def compare(name, rows, reference, frozen):
     )
 
 
-def run_case(name, python, mcp, b1_change="code"):
+def run_case(name, python, mcp, b1_change="code", mode="baseline"):
     case = FIXTURES["cases"][name]
     reference = check_reference(case)
     rows = []
     with TemporaryDirectory() as directory:
         store = Path(directory) / "data.redb"
         for group in sessions(case):
+            group["mode"] = mode
             if name == "B1":
                 group["change"] = b1_change
             if name == "B3":
@@ -125,4 +127,5 @@ def run_case(name, python, mcp, b1_change="code"):
     result = compare(name, rows, reference, case["baseline"])
     if name == "B1":
         result["change"] = b1_change
+    result["mode"] = mode
     return result

@@ -43,9 +43,11 @@ impl Local {
 #[pymethods]
 impl Local {
     #[new]
-    fn open(py: Python<'_>, path: &str) -> PyResult<Self> {
+    #[pyo3(signature=(path,strict=false))]
+    fn open(py: Python<'_>, path: &str, strict: bool) -> PyResult<Self> {
         Ok(Self(Some(
-            py.detach(|| LocalEngine::open_lazy(path)).map_err(error)?,
+            py.detach(|| LocalEngine::open_lazy_with_mode(path, strict))
+                .map_err(error)?,
         )))
     }
 

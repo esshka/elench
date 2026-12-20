@@ -4,6 +4,8 @@ mod adjacency;
 pub use adjacency::{Adjacency, AdjacencyIndex, LocalPatch};
 mod cache;
 mod delta;
+mod strict;
+pub use strict::{Journal, RevisionInfo};
 mod local_index;
 pub use local_index::{IndexedValue, LocalIndex};
 
@@ -29,6 +31,16 @@ const FORMAT_VERSION: u8 = 3;
 
 #[derive(Debug, Error)]
 pub enum StoreError {
+    #[error("invalid strict store metadata or object")]
+    Integrity,
+    #[error("the generation changed after the journal was opened")]
+    StaleRevision,
+    #[error("a deterministic build already has a different value")]
+    ConflictingBuild,
+    #[error(transparent)]
+    Codec(#[from] elench_core::derivation::Error),
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
     #[error(transparent)]
     Database(#[from] redb::Error),
     #[error("generation {0} is not in the store")]
@@ -89,6 +101,7 @@ enum WriteGraph<'a> {
 }
 
 pub struct Store {
+    strict: bool,
     db: Database,
     // A hint only. Check both the transactional parent and the graph token.
     baseline: Mutex<Option<(u64, u8, GraphBase)>>,
@@ -106,16 +119,24 @@ pub struct CacheStats {
 impl Store {
     /// Opens the file. If there is no file, this makes an empty store.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, StoreError> {
+        Self::open_mode(path.as_ref(), false)
+    }
+
+    fn open_mode(path: &Path, strict: bool) -> Result<Self, StoreError> {
         let db = lift(Database::create(path))?;
         // A read of a table that does not exist is an error, so all tables are made here.
         let write = lift(db.begin_write())?;
         lift(write.open_table(GENERATIONS))?;
-        lift(write.open_table(META))?;
+        if strict {
+            strict::init(&write)?;
+        }
+        lift(write.open_table(if strict { strict::STRICT_META } else { META }))?;
         lift(write.open_table(API_CACHE))?;
         local_index::init(&write)?;
         adjacency::init(&write)?;
         lift(write.commit())?;
         Ok(Self {
+            strict,
             db,
             baseline: Mutex::new(None),
             cache_hits: AtomicU64::new(0),
@@ -131,7 +152,7 @@ impl Store {
         lock: Option<&ContextLock>,
         timestamp: i64,
     ) -> Result<u64, StoreError> {
-        self.write_generation(graph, lock, timestamp, None)
+        self.write_generation(graph, lock, timestamp, None, None)
             .map(|(id, _)| id)
     }
 
@@ -143,7 +164,7 @@ impl Store {
         lock: Option<&ContextLock>,
         timestamp: i64,
     ) -> Result<u64, StoreError> {
-        let (id, depth) = self.write_generation(graph, lock, timestamp, None)?;
+        let (id, depth) = self.write_generation(graph, lock, timestamp, None, None)?;
         self.remember(id, depth, graph);
         Ok(id)
     }
@@ -156,7 +177,20 @@ impl Store {
         timestamp: i64,
         project: local_index::Project,
     ) -> Result<u64, StoreError> {
-        let (id, depth) = self.write_generation(graph, None, timestamp, Some(project))?;
+        let (id, depth) = self.write_generation(graph, None, timestamp, Some(project), None)?;
+        self.remember(id, depth, graph);
+        Ok(id)
+    }
+
+    pub fn commit_recorded(
+        &self,
+        graph: &mut EvidenceGraph,
+        timestamp: i64,
+        project: local_index::Project,
+        journal: &Journal,
+    ) -> Result<u64, StoreError> {
+        let (id, depth) =
+            self.write_generation(graph, None, timestamp, Some(project), Some(journal))?;
         self.remember(id, depth, graph);
         Ok(id)
     }
@@ -175,11 +209,12 @@ impl Store {
         lock: Option<&ContextLock>,
         timestamp: i64,
         project: Option<local_index::Project>,
+        journal: Option<&Journal>,
     ) -> Result<(u64, u8), StoreError> {
         let write = lift(self.db.begin_write())?;
         let result = {
             let mut generations = lift(write.open_table(GENERATIONS))?;
-            let mut meta = lift(write.open_table(META))?;
+            let mut meta = lift(write.open_table(self.meta()))?;
             let parent = lift(meta.get(HEAD))?.map(|head| head.value());
             let id = lift(generations.last())?.map_or(1, |(last, _)| last.value() + 1);
             let (snapshot, depth) = if let Some(parent) = parent {
@@ -196,6 +231,20 @@ impl Store {
                 },
                 depth,
             )?;
+            let bytes = if self.strict {
+                strict::write(
+                    &write,
+                    id,
+                    parent,
+                    depth,
+                    bytes,
+                    journal.unwrap_or(&Journal::new(parent)),
+                )?
+            } else if journal.is_some() {
+                return Err(StoreError::Integrity);
+            } else {
+                bytes
+            };
             lift(generations.insert(id, bytes.as_slice()))?;
             drop(bytes);
             if let Some(project) = project {
@@ -261,7 +310,7 @@ impl Store {
                 return Ok((WriteGraph::Delta(patch), depth + 1));
             }
         }
-        let (prior, depth) = delta::load(table, parent)?;
+        let (prior, depth) = delta::load(table, parent, self.strict)?;
         let mut snapshot = graph.snapshot();
         if depth < delta::MAX_DEPTH && delta::compare(&prior.graph, &mut snapshot)? {
             Ok((WriteGraph::Snapshot(snapshot), depth + 1))
@@ -273,14 +322,14 @@ impl Store {
     /// `None` for a store with no generation.
     pub fn head_generation(&self) -> Result<Option<u64>, StoreError> {
         let read = lift(self.db.begin_read())?;
-        let meta = lift(read.open_table(META))?;
+        let meta = lift(read.open_table(self.meta()))?;
         Ok(lift(meta.get(HEAD))?.map(|head| head.value()))
     }
 
     pub fn generation(&self, id: u64) -> Result<Generation, StoreError> {
         let read = lift(self.db.begin_read())?;
         let generations = lift(read.open_table(GENERATIONS))?;
-        let (stored, depth) = delta::load(&generations, id)?;
+        let (stored, depth) = delta::load(&generations, id, self.strict)?;
         let mut graph = EvidenceGraph::restore_owned(stored.graph).map_err(|source| {
             StoreError::InvalidGraph {
                 generation: id,
@@ -315,7 +364,7 @@ impl Store {
             if lift(generations.get(target))?.is_none() {
                 return Err(StoreError::UnknownGeneration(target));
             }
-            let mut meta = lift(write.open_table(META))?;
+            let mut meta = lift(write.open_table(self.meta()))?;
             lift(meta.insert(HEAD, target))?;
         }
         lift(write.commit())?;

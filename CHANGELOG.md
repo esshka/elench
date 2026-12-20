@@ -9,7 +9,13 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **runtime**: Open a strict local file with `LocalEngine::open_strict` or `open_lazy_with_mode`.
+- **py**: Select a separate v4 store with `Engine.local(path, strict=True)`.
 - **core**: Use `derivation` to encode typed values and identify definitions, builds, evidence, revisions and manifest bodies. Existing node IDs, cache keys and stored generations stay valid.
+
+### Changed
+- **FORMAT** **store**: Use a separate v4 file for strict revisions. Open older files in compatibility mode or copy them with `Store::convert`. Original generations and cache entries stay valid.
+- **BREAKING** **mcp**: Handle `Oracles::StrictLocal` in exhaustive matches. Use `--local --strict` with a separate store.
 
 ## [0.2.0] - 2026-12-20
 

@@ -15,6 +15,7 @@ writes the answers to stdout.
   --store <path>   The store file. Variable: ELENCH_STORE. Default: elench.redb
   --cache <path>   A file for the answers of the model calls, apart from the store.
                    Variable: ELENCH_CACHE
+  --strict         Use a separate v4 store with --local.
   --local          Local documents and calculations. No API keys or models.
                    Variable: ELENCH_MODE=local. Default store: elench-local.redb
   --mock           Mock oracles that make no network call, for a test with no API key.
@@ -83,6 +84,7 @@ pub enum Retrieval {
 )]
 pub enum Oracles {
     Local,
+    StrictLocal,
     Mock,
     Http { system1: System1, llm: LlmConfig },
 }
@@ -129,6 +131,7 @@ pub fn parse(
     }
     let mut mock = false;
     let mut local = false;
+    let mut strict = false;
     let mut arguments = arguments.into_iter();
     while let Some(argument) = arguments.next() {
         match argument.as_str() {
@@ -147,6 +150,7 @@ pub fn parse(
             }
             "--mock" => mock = true,
             "--local" => local = true,
+            "--strict" => strict = true,
             "--help" | "-h" => return Err(ConfigError::Help),
             _ => return Err(ConfigError::UnknownArgument(argument)),
         }
@@ -159,6 +163,9 @@ pub fn parse(
         local = mode.as_deref() == Some("local");
         mock = mode.as_deref() == Some("mock");
     }
+    if strict && !local {
+        return Err(invalid("option", "--strict", "only in local mode"));
+    }
     if local {
         if cache.is_some() {
             return Err(invalid("option", "--cache", "omitted in local mode"));
@@ -166,7 +173,11 @@ pub fn parse(
         return Ok(Config {
             store: store.unwrap_or_else(|| "elench-local.redb".into()).into(),
             cache: None,
-            oracles: Oracles::Local,
+            oracles: if strict {
+                Oracles::StrictLocal
+            } else {
+                Oracles::Local
+            },
             retrieval: Retrieval::Bm25,
             engine: EngineConfig::default(),
         });

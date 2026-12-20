@@ -190,11 +190,12 @@ impl PyEngine {
 impl PyEngine {
     /// Open an offline engine for structured documents and tracked calculations.
     #[staticmethod]
-    fn local(py: Python<'_>, store_path: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
+    #[pyo3(signature=(store_path, *, strict=false))]
+    fn local(py: Python<'_>, store_path: &Bound<'_, PyAny>, strict: bool) -> PyResult<Py<PyAny>> {
         Ok(py
             .import("elench")?
             .getattr("LocalEngine")?
-            .call1((store_path,))?
+            .call1((store_path, strict))?
             .unbind())
     }
 

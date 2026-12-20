@@ -748,3 +748,123 @@ fn borrowed_deltas_and_owned_checkpoints_keep_the_original_bytes() {
         assert_eq!(delta::encode(&write, depth).unwrap(), expected);
     }
 }
+
+#[test]
+fn conversion_preserves_branches_and_paid_cache_without_claiming_the_producer() {
+    let dir = tempfile::tempdir().unwrap();
+    let old = dir.path().join("old");
+    let new = dir.path().join("new");
+    let key = cache_key("pinned", b"question");
+    let (mut graph, lock) = sample(false);
+    let store = Store::open(&old).unwrap();
+    store.cache_put(&key, b"paid").unwrap();
+    for t in 1..=33 {
+        graph
+            .insert_fact(format!("field {t}"), "user", t, 1.)
+            .unwrap();
+        store.commit_tracked(&mut graph, Some(&lock), t).unwrap();
+    }
+    store.rollback(2).unwrap();
+    store.commit_generation(&graph, Some(&lock), 34).unwrap();
+    store.rollback(32).unwrap();
+    drop(store);
+    let original = std::fs::read(&old).unwrap();
+    Store::convert(&old, &new).unwrap();
+    assert_eq!(std::fs::read(&old).unwrap(), original);
+    let history = Store::inspect_strict(&new).unwrap();
+    assert_eq!(history.len(), 34);
+    assert!(history.iter().all(|row| row.2));
+    let bytes = std::fs::read(&new).unwrap();
+    assert!(Store::convert(&old, &new).is_err());
+    assert_eq!(std::fs::read(&new).unwrap(), bytes);
+    assert!(Store::open(&new).is_err());
+    assert!(Store::open_strict(&old).is_err());
+    let imported = Store::open_strict(&new).unwrap();
+    let prior = Store::open(&old).unwrap();
+    assert_eq!(imported.head_generation().unwrap(), Some(32));
+    assert_eq!(imported.cache_get(&key).unwrap().unwrap(), b"paid");
+    for id in 1..=34 {
+        let a = imported.generation(id).unwrap();
+        let b = prior.generation(id).unwrap();
+        assert_eq!(a.graph.snapshot(), b.graph.snapshot());
+        assert_eq!(
+            (a.lock, a.parent, a.timestamp),
+            (b.lock, b.parent, b.timestamp)
+        );
+        let meta = imported.revision(id).unwrap();
+        assert!(meta.imported && meta.definitions.is_empty());
+    }
+}
+
+#[test]
+fn strict_writes_abort_and_keep_the_selected_branch() {
+    use elench_core::derivation::{
+        Build, BuildRecord, Decision, InputRef, Observed, ReadKind, SpecId, Value,
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("strict");
+    let store = Store::open_strict(&file).unwrap();
+    let mut graph = EvidenceGraph::new();
+    let node = graph.insert_fact("x", "source", 1, 1.).unwrap();
+    let mut row = BuildRecord {
+        build: Build {
+            spec: SpecId::from_bytes([7; 32]),
+            output: Value::Text("bill".into()),
+            arguments: Value::Null,
+            inputs: vec![InputRef {
+                key: Value::Text("price".into()),
+                kind: ReadKind::Field,
+                value: Some(Value::I64(100).id().unwrap()),
+                position: None,
+                observed: Observed::Node(node),
+                origin: "field".into(),
+            }],
+        },
+        value: Value::I64(200).id().unwrap(),
+        decision: Decision::Executed,
+        receipts: vec![],
+    };
+    let mut change = Journal::new(None);
+    let first = change.record("bill".into(), &row).unwrap();
+    store
+        .commit_recorded(&mut graph, 1, |_| None, &change)
+        .unwrap();
+    assert!(matches!(
+        store.commit_recorded(&mut graph, 2, |_| None, &change),
+        Err(StoreError::StaleRevision)
+    ));
+    row.value = Value::I64(300).id().unwrap();
+    let mut conflict = Journal::new(Some(1));
+    let failed = conflict.record("bill".into(), &row).unwrap();
+    assert!(matches!(
+        store.commit_recorded(&mut graph, 2, |_| None, &conflict),
+        Err(StoreError::ConflictingBuild)
+    ));
+    assert_eq!(store.head_generation().unwrap(), Some(1));
+    assert!(store.object("record", failed.as_bytes()).is_err());
+    row.build.spec = SpecId::from_bytes([9; 32]);
+    let mut next = Journal::new(Some(1));
+    let second = next.record("bill".into(), &row).unwrap();
+    store
+        .commit_recorded(&mut graph, 2, |_| None, &next)
+        .unwrap();
+    store.rollback(1).unwrap();
+    for i in 3..=36 {
+        store.commit_tracked(&mut graph, None, i).unwrap();
+    }
+    drop(store);
+    let reopened = Store::open_strict(&file).unwrap();
+    assert_eq!(reopened.record_id(36, "bill").unwrap(), Some(first));
+    assert_eq!(reopened.record_id(2, "bill").unwrap(), Some(second));
+    reopened.object("record", first.as_bytes()).unwrap();
+    let tx = reopened.db.begin_write().unwrap();
+    tx.open_table(GENERATIONS)
+        .unwrap()
+        .insert(36, &[4u8, 0][..])
+        .unwrap();
+    tx.commit().unwrap();
+    assert!(matches!(
+        reopened.generation(36),
+        Err(StoreError::Integrity)
+    ));
+}

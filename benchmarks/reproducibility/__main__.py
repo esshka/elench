@@ -14,7 +14,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["run"])
     parser.add_argument("--case", choices=[*FIXTURES["cases"], "all"], default="all")
-    parser.add_argument("--mode", choices=["baseline"], default="baseline")
+    parser.add_argument("--mode", choices=["baseline", "strict-store"], default="baseline")
     parser.add_argument("--b1-change", choices=["code", "closure"], default="code")
     parser.add_argument("--python", default=sys.executable)
     parser.add_argument("--mcp", default="elench-mcp")
@@ -37,7 +37,7 @@ def main():
     with (args.out / "results.jsonl").open("w") as log:
         for trial in range(args.repeat):
             for name in names:
-                result = run_case(name, args.python, args.mcp, args.b1_change)
+                result = run_case(name, args.python, args.mcp, args.b1_change, args.mode)
                 failures += not result["matches_baseline"]
                 print(json.dumps(dict(result, trial=trial), sort_keys=True), file=log, flush=True)
     print(f"{args.repeat * len(names)} cases, {failures} deviations from 0.2.0. See {args.out}")

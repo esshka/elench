@@ -39,7 +39,17 @@ impl LocalEngine {
     /// Open only the saved read index when available. Legacy stores use
     /// normal recovery until the next local commit writes a complete index.
     pub fn open_lazy(path: impl AsRef<Path>) -> Result<LazyLocalEngine, LocalError> {
-        let store = Store::open(path)?;
+        Self::open_lazy_with_mode(path, false)
+    }
+    pub fn open_lazy_with_mode(
+        path: impl AsRef<Path>,
+        strict: bool,
+    ) -> Result<LazyLocalEngine, LocalError> {
+        let store = if strict {
+            Store::open_strict(path)?
+        } else {
+            Store::open(path)?
+        };
         let head = store.head_generation()?;
         let index = match head {
             Some(id) => store.local_index(id)?,

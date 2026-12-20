@@ -11,7 +11,8 @@ def run(request):
     if version("elench-py") != request["version"]:
         raise ValueError("Unexpected elench-py version")
     results = []
-    with Engine.local(sys.argv[1]) as db:
+    options = {} if request["mode"] == "baseline" else {"strict": True}
+    with Engine.local(sys.argv[1], **options) as db:
         if "source" in request:
             db.ingest("orders", [{"id": "A", **request["source"]}])
 

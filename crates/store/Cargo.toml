@@ -14,10 +14,8 @@ elench-core.workspace = true
 postcard.workspace = true
 redb.workspace = true
 serde.workspace = true
-thiserror.workspace = true
-
-[dev-dependencies]
 tempfile.workspace = true
+thiserror.workspace = true
 
 [lints]
 workspace = true

@@ -259,7 +259,16 @@ impl Store {
         change: LocalPatch<'_>,
         project: Project,
     ) -> Result<Option<(u64, super::LocalIndex, AdjacencyIndex)>, StoreError> {
-        use super::{GENERATIONS, HEAD, META, Stored, local_index};
+        self.commit_patch(change, project, None)
+    }
+
+    pub fn commit_patch(
+        &self,
+        change: LocalPatch<'_>,
+        project: Project,
+        journal: Option<&super::Journal>,
+    ) -> Result<Option<(u64, super::LocalIndex, AdjacencyIndex)>, StoreError> {
+        use super::{GENERATIONS, HEAD, Stored, local_index};
         let LocalPatch {
             graph,
             base,
@@ -286,7 +295,7 @@ impl Store {
         let depth = links.0[0].depth + 1;
         let tx = lift(self.db.begin_write())?;
         let (id, value_dir, link_dir) = {
-            let mut meta = lift(tx.open_table(META))?;
+            let mut meta = lift(tx.open_table(self.meta()))?;
             let mut generations = lift(tx.open_table(GENERATIONS))?;
             let id = lift(generations.last())?.map_or(1, |(last, _)| last.value() + 1);
             if lift(meta.get(HEAD))?.map(|head| head.value()) != Some(parent)
@@ -303,6 +312,20 @@ impl Store {
                 },
                 depth,
             )?;
+            let bytes = if self.strict {
+                super::strict::write(
+                    &tx,
+                    id,
+                    Some(parent),
+                    depth,
+                    bytes,
+                    journal.unwrap_or(&super::Journal::new(Some(parent))),
+                )?
+            } else if journal.is_some() {
+                return Err(StoreError::Integrity);
+            } else {
+                bytes
+            };
             lift(generations.insert(id, bytes.as_slice()))?;
             let Some(value_dir) = local_index::write(
                 &tx,

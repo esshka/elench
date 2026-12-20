@@ -21,7 +21,7 @@ writes the answers to stdout.
 Without --mock, these variables set the two model clients:
   TYPESAFE_API_KEY        The key for Jev (System 1). Necessary if ELENCH_S1_MODEL has
                           no value.
-  ELENCH_JEV_MODEL        Default: jev-1.14.0. The server refuses an alias: jev-latest.
+  ELENCH_JEV_MODEL        Default: jev-1.16.0. The server refuses an alias: jev-latest.
   ELENCH_JEV_BASE_URL     Default: https://api.typesafe.ai
   LLM_API_KEY             Necessary. The key for System 2. If it has no value, the
                           server uses OPEN_ROUTER_API_KEY, then OPENAI_API_KEY.

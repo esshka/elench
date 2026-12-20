@@ -33,7 +33,7 @@ const SCORE_LEVELS: [&str; 4] = [
 
 pub struct JevConfig {
     pub api_key: String,
-    /// A versioned id such as `jev-1.14.0`. An alias such as `jev-latest` is rejected.
+    /// A versioned id such as `jev-1.16.0`. An alias such as `jev-latest` is rejected.
     pub model: String,
     pub base_url: String,
     pub requests_per_second: NonZeroU32,
@@ -47,7 +47,7 @@ impl JevConfig {
     pub fn new(api_key: impl Into<String>) -> Self {
         Self {
             api_key: api_key.into(),
-            model: "jev-1.14.0".into(),
+            model: "jev-1.16.0".into(),
             base_url: "https://api.typesafe.ai".into(),
             requests_per_second: DEFAULT_RATE,
             max_concurrency: 8,

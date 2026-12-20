@@ -47,7 +47,7 @@ ARM = (
     "jev_calls",
     "errors",
 )
-JEV_MODEL = "jev-1.14.0"
+JEV_MODEL = "jev-1.16.0"
 # A step with one of these outcomes changed the playbook.
 KEPT = ("accepted", "ungated")
 
@@ -145,7 +145,7 @@ DRM_NOTES = "Each scenario has two questions. `gold_retrieved`: the new fact is 
 def old_meta(folder, file, **values):
     """The date is the time of the result file of the run. The commit is not known."""
     date = datetime.date.fromtimestamp((folder / file).stat().st_mtime).isoformat()
-    defaults = {"date": date, "model": common.DEFAULT_MODEL, "provider": "alibaba", "jev_model": JEV_MODEL, "notes": NOT_RECORDED}
+    defaults = {"date": date, "model": common.DEFAULT_MODEL, "provider": "alibaba", "jev_model": "jev-1.14.0", "notes": NOT_RECORDED}
     return dict.fromkeys(META) | defaults | values
 
 

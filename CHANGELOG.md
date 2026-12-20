@@ -8,6 +8,9 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+### Changed
+- **runtime**, **mcp**, **py**: The default Jev model is `jev-1.16.0`. It was `jev-1.14.0`. The API cache has no answer of the new model, so the user pays for each Jev call one time again. To stay on the old model, set `JevConfig::model`, `model_id` or `ELENCH_JEV_MODEL` to `jev-1.14.0`.
+
 ## [0.1.1] - 2026-12-07
 
 ### Added

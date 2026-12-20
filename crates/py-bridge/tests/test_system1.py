@@ -25,7 +25,7 @@ def test_the_kind_jev_is_the_default(tmp_path):
         folder = tmp_path / str(number)
         folder.mkdir()
         with engine(folder, jev) as with_jev:
-            assert "jev-1.14.0+prompts-3" in repr(with_jev)
+            assert "jev-1.16.0+prompts-3" in repr(with_jev)
 
 
 def test_a_bad_system_1_config_is_a_value_error_that_does_not_show_the_key(tmp_path):

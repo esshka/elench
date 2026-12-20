@@ -59,7 +59,7 @@ def classify(new, olds, criteria):
         }
         for number, old in enumerate(olds)
     }
-    body = {"model": "jev-1.14.0", "state": {"new_statement": new}, "questions": questions}
+    body = {"model": "jev-1.16.0", "state": {"new_statement": new}, "questions": questions}
     request = urllib.request.Request(
         "https://api.typesafe.ai/v1/systemone",
         # The engine sends the keys of each JSON object in sorted order, and the answer

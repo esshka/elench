@@ -187,7 +187,7 @@ def test_an_http_engine_is_made_with_no_network_call(tmp_path):
     engine = http_engine(tmp_path)
 
     assert "secret" not in repr(engine)
-    assert "jev-1.14.0" in repr(engine) and "llama3:latest" in repr(engine)
+    assert "jev-1.16.0" in repr(engine) and "llama3:latest" in repr(engine)
     assert engine.head_generation() is None
     # A rule and a rollback use no oracle.
     assert engine.add_rule(CITE, 4, 1)["generation"] == 1

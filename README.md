@@ -58,7 +58,7 @@ tests, so `cargo test --workspace` makes no network call. Two tests with
 
 | Role | Client | Used for |
 | --- | --- | --- |
-| System 1 | `TypeSafeJevClient`: Jev from TypeSafe, pinned id `jev-1.14.0` | Fast, calibrated, typed judgments (`Choice`, `Score`, `Noul`): edge class, early cutoff, rule routing, score of a run step |
+| System 1 | `TypeSafeJevClient`: Jev from TypeSafe, pinned id `jev-1.16.0` | Fast, calibrated, typed judgments (`Choice`, `Score`, `Noul`): edge class, early cutoff, rule routing, score of a run step |
 | System 1, with no Jev key | `OpenAiSystem1Client`: a server with the OpenAI chat completions API and structured outputs | The same judgments. Each value is the estimate of a general model. It is not calibrated as a Jev value is |
 | System 2 | `OpenAiCompatClient`: a server with the OpenAI chat completions API and structured outputs | Task runs, rebuild of dirty derived memories, rule edits |
 | Embeddings, optional | `OpenAiEmbeddingClient`: a server with the OpenAI embeddings API | One vector for each text, for the hybrid retriever |
@@ -190,7 +190,7 @@ import elench
 
 engine = elench.Engine.with_http(
     "elench.redb",
-    {"api_key": os.environ["TYPESAFE_API_KEY"]},  # model_id: jev-1.14.0
+    {"api_key": os.environ["TYPESAFE_API_KEY"]},  # model_id: jev-1.16.0
     {
         "api_key": os.environ["LLM_API_KEY"],
         "model_id": "a-pinned-model-id",

@@ -625,7 +625,7 @@ def test_the_default_mode_starts_and_answers_with_no_model_call(tmp_path):
 
     for name, server in done.items():
         assert server.returncode == 0, (name, server.stderr)
-        assert "jev-1.14.0" in server.stderr, name
+        assert "jev-1.16.0" in server.stderr, name
         assert (tmp_path / f"{name}-cache.redb").exists()
     answers = [json.loads(line) for line in done["python"].stdout.splitlines()]
     assert answers[3]["result"]["structuredContent"]["head_generation"] == 2

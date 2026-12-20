@@ -126,7 +126,7 @@ fn http_mode(store: &Path) -> Command {
         .env("TYPESAFE_API_KEY", "not-a-key")
         .env("LLM_API_KEY", "not-a-key")
         .env("ELENCH_LLM_MODEL", "model-2026-01-01")
-        .env("ELENCH_JEV_MODEL", "jev-1.14.0")
+        .env("ELENCH_JEV_MODEL", "jev-1.16.0")
         .env("ELENCH_JEV_BASE_URL", "http://127.0.0.1:9")
         .env("ELENCH_LLM_BASE_URL", "http://127.0.0.1:9/v1")
         .stdin(Stdio::piped())
@@ -161,7 +161,7 @@ fn the_default_mode_starts_and_answers_with_no_model_call() {
 
     let error = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{error}");
-    assert!(error.contains("System 1 jev-1.14.0"), "{error}");
+    assert!(error.contains("System 1 jev-1.16.0"), "{error}");
     let answers: Vec<Value> = String::from_utf8(output.stdout)
         .unwrap()
         .lines()

@@ -1,7 +1,7 @@
 use super::*;
 use crate::oracle::EdgeClass;
 
-const MODEL: &str = "jev-1.14.0";
+const MODEL: &str = "jev-1.16.0";
 
 fn response(answer: &Value) -> String {
     json!({
@@ -42,7 +42,7 @@ fn a_slash_at_the_end_of_the_base_url_is_removed() {
 #[test]
 fn the_version_has_the_model_and_the_prompt_set() {
     let client = TypeSafeJevClient::new(JevConfig::new("key")).unwrap();
-    assert_eq!(client.version(), "jev-1.14.0+prompts-3");
+    assert_eq!(client.version(), "jev-1.16.0+prompts-3");
 }
 
 #[test]
@@ -54,7 +54,7 @@ fn the_request_body_has_one_id_for_each_question() {
     assert_eq!(
         request_body(MODEL, &state, &[first, second]),
         json!({
-            "model": "jev-1.14.0",
+            "model": "jev-1.16.0",
             "state": { "a": 1 },
             "questions": {
                 "q0": { "type": "noul", "instructions": "Is it?" },

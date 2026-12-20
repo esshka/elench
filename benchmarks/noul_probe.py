@@ -91,7 +91,7 @@ def choice(pair):
         "instructions": {"question": wording_probe.QUESTION, "existing_statement": pair["old"]},
         "criteria": wording_probe.ENGINE,
     }
-    body = {"model": "jev-1.14.0", "state": {"new_statement": pair["new"]}, "questions": {"q0": question}}
+    body = {"model": "jev-1.16.0", "state": {"new_statement": pair["new"]}, "questions": {"q0": question}}
     return post(body, sort_keys=True)["q0"]["probabilities"]
 
 
@@ -104,7 +104,7 @@ def nouls(pair, sort_keys=True):
         }
         for name, text in NOULS.items()
     }
-    body = {"model": "jev-1.14.0", "state": {"new_statement": pair["new"]}, "questions": questions}
+    body = {"model": "jev-1.16.0", "state": {"new_statement": pair["new"]}, "questions": questions}
     answers = post(body, sort_keys)
     return {name: answers[name]["noul"] for name in NOULS}
 

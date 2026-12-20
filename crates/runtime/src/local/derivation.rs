@@ -7,7 +7,7 @@ use elench_core::derivation::{
     Build, BuildRecord, Decision, DerivationSpec, InputRef, Observed, ReadKind, RecordId, SpecId,
     Value as Typed,
 };
-use elench_store::Journal;
+use elench_store::{Journal, RecordReader};
 use std::sync::Weak;
 type Result<T> = std::result::Result<T, LocalError>;
 
@@ -230,6 +230,7 @@ pub(super) struct Tracker {
     parent: Option<u64>,
     registry: Arc<Registry>,
     pub journal: Journal,
+    reader: Option<Box<RecordReader>>,
 }
 
 impl Tracker {
@@ -239,6 +240,7 @@ impl Tracker {
             parent: engine.head,
             registry: engine.registry.clone()?,
             journal: Journal::new(engine.head),
+            reader: None,
         })
     }
 
@@ -246,14 +248,24 @@ impl Tracker {
         self.registry.check()
     }
 
-    fn prior(&self, name: &str) -> Result<RecordId> {
-        let store = self.store.upgrade().ok_or(LocalError::StaleBatch)?;
-        store
-            .record_id(self.parent.ok_or(LocalError::InvalidStore)?, name)?
-            .ok_or(LocalError::InvalidStore)
+    fn previous(&mut self, name: &str) -> Result<Option<RecordId>> {
+        if self.reader.is_none() {
+            let store = self.store.upgrade().ok_or(LocalError::StaleBatch)?;
+            let parent = self.parent.ok_or(LocalError::InvalidStore)?;
+            self.reader = Some(Box::new(store.record_reader(parent)?));
+        }
+        Ok(self
+            .reader
+            .as_ref()
+            .ok_or(LocalError::InvalidStore)?
+            .get(name)?)
     }
 
-    fn input(&self, input: super::Payload, id: NodeId) -> Result<InputRef> {
+    fn prior(&mut self, name: &str) -> Result<RecordId> {
+        self.previous(name)?.ok_or(LocalError::InvalidStore)
+    }
+
+    fn input(&mut self, input: super::Payload, id: NodeId) -> Result<InputRef> {
         let key = serde_json::to_string(&input.key)?;
         let (kind, observed) = match input.key {
             Key::Field { .. } => (ReadKind::Field, Observed::Node(id)),
@@ -351,9 +363,7 @@ impl Tracker {
         let decision = if reuse {
             Decision::Reused(self.prior(&output)?)
         } else if equal {
-            let store = self.store.upgrade().ok_or(LocalError::StaleBatch)?;
-            store
-                .record_id(self.parent.ok_or(LocalError::InvalidStore)?, &output)?
+            self.previous(&output)?
                 .map_or(Decision::Executed, Decision::EqualValue)
         } else {
             Decision::Executed

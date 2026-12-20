@@ -252,6 +252,24 @@ pub struct RevisionInfo {
     pub definitions: BTreeMap<String, SpecId>,
 }
 
+/// A fixed read view of the parent branch for one local batch.
+/// The table holds the read transaction until the view is dropped.
+pub struct RecordReader {
+    generations: Vec<u64>,
+    outputs: redb::ReadOnlyTable<(u64, &'static str), &'static Digest>,
+}
+
+impl RecordReader {
+    pub fn get(&self, name: &str) -> Result<Option<RecordId>> {
+        for &id in &self.generations {
+            if let Some(entry) = lift(self.outputs.get((id, name)))? {
+                return Ok(Some(RecordId::from_bytes(*entry.value())));
+            }
+        }
+        Ok(None)
+    }
+}
+
 impl Store {
     /// Inspect a closed strict store without opening a writer.
     pub fn inspect_strict(path: impl AsRef<Path>) -> Result<Vec<(u64, RevisionId, bool)>> {
@@ -323,16 +341,18 @@ impl Store {
         Ok(Value::decode(raw)?)
     }
 
-    pub fn record_id(&self, generation: u64, name: &str) -> Result<Option<RecordId>> {
+    /// Pin the output index and resolve its checkpoint chain once.
+    pub fn record_reader(&self, generation: u64) -> Result<RecordReader> {
         let read = lift(self.db.begin_read())?;
         let layers = lift(read.open_table(LAYERS))?;
-        let outputs = lift(read.open_table(OUTPUTS))?;
-        for id in ancestors(&layers, generation)? {
-            if let Some(entry) = lift(outputs.get((id, name)))? {
-                return Ok(Some(RecordId::from_bytes(*entry.value())));
-            }
-        }
-        Ok(None)
+        Ok(RecordReader {
+            generations: ancestors(&layers, generation)?,
+            outputs: lift(read.open_table(OUTPUTS))?,
+        })
+    }
+
+    pub fn record_id(&self, generation: u64, name: &str) -> Result<Option<RecordId>> {
+        self.record_reader(generation)?.get(name)
     }
 
     /// Read a closed legacy file without write access. Publish a new

@@ -848,7 +848,11 @@ fn strict_writes_abort_and_keep_the_selected_branch() {
     store
         .commit_recorded(&mut graph, 2, |_| None, &next)
         .unwrap();
+    let pinned = store.record_reader(2).unwrap();
     store.rollback(1).unwrap();
+    assert_eq!(pinned.get("bill").unwrap(), Some(second));
+    assert_eq!(pinned.get("missing").unwrap(), None);
+    drop(pinned);
     for i in 3..=36 {
         store.commit_tracked(&mut graph, None, i).unwrap();
     }

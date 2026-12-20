@@ -9,6 +9,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **store**: Use `record_reader` for repeated lookups on a fixed revision and its ancestors.
 - **core**: Use `BuildRecord::encode` and `Revision::encode` to get canonical bytes and their IDs in one operation. Existing identifiers stay valid.
 - **runtime**: Register local definitions and call `sync_definitions` to invalidate all instances of each changed definition. Inspect the last committed execution with `record_id`.
 - **py**: Use `@db.derived(version="1")` in strict mode. Call `db.sync_definitions()` after registration and `db.recompute_dirty()` to refresh results. Use `LocalEngine.convert` to copy a closed legacy file.

@@ -5,7 +5,7 @@ pub use adjacency::{Adjacency, AdjacencyIndex, LocalPatch};
 mod cache;
 mod delta;
 mod strict;
-pub use strict::{Journal, RevisionInfo};
+pub use strict::{Journal, RecordReader, RevisionInfo};
 mod local_index;
 pub use local_index::{IndexedValue, LocalIndex};
 

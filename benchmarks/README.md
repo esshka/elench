@@ -9,6 +9,7 @@ The records of the benchmark runs, with all results, are in
 | File | Content |
 | --- | --- |
 | [`reactive.py`](#reactive-embeddings-offline) | Source walks and reactive vectors. No model or API key |
+| [`representations.py`](#four-retrieval-methods-offline) | Four retrieval methods and indexed walks. No model or API key |
 | `longmemeval.py` | LongMemEval (`xiaowu0162/longmemeval-cleaned` on Hugging Face) |
 | `drm_mini.py` | A small suite for derived memories. It is our own data, not DRM-Bench |
 | `drm_mini.jsonl` | The 20 scenarios of the small suite |
@@ -459,3 +460,46 @@ Each question gives a gate code. The script times the first 1, 10 and
 all samples for the swap and ten reads. The scale test measures time.
 It checks that the first query finds the new order and compares all
 ranks and locks against the mean walk.
+
+## Four retrieval methods offline
+
+See the [results and limits](NOTEBOOK.md#four-representations-results).
+Run from the repository root with Python 3.10 or later.
+
+```bash
+cargo build --offline --release -p elench-runtime --example reactive_probe
+PY=crates/py-bridge/.venv/bin/python
+for seed in 0 1; do
+    $PY -IB benchmarks/representations.py --seed "$seed" --run "repr-$seed"
+    $PY -IB benchmarks/representations.py --seed "$seed" --diagnostics --run "repr-diag-$seed"
+done
+```
+
+The script runs the challenge and the original pilot separately. The
+challenge has 64 outputs per graph. Each output has 4, 8 or 11 sources.
+In two groups the same values have different roles. Two more groups
+have six extra fields. The last two have nine extra notes. At depth 10
+each note enters the graph one level closer to the output. In each pair
+two records exchange all fields that differ. Both worlds have the same
+question. Only the scorer has the expected output. Candidate selection,
+the solver, the budget and the success test are the same as in the pilot.
+
+| Method | Computation |
+| --- | --- |
+| `postings` | Index the source trigrams. Take the mean at each step of the walk. |
+| `multi` | Store a list of distinct source slots per node. For each query word of at least three characters, find the maximum dot product over the output's sources. Average over words. |
+| `sparse` | At each derived node keep up to 16 coordinates of the mean. Select by weight divided by the square root of the initial source frequency, with a minimum frequency of one. Index the output vectors. |
+| `roles` | Add a unit coordinate for each explicit `role: value` pair. Match adjacent words in the question. Store means at derived nodes and index the outputs. |
+| `query` | Walk the graph with the source index. At each step divide the sum of squared input scores by their sum. Return zero for zero sum. |
+| `role-walk` | Use the same role features on the indexed mean walk. |
+| `word-walk` | In the extra test, walk the graph once per word with a maximum at each step, then average over words. |
+
+`--diagnostics` adds the word walk and changes both role parsers to
+read comma-separated fields of the form `role value` or `value as role`.
+The probe checks all warm-up rankings and locks for equality between
+the two role methods and between the two word methods when available.
+
+Use `--repeats 0` for quality only. By default the number of timed rounds
+equals the number of methods. The script saves `challenge.jsonl`,
+`pilot.jsonl` and `summary.json` under `benchmarks/runs/<run>/`.
+The time units and the round format are the same as in the pilot.

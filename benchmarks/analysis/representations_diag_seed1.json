@@ -1,0 +1,535 @@
+{
+  "challenge": {
+    "control": "postings",
+    "methods": {
+      "multi": {
+        "both": 79,
+        "build_us": 1176.51,
+        "by_depth": {
+          "1": 17,
+          "10": 22,
+          "3": 17,
+          "6": 23
+        },
+        "by_form": {
+          "role_first": 36,
+          "value_first": 43
+        },
+        "by_group": {
+          "audit": 13,
+          "desk": 15,
+          "inventory": 20,
+          "journey": 7,
+          "review": 11,
+          "ticket": 13
+        },
+        "ci_pp": [
+          4.17,
+          57.5
+        ],
+        "hits": {
+          "1": 43,
+          "10": 240,
+          "5": 180
+        },
+        "losses": 5,
+        "p95_read_us": 229.79,
+        "read_us": 153.54,
+        "search_us": 14.32,
+        "total_us": 1607.64,
+        "wins": 43,
+        "write_us": 72.27
+      },
+      "postings": {
+        "both": 41,
+        "build_us": 1115.22,
+        "by_depth": {
+          "1": 8,
+          "10": 10,
+          "3": 11,
+          "6": 12
+        },
+        "by_form": {
+          "role_first": 21,
+          "value_first": 20
+        },
+        "by_group": {
+          "audit": 1,
+          "desk": 5,
+          "inventory": 12,
+          "journey": 8,
+          "review": 11,
+          "ticket": 4
+        },
+        "ci_pp": [
+          0.0,
+          0.0
+        ],
+        "hits": {
+          "1": 28,
+          "10": 144,
+          "5": 96
+        },
+        "losses": 0,
+        "p95_read_us": 230.04,
+        "read_us": 153.5,
+        "search_us": 14.22,
+        "total_us": 1604.75,
+        "wins": 0,
+        "write_us": 69.73
+      },
+      "query": {
+        "both": 73,
+        "build_us": 1109.01,
+        "by_depth": {
+          "1": 18,
+          "10": 18,
+          "3": 17,
+          "6": 20
+        },
+        "by_form": {
+          "role_first": 36,
+          "value_first": 37
+        },
+        "by_group": {
+          "audit": 17,
+          "desk": 16,
+          "inventory": 20,
+          "journey": 1,
+          "review": 9,
+          "ticket": 10
+        },
+        "ci_pp": [
+          -15.0,
+          65.83
+        ],
+        "hits": {
+          "1": 80,
+          "10": 212,
+          "5": 161
+        },
+        "losses": 15,
+        "p95_read_us": 234.25,
+        "read_us": 155.78,
+        "search_us": 14.94,
+        "total_us": 1629.41,
+        "wins": 47,
+        "write_us": 71.62
+      },
+      "role-walk": {
+        "both": 93,
+        "build_us": 1248.91,
+        "by_depth": {
+          "1": 30,
+          "10": 21,
+          "3": 21,
+          "6": 21
+        },
+        "by_form": {
+          "role_first": 47,
+          "value_first": 46
+        },
+        "by_group": {
+          "audit": 5,
+          "desk": 20,
+          "inventory": 20,
+          "journey": 20,
+          "review": 20,
+          "ticket": 8
+        },
+        "ci_pp": [
+          21.67,
+          65.83
+        ],
+        "hits": {
+          "1": 184,
+          "10": 194,
+          "5": 186
+        },
+        "losses": 0,
+        "p95_read_us": 235.88,
+        "read_us": 157.86,
+        "search_us": 16.15,
+        "total_us": 1654.15,
+        "wins": 52,
+        "write_us": 75.54
+      },
+      "roles": {
+        "both": 93,
+        "build_us": 1735.9,
+        "by_depth": {
+          "1": 30,
+          "10": 21,
+          "3": 21,
+          "6": 21
+        },
+        "by_form": {
+          "role_first": 47,
+          "value_first": 46
+        },
+        "by_group": {
+          "audit": 5,
+          "desk": 20,
+          "inventory": 20,
+          "journey": 20,
+          "review": 20,
+          "ticket": 8
+        },
+        "ci_pp": [
+          21.67,
+          65.83
+        ],
+        "hits": {
+          "1": 184,
+          "10": 194,
+          "5": 186
+        },
+        "losses": 0,
+        "p95_read_us": 228.62,
+        "read_us": 156.36,
+        "search_us": 13.2,
+        "total_us": 1661.08,
+        "wins": 52,
+        "write_us": 97.46
+      },
+      "sparse": {
+        "both": 37,
+        "build_us": 2949.06,
+        "by_depth": {
+          "1": 11,
+          "10": 12,
+          "3": 6,
+          "6": 8
+        },
+        "by_form": {
+          "role_first": 24,
+          "value_first": 13
+        },
+        "by_group": {
+          "audit": 1,
+          "desk": 5,
+          "inventory": 8,
+          "journey": 8,
+          "review": 11,
+          "ticket": 4
+        },
+        "ci_pp": [
+          -16.67,
+          9.17
+        ],
+        "hits": {
+          "1": 24,
+          "10": 138,
+          "5": 81
+        },
+        "losses": 14,
+        "p95_read_us": 225.88,
+        "read_us": 151.07,
+        "search_us": 8.87,
+        "total_us": 1636.06,
+        "wins": 10,
+        "write_us": 125.36
+      },
+      "word-walk": {
+        "both": 79,
+        "build_us": 1105.78,
+        "by_depth": {
+          "1": 17,
+          "10": 22,
+          "3": 17,
+          "6": 23
+        },
+        "by_form": {
+          "role_first": 36,
+          "value_first": 43
+        },
+        "by_group": {
+          "audit": 13,
+          "desk": 15,
+          "inventory": 20,
+          "journey": 7,
+          "review": 11,
+          "ticket": 13
+        },
+        "ci_pp": [
+          4.17,
+          57.5
+        ],
+        "hits": {
+          "1": 43,
+          "10": 240,
+          "5": 180
+        },
+        "losses": 5,
+        "p95_read_us": 253.33,
+        "read_us": 166.04,
+        "search_us": 25.64,
+        "total_us": 1730.72,
+        "wins": 43,
+        "write_us": 70.33
+      }
+    },
+    "pairs": 120
+  },
+  "config": {
+    "diagnostics": true,
+    "pairs": 20,
+    "reads": 10,
+    "repeats": 7,
+    "run": "repr-diag-1",
+    "seed": 1
+  },
+  "cpu": "arm64",
+  "pilot": {
+    "control": "postings",
+    "methods": {
+      "multi": {
+        "both": 120,
+        "build_us": 601.14,
+        "by_depth": {
+          "1": 30,
+          "10": 30,
+          "3": 30,
+          "6": 30
+        },
+        "by_form": {},
+        "by_group": {
+          "access": 20,
+          "gate": 20,
+          "rate": 20,
+          "route": 20,
+          "shift": 20,
+          "stock": 20
+        },
+        "ci_pp": [
+          0.0,
+          0.0
+        ],
+        "hits": {
+          "1": 212,
+          "10": 240,
+          "5": 240
+        },
+        "losses": 0,
+        "p95_read_us": 148.71,
+        "read_us": 99.9,
+        "search_us": 7.2,
+        "total_us": 1045.17,
+        "wins": 0,
+        "write_us": 46.22
+      },
+      "postings": {
+        "both": 120,
+        "build_us": 563.47,
+        "by_depth": {
+          "1": 30,
+          "10": 30,
+          "3": 30,
+          "6": 30
+        },
+        "by_form": {},
+        "by_group": {
+          "access": 20,
+          "gate": 20,
+          "rate": 20,
+          "route": 20,
+          "shift": 20,
+          "stock": 20
+        },
+        "ci_pp": [
+          0.0,
+          0.0
+        ],
+        "hits": {
+          "1": 240,
+          "10": 240,
+          "5": 240
+        },
+        "losses": 0,
+        "p95_read_us": 154.75,
+        "read_us": 102.35,
+        "search_us": 9.62,
+        "total_us": 1069.46,
+        "wins": 0,
+        "write_us": 45.95
+      },
+      "query": {
+        "both": 60,
+        "build_us": 565.95,
+        "by_depth": {
+          "1": 15,
+          "10": 15,
+          "3": 15,
+          "6": 15
+        },
+        "by_form": {},
+        "by_group": {
+          "access": 0,
+          "gate": 20,
+          "rate": 0,
+          "route": 20,
+          "shift": 0,
+          "stock": 20
+        },
+        "ci_pp": [
+          -100.0,
+          0.0
+        ],
+        "hits": {
+          "1": 120,
+          "10": 200,
+          "5": 120
+        },
+        "losses": 60,
+        "p95_read_us": 152.17,
+        "read_us": 103.5,
+        "search_us": 10.6,
+        "total_us": 1083.21,
+        "wins": 0,
+        "write_us": 48.24
+      },
+      "role-walk": {
+        "both": 120,
+        "build_us": 563.65,
+        "by_depth": {
+          "1": 30,
+          "10": 30,
+          "3": 30,
+          "6": 30
+        },
+        "by_form": {},
+        "by_group": {
+          "access": 20,
+          "gate": 20,
+          "rate": 20,
+          "route": 20,
+          "shift": 20,
+          "stock": 20
+        },
+        "ci_pp": [
+          0.0,
+          0.0
+        ],
+        "hits": {
+          "1": 240,
+          "10": 240,
+          "5": 240
+        },
+        "losses": 0,
+        "p95_read_us": 154.67,
+        "read_us": 102.97,
+        "search_us": 10.41,
+        "total_us": 1077.27,
+        "wins": 0,
+        "write_us": 47.6
+      },
+      "roles": {
+        "both": 120,
+        "build_us": 952.69,
+        "by_depth": {
+          "1": 30,
+          "10": 30,
+          "3": 30,
+          "6": 30
+        },
+        "by_form": {},
+        "by_group": {
+          "access": 20,
+          "gate": 20,
+          "rate": 20,
+          "route": 20,
+          "shift": 20,
+          "stock": 20
+        },
+        "ci_pp": [
+          0.0,
+          0.0
+        ],
+        "hits": {
+          "1": 240,
+          "10": 240,
+          "5": 240
+        },
+        "losses": 0,
+        "p95_read_us": 153.17,
+        "read_us": 102.43,
+        "search_us": 8.42,
+        "total_us": 1116.87,
+        "wins": 0,
+        "write_us": 92.62
+      },
+      "sparse": {
+        "both": 120,
+        "build_us": 1629.53,
+        "by_depth": {
+          "1": 30,
+          "10": 30,
+          "3": 30,
+          "6": 30
+        },
+        "by_form": {},
+        "by_group": {
+          "access": 20,
+          "gate": 20,
+          "rate": 20,
+          "route": 20,
+          "shift": 20,
+          "stock": 20
+        },
+        "ci_pp": [
+          0.0,
+          0.0
+        ],
+        "hits": {
+          "1": 240,
+          "10": 240,
+          "5": 240
+        },
+        "losses": 0,
+        "p95_read_us": 155.29,
+        "read_us": 102.91,
+        "search_us": 5.91,
+        "total_us": 1147.68,
+        "wins": 0,
+        "write_us": 118.54
+      },
+      "word-walk": {
+        "both": 120,
+        "build_us": 556.42,
+        "by_depth": {
+          "1": 30,
+          "10": 30,
+          "3": 30,
+          "6": 30
+        },
+        "by_form": {},
+        "by_group": {
+          "access": 20,
+          "gate": 20,
+          "rate": 20,
+          "route": 20,
+          "shift": 20,
+          "stock": 20
+        },
+        "ci_pp": [
+          0.0,
+          0.0
+        ],
+        "hits": {
+          "1": 212,
+          "10": 240,
+          "5": 240
+        },
+        "losses": 0,
+        "p95_read_us": 167.12,
+        "read_us": 108.27,
+        "search_us": 15.76,
+        "total_us": 1129.68,
+        "wins": 0,
+        "write_us": 46.95
+      }
+    },
+    "pairs": 120
+  },
+  "python": "3.13.0"
+}

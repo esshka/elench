@@ -3002,3 +3002,160 @@ source replacements, one swap on an in-memory graph. This test measures
 retrieval of evidence. It does not measure detection of updates, generation
 of answers, dense encoders or the cost of persistent generations. The
 small groups share templates. The run gives no general speed guarantee.
+
+## Test design for four representations against the indexed walk
+
+Written before the first run. Use the same offline graph and solver as
+the pilot. The control is `postings`, the mean walk with an inverted
+index on the sources. Compare four methods with this control.
+
+1. For multi-vector retrieval, keep source vectors separate. For each query word
+   take its best source score per output, then average over words.
+2. For sparse propagation, pass at most 16 trigram coordinates per derived
+   node. Select by weight divided by the square root of the initial
+   source document frequency (minimum 1). Keep original weights.
+3. For roles, add the mean score of explicit role and value matches to
+   the linear score. Use only visible text. Compare with the same extra
+   feature on the source walk to isolate the effect of the index.
+4. For query weights, give each input a weight proportional to its
+   similarity to the question at each step. Zero total gives score zero.
+
+Keep the pilot as a separate regression test. The main test adds six
+groups of 20 pairs, with role permutations, irrelevant sources and
+unequal path lengths. The question is identical across each pair. One
+swap changes the target. The other leaves it unchanged. Use two seeds
+of the same templates and report both. No model, external data or judge.
+
+The main score is success on both locks at five candidates and 2,048
+bytes. Also give top-1 and the cost of a swap plus ten reads, with build
+time separate. The pilot requires at least 3 percentage points
+more pair success with a positive lower bound, or at least 20% less time
+with the lower quality bound above -1 point and no more than 10% higher
+p95 read time. Use paired bootstrap intervals of 98.75% for each of the
+four quality comparisons (Bonferroni). Treat this as an exploratory test
+with only six groups. Check the result by group and on the old pilot
+before recommending any change.
+
+### Follow-up design after seeds 0 and 1
+
+The first role parser can combine a role with the next field. For
+example, "Oslo as from, Prague as to" contains the adjacent words
+"from Prague" if the parser removes all punctuation. Keep the first
+results. In a separate test, split at commas. Use the final two words
+for "role value" and the final three for "value as role". Apply this
+rule to both role methods. This test assumes a known query format.
+
+Multi-vector gets more pairs on both seeds. Check if a graph walk can
+give the same result. For each word, propagate the maximum score from
+the source index to the outputs. Average over words. Check the complete
+order and the lock against multi-vector for every warm-up query. Use
+seven timed rounds for the seven methods. Repeat both seeds.
+
+## Four representations results
+
+**Keep the indexed walk.** The two largest gains that preserve the
+pilot score also occur with the same scoring rules on a walk.
+No method saves 20% on a swap and ten reads against the indexed mean
+walk. The experiment uses ASCII trigrams, synthetic data and known
+updates. It measures retrieval of current evidence only.
+
+[Run instructions](README.md#four-retrieval-methods-offline).
+The main runs use [seed 0](analysis/representations_seed0.json) and
+[seed 1](analysis/representations_seed1.json). A different seed changes
+the data within the same six templates. It does not supply new templates.
+The first question in each world tests quality. Each pair must pass in
+both worlds. The other nine questions measure time and check the controls.
+
+### First runs
+
+Each cell gives seed 0 and seed 1, in that order. Times are means in µs
+for one swap and ten full reads, including MaxSAT. They exclude the first
+build. We ran six timed rounds after warm-up on arm64 with Rust 1.94.0
+in release mode. See the files above for build, write and p95 read times.
+
+| Method | Challenge pairs / 120 | First at rank 1 / 240 | Pilot pairs / 120 | Challenge time, µs |
+| --- | ---: | ---: | ---: | ---: |
+| Indexed mean walk | 48 / 41 | 24 / 28 | 120 / 120 | 1597 / 1550 |
+| Multi-vector | 71 / 79 | 35 / 43 | 120 / 120 | 1593 / 1553 |
+| Sparse propagation | 46 / 37 | 21 / 24 | 120 / 120 | 1637 / 1570 |
+| Role index with adjacent words | 63 / 56 | 96 / 100 | 120 / 120 | 1658 / 1607 |
+| Query weights | 73 / 73 | 75 / 80 | 60 / 60 | 1609 / 1561 |
+| Role walk with adjacent words | 63 / 56 | 96 / 100 | 120 / 120 | 1652 / 1587 |
+
+The table below gives the change in pair success in percentage points
+against the indexed mean walk. For each method we drew 10,000 paired
+bootstrap samples of groups and then pairs within each group. We used
+the 62nd value from each end for nominal 98.75% intervals.
+
+| Method | Change, seed 0 | Interval | Change, seed 1 | Interval |
+| --- | ---: | ---: | ---: | ---: |
+| Multi-vector | +19.17 | -10.83 to +47.50 | +31.67 | +4.17 to +57.50 |
+| Sparse propagation | -1.67 | -13.33 to +12.50 | -3.33 | -16.67 to +9.17 |
+| Role index | +12.50 | -6.67 to +30.00 | +12.50 | -5.00 to +31.67 |
+| Query weights | +20.83 | -15.83 to +50.00 | +26.67 | -15.00 to +65.83 |
+
+- Only multi-vector on seed 1 clears the quality threshold. On seed 0
+  it wins 36 pairs and loses 13. It gets 38 of 40 for inventory and desk
+  against 19 for the mean walk. It gets 14 of 40 for journey and review
+  against 21. A best match for each word can miss a change of role.
+  On the pilot its top-1 count falls to 207 and 212 from 240.
+- Sparse search takes 8.86 and 8.46 µs against 13.74 and 13.49 µs.
+  Higher write costs remove that saving. It loses pairs on both seeds.
+- Query weights lose every pilot pair for access, rate and shift.
+  An input with score zero has no effect on the weighted mean. A single
+  good match can thus outrank a record with two useful matches.
+- In all runs the correct output survived the solver whenever it reached
+  the first five. The largest scored lock used 1,566 bytes. No lock used
+  a replaced source. The budget did not separate the methods here.
+
+### Checks with the same features on a walk
+
+We added these checks **after** the first runs. The two runs use seven
+timed rounds and the same data as before. See the extra results for
+[seed 0](analysis/representations_diag_seed0.json) and
+[seed 1](analysis/representations_diag_seed1.json).
+
+| Method | Challenge pairs / 120 | Search, µs | Write, µs | Swap and ten reads, µs |
+| --- | ---: | ---: | ---: | ---: |
+| Indexed mean walk | 48 / 41 | 14.97 / 14.22 | 74 / 70 | 1700 / 1605 |
+| Multi-vector | 71 / 79 | 14.90 / 14.32 | 75 / 72 | 1702 / 1608 |
+| Per-word maximum walk | 71 / 79 | 26.79 / 25.64 | 76 / 70 | 1834 / 1731 |
+| Role index with field parser | 97 / 93 | 14.89 / 13.20 | 100 / 97 | 1756 / 1661 |
+| Role walk with field parser | 97 / 93 | 17.40 / 16.15 | 81 / 76 | 1731 / 1654 |
+
+Each comparison gave identical complete rankings and locks on 9,600
+warm-up queries across both suites and seeds. The role index stores a
+mean. Its dot product equals the mean of the source scores with the
+same path weights. For multi-vector, the maximum over reachable sources
+equals a maximum at each step. The list of source slots saves about 44%
+on search and 7% on the full path against the per-word walk. It gives
+no such time saving against the indexed mean walk.
+
+On questions with the value first, the field parser raised the role
+score from 13 to 47 and from 9 to 46 of 60. Both role methods got all
+80 pairs in the first four groups and kept all pilot pairs. All remaining
+errors were in ticket and audit. A mean with one new note at each step
+halves the weight of the earlier evidence at each step.
+
+The field parser uses the known question format. The generator test can
+identify a unique output by exact field matches alone. This limits the
+conclusion to structured records. The two seeds share templates, and
+the result after a parser change is exploratory. The next test should
+use unseen wording, partial fields and changes to dependencies. Compare
+a walk with role features against exact field lookup and the per-word
+maximum walk before adding a new persistent index.
+
+### Scope of local operation
+
+The caller can supply facts, dependencies and replacements. In that case
+both the walk and the vector methods can update the in-memory graph, rank
+outputs and select current evidence on one machine without a model or a
+network connection. This property does not depend on a speed gain. A
+second release build reproduced the rankings saved for the first question,
+the selected nodes and the quality scores for all four runs.
+
+The probe keeps derived labels fixed. It does not classify relations in
+free text or write new derived text. The normal engine can call models
+for these tasks. To test a local-first mode, start with explicit record
+IDs and versions. Disable model calls, save a generation, close the
+process, reopen it offline and verify the current evidence after an edit.

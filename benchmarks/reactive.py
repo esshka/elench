@@ -98,9 +98,9 @@ def required(nodes, root):
     return seen
 
 
-def evaluate(case, key, result):
+def evaluate(case, key, result, methods=METHODS):
     expected = required(case["nodes"], key["gold"])
-    for method in METHODS:
+    for method in methods:
         row = result[method]
         top = row["top"]
         row["rank"] = top.index(key["gold"]) + 1 if key["gold"] in top else None
@@ -115,15 +115,15 @@ def paired(rows, method):
     return {key: int(pair["move"] and pair["keep"]) for key, pair in found.items()}
 
 
-def interval(candidate, baseline):
-    """Resample the six groups, then pairs. Use the same draws for each method."""
-    groups = [[candidate[key] - baseline[key] for key in candidate if key[0] == group] for group in GROUPS]
+def interval(candidate, baseline, groups=GROUPS, tail=250):
+    """Resample balanced groups, then pairs. Use the same draws for each method."""
+    groups = [[candidate[key] - baseline[key] for key in candidate if key[0] == group] for group in groups]
     rng = random.Random(0)
     means = sorted(
         sum(sum(rng.choices(group, k=len(group))) for group in rng.choices(groups, k=len(groups))) / len(candidate)
         for _ in range(10000)
     )
-    return [round(100 * x, 2) for x in (means[249], means[9749])]
+    return [round(100 * x, 2) for x in (means[tail - 1], means[-tail])]
 
 
 def timings(rounds):

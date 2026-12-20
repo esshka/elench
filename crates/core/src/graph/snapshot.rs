@@ -38,13 +38,15 @@ impl EvidenceGraph {
         }
         let mut indices: Vec<_> = self.changed.iter().copied().collect();
         indices.sort_unstable_by_key(|&ix| self.id_of(ix));
-        let mut edges = Vec::new();
+        let mut edges = Vec::with_capacity(indices.len());
         let mut nodes = Vec::with_capacity(indices.len());
         for ix in indices {
             nodes.push(self.graph[ix].clone());
+            // Sources are already sorted. Only sort the edges of this node.
+            let start = edges.len();
             edges.extend(self.outgoing(ix));
+            edges[start..].sort_unstable();
         }
-        edges.sort_unstable();
         Some(GraphSnapshot { nodes, edges })
     }
 

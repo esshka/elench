@@ -185,6 +185,25 @@ function is missing or raises an exception, the fields, results,
 dependencies and head stay as they were before the call. The engine
 cannot undo external actions of a function. Keep functions pure.
 
+## Batch recompute
+
+Both `recompute_dirty()` and patches with `recompute=True` use the same
+batch plan. No Python API change is necessary. The engine resolves graph
+positions once, then checks each output after its inputs. Each function
+still runs separately. A nested calculation can finish a later output
+before its turn. The engine skips that call when it reaches the output.
+
+A read can reuse the last numeric, Boolean, null or absent field of the
+batch. The engine can also read a clean output from the old manifest
+when its key matches the request. It tracks each read, including cache
+hits. A change of branch records the new inputs. No read cache survives
+the batch.
+
+The graph receives each result as soon as the function finishes. The
+engine groups up to 16,384 changes to the index of current output IDs.
+It applies pending changes before a read of a replaced output or a
+commit. This limit does not split a transaction into generations.
+
 ## Rust
 
 The runtime accepts records as ordered maps. Applications can use the
@@ -222,9 +241,14 @@ fn run() -> Result<(), LocalError> {
 
 Use `patch_and_recompute` for one record. Both atomic methods open the
 read scope for each calculation. Read inputs from the batch and return
-the value or an error. To manage scopes yourself, call `prepare_patch`,
-check `batch.dirty()` and commit the batch once. The engine rejects a
-prepared patch with unfinished scopes or dirty current outputs.
+the value or an error. For previously committed edits, pass the same
+callback to `engine.recompute_dirty(calculate)`.
+
+To control the loop, call `prepare_patch` or `batch`. Call
+`batch.next_recompute()?` until it returns `None`. For `Some((key, true))`,
+read inputs and call `batch.finish(value)?` in the open scope. For
+`Some((_, false))`, continue to the next item. Commit the batch once.
+The engine rejects an incomplete refresh. On any error, drop the batch.
 
 A batch belongs to the state from which it started. A write or rollback
 makes outstanding batches stale. Drop a batch to discard it. The engine

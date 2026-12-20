@@ -223,3 +223,36 @@ fn a_long_dirty_chain_is_emitted_in_dependency_order() {
     supersede(&mut graph, new, old);
     assert_eq!(graph.recompute_order(), expected);
 }
+
+#[test]
+fn recompute_batch_checks_positions_and_revalidates_each_input() {
+    let mut graph = EvidenceGraph::new();
+    let old = fact(&mut graph, "old");
+    let price = derived(&mut graph, "price", &[old]);
+    let bill = derived(&mut graph, "bill", &[price]);
+    let new = fact(&mut graph, "new");
+    supersede(&mut graph, new, old);
+    let plan = graph.recompute_batch();
+    assert_eq!(
+        plan.iter().map(|p| p.id()).collect::<Vec<_>>(),
+        [price, bill]
+    );
+    let mut other = EvidenceGraph::new();
+    assert!(matches!(
+        other.prepare_recompute(plan[0]),
+        Err(GraphError::UnknownNode(_))
+    ));
+    fact(&mut other, "unrelated");
+    fact(&mut other, "also unrelated");
+    assert!(matches!(
+        other.prepare_recompute(plan[0]),
+        Err(GraphError::UnknownNode(_))
+    ));
+    assert!(graph.prepare_recompute(plan[0]).unwrap().1);
+    assert!(graph.clean_output_input(plan[1]).is_none());
+    graph.replace_manifest(price, &[new]).unwrap();
+    graph.clear_dirty(price).unwrap();
+    assert_eq!(graph.clean_output_input(plan[1]).unwrap().0, price);
+    assert!(!graph.prepare_recompute(plan[1]).unwrap().1);
+    assert!(graph.recompute_order().is_empty());
+}

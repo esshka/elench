@@ -3741,3 +3741,120 @@ separate test compares the current values and direct dependencies after
 reopen. The generation numbers change logical timestamps, so node IDs
 can differ. Failure tests check that the prior graph and history survive
 an error in a later calculation.
+
+## Batch recompute
+
+2026-12-20. [Trial data and stage times](analysis/batch_recompute.json).
+[Run instructions](README.md#local-engine-scale). Both runs used
+`--atomic` with the same release worker, graph and formulas. The first
+run used `33580ce`. The second used the batch plan and grouped changes
+to the index of current outputs. The benchmark code did not change.
+Both runs used an Apple M1 Max with 32 GiB RAM, Darwin 27.2.0 and
+Rust 1.94.0. No model or external service ran.
+
+### Profile of the common fee change
+
+One separate run on each build used temporary elapsed time counters
+in the runtime and store. The initial graph had 1,000,000 nodes.
+The common fee affected 199,999 bills. The worker first applied the
+same edits as the timing series. The table gives elapsed milliseconds
+for the fee change. The counters add overhead. The totals include
+loop and report costs. The main series below used no counters.
+
+| Stage | Before | Batch |
+| --- | ---: | ---: |
+| Stage fields and invalidate | 93.08 | 115.04 |
+| Order outputs, decode keys and start scopes | 855.43 | 363.37 |
+| Read inputs and calculate | 1,126.28 | 192.94 |
+| Finish results in the graph and index | 899.31 | 1,152.61 |
+| Commit including final index updates | 690.01 | 609.53 |
+| Entire operation | 3,671.00 | 2,445.98 |
+
+The old loop spent 203.21 ms on the order and keys and 652.22 ms
+starting calculations. The batch decodes keys as it visits scheduled
+positions. It can read a clean subtotal from the previous manifest
+and reuse the fee across bills. It checks the requested key and
+tracks both inputs for each bill. These changes reduced the time
+for reads in this profile. Finishing the new nodes took longer and
+became the largest stage.
+
+The commit includes snapshot assembly (357.56 to 287.68 ms), encoding
+(172.13 to 191.68 ms) and database insertion (23.12 to 21.24 ms).
+The encoded delta contained 97,129,811 bytes in both runs. The profile
+does not isolate the cost of each individual code change.
+
+### Five trials per graph size
+
+The mixed test and the 20-write history test each ran five times per
+size per build. The driver alternated the order of the sizes and used
+a fresh database for each trial. The two builds ran in sequence.
+Times are medians of entire calls including the commit. They exclude
+input construction, Python conversion, RSS measurement and checks.
+The samples below use a fresh baseline. Host timing differed from
+the earlier atomic patch experiment.
+
+| Initial nodes | Change | Before, ms | Batch, ms | Time change |
+| ---: | --- | ---: | ---: | ---: |
+| 10,000 | One price | 5.47 | 5.88 | +7.5% |
+| 10,000 | 20 prices | 5.69 | 5.96 | +4.8% |
+| 10,000 | Common fee | 30.42 | 25.80 | -15.2% |
+| 100,000 | One price | 5.65 | 5.75 | +1.6% |
+| 100,000 | 200 prices | 17.13 | 15.35 | -10.4% |
+| 100,000 | Common fee | 291.78 | 189.74 | -35.0% |
+| 1,000,000 | One price | 6.93 | 6.04 | -12.8% |
+| 1,000,000 | 2,000 prices | 173.34 | 156.72 | -9.6% |
+| 1,000,000 | Common fee | 3,732.31 | 2,496.98 | -33.1% |
+
+At one million nodes the five times for the common fee ranged from
+3,595.02 to 4,378.93 ms before and 2,314.07 to 2,514.77 ms after.
+The ranges also separate at 100,000 nodes. At 10,000 nodes they
+overlap. The smaller price changes show mixed results. Their ranges
+overlap at each size. Percentages use the unrounded medians.
+
+In the previous experiment the same baseline commit took 2,566.12 ms
+for the fee at one million nodes. Its initial build took 4,317.30 ms,
+compared with 6,147.58 ms in this baseline. Compare the two new series
+on this host. The ratio need not hold under other system loads.
+
+### Memory, storage and controls
+
+The table gives the before and after medians. The peak RSS is for
+the worker that opens the existing database and runs the edits.
+The history test writes one unused setting 20 times. Its write
+median uses all 100 samples per size. The worker reopens the file
+and changes the fee without a refresh for the extra graph walk.
+
+| Metric | 10,000 nodes | 100,000 nodes | 1,000,000 nodes |
+| --- | ---: | ---: | ---: |
+| Initial build, ms | 61.12 → 59.07 | 557.18 → 519.25 | 6,147.58 → 6,329.50 |
+| Unchanged price, ms | 0.03 → 0.03 | 0.04 → 0.04 | 0.10 → 0.08 |
+| Unused setting in mixed edits, ms | 5.06 → 5.07 | 6.11 → 6.13 | 6.87 → 7.74 |
+| Reopen after mixed edits, ms | 56.59 → 55.87 | 618.47 → 604.05 | 7,905.46 → 8,259.57 |
+| Peak RSS for mixed edits, MiB | 28.08 → 27.83 | 207.56 → 212.34 | 1,952.11 → 1,955.97 |
+| File allocation after mixed edits, MiB | 5.00 → 5.00 | 64.00 → 64.00 | 388.35 → 388.35 |
+| History write, ms | 4.81 → 4.73 | 4.91 → 5.14 | 5.28 → 5.30 |
+| Peak RSS for history writes, MiB | 20.25 → 20.25 | 126.81 → 126.27 | 1,228.59 → 1,232.09 |
+| File allocation after history writes, MiB | 4.00 → 4.00 | 48.07 → 48.07 | 256.29 → 256.29 |
+| Reopen after history writes, ms | 40.88 → 43.00 | 472.12 → 462.41 | 6,127.22 → 6,277.98 |
+| Fee change without refresh after history, ms | 8.71 → 9.46 | 45.47 → 52.28 | 459.61 → 542.61 |
+| Extra dependency walk, ms | 0.21 → 0.20 | 2.38 → 2.82 | 37.54 → 33.50 |
+
+The separate fee write without a refresh took 18.1% longer at one
+million nodes. Its trial ranges were 431.40 to 497.24 ms before and
+509.19 to 561.75 ms after. This operation writes a dirty generation
+and does not use the batch calculation loop. The tests do not identify
+the cause of this increase.
+
+Each price change affects two results. The common fee affects 1,999,
+19,999 or 199,999 bills. Each mixed run ended at generation 6. Each
+history run reopened generation 22. The worker checked all bills after
+each price or fee change in the mixed test and after reopen. A separate
+test compares the stored graph after three rounds of 300 shared reads
+and a dependent total with the graph from individual calculation scopes.
+
+An additional Python check raised an exception on result 16,400 of
+16,500, after the first group of 16,384 index replacements. The prior
+generation, input and total survived a reopen. A retry changed the input
+and all results in one generation. The check read all 16,500 results
+and their sum again after a second reopen. The offline document replay
+also verified 6,400 values across JSON, CSV, Markdown and YAML.

@@ -320,3 +320,52 @@ def test_atomic_patch_updates_manifest_and_stops_at_equal_values(tmp_path):
         engine.rollback(start)
         assert engine.get("total") == 4
         assert {key["field"] for key in engine.manifest("amount")} == {"select", "x"}
+
+
+def test_recompute_skips_a_nested_result_that_finished_ahead_of_plan(tmp_path):
+    with elench.Engine.local(tmp_path / "db") as engine:
+        engine.ingest("d", [{"id": "a", "x": 1}])
+        calls = []
+        parent = None
+
+        @engine.derived
+        def value(ctx, arg):
+            calls.append(arg)
+            x = ctx.record("d", "a").x
+            if arg == parent:
+                return x + ctx.output("value", other)
+            return x
+
+        assert value("left") == value("right") == 1
+        pending = engine.patch("d", "a", {"x": 2})["dirty"]
+        parent, other = [key["arg"] for key in pending]
+        calls.clear()
+        report = engine.recompute_dirty()
+        assert report["processed"] == pending
+        assert calls == [parent, other]
+        assert engine.get("value", parent) == 4
+        assert engine.get("value", other) == 2
+        assert engine.dirty_derived() == []
+
+
+def test_batch_uses_actual_reads_when_the_input_branch_changes(tmp_path):
+    with elench.Engine.local(tmp_path / "db") as engine:
+        engine.ingest("d", [{"id": "a", "select": "x", "x": 2, "y": 3}])
+
+        @engine.derived
+        def cell(ctx, arg):
+            return ctx.record("d", "a")[arg]
+
+        @engine.derived
+        def converted(ctx):
+            return 10 * ctx.output("cell", ctx.record("d", "a").select)
+
+        assert cell("y") == 3
+        assert converted() == 20
+        engine.patch("d", "a", {"select": "y"}, recompute=True)
+        assert engine.get("converted") == 30
+        assert engine.patch("d", "a", {"x": 5}, recompute=True)["processed"] == [
+            {"kind": "output", "name": "cell", "arg": "x"}
+        ]
+        engine.patch("d", "a", {"y": 4}, recompute=True)
+        assert engine.get("converted") == 40

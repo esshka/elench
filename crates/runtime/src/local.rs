@@ -366,15 +366,34 @@ impl LocalEngine {
         &mut self,
         document: &str,
         records: Records,
+        calculate: impl FnMut(&mut LocalBatch, &Key) -> Result<Value, LocalError>,
+    ) -> Result<Recomputed, LocalError> {
+        let (batch, changed) = self.prepare_patch(document, records)?;
+        self.recompute(batch, changed, calculate)
+    }
+
+    /// Refresh all pending outputs in one transaction. The callback runs
+    /// only for outputs whose direct inputs have changed.
+    pub fn recompute_dirty(
+        &mut self,
+        calculate: impl FnMut(&mut LocalBatch, &Key) -> Result<Value, LocalError>,
+    ) -> Result<Recomputed, LocalError> {
+        self.recompute(self.batch(), Vec::new(), calculate)
+    }
+
+    fn recompute(
+        &mut self,
+        mut batch: LocalBatch,
+        changed: Vec<Key>,
         mut calculate: impl FnMut(&mut LocalBatch, &Key) -> Result<Value, LocalError>,
     ) -> Result<Recomputed, LocalError> {
-        let (mut batch, changed) = self.prepare_patch(document, records)?;
-        let processed = batch.dirty()?;
-        for key in &processed {
-            if batch.begin_refresh(key)? {
-                let value = calculate(&mut batch, key)?;
+        let mut processed = Vec::new();
+        while let Some((key, needed)) = batch.next_recompute()? {
+            if needed {
+                let value = calculate(&mut batch, &key)?;
                 batch.finish(value)?;
             }
+            processed.push(key);
         }
         Ok(Recomputed {
             generation: self.commit(batch)?,

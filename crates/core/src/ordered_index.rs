@@ -56,6 +56,28 @@ impl<K: Ord, V> OrderedIndex<K, V> {
 }
 
 impl<K: Ord + Clone, V: Clone> OrderedIndex<K, V> {
+    /// Replace existing values in key order. Visit each affected page
+    /// once. The caller supplies at most one value for each key.
+    pub fn replace_many(&mut self, updates: &mut Vec<(K, V)>) {
+        updates.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        let mut iter = updates.drain(..).peekable();
+        while let Some((key, _)) = iter.peek() {
+            let i = self.page(key);
+            let page = Arc::make_mut(&mut Arc::make_mut(&mut self.pages)[i]);
+            let mut start = 0;
+            while let Some((key, _)) = iter.peek() {
+                if self.boundaries.get(i).is_some_and(|end| key >= end) {
+                    break;
+                }
+                start += page[start..]
+                    .binary_search_by(|(k, _)| k.cmp(key))
+                    .expect("each update must replace an existing key");
+                page[start].1 = iter.next().unwrap().1;
+                start += 1;
+            }
+        }
+    }
+
     pub fn insert(&mut self, key: K, value: V) -> Option<V> {
         let i = self.page(&key);
         let pages = Arc::make_mut(&mut self.pages);
@@ -125,6 +147,28 @@ mod tests {
         for key in 0..4 * LIMIT {
             assert_eq!(second.get(&key), Some(&key));
             assert_eq!(first.contains_key(&key), key % 2 == 0);
+        }
+    }
+
+    #[test]
+    fn replace_many_changes_only_pages_with_updates() {
+        let mut first = OrderedIndex::default();
+        for key in 0..(LIMIT * 5) {
+            first.insert(key, key);
+        }
+        let mut second = first.clone();
+        let mut updates = (0..(LIMIT * 5))
+            .rev()
+            .filter(|i| i / LIMIT != 2 && i % 3 != 1)
+            .map(|i| (i, i + 1))
+            .collect::<Vec<_>>();
+        second.replace_many(&mut updates);
+        assert!(updates.is_empty());
+        assert!(Arc::ptr_eq(&first.pages[2], &second.pages[2]));
+        for (k, v) in second.iter() {
+            let changed = k / LIMIT != 2 && k % 3 != 1;
+            assert_eq!(*v, k + usize::from(changed));
+            assert_eq!(first.get(k), Some(k));
         }
     }
 }

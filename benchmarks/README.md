@@ -662,6 +662,11 @@ for mode in --patch --atomic; do
 done
 ```
 
+For the [batch recompute comparison](NOTEBOOK.md#batch-recompute),
+run both commands with `--atomic` on the baseline `33580ce` and the
+batch build. Build the worker at each revision. Set `--run batch-before`
+or `--run batch-after` to keep the data separate.
+
 For N initial nodes the worker makes N/5 minus one orders. Each has
 three fields (price, units, tag) and two results (subtotal and bill).
 The subtotal reads price and units. The bill reads its subtotal and

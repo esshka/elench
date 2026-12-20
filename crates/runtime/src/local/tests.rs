@@ -308,3 +308,91 @@ fn atomic_refresh_skips_a_consumer_when_its_input_keeps_its_id() {
         result.processed
     );
 }
+
+#[test]
+fn batch_and_individual_scopes_produce_the_same_stored_graph() {
+    let dir = tempfile::tempdir().unwrap();
+    let run = |name: &str, planned: bool| {
+        let path = dir.path().join(name);
+        let mut engine = LocalEngine::open(&path).unwrap();
+        engine
+            .ingest_document("d", rows(json!({"a":{"price":1,"fee":4}})))
+            .unwrap();
+        let keys: Vec<_> = (0..300)
+            .map(|i| Key::output("row", Some(&i.to_string())))
+            .collect();
+        let total = Key::output("total", None);
+        let compute = |batch: &mut LocalBatch, key: &Key| -> Result<Value, LocalError> {
+            if key == &total {
+                let mut sum = 0;
+                for item in &keys {
+                    sum += batch.output(item)?.unwrap().as_u64().unwrap();
+                }
+                return Ok(json!(sum));
+            }
+            Ok(batch.field("d", "a", "price")?.unwrap())
+        };
+        let mut batch = engine.batch();
+        for key in keys.iter().chain([&total]) {
+            batch.begin(key.clone()).unwrap();
+            let value = compute(&mut batch, key).unwrap();
+            batch.finish(value).unwrap();
+        }
+        engine.commit(batch).unwrap();
+        for price in [2, 3, 4] {
+            let change = engine
+                .patch_many("d", rows(json!({"a":{"price":price}})))
+                .unwrap();
+            assert_eq!(change.dirty.len(), keys.len() + 1);
+            if planned {
+                let report = engine.recompute_dirty(compute).unwrap();
+                assert_eq!(report.processed, change.dirty);
+                assert!(report.changed.is_empty());
+            } else {
+                let mut batch = engine.batch();
+                for key in change.dirty {
+                    batch.begin(key.clone()).unwrap();
+                    let value = compute(&mut batch, &key).unwrap();
+                    batch.finish(value).unwrap();
+                }
+                engine.commit(batch).unwrap();
+            }
+            assert_eq!(engine.get(&total).unwrap(), Some(json!(price * 300)));
+        }
+        let head = engine.head_generation();
+        let noop = engine.recompute_dirty(|_, _| unreachable!()).unwrap();
+        assert!(noop.processed.is_empty());
+        assert_eq!(noop.generation, head);
+        drop(engine);
+        let engine = LocalEngine::open(path).unwrap();
+        assert_eq!(engine.get(&total).unwrap(), Some(json!(1200)));
+        assert!(engine.dirty().unwrap().is_empty());
+        (engine.head_generation(), engine.graph().snapshot())
+    };
+    assert_eq!(run("manual", false), run("planned", true));
+}
+
+#[test]
+fn an_interrupted_plan_cannot_publish_a_partial_refresh() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut engine = LocalEngine::open(dir.path().join("db")).unwrap();
+    engine
+        .ingest_document("d", rows(json!({"a":{"x":1}})))
+        .unwrap();
+    let mut batch = engine.batch();
+    for name in ["first", "second"] {
+        batch.begin(Key::output(name, None)).unwrap();
+        batch.field("d", "a", "x").unwrap();
+        batch.finish(json!(1)).unwrap();
+    }
+    engine.commit(batch).unwrap();
+    engine.patch_many("d", rows(json!({"a":{"x":2}}))).unwrap();
+    let mut batch = engine.batch();
+    assert!(batch.next_recompute().unwrap().unwrap().1);
+    assert!(batch.next_recompute().is_err());
+    batch.field("d", "a", "x").unwrap();
+    batch.finish(json!(2)).unwrap();
+    assert!(matches!(engine.commit(batch), Err(LocalError::Dirty)));
+    assert_eq!(engine.head_generation(), Some(3));
+    assert_eq!(engine.dirty().unwrap().len(), 2);
+}

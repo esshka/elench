@@ -1,13 +1,18 @@
 use super::{
     Arc, BTreeSet, Data, EdgeKind, Key, LocalEngine, LocalError, NodeId, Payload, State, Value,
 };
-use elench_core::GraphError;
+use elench_core::{GraphError, NodeKind, RecomputeTarget};
+
+// Limit temporary keys on very large edits. A dependent read can force
+// an earlier flush. The graph always receives changes immediately.
+const UPDATE_LIMIT: usize = 16_384;
 
 struct Frame {
     key: Key,
     // A nested scope cannot write this key. Keep its ID until finish.
     old: Option<NodeId>,
     inputs: BTreeSet<NodeId>,
+    hint: Option<RecomputeTarget>,
 }
 
 /// A transaction for nested calculations. A read belongs to the innermost
@@ -19,6 +24,11 @@ pub struct LocalBatch {
     frames: Vec<Frame>,
     changed: bool,
     require_clean: bool,
+    plan: Option<std::vec::IntoIter<RecomputeTarget>>,
+    // Source fields cannot change after the batch starts. Keep one scalar
+    // for repeated reads across outputs without retaining whole documents.
+    last_field: Option<(Key, NodeId, Data)>,
+    replacements: Vec<(Key, NodeId)>,
 }
 
 impl LocalBatch {
@@ -30,6 +40,9 @@ impl LocalBatch {
             frames: Vec::new(),
             changed: false,
             require_clean: false,
+            plan: None,
+            last_field: None,
+            replacements: Vec::new(),
         }
     }
 
@@ -56,7 +69,7 @@ impl LocalBatch {
         self.state.dirty()
     }
 
-    pub(super) fn commit(self, engine: &mut LocalEngine) -> Result<(), LocalError> {
+    pub(super) fn commit(mut self, engine: &mut LocalEngine) -> Result<(), LocalError> {
         if !Arc::ptr_eq(&self.revision, &engine.revision) {
             return Err(LocalError::StaleBatch);
         }
@@ -67,6 +80,7 @@ impl LocalBatch {
             return Err(LocalError::Dirty);
         }
         if self.changed {
+            self.flush();
             engine.save(self.state)?;
         }
         Ok(())
@@ -82,13 +96,29 @@ impl LocalBatch {
         if self.frames.is_empty() {
             return Err(LocalError::Invalid("read outside a calculation"));
         }
+        if let Some((cached, id, data)) = &self.last_field {
+            if *cached == key {
+                let (id, data) = (*id, data.clone());
+                self.track(id);
+                return Ok(data);
+            }
+        }
         let id = if let Some(id) = self.state.current.get(&key) {
             *id
         } else {
-            self.state.fact(key, default, self.time)?
+            self.state.fact(key.clone(), default, self.time)?
         };
         self.track(id);
-        Ok(self.state.payload(id)?.data)
+        let data = self.state.payload(id)?.data;
+        if self.plan.is_some()
+            && matches!(
+                data,
+                Data::Missing | Data::Value(Value::Number(_) | Value::Bool(_) | Value::Null)
+            )
+        {
+            self.last_field = Some((key, id, data.clone()));
+        }
+        Ok(data)
     }
 
     /// A failed lookup is also a dependency. A JSON null is a present value.
@@ -129,29 +159,57 @@ impl LocalBatch {
         Ok(())
     }
 
-    fn reusable(&mut self, id: NodeId) -> Result<bool, LocalError> {
-        if self.state.is_dirty(id) {
-            match self.state.graph.clear_dirty(id) {
-                Ok(()) => self.changed = true,
-                Err(GraphError::StaleDependency { .. }) => return Ok(false),
-                Err(e) => return Err(e.into()),
-            }
+    fn flush(&mut self) {
+        if !self.replacements.is_empty() {
+            self.state.current.replace_many(&mut self.replacements);
         }
-        Ok(true)
+    }
+
+    fn current_output(&mut self, key: &Key) -> Result<Option<NodeId>, LocalError> {
+        let Some(&id) = self.state.current.get(key) else {
+            return Ok(None);
+        };
+        if !self.replacements.is_empty() && self.state.graph.is_superseded(id)? {
+            self.flush();
+            return Ok(self.state.current.get(key).copied());
+        }
+        Ok(Some(id))
     }
 
     /// Read a clean result. Return None when the caller must run the function.
     /// If all direct inputs kept their IDs, stop propagation at this node.
     pub fn output(&mut self, key: &Key) -> Result<Option<Value>, LocalError> {
         self.check(key)?;
-        let Some(&id) = self.state.current.get(key) else {
+        // Try the old manifest once per scope. A changed branch falls
+        // back to the current index and records the actual read.
+        if let Some(target) = self.frames.last_mut().and_then(|frame| frame.hint.take()) {
+            if let Some((id, node)) = self.state.graph.clean_output_input(target) {
+                let payload: Payload = serde_json::from_str(&node.text)?;
+                if payload.key == *key {
+                    let Data::Value(value) = payload.data else {
+                        return Err(LocalError::InvalidStore);
+                    };
+                    self.track(id);
+                    return Ok(Some(value));
+                }
+            }
+        }
+        let Some(id) = self.current_output(key)? else {
             return Ok(None);
         };
-        if !self.reusable(id)? {
-            return Ok(None);
-        }
+        let node = self.state.graph.get(id).ok_or(LocalError::InvalidStore)?;
+        let payload: Payload = if matches!(node.kind, NodeKind::DerivedMemory { dirty: true, .. }) {
+            match self.state.graph.clear_dirty(id) {
+                Ok(()) => self.changed = true,
+                Err(GraphError::StaleDependency { .. }) => return Ok(None),
+                Err(e) => return Err(e.into()),
+            }
+            self.state.payload(id)?
+        } else {
+            serde_json::from_str(&node.text)?
+        };
         self.track(id);
-        match self.state.payload(id)?.data {
+        match payload.data {
             Data::Value(value) => Ok(Some(value)),
             Data::Missing => Err(LocalError::InvalidStore),
         }
@@ -160,35 +218,45 @@ impl LocalBatch {
     /// Start a missing or dirty result. Use finish to close its read scope.
     pub fn begin(&mut self, key: Key) -> Result<(), LocalError> {
         self.check(&key)?;
-        let old = self.state.current.get(&key).copied();
+        let old = self.current_output(&key)?;
         if old.is_some_and(|id| !self.state.is_dirty(id)) {
             return Err(LocalError::Invalid("output is already current"));
         }
-        self.start(key, old);
+        self.start(key, old, None);
         Ok(())
     }
 
-    // Check the cache and start a scope with one lookup. A nested
-    // calculation can already have refreshed this output.
-    pub(super) fn begin_refresh(&mut self, key: &Key) -> Result<bool, LocalError> {
-        self.check(key)?;
-        let id = *self
-            .state
-            .current
-            .get(key)
-            .ok_or(LocalError::InvalidStore)?;
-        if self.reusable(id)? {
-            return Ok(false);
+    /// Plan the batch on the first call. A true flag opens a read scope.
+    /// Call finish with its value before requesting the next output.
+    /// A false flag means the output is already current.
+    pub fn next_recompute(&mut self) -> Result<Option<(Key, bool)>, LocalError> {
+        if !self.frames.is_empty() {
+            return Err(LocalError::Invalid("unfinished calculation"));
         }
-        self.start(key.clone(), Some(id));
-        Ok(true)
+        self.require_clean = true;
+        let plan = self
+            .plan
+            .get_or_insert_with(|| self.state.graph.recompute_batch().into_iter());
+        let Some(target) = plan.next() else {
+            return Ok(None);
+        };
+        let (node, calculate) = self.state.graph.prepare_recompute(target)?;
+        let payload: Payload = serde_json::from_str(&node.text)?;
+        self.check(&payload.key)?;
+        if calculate {
+            self.start(payload.key.clone(), Some(target.id()), Some(target));
+        } else {
+            self.changed = true;
+        }
+        Ok(Some((payload.key, calculate)))
     }
 
-    fn start(&mut self, key: Key, old: Option<NodeId>) {
+    fn start(&mut self, key: Key, old: Option<NodeId>, hint: Option<RecomputeTarget>) {
         self.frames.push(Frame {
             key,
             old,
             inputs: BTreeSet::new(),
+            hint,
         });
     }
 
@@ -218,7 +286,14 @@ impl LocalBatch {
             if let Some(old) = old {
                 graph.add_edge(id, old, EdgeKind::Supersedes)?;
             }
-            self.state.current.insert(key, id);
+            if self.plan.is_some() && old.is_some() && self.frames.len() == 1 {
+                self.replacements.push((key, id));
+                if self.replacements.len() == UPDATE_LIMIT {
+                    self.flush();
+                }
+            } else {
+                self.state.current.insert(key, id);
+            }
             id
         };
         self.changed = true;

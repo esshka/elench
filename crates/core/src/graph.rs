@@ -13,6 +13,7 @@ mod pages;
 mod queries;
 mod snapshot;
 
+pub use queries::RecomputeTarget;
 pub use snapshot::{GraphBase, GraphSnapshot};
 
 #[derive(Clone, Copy, Debug, PartialEq, Error)]
@@ -94,6 +95,7 @@ impl EvidenceGraph {
                 trust,
             },
         })
+        .map(|(id, _)| id)
     }
 
     pub fn insert_rule(
@@ -109,6 +111,7 @@ impl EvidenceGraph {
                 retired: false,
             },
         })
+        .map(|(id, _)| id)
     }
 
     /// The new node is dirty from the start if one of its dependencies is stale.
@@ -120,11 +123,10 @@ impl EvidenceGraph {
     ) -> Result<NodeId, GraphError> {
         let deps = self.resolve_manifest(manifest)?;
         let dirty = deps.values().any(|&dep| self.is_stale(dep));
-        let id = self.insert_node(Node {
+        let (id, ix) = self.insert_node(Node {
             text: text.into(),
             kind: NodeKind::DerivedMemory { timestamp, dirty },
         })?;
-        let ix = self.ix(id)?;
         for &dep in deps.values() {
             self.graph.add_edge(ix, dep, EdgeKind::DependsOn);
         }
@@ -355,7 +357,7 @@ impl EvidenceGraph {
         }
     }
 
-    fn insert_node(&mut self, node: Node) -> Result<NodeId, GraphError> {
+    fn insert_node(&mut self, node: Node) -> Result<(NodeId, NodeIndex), GraphError> {
         let id = node.id();
         if self.index.contains_key(&id) {
             return Err(GraphError::DuplicateNode(id));
@@ -363,7 +365,7 @@ impl EvidenceGraph {
         let ix = self.graph.push(id, node);
         self.index.insert(id, ix);
         self.touch(ix);
-        Ok(id)
+        Ok((id, ix))
     }
 
     fn id_of(&self, ix: NodeIndex) -> NodeId {

@@ -6,6 +6,21 @@ use super::{EvidenceGraph, GraphError};
 use crate::id::NodeId;
 use crate::node::{EdgeKind, Node, NodeKind};
 
+/// A scheduled output. A graph can grow while a batch is in progress.
+/// The ID protects against reuse of the same position in another graph.
+#[derive(Clone, Copy, Debug)]
+pub struct RecomputeTarget {
+    ix: NodeIndex,
+    id: NodeId,
+}
+
+impl RecomputeTarget {
+    #[must_use]
+    pub fn id(self) -> NodeId {
+        self.id
+    }
+}
+
 impl EvidenceGraph {
     /// All nodes, sorted by id.
     pub fn nodes(&self) -> impl Iterator<Item = (NodeId, &Node)> + '_ {
@@ -58,6 +73,61 @@ impl EvidenceGraph {
     /// is superseded counts as its latest nodes. Nodes of one level are sorted by id.
     #[must_use]
     pub fn recompute_order(&self) -> Vec<NodeId> {
+        self.recompute_indices()
+            .into_iter()
+            .map(|ix| self.id_of(ix))
+            .collect()
+    }
+
+    /// Resolve the positions once for a batch of calculations.
+    #[must_use]
+    pub fn recompute_batch(&self) -> Vec<RecomputeTarget> {
+        self.recompute_indices()
+            .into_iter()
+            .map(|ix| RecomputeTarget {
+                ix,
+                id: self.id_of(ix),
+            })
+            .collect()
+    }
+
+    /// Check the inputs after earlier calculations in the batch. Return
+    /// the original node and whether it needs a calculation. Nested reads
+    /// can already have replaced it. Clear the flag for unchanged inputs.
+    pub fn prepare_recompute(
+        &mut self,
+        target: RecomputeTarget,
+    ) -> Result<(&Node, bool), GraphError> {
+        let RecomputeTarget { ix, id } = target;
+        if ix.index() >= self.len() || self.id_of(ix) != id {
+            return Err(GraphError::UnknownNode(id));
+        }
+        let mut calculate = false;
+        if !self.superseded(ix) && self.is_dirty(ix) {
+            if self.dependencies(ix).any(|dep| self.is_stale(dep)) {
+                calculate = true;
+            } else {
+                self.graph.set_dirty(ix, false);
+                self.touch(ix);
+            }
+        }
+        Ok((&self.graph[ix], calculate))
+    }
+
+    /// Give the caller a read hint from the previous manifest. The caller
+    /// must check the logical key. Ignore stale and replaced versions.
+    #[must_use]
+    pub fn clean_output_input(&self, target: RecomputeTarget) -> Option<(NodeId, &Node)> {
+        let ix = target.ix;
+        if ix.index() >= self.len() || self.id_of(ix) != target.id {
+            return None;
+        }
+        self.dependencies(ix)
+            .find(|&dep| self.is_derived(dep) && !self.is_stale(dep))
+            .map(|dep| (self.id_of(dep), &self.graph[dep]))
+    }
+
+    fn recompute_indices(&self) -> Vec<NodeIndex> {
         // Count only dependencies on live dirty nodes. Resolve a shared
         // replacement once per walk, even if thousands of nodes read it.
         let mut latest = BTreeMap::new();
@@ -102,7 +172,7 @@ impl EvidenceGraph {
         while !level.is_empty() {
             level.sort_unstable_by_key(|&ix| self.id_of(ix));
             for ix in level.drain(..) {
-                order.push(self.id_of(ix));
+                order.push(ix);
                 if let Some(children) = users.get(&ix) {
                     for child in children {
                         let count = waiting.get_mut(child).unwrap();
@@ -119,8 +189,8 @@ impl EvidenceGraph {
         // A loop across edge kinds can block a whole suffix. Keep the
         // original fallback order for all nodes in that suffix.
         let start = order.len();
-        order.extend(waiting.keys().map(|&ix| self.id_of(ix)));
-        order[start..].sort_unstable();
+        order.extend(waiting.keys().copied());
+        order[start..].sort_unstable_by_key(|&ix| self.id_of(ix));
         order
     }
 

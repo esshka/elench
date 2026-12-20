@@ -119,8 +119,8 @@ class LocalEngine:
                 raise ValueError("expected nonempty field names other than id")
         if not recompute:
             return self._store.patch_many(document, updates)
-        batch, changed, dirty = self._store.prepare_patch(document, updates)
-        return {**self._refresh(batch, dirty), "changed": changed, "dirty": []}
+        batch, changed = self._store.prepare_patch(document, updates)
+        return {**self._refresh(batch), "changed": changed, "dirty": []}
 
     def ingest_document(self, path, *, name=None):
         """Use the file stem as its logical name unless the caller supplies a name."""
@@ -144,17 +144,21 @@ class LocalEngine:
         found, value = batch.output(name, arg)
         if found:
             return value
+        self._calculate(batch, name, arg, started=False)
+        # Use the stored JSON representation on the first read and on a cache hit.
+        return batch.output(name, arg)[1]
+
+    def _calculate(self, batch, name, arg, *, started):
         if name not in self._functions:
             raise KeyError(f"register calculation {name!r} before computing it")
-        batch.begin(name, arg)
+        if not started:
+            batch.begin(name, arg)
         parent = self._scope
         self._scope = ReadContext(self, batch)
         try:
             function = self._functions[name]
             result = function(self._scope) if arg is None else function(self._scope, arg)
             batch.finish(result)
-            # Return the same JSON representation on the first read and on a cache hit.
-            return batch.output(name, arg)[1]
         finally:
             self._scope = parent
 
@@ -172,15 +176,16 @@ class LocalEngine:
     @_exclusive
     def recompute_dirty(self):
         """Refresh dirty outputs in dependency order. Commit only after all succeed."""
-        dirty = self._store.dirty()
-        if not dirty:
-            return {"generation": self._store.head_generation(), "processed": []}
-        return self._refresh(self._store.batch(), dirty)
+        return self._refresh(self._store.batch())
 
-    def _refresh(self, batch, dirty):
-        for key in dirty:
-            self._evaluate(batch, key["name"], key["arg"])
-        return {"generation": self._store.commit(batch), "processed": dirty}
+    def _refresh(self, batch):
+        processed = []
+        while (step := batch.next_recompute()) is not None:
+            name, arg, needed = step
+            if needed:
+                self._calculate(batch, name, arg, started=True)
+            processed.append({"kind": "output", "name": name, "arg": arg})
+        return {"generation": self._store.commit(batch), "processed": processed}
 
     @_exclusive
     def get(self, name, arg=None):

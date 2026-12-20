@@ -73,21 +73,13 @@ impl Local {
         py: Python<'_>,
         document: &str,
         records: &Bound<'_, PyAny>,
-    ) -> PyResult<(Batch, Py<PyAny>, Py<PyAny>)> {
+    ) -> PyResult<(Batch, Py<PyAny>)> {
         let records: Records = from_python(py, records, "records")?;
         let engine = self.engine()?;
-        let (batch, changed, dirty) = py
-            .detach(|| {
-                let (batch, changed) = engine.prepare_patch(document, records)?;
-                let dirty = batch.dirty()?;
-                Ok::<_, LocalError>((batch, changed, dirty))
-            })
+        let (batch, changed) = py
+            .detach(|| engine.prepare_patch(document, records))
             .map_err(error)?;
-        Ok((
-            Batch(Some(batch)),
-            result(py, &changed)?,
-            result(py, &dirty)?,
-        ))
+        Ok((Batch(Some(batch)), result(py, &changed)?))
     }
 
     fn batch(&self, py: Python<'_>) -> PyResult<Batch> {
@@ -206,6 +198,18 @@ impl Batch {
                 .output(&Key::output(name, arg))
                 .map_err(error)?,
         )
+    }
+
+    fn next_recompute(
+        &mut self,
+        py: Python<'_>,
+    ) -> PyResult<Option<(String, Option<String>, bool)>> {
+        let batch = self.inner()?;
+        match py.detach(|| batch.next_recompute()).map_err(error)? {
+            Some((Key::Output { name, arg }, needed)) => Ok(Some((name, arg, needed))),
+            Some(_) => Err(error(LocalError::InvalidStore)),
+            None => Ok(None),
+        }
     }
 
     fn begin(&mut self, name: &str, arg: Option<&str>) -> PyResult<()> {

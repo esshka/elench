@@ -6,7 +6,7 @@
 <title>Elench: stop agents from acting on stale memory</title>
 <meta name="description" content="Memory and context infrastructure for production LLM agents. When a fact changes, Elench rebuilds the conclusions that came from it, and each model call gets a context with no conflict.">
 <meta property="og:title" content="Elench: stop agents from acting on stale memory">
-<meta property="og:description" content="When a fact changes, the plans made from it go stale, and RAG cannot find them. Elench rebuilds them: 100% correct against 43% for RAG in our own test, with 6.2x fewer tokens than the full history.">
+<meta property="og:description" content="When a fact changes, the plans made from it go stale, and RAG cannot find them. Elench rebuilds them: 100% correct against 16% for RAG in our own test, with 4.5x fewer tokens than the full history.">
 <meta property="og:type" content="website">
 <meta name="color-scheme" content="light dark">
 <script>
@@ -285,7 +285,7 @@
       </div>
       <div>
         <p class="cause-label mono">THE USUAL WORKAROUND</p>
-        <p><strong>Send the full history in each prompt.</strong> It works, but the prompt grows with the history. In our test, the full history used <span data-fill="ratio">6.2×</span> the tokens of the Elench context for the same accuracy.</p>
+        <p><strong>Send the full history in each prompt.</strong> It works, but the prompt grows with the history. In our test, the full history used <span data-fill="ratio">4.5×</span> the tokens of the Elench context for the same accuracy.</p>
       </div>
     </div>
   </div>
@@ -345,16 +345,16 @@
     <h2 id="proof-h">What changes for your agent</h2>
     <div class="proof-grid">
       <div class="proof-cell">
-        <p class="proof-num hi" data-fill="drm">100% <small>vs</small> 43%</p>
+        <p class="proof-num hi" data-fill="drm">100% <small>vs</small> 16%</p>
         <h3>No stale conclusion served</h3>
-        <p data-fill="drmText">After a fact changes, among many look-alike facts, Elench gives the correct conclusion in 100% of cases. RAG: 43%.</p>
-        <span class="src">OUR OWN TEST</span>
+        <p data-fill="drmText">A fact changes, and a chain of 1 to 3 conclusions must follow it. We ran 108 such scenarios from our own templates, each with 42 look-alike facts about other persons and 5 places in the context. Elench gives the correct conclusion in 100% of cases. RAG: 16%.</p>
+        <span class="src">OUR OWN TEST · 108 SCENARIOS · ONE RUN</span>
       </div>
       <div class="proof-cell">
-        <p class="proof-num" data-fill="tokens">6.2× <small>smaller context</small></p>
+        <p class="proof-num" data-fill="tokens">4.5× <small>smaller context</small></p>
         <h3>Full-history accuracy, fewer tokens</h3>
-        <p data-fill="tokensText">The two are 100% correct, but Elench sends 6.2× fewer tokens than the full history. Fewer input tokens cost less for each call.</p>
-        <span class="src">OUR OWN TEST</span>
+        <p data-fill="tokensText">In the same 108 scenarios, the two are 100% correct, but Elench sends 4.5× fewer tokens than the full history. Fewer input tokens cost less for each call.</p>
+        <span class="src">OUR OWN TEST · 108 SCENARIOS · ONE RUN</span>
       </div>
       <div class="proof-cell">
         <p class="proof-num" data-fill="fp">−69% <small>false positives</small></p>
@@ -659,12 +659,12 @@
       fill("lockBig", "~" + ms(m.lock_ms_after.value));
       fill("lockText", "Time to solve a context of 10 candidates on a graph of " + fmt(m.lock_graph.facts) + " facts. Each memory state is a saved version, and a rollback takes one step.");
 
-      var e = arm(d.drm.arms, "elench"), rag = arm(d.drm.arms, "rag"), full = arm(d.drm.arms, "full");
-      var eu = e.DerivedUpdate, ru = rag.DerivedUpdate;
+      var e = arm(d.drm_gen.arms, "elench"), rag = arm(d.drm_gen.arms, "rag"), full = arm(d.drm_gen.arms, "full");
+      var eu = e.update, ru = rag.update;
       fill("drm", pct(eu.correct, eu.total) + " <small>vs</small> " + pct(ru.correct, ru.total));
-      fill("drmText", "After a fact changes, among many look-alike facts, Elench gives the correct conclusion in " + pct(eu.correct, eu.total) + " of cases. RAG: " + pct(ru.correct, ru.total) + ".");
+      fill("drmText", "A fact changes, and a chain of 1 to 3 conclusions must follow it. We ran " + eu.total + " such scenarios from our own templates, each with " + d.drm_gen.distractors + " look-alike facts about other persons and " + d.drm_gen.context_top_k + " places in the context. Elench gives the correct conclusion in " + pct(eu.correct, eu.total) + " of cases. RAG: " + pct(ru.correct, ru.total) + ".");
       fill("tokens", fmt(full.context_tokens / e.context_tokens, 1) + "× <small>smaller context</small>");
-      fill("tokensText", "The two are " + pct(full.DerivedUpdate.correct, full.DerivedUpdate.total) + " correct, but Elench sends " + fmt(full.context_tokens / e.context_tokens, 1) +
+      fill("tokensText", "In the same " + eu.total + " scenarios, the two are " + pct(full.update.correct, full.update.total) + " correct, but Elench sends " + fmt(full.context_tokens / e.context_tokens, 1) +
         "× fewer tokens than the full history. Fewer input tokens cost less for each call.");
       var ratio = fmt(full.context_tokens / e.context_tokens, 1);
       fill("ratio", ratio + "×");

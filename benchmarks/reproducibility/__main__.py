@@ -15,6 +15,7 @@ def main():
     parser.add_argument("command", choices=["run"])
     parser.add_argument("--case", choices=[*FIXTURES["cases"], "all"], default="all")
     parser.add_argument("--mode", choices=["baseline"], default="baseline")
+    parser.add_argument("--b1-change", choices=["code", "closure"], default="code")
     parser.add_argument("--python", default=sys.executable)
     parser.add_argument("--mcp", default="elench-mcp")
     parser.add_argument("--repeat", type=int, default=1)
@@ -26,6 +27,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     config = dict(
         version=FIXTURES["version"],
+        b1_change=args.b1_change,
         platform=platform.platform(),
         argv=sys.argv[1:],
         fixtures_sha256=hashlib.sha256((ROOT / "cases.json").read_bytes()).hexdigest(),
@@ -35,7 +37,7 @@ def main():
     with (args.out / "results.jsonl").open("w") as log:
         for trial in range(args.repeat):
             for name in names:
-                result = run_case(name, args.python, args.mcp)
+                result = run_case(name, args.python, args.mcp, args.b1_change)
                 failures += not result["matches_baseline"]
                 print(json.dumps(dict(result, trial=trial), sort_keys=True), file=log, flush=True)
     print(f"{args.repeat * len(names)} cases, {failures} deviations from 0.2.0. See {args.out}")

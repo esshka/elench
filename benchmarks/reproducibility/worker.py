@@ -19,13 +19,31 @@ def run(request):
         if "factor" in request["steps"][0]:
             factor = request["steps"][0]["factor"]
 
-            @db.derived
-            def total(ctx):
-                nonlocal calls
-                calls += 1
-                return ctx.record("orders", "A").price * factor
+            if request["change"] == "closure":
 
-            calculate = total
+                def total(ctx):
+                    nonlocal calls
+                    calls += 1
+                    return ctx.record("orders", "A").price * factor
+
+            elif factor == 2:
+
+                def total(ctx):
+                    nonlocal calls
+                    calls += 1
+                    return ctx.record("orders", "A").price * 2
+
+            elif factor == 3:
+
+                def total(ctx):
+                    nonlocal calls
+                    calls += 1
+                    return ctx.record("orders", "A").price * 3
+
+            else:
+                raise ValueError("Unknown B1 implementation")
+
+            calculate = db.derived(total)
         else:
 
             @db.derived

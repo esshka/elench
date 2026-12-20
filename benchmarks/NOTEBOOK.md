@@ -4544,3 +4544,12 @@ from the base build used full recovery for the first write. The next
 open supported indexed manifests and a lazy patch. This test applies
 to the baseline with delta support. Version 0.1.2 cannot read new
 version 3 deltas.
+
+## Derivation identities and the released local baseline (2026-12-20)
+
+The two Python callback changes served a stale result in 60 of 60
+trials on 0.2.0. The selector change and MCP rollback matched the clean
+reference in all 60 control trials. The new core changed all 6,606 keys
+for declared changes. The runtime does not yet use them. Rust and Python
+agreed on all 80 byte fixtures in 30 local process pairs.
+See [the report and limits](reproducibility/results-030.md).

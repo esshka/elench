@@ -246,3 +246,72 @@ fn one_transaction_can_link_a_node_a_child_and_a_parent_before_commit() {
     };
     assert_ne!(revision.id().unwrap(), Revision::default().id().unwrap());
 }
+
+/// E01 isolates definition changes from graph traversal and cache behavior.
+#[test]
+fn definition_changes_rekey_every_instance() {
+    use std::collections::BTreeSet;
+
+    fn keys(spec: SpecId, count: u64) -> BTreeSet<BuildKey> {
+        (0..count)
+            .map(|arg| {
+                Build {
+                    spec,
+                    output: Value::Array(vec![text("total"), Value::U64(arg)]),
+                    arguments: Value::Array(vec![Value::U64(arg)]),
+                    inputs: vec![input("price", 100)],
+                }
+                .key()
+                .unwrap()
+            })
+            .collect()
+    }
+
+    let variants = [
+        DerivationSpec {
+            implementation: Value::Bytes(b"mul@3".to_vec()).id().unwrap(),
+            ..spec()
+        },
+        DerivationSpec {
+            version: "2".into(),
+            ..spec()
+        },
+        DerivationSpec {
+            configuration: Value::I64(3),
+            ..spec()
+        },
+        DerivationSpec {
+            environment: text("helper@2"),
+            ..spec()
+        },
+        DerivationSpec {
+            runtime: "local-2".into(),
+            ..spec()
+        },
+        DerivationSpec {
+            evaluator: "2".into(),
+            ..spec()
+        },
+    ];
+    for count in [1, 100, 1_000] {
+        let original = keys(spec().id().unwrap(), count);
+        assert_eq!(original.len(), usize::try_from(count).unwrap());
+        assert_eq!(original, keys(spec().id().unwrap(), count));
+        let mut seen = original;
+        for changed in &variants {
+            let new = keys(changed.id().unwrap(), count);
+            assert_eq!(new.len(), usize::try_from(count).unwrap());
+            assert!(seen.is_disjoint(&new));
+            seen.extend(new);
+        }
+    }
+}
+
+#[test]
+fn an_undeclared_multiplier_changes_the_output_without_changing_the_key() {
+    let mut other = record();
+    other.value = Value::I64(300).id().unwrap();
+    assert_eq!(record().build.key().unwrap(), other.build.key().unwrap());
+    assert_ne!(record().value, other.value);
+    assert_ne!(record().id().unwrap(), other.id().unwrap());
+}

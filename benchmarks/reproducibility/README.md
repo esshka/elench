@@ -1,5 +1,7 @@
 # Reproducibility checks
 
+See [the PR 01 and PR 02 results](results-030.md) for the first measurements.
+
 Run from the repository root. Use the released packages in a separate
 environment. Keep this environment when you change the workspace version.
 
@@ -13,6 +15,8 @@ python -m benchmarks.reproducibility run --mode baseline \
 ```
 
 Use a new output directory for each run. Select one case with `--case B1`.
+The default B1 variant replaces the callback body. Repeat with
+`--case B1 --b1-change closure` to change only the captured multiplier.
 The driver checks the package version in each Python process and the MCP
 version during initialization. It writes the fixture digest and command
 to `config.json`. Each line of `results.jsonl` describes one trial.

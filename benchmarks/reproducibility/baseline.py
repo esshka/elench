@@ -109,15 +109,20 @@ def compare(name, rows, reference, frozen):
     )
 
 
-def run_case(name, python, mcp):
+def run_case(name, python, mcp, b1_change="code"):
     case = FIXTURES["cases"][name]
     reference = check_reference(case)
     rows = []
     with TemporaryDirectory() as directory:
         store = Path(directory) / "data.redb"
         for group in sessions(case):
+            if name == "B1":
+                group["change"] = b1_change
             if name == "B3":
                 rows.extend(mcp_session(mcp, store, group))
             else:
                 rows.extend(python_session(python, store, group))
-    return compare(name, rows, reference, case["baseline"])
+    result = compare(name, rows, reference, case["baseline"])
+    if name == "B1":
+        result["change"] = b1_change
+    return result

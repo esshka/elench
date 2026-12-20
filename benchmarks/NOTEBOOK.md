@@ -4365,3 +4365,182 @@ rejected a damaged page and a damaged directory and recovered the
 original generation. The baseline worker also verified all bills
 after edits to an indexed database at 100,000 nodes. Legacy files
 without a matching directory still use full graph recovery.
+
+## Persistent adjacency and lazy graph mutations
+
+2026-12-20. [Measurements for each trial](analysis/adjacency.json)
+and [run instructions](README.md#local-engine-scale). Apple M1 Max,
+32 GiB RAM, Darwin 27.2.0, Rust 1.94.0. The worker used the release
+build. All calculations ran locally without a model.
+
+- Base `75eeced` had the point index. The worker included the two
+  extra timers and used the full graph for both operations.
+- Index `85c76a6` added a persistent index for input keys and possible
+  readers. A manifest read used the index. A patch loaded the graph.
+- Lazy used the same index. It loaded the affected nodes and their
+  inputs, ran a local batch and wrote the delta and both indexes in
+  one transaction.
+
+Each build ran five mixed and five history trials per size. The
+tables compare 90 trials. The driver reversed the size order on
+alternate trials. Builds ran in sequence. Each trial used a new
+database. The OS file cache stayed active. Small differences between
+builds can include changes in host load. Values are medians. Each
+percentage compares the two adjacent builds before rounding.
+
+### First request after opening the database
+
+Two extra workers used a copy of generation 2. The first opened the
+copy and read the two inputs of the first bill. The second reopened
+the copy, changed one price, refreshed the subtotal and the bill,
+and committed generation 3. It checked the number of changes and
+the new bill of 207. Each time includes opening the database. Copy
+time is excluded. The manifest worker always ran first. Its file
+could still have pending writes from the copy. Compare builds within
+a row. The two rows have different starting conditions.
+
+The index and lazy workers checked that the graph stayed unloaded
+after the manifest read. The lazy worker also checked this after
+the patch. Peak RSS covers the whole worker, including database
+pages and temporary storage.
+
+| Nodes | Operation | Base | Index | Step 1 | Lazy | Step 2 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | Manifest, ms | 31.87 | 10.52 | -67.0% | 10.43 | -0.9% |
+| 10,000 | Price and refresh, ms | 37.44 | 35.84 | -4.3% | 14.58 | -59.3% |
+| 10,000 | Manifest peak, MiB | 17.00 | 7.30 | -57.1% | 7.33 | +0.4% |
+| 10,000 | Price peak, MiB | 17.67 | 17.22 | -2.5% | 9.22 | -46.5% |
+| 100,000 | Manifest, ms | 266.27 | 24.70 | -90.7% | 27.05 | +9.5% |
+| 100,000 | Price and refresh, ms | 268.55 | 268.64 | +0.0% | 20.84 | -92.2% |
+| 100,000 | Manifest peak, MiB | 108.16 | 7.77 | -92.8% | 7.77 | +0.0% |
+| 100,000 | Price peak, MiB | 108.34 | 107.75 | -0.5% | 27.77 | -74.2% |
+| 1,000,000 | Manifest, ms | 3,857.76 | 125.36 | -96.8% | 126.17 | +0.7% |
+| 1,000,000 | Price and refresh, ms | 3,814.80 | 3,634.95 | -4.7% | 69.92 | -98.1% |
+| 1,000,000 | Manifest peak, MiB | 959.16 | 11.27 | -98.8% | 11.38 | +1.0% |
+| 1,000,000 | Price peak, MiB | 962.06 | 960.94 | -0.1% | 173.14 | -82.0% |
+
+### Original mixed workload
+
+The mixed worker read one bill, loaded the whole graph and checked
+all bills. It then ran the original edits. Both the bulk price edit
+and the fee edit include recompute. The fee has 1,999, 19,999 or
+199,999 direct readers. Another worker opened generation 6 and
+checked the graph size and all final results. Times are in ms.
+
+| Nodes | Operation | Base | Index | Step 1 | Lazy | Step 2 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | Initial build | 53.62 | 69.45 | +29.5% | 69.88 | +0.6% |
+| 10,000 | Open to first bill | 9.59 | 9.22 | -3.8% | 9.88 | +7.1% |
+| 10,000 | Open to full graph | 31.73 | 31.85 | +0.4% | 31.51 | -1.1% |
+| 10,000 | No change | 0.01 | 0.02 | +55.0% | 0.01 | -22.5% |
+| 10,000 | Unused setting | 4.75 | 4.96 | +4.5% | 5.03 | +1.5% |
+| 10,000 | One price | 4.55 | 5.00 | +9.9% | 5.03 | +0.6% |
+| 10,000 | 1% of prices | 5.03 | 5.58 | +10.9% | 5.23 | -6.2% |
+| 10,000 | Common fee | 18.29 | 17.08 | -6.7% | 17.85 | +4.5% |
+| 10,000 | Reopen to first bill | 9.19 | 9.30 | +1.2% | 9.64 | +3.7% |
+| 10,000 | Reopen to full graph | 38.15 | 38.03 | -0.3% | 38.39 | +0.9% |
+| 100,000 | Initial build | 381.99 | 518.64 | +35.8% | 538.14 | +3.8% |
+| 100,000 | Open to first bill | 9.79 | 9.41 | -3.9% | 10.58 | +12.3% |
+| 100,000 | Open to full graph | 258.74 | 257.31 | -0.6% | 256.56 | -0.3% |
+| 100,000 | No change | 0.03 | 0.02 | -2.6% | 0.03 | +20.8% |
+| 100,000 | Unused setting | 5.87 | 5.97 | +1.8% | 5.97 | -0.0% |
+| 100,000 | One price | 5.20 | 5.17 | -0.5% | 4.92 | -4.9% |
+| 100,000 | 1% of prices | 10.56 | 12.09 | +14.5% | 12.67 | +4.8% |
+| 100,000 | Common fee | 132.49 | 166.93 | +26.0% | 171.29 | +2.6% |
+| 100,000 | Reopen to first bill | 9.90 | 10.03 | +1.3% | 10.19 | +1.6% |
+| 100,000 | Reopen to full graph | 339.72 | 346.90 | +2.1% | 332.53 | -4.1% |
+| 1,000,000 | Initial build | 4,693.55 | 6,212.75 | +32.4% | 6,241.22 | +0.5% |
+| 1,000,000 | Open to first bill | 11.49 | 10.55 | -8.2% | 10.01 | -5.2% |
+| 1,000,000 | Open to full graph | 3,866.16 | 3,736.11 | -3.4% | 3,530.91 | -5.5% |
+| 1,000,000 | No change | 0.08 | 0.05 | -28.9% | 0.08 | +45.4% |
+| 1,000,000 | Unused setting | 8.86 | 8.57 | -3.4% | 10.09 | +17.8% |
+| 1,000,000 | One price | 7.17 | 7.00 | -2.4% | 7.62 | +8.9% |
+| 1,000,000 | 1% of prices | 107.79 | 117.52 | +9.0% | 113.16 | -3.7% |
+| 1,000,000 | Common fee | 1,551.96 | 2,729.81 | +75.9% | 2,747.87 | +0.7% |
+| 1,000,000 | Reopen to first bill | 11.31 | 11.44 | +1.1% | 11.06 | -3.3% |
+| 1,000,000 | Reopen to full graph | 4,973.03 | 4,787.86 | -3.7% | 4,713.97 | -1.5% |
+
+### History and deferred invalidation
+
+The history worker also loaded the graph before the edits. The
+first row uses all 100 individual commits per size. The next worker
+checked generation 22, applied a fee change without recompute and
+verified the number of dirty bills. The last row times a separate
+walk after the commit. Times are in ms.
+
+| Nodes | Operation | Base | Index | Step 1 | Lazy | Step 2 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | Unused setting | 4.79 | 4.76 | -0.8% | 4.72 | -0.8% |
+| 10,000 | Reopen to first bill | 9.79 | 9.77 | -0.2% | 9.98 | +2.1% |
+| 10,000 | Reopen to full graph | 33.29 | 32.77 | -1.6% | 32.39 | -1.2% |
+| 10,000 | Fee without refresh | 8.51 | 16.71 | +96.4% | 14.04 | -16.0% |
+| 10,000 | Order only | 0.10 | 0.12 | +10.3% | 0.09 | -25.1% |
+| 100,000 | Unused setting | 4.73 | 5.13 | +8.4% | 4.84 | -5.6% |
+| 100,000 | Reopen to first bill | 10.30 | 10.01 | -2.8% | 9.08 | -9.2% |
+| 100,000 | Reopen to full graph | 264.66 | 261.87 | -1.1% | 261.11 | -0.3% |
+| 100,000 | Fee without refresh | 71.72 | 90.18 | +25.7% | 89.40 | -0.9% |
+| 100,000 | Order only | 1.45 | 1.55 | +7.4% | 1.54 | -1.0% |
+| 1,000,000 | Unused setting | 4.72 | 5.33 | +12.9% | 5.10 | -4.3% |
+| 1,000,000 | Reopen to first bill | 9.56 | 10.89 | +13.9% | 10.43 | -4.2% |
+| 1,000,000 | Reopen to full graph | 3,611.82 | 3,812.70 | +5.6% | 3,505.72 | -8.1% |
+| 1,000,000 | Fee without refresh | 401.01 | 1,033.27 | +157.7% | 1,031.62 | -0.2% |
+| 1,000,000 | Order only | 24.30 | 23.43 | -3.6% | 23.36 | -0.3% |
+
+### Process memory and disk usage
+
+All sizes are in MiB. Peak RSS is per process. Allocation uses file
+blocks. The database can reserve space ahead of use, so its length
+and allocation can differ. The file contains the generations,
+indexes and free space. It excludes the copy for the two extra workers.
+
+| Nodes | Operation | Base | Index | Step 1 | Lazy | Step 2 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | Build peak | 23.86 | 27.53 | +15.4% | 26.92 | -2.2% |
+| 10,000 | Mixed peak | 23.34 | 24.31 | +4.2% | 25.47 | +4.8% |
+| 10,000 | Verification peak | 19.84 | 19.72 | -0.6% | 19.64 | -0.4% |
+| 10,000 | History peak | 17.73 | 17.88 | +0.8% | 17.92 | +0.2% |
+| 10,000 | Initial allocation | 4.14 | 8.27 | +99.9% | 8.27 | +0.0% |
+| 10,000 | Mixed allocation | 8.27 | 8.27 | +0.0% | 8.27 | +0.0% |
+| 10,000 | Mixed file length | 8.27 | 8.27 | +0.0% | 8.27 | +0.0% |
+| 10,000 | History allocation | 4.14 | 8.27 | +99.9% | 8.27 | +0.0% |
+| 100,000 | Build peak | 171.80 | 207.02 | +20.5% | 208.16 | +0.6% |
+| 100,000 | Mixed peak | 175.48 | 198.67 | +13.2% | 192.89 | -2.9% |
+| 100,000 | Verification peak | 148.50 | 147.97 | -0.4% | 146.31 | -1.1% |
+| 100,000 | History peak | 108.86 | 108.12 | -0.7% | 109.12 | +0.9% |
+| 100,000 | Initial allocation | 48.07 | 49.09 | +2.1% | 49.09 | +0.0% |
+| 100,000 | Mixed allocation | 96.14 | 78.87 | -18.0% | 78.87 | +0.0% |
+| 100,000 | Mixed file length | 96.14 | 96.13 | -0.0% | 96.13 | +0.0% |
+| 100,000 | History allocation | 48.07 | 49.10 | +2.1% | 49.10 | +0.0% |
+| 1,000,000 | Build peak | 1,719.06 | 2,152.22 | +25.2% | 2,149.38 | -0.1% |
+| 1,000,000 | Mixed peak | 1,553.48 | 1,817.61 | +17.0% | 1,817.64 | +0.0% |
+| 1,000,000 | Verification peak | 1,308.84 | 1,308.38 | -0.0% | 1,292.94 | -1.2% |
+| 1,000,000 | History peak | 960.41 | 961.69 | +0.1% | 961.39 | -0.0% |
+| 1,000,000 | Initial allocation | 320.46 | 506.18 | +58.0% | 506.18 | +0.0% |
+| 1,000,000 | Mixed allocation | 465.49 | 773.33 | +66.1% | 773.33 | +0.0% |
+| 1,000,000 | Mixed file length | 1,024.27 | 1,024.27 | +0.0% | 1,024.27 | +0.0% |
+| 1,000,000 | History allocation | 320.62 | 506.36 | +57.9% | 506.36 | +0.0% |
+
+### Interpretation and checks
+
+At one million nodes the first price change fell from 3,814.80 to
+69.92 ms. The peak fell from 962.06 to 173.14 MiB. The measured
+gain applies to a fresh process with a small affected graph. The
+original mixed test loaded the graph first. One price there took
+7.17 ms on the base build and 7.62 ms on the final build.
+
+The persistent index adds work on writes. At one million nodes the
+initial build took 33% longer than on the base build. The fee change
+with recompute took 77% longer. Deferred invalidation took 157%
+longer. Allocation after mixed edits rose by 66%. The full graph
+path still handles large changes and checkpoints. These results
+do not establish a gain for large writes.
+
+The final build was `7956c5a`. An earlier test of lazy writes used a
+different error return for stale patches. The table excludes those
+30 trials. The final build repeated both series. In a separate
+compatibility test, the base build verified all 19,999 bills after
+small and large edits on the final build at 100,000 nodes. A database
+from the base build used full recovery for the first write. The next
+open supported indexed manifests and a lazy patch. This test applies
+to the baseline with delta support. Version 0.1.2 cannot read new
+version 3 deltas.

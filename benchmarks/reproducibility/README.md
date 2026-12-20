@@ -36,3 +36,63 @@ including the known B1 error. `value_mismatches` gives zero-based indices
 relative to the clean reference. A changed baseline returns a nonzero
 exit status. A wrong hand label or a broken producer aborts the run.
 Keep the frozen expectations separate from future strict-mode tests.
+
+## E04 identity checks
+
+The shared [v1 vectors](../../crates/core/src/derivation/v1.tsv) contain
+a label, domain, hexadecimal canonical bytes and expected digest. A dash
+marks a malformed fixture. The Rust tests include this file at compile
+time. The [Python reader](vectors.py) can decode all fixtures with the
+standard library. Install the BLAKE3 binding for the independent encoder
+and digest checks. The encoder builds the fixtures again in memory and
+compares them with the checked-in file. Tests never update the file.
+
+```bash
+uv venv target/reader
+uv pip install --python target/reader/bin/python blake3==1.0.8
+target/reader/bin/python -m benchmarks.reproducibility.e04 \
+  --repeat 30 --out benchmarks/runs/e04.jsonl
+```
+
+Use a fresh output file. Each trial runs the compiled core tests and
+the independent Python implementation in a new directory. The driver
+changes the time zone, Python hash seed and Rust test thread count.
+The [identity workflow](../../.github/workflows/identity.yml) repeats this
+test on four platforms. Transfer of exported locks requires the future
+export implementation.
+
+### Canonical value format v1
+
+Each root starts with hexadecimal `45 4c 01`. One tag byte precedes each
+value. Lengths and counts use unsigned little-endian 32-bit integers.
+The root has depth zero. A value at depth 65 is invalid.
+
+| Tag | Payload |
+| --- | --- |
+| 0, 1, 2 | Null, false, true. No payload |
+| 3, 4 | Signed or unsigned little-endian 64-bit integer |
+| 5 | Finite IEEE 754 binary64 in little-endian order. Retain signed zero |
+| 6, 7 | Byte length and raw bytes or unchanged UTF-8 text |
+| 8 | Count and items in array order |
+| 9 | Count and pairs. Each key has a byte length and UTF-8 bytes. Sort by raw key bytes. Reject duplicate keys |
+| 10 | Count and distinct items sorted by complete encoded item bytes |
+
+Nested values omit the header. The reader rejects trailing bytes, invalid
+UTF-8, unsorted maps and noncanonical sets. In Rust, use `Value::map`
+before any conversion that could discard duplicate keys. A JSON adapter
+must check numbers before it can round them. No raw JSON import is part
+of this codec.
+
+Use BLAKE3 derive-key mode with context `elench derivation <domain> v1`.
+The domains are `value`, `spec`, `build`, `record`, `revision` and `lock`.
+Hash the complete typed body, including the header. The [Rust types](../../crates/core/src/derivation.rs)
+specify field order. The Python fixture constructs the same chain from
+a price of 100 to a rendered total of 200. The lock fixture tests the
+identity of a body only. It has no portable export schema yet.
+
+A build uses a set of material reads. Assign positions to reads that
+observe order or multiplicity. A record also includes the origin and
+observed revision, node or producer record. For a transaction that changes
+both producer and consumer, identify the producer first. Reference its
+node or record in the consumer. Compute the new revision last. A read
+of provenance requires the producer record in the build key.

@@ -8,6 +8,9 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+### Added
+- **core**: Use `derivation` to encode typed values and identify definitions, builds, evidence, revisions and manifest bodies. Existing node IDs, cache keys and stored generations stay valid.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added

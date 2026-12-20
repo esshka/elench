@@ -2,6 +2,7 @@
 //! and the rule bandit. No I/O, no async, no clock, no randomness.
 
 mod bandit;
+pub mod derivation;
 mod graph;
 mod id;
 mod lock;

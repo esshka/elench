@@ -16,6 +16,11 @@ pub struct RecomputeTarget {
 
 impl RecomputeTarget {
     #[must_use]
+    pub fn position(self) -> usize {
+        self.ix.index()
+    }
+
+    #[must_use]
     pub fn id(self) -> NodeId {
         self.id
     }
@@ -25,6 +30,13 @@ impl EvidenceGraph {
     /// All nodes, sorted by id.
     pub fn nodes(&self) -> impl Iterator<Item = (NodeId, &Node)> + '_ {
         self.index.iter().map(|(&id, &ix)| (id, &self.graph[ix]))
+    }
+
+    /// A live node keeps its position as the graph grows. A restore can
+    /// assign different positions. Never store a position as an identity.
+    pub fn current_position(&self, id: NodeId) -> Result<Option<usize>, GraphError> {
+        let ix = self.ix(id)?;
+        Ok((!self.superseded(ix)).then_some(ix.index()))
     }
 
     pub fn is_superseded(&self, id: NodeId) -> Result<bool, GraphError> {

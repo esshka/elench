@@ -21,6 +21,16 @@ fn rss_kib() -> Option<u64> {
 }
 
 fn sample(path: &Path, engine: &LocalEngine, name: &str, elapsed: f64) -> Value {
+    sample_at(
+        path,
+        engine.graph().len(),
+        engine.head_generation(),
+        name,
+        elapsed,
+    )
+}
+
+fn sample_at(path: &Path, nodes: usize, head: Option<u64>, name: &str, elapsed: f64) -> Value {
     let file = fs::metadata(path).unwrap();
     #[cfg(unix)]
     let allocated = file.blocks() * 512;
@@ -28,8 +38,8 @@ fn sample(path: &Path, engine: &LocalEngine, name: &str, elapsed: f64) -> Value 
     let allocated = file.len();
     json!({
         "name":name, "ms":elapsed, "rss_kib":rss_kib(), "file_bytes":file.len(),
-        "allocated_bytes":allocated, "nodes":engine.graph().len(),
-        "generation":engine.head_generation()
+        "allocated_bytes":allocated, "nodes":nodes,
+        "generation":head
     })
 }
 
@@ -350,25 +360,53 @@ fn main() {
         _ => panic!("unknown edit mode"),
     };
     assert_eq!(path.exists(), mode != "setup");
+    let mut samples = vec![];
     let start = Instant::now();
     let mut engine = LocalEngine::open(path).unwrap();
     let open_ms = ms(start);
-    let mut samples = vec![];
+    if mode != "setup" {
+        let (name, count, expected) = match mode {
+            "verify" => ("reopen", nodes + 5 + 3 * bulk + n, 209),
+            "diagnose" => ("reopen", nodes + 20, 205),
+            _ => ("open", nodes, 205),
+        };
+        let head = engine.head_generation();
+        samples.push(sample_at(path, count, head, name, open_ms));
+        let first = Instant::now();
+        let value = engine.get(&output("bill", 0)).unwrap();
+        let first_ms = ms(first);
+        assert_eq!(value, Some(json!(expected)));
+        samples.push(sample_at(
+            path,
+            count,
+            head,
+            &format!("{name}_first"),
+            first_ms,
+        ));
+        let load = Instant::now();
+        let actual = engine.graph().len();
+        let full_ms = ms(load);
+        assert_eq!(count, actual);
+        samples.push(sample_at(
+            path,
+            count,
+            head,
+            &format!("{name}_graph"),
+            full_ms,
+        ));
+    }
     match mode {
         "setup" => samples = setup(&mut engine, path, n),
         "edits" => {
-            samples.push(sample(path, &engine, "open", open_ms));
             assert_eq!(engine.graph().len(), nodes);
             samples.extend(edits(&mut engine, path, n, bulk, write_mode));
         }
         "verify" => {
-            samples.push(sample(path, &engine, "reopen", open_ms));
             assert_eq!(engine.head_generation(), Some(write_mode.final_head()));
             assert_eq!(engine.graph().len(), nodes + 5 + 3 * bulk + n);
             check_bills(&engine, n, bulk + 1, 7);
         }
         "history" => {
-            samples.push(sample(path, &engine, "open", open_ms));
             assert_eq!(engine.head_generation(), Some(2));
             for i in 1..=20 {
                 samples.extend(apply(
@@ -386,7 +424,6 @@ fn main() {
         "diagnose" => {
             assert_eq!(engine.head_generation(), Some(22));
             assert_eq!(engine.graph().len(), nodes + 20);
-            samples.push(sample(path, &engine, "reopen", open_ms));
             check_bills(&engine, n, 0, 5);
             // Compare the cost of finding the dirty set with the full shared update.
             let input = setting_edit(write_mode, 20, 7);

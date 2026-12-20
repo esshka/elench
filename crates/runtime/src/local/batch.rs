@@ -52,15 +52,22 @@ impl LocalBatch {
 
     pub(super) fn with_edits(
         engine: &LocalEngine,
-        edits: Vec<(Key, Value)>,
+        edits: Vec<super::Edit>,
         require_clean: bool,
     ) -> Result<(Self, Vec<Key>), LocalError> {
         let mut batch = Self::new(engine);
         batch.require_clean = require_clean;
         batch.changed = !edits.is_empty();
         let mut changed = Vec::with_capacity(edits.len());
-        for (key, value) in edits {
-            batch.state.fact(&key, Data::Value(value), batch.time)?;
+        for super::Edit {
+            key,
+            value,
+            resolved,
+        } in edits
+        {
+            batch
+                .state
+                .fact(&key, Data::Value(value), batch.time, resolved)?;
             changed.push(key);
         }
         Ok((batch, changed))
@@ -117,7 +124,7 @@ impl LocalBatch {
         let id = if let Some(id) = self.state.current.get(&key) {
             *id
         } else {
-            self.state.fact(&key, default, self.time)?
+            self.state.fact(&key, default, self.time, None)?.0
         };
         self.track(id);
         let data = self.state.payload(id)?.data;
@@ -172,21 +179,27 @@ impl LocalBatch {
 
     fn flush(&mut self) -> Result<(), LocalError> {
         if !self.pending.is_empty() {
+            let first = self.state.graph.len();
             self.state.graph.replace_derived_batch(&mut self.pending)?;
-            self.state.current.replace_many(&mut self.replacements);
+            self.state
+                .current
+                .replace_many(first, &mut self.replacements);
         }
         Ok(())
     }
 
     fn current_output(&mut self, key: &Key) -> Result<Option<NodeId>, LocalError> {
-        let Some(&id) = self.state.current.get(key) else {
+        let Some(slot) = self.state.current.resolve(key) else {
+            return Ok(None);
+        };
+        let Some(id) = self.state.current.lookup(slot) else {
             return Ok(None);
         };
         // Pending targets are dirty until the group is published. A read
         // of any dirty result can introduce a dependency on this group.
         if !self.pending.is_empty() && self.state.is_dirty(id) {
             self.flush()?;
-            return Ok(self.state.current.get(key).copied());
+            return Ok(self.state.current.lookup(slot));
         }
         Ok(Some(id))
     }
@@ -309,7 +322,7 @@ impl LocalBatch {
             let index_key = self
                 .state
                 .current
-                .resolve(&key)
+                .output_key(target.position())
                 .ok_or(LocalError::InvalidStore)?;
             self.pending.push(item);
             self.replacements.push((index_key, id));
@@ -322,7 +335,7 @@ impl LocalBatch {
             if let Some(old) = old {
                 graph.add_edge(id, old, EdgeKind::Supersedes)?;
             }
-            self.state.current.insert(&key, id);
+            self.state.current.insert(&key, id, graph.len() - 1);
             id
         };
         self.changed = true;

@@ -9,6 +9,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **core**: Use `current_position` and `RecomputeTarget::position` for indexes that last only as long as the graph.
 - **core**: Use `OrderedIndex::get_borrowed` to look up a key without allocating an owned copy.
 - **core**: Use `EvidenceGraph::restore_owned` to move a snapshot into the graph when the caller no longer needs it.
 - **core**: Use `recompute_nodes` to read ordered dirty outputs directly and `borrow_changes_since` to serialize a tracked delta without copying node data.
@@ -24,6 +25,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **py**: `Engine.local(path)` opens a local store with document ingest, tracked Python calculations, recompute, context selection and rollback.
 
 ### Changed
+- **runtime**: Local edits and recompute reuse resolved key symbols. The public keys and stored node IDs stay the same.
 - **runtime**, **py**: Local indexes share repeated key strings in memory. Public keys, node IDs and stored generations stay unchanged.
 - **core**, **store**: Graph pages and index pages use less space. Opening a generation reuses the decoded node payloads. Existing files need no migration.
 - **runtime**, **py**: An edit with many readers builds the list of pending results without loading each result value.

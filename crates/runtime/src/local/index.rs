@@ -8,6 +8,8 @@ use super::{Key, NodeId};
 use elench_core::ordered_index::OrderedIndex;
 
 type Symbol = NonZeroU32;
+const PAGE: usize = 256;
+type OutputPage = [Option<(Symbol, Option<Symbol>)>; PAGE];
 
 #[derive(Clone, Default)]
 struct Pool {
@@ -40,7 +42,7 @@ impl Pool {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum IndexKey {
     Field(Symbol, Symbol, Symbol),
     Rows(Symbol),
@@ -53,6 +55,8 @@ pub(super) struct CurrentIndex {
     records: Pool,
     fields: Pool,
     entries: OrderedIndex<IndexKey, NodeId>,
+    // Positions are local to the graph. Only pages with outputs need slots.
+    outputs: Arc<Vec<Option<Arc<OutputPage>>>>,
 }
 
 impl CurrentIndex {
@@ -82,8 +86,8 @@ impl CurrentIndex {
         self.entries.get(&self.resolve(key)?)
     }
 
-    pub(super) fn insert(&mut self, key: &Key, id: NodeId) -> Option<NodeId> {
-        let key = match key {
+    pub(super) fn intern(&mut self, key: &Key) -> IndexKey {
+        match key {
             Key::Field {
                 document,
                 record,
@@ -98,11 +102,47 @@ impl CurrentIndex {
                 self.names.intern(name),
                 arg.as_ref().map(|arg| self.records.intern(arg)),
             ),
-        };
+        }
+    }
+
+    pub(super) fn lookup(&self, key: IndexKey) -> Option<NodeId> {
+        self.entries.get(&key).copied()
+    }
+
+    pub(super) fn output_key(&self, position: usize) -> Option<IndexKey> {
+        let page = self.outputs.get(position / PAGE)?.as_ref()?;
+        let (name, arg) = page[position % PAGE]?;
+        Some(IndexKey::Output(name, arg))
+    }
+
+    fn remember(&mut self, key: IndexKey, position: usize) {
+        if let IndexKey::Output(name, arg) = key {
+            let pages = Arc::make_mut(&mut self.outputs);
+            let i = position / PAGE;
+            if i >= pages.len() {
+                pages.resize(i + 1, None);
+            }
+            let page = pages[i].get_or_insert_with(|| Arc::new([None; PAGE]));
+            Arc::make_mut(page)[position % PAGE] = Some((name, arg));
+        }
+    }
+
+    pub(super) fn put(&mut self, key: IndexKey, id: NodeId, position: usize) -> Option<NodeId> {
+        self.remember(key, position);
         self.entries.insert(key, id)
     }
 
-    pub(super) fn replace_many(&mut self, updates: &mut Vec<(IndexKey, NodeId)>) {
+    pub(super) fn insert(&mut self, key: &Key, id: NodeId, position: usize) -> Option<NodeId> {
+        let key = self.intern(key);
+        self.put(key, id, position)
+    }
+
+    pub(super) fn replace_many(&mut self, first: usize, updates: &mut Vec<(IndexKey, NodeId)>) {
+        // The graph appends in calculation order. The index sorts the
+        // updates by key, so keep the position mapping before that sort.
+        for (offset, &(key, _)) in updates.iter().enumerate() {
+            self.remember(key, first + offset);
+        }
         self.entries.replace_many(updates);
     }
 
@@ -133,8 +173,8 @@ mod tests {
         for n in 0..300 {
             let id = n.to_string();
             let value = NodeId::from_bytes([1; 32]);
-            index.insert(&Key::field("data", &id, "amount"), value);
-            index.insert(&Key::output("data", Some(&id)), value);
+            index.insert(&Key::field("data", &id, "amount"), value, 2 * n);
+            index.insert(&Key::output("data", Some(&id)), value, 2 * n + 1);
         }
         assert_eq!(
             (index.names.count, index.records.count, index.fields.count),
@@ -146,6 +186,7 @@ mod tests {
         fork.insert(
             &Key::field("other", "extra", "note"),
             NodeId::from_bytes([2; 32]),
+            601,
         );
         assert_eq!(index.document_fields("other").count(), 0);
         assert_eq!(fork.document_fields("data").count(), 300);
@@ -174,7 +215,7 @@ mod tests {
         let mut index = CurrentIndex::default();
         for (i, k) in keys.iter().enumerate() {
             let id = NodeId::from_bytes([u8::try_from(i).unwrap(); 32]);
-            assert!(index.insert(k, id).is_none());
+            assert!(index.insert(k, id, i).is_none());
         }
         for (i, k) in keys.iter().enumerate() {
             assert_eq!(
@@ -182,5 +223,29 @@ mod tests {
                 u8::try_from(i).unwrap()
             );
         }
+    }
+
+    #[test]
+    fn positions_survive_copy_on_write_and_a_different_key_order() {
+        let mut index = CurrentIndex::default();
+        let first = Key::output("amount", Some("a"));
+        let second = Key::output("amount", Some("b"));
+        index.insert(&first, NodeId::from_bytes([1; 32]), PAGE - 1);
+        index.insert(&second, NodeId::from_bytes([2; 32]), PAGE);
+        let before = index.clone();
+        let a = index.resolve(&first).unwrap();
+        let b = index.resolve(&second).unwrap();
+        index.replace_many(
+            PAGE + 1,
+            &mut vec![
+                (b, NodeId::from_bytes([3; 32])),
+                (a, NodeId::from_bytes([4; 32])),
+            ],
+        );
+        assert_eq!(before.output_key(PAGE - 1), Some(a));
+        assert_eq!(before.output_key(PAGE + 1), None);
+        assert_eq!(index.output_key(PAGE + 1), Some(b));
+        assert_eq!(index.output_key(PAGE + 2), Some(a));
+        assert_eq!(index.lookup(a), Some(NodeId::from_bytes([4; 32])));
     }
 }

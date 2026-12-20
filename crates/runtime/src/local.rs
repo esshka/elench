@@ -15,7 +15,13 @@ use thiserror::Error;
 mod batch;
 mod index;
 pub use batch::LocalBatch;
-use index::CurrentIndex;
+use index::{CurrentIndex, IndexKey};
+
+struct Edit {
+    key: Key,
+    value: Value,
+    resolved: Option<IndexKey>,
+}
 #[cfg(test)]
 mod tests;
 
@@ -131,8 +137,10 @@ impl State {
                     if source == SOURCE => {}
                 _ => return Err(LocalError::InvalidStore),
             }
-            if !graph.is_superseded(id)? && current.insert(&payload.key, id).is_some() {
-                return Err(LocalError::InvalidStore);
+            if let Some(position) = graph.current_position(id)? {
+                if current.insert(&payload.key, id, position).is_some() {
+                    return Err(LocalError::InvalidStore);
+                }
             }
         }
         Ok(Self { graph, current })
@@ -143,21 +151,28 @@ impl State {
         Ok(serde_json::from_str(&node.text)?)
     }
 
-    fn fact(&mut self, key: &Key, data: Data, time: i64) -> Result<NodeId, LocalError> {
+    fn fact(
+        &mut self,
+        key: &Key,
+        data: Data,
+        time: i64,
+        resolved: Option<IndexKey>,
+    ) -> Result<(NodeId, bool), LocalError> {
+        let slot = resolved.unwrap_or_else(|| self.current.intern(key));
         let text = serde_json::to_string(&Payload {
             key: key.clone(),
             data,
         })?;
-        if let Some(&id) = self.current.get(key) {
+        if let Some(id) = self.current.lookup(slot) {
             if self.graph.get(id).is_some_and(|old| old.text == text) {
-                return Ok(id);
+                return Ok((id, false));
             }
         }
         let id = self.graph.insert_fact(text, SOURCE, time, 1.0)?;
-        if let Some(old) = self.current.insert(key, id) {
+        if let Some(old) = self.current.put(slot, id, self.graph.len() - 1) {
             self.graph.add_edge(id, old, EdgeKind::Supersedes)?;
         }
-        Ok(id)
+        Ok((id, true))
     }
 
     fn dirty(&self) -> Result<Vec<Key>, LocalError> {
@@ -196,8 +211,7 @@ impl State {
         }
         let mut changed = vec![];
         for (key, value) in cells {
-            let old = self.current.get(&key).copied();
-            if Some(self.fact(&key, value, time)?) != old {
+            if self.fact(&key, value, time, None)?.1 {
                 changed.push(key);
             }
         }
@@ -416,11 +430,7 @@ impl LocalEngine {
         LocalBatch::with_edits(self, self.patch_edits(document, records)?, true)
     }
 
-    fn patch_edits(
-        &self,
-        document: &str,
-        records: Records,
-    ) -> Result<Vec<(Key, Value)>, LocalError> {
+    fn patch_edits(&self, document: &str, records: Records) -> Result<Vec<Edit>, LocalError> {
         let rows = Key::rows(document);
         if self.state.current.get(&rows).is_none() {
             return Err(LocalError::Invalid("unknown document"));
@@ -441,13 +451,18 @@ impl LocalEngine {
                 let key = Key::field(document, &record, &field);
                 // A present field proves membership. An absence marker can
                 // also belong to a removed record. Check the ID list then.
-                if let Some(current) = self.get(&key)? {
+                let resolved = self.state.current.resolve(&key);
+                if let Some(current) = self.get_resolved(resolved)? {
                     exists = true;
                     if current == value {
                         continue;
                     }
                 }
-                edits.push((key, value));
+                edits.push(Edit {
+                    key,
+                    value,
+                    resolved,
+                });
             }
             if !exists {
                 if membership.is_none() {
@@ -488,7 +503,11 @@ impl LocalEngine {
 
     /// Return only clean, current values. A missing field has no value.
     pub fn get(&self, key: &Key) -> Result<Option<Value>, LocalError> {
-        let Some(&id) = self.state.current.get(key) else {
+        self.get_resolved(self.state.current.resolve(key))
+    }
+
+    fn get_resolved(&self, key: Option<IndexKey>) -> Result<Option<Value>, LocalError> {
+        let Some(id) = key.and_then(|k| self.state.current.lookup(k)) else {
             return Ok(None);
         };
         if self.state.is_dirty(id) {

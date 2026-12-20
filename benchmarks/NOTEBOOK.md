@@ -2696,3 +2696,42 @@ pairs):
 
 Thus no limit of these three questions separates the two groups. The answers
 are in `analysis/owner_probe.json`.
+
+### A second round with new questions (2026-12-20)
+
+The `same` question of round 1 was too general: Jev gave 0.64 to 0.88 for
+the user against a person with a name. Round 2 has three new questions, in
+the same requests as `engine` and `owner`:
+
+- `named`: the wording `owner`, with one more sentence in `supersedes` and
+  in `unrelated`: the user and a person with a name are different persons.
+- `person`: a Noul. Is the old statement about the same person as the new
+  one? Its two criteria give the user against a person with a name as an
+  example.
+- `subject`: a Choice of three. The old statement is about the same person
+  and thing, about a different person, or about a different thing of the
+  same person. The gate is the probability of the first one.
+
+`person` and `subject` are gates for `engine`, `owner` and `named`. A limit
+of a gate is one of 0.50, 0.60, 0.70, 0.80, 0.90 and 0.95.
+
+**How a limit is selected, written before the first paid call.** A hash of
+the new statement puts each pair into one of two halves. On the first half,
+a gate gets the limit with the fewest wrong edges to a different person,
+with a loss of one update at most in the generated pairs and in the
+LongMemEval user facts. With two equal limits, the lower one. If no limit
+does this, the gate is not scored for that Choice.
+
+**What counts, written before the first paid call.** The result is on the
+held-out half only: 94 updates and 282 pairs with a different person of the
+generated suite, 16 updates of LongMemEval user facts. A variant is a
+candidate for the engine only if each condition is true, against `engine`:
+
+1. It removes 90 % or more of the wrong edges to a different person.
+2. It finds 93 or more of the 94 updates of the generated pairs.
+3. It finds the updates of LongMemEval user facts that `engine` finds, with
+   a loss of 1 at most.
+4. It has no more wrong edges than `engine` in each other group of pairs.
+
+241 requests, about 1,020,000 tokens. If two variants are candidates, the
+report gives the two, and the selection is a decision for the engine plan.

@@ -390,3 +390,41 @@ def test_the_owner_probe_asks_the_two_choices_and_the_noul_in_one_request():
     assert (person["engine (prompts-3)"], person["owner"], person["engine, same >= 0.50"]) == (person["of"], person["of"], 0)
     found = lines["generated: the value before", "updates found"]
     assert found["engine, same >= 0.30"] == found["owner, same >= 0.50"] == found["of"]
+
+
+def test_the_second_round_of_the_owner_probe_selects_each_limit_on_one_half():
+    rows = owner_probe.pairs()
+    half = sum(map(owner_probe.held_out, rows))
+    assert 400 < half < 600 and {owner_probe.held_out(row) for row in rows if row["new"] == rows[0]["new"]} == {owner_probe.held_out(rows[0])}
+    body = owner_probe.body("new", ["old"], owner_probe.ROUNDS[2])
+    assert sorted(body["questions"]) == ["0/engine", "0/named", "0/owner", "0/person", "0/subject"]
+    assert set(body["questions"]["0/subject"]["criteria"]) == {"same", "other_person", "other_thing"}
+    assert "a person with a name" in body["questions"]["0/named"]["criteria"]["unrelated"]
+
+    # A fake Jev: each Choice says `supersedes`, and the two gates know the user.
+    def post(body, sort_keys):
+        answer = {}
+        for name, asked in body["questions"].items():
+            same = 0.9 if "the user" in asked["instructions"]["existing_statement"].lower() else 0.1
+            kind = name.split("/")[1]
+            if kind == "person":
+                answer[name] = {"noul": same}
+            elif kind == "subject":
+                answer[name] = {"probabilities": {"same": same, "other_person": 1 - same, "other_thing": 0.0}}
+            else:
+                answer[name] = {"probabilities": {"supersedes": 0.95, "contradicts": 0.0}}
+        return answer
+
+    rows = owner_probe.run([row for row in rows if row["set"].startswith("generated")], post, owner_probe.ROUNDS[2])
+    assert rows[0]["answer"]["subject"] == 0.9 and rows[1]["answer"]["person"] == 0.1
+    tune = [row for row in rows if not owner_probe.held_out(row)]
+    # Each limit to 0.90 removes each wrong edge and keeps each update: the lowest one.
+    assert owner_probe.select(tune, "engine", "person") == 0.5
+    # A gate that loses two updates or more at each limit gets no limit.
+    assert owner_probe.select([dict(row, answer=row["answer"] | {"person": 0.0}) for row in tune], "engine", "person") is None
+    lines = {(line["pairs"], line["value"]): line for line in owner_probe.score_2(rows)}
+    person = lines["generated: a different person", "wrong edges"]
+    assert person["of"] == sum(owner_probe.held_out(row) and row["set"] == owner_probe.PERSON for row in rows)
+    assert (person["engine"], person["engine, person >= 0.50"], person["named, subject >= 0.50"]) == (person["of"], 0, 0)
+    found = lines["generated: the value before", "updates found"]
+    assert found["owner, person >= 0.50"] == found["of"]

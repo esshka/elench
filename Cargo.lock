@@ -306,6 +306,7 @@ dependencies = [
  "blake3",
  "petgraph",
  "serde",
+ "smallvec",
  "thiserror",
 ]
 

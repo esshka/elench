@@ -6,6 +6,8 @@ mod graph;
 mod id;
 mod lock;
 mod node;
+#[doc(hidden)]
+pub mod ordered_index;
 
 pub use bandit::{
     BanditError, NEUTRAL_REWARD, RewardEstimator, RuleStats, leave_out_reward, probe_group_size,

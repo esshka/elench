@@ -1,14 +1,15 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::sync::Arc;
 
-use petgraph::Direction;
-use petgraph::graph::{DiGraph, NodeIndex};
-use petgraph::visit::EdgeRef;
+use petgraph::graph::NodeIndex;
 use thiserror::Error;
 
 use crate::bandit::{BanditError, RewardEstimator, RuleStats};
 use crate::id::NodeId;
 use crate::node::{EdgeKind, Node, NodeKind};
+use crate::ordered_index::OrderedIndex;
 
+mod pages;
 mod queries;
 mod snapshot;
 
@@ -47,16 +48,11 @@ pub enum GraphError {
 /// Nodes with typed edges. A call that returns an error does not change the graph.
 #[derive(Clone, Debug, Default)]
 pub struct EvidenceGraph {
-    graph: DiGraph<Node, EdgeKind>,
-    index: BTreeMap<NodeId, NodeIndex>,
-    /// The id of each node, by its position in `graph`. An id is a hash of the node
-    /// content, so it is calculated one time. No node is removed, so a position stays.
-    ids: Vec<NodeId>,
-    /// A Supersedes edge is permanent. Rebuild these flags through link on restore.
-    superseded: Vec<bool>,
+    graph: pages::Pages,
+    index: OrderedIndex<NodeId, NodeIndex>,
     // Clones share the baseline but have separate sets of modified nodes.
     base: Option<GraphBase>,
-    changed: BTreeSet<NodeIndex>,
+    changed: Arc<BTreeSet<NodeIndex>>,
 }
 
 impl EvidenceGraph {
@@ -67,12 +63,12 @@ impl EvidenceGraph {
 
     #[must_use]
     pub fn len(&self) -> usize {
-        self.index.len()
+        self.graph.len()
     }
 
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.index.is_empty()
+        self.len() == 0
     }
 
     #[must_use]
@@ -128,7 +124,7 @@ impl EvidenceGraph {
             text: text.into(),
             kind: NodeKind::DerivedMemory { timestamp, dirty },
         })?;
-        let ix = self.index[&id];
+        let ix = self.ix(id)?;
         for &dep in deps.values() {
             self.graph.add_edge(ix, dep, EdgeKind::DependsOn);
         }
@@ -188,16 +184,7 @@ impl EvidenceGraph {
         }
 
         self.touch(ix);
-        // Only the edges of this node are examined. A removal moves a different edge
-        // to the free position, so the next edge is searched again after each removal.
-        while let Some(edge) = self
-            .graph
-            .edges(ix)
-            .find(|edge| *edge.weight() == EdgeKind::DependsOn)
-            .map(|edge| edge.id())
-        {
-            self.graph.remove_edge(edge);
-        }
+        self.graph.remove_manifest(ix);
         for &dep in deps.values() {
             self.graph.add_edge(ix, dep, EdgeKind::DependsOn);
         }
@@ -234,9 +221,6 @@ impl EvidenceGraph {
         }
         self.graph.add_edge(a, b, kind);
         self.touch(a);
-        if kind == EdgeKind::Supersedes {
-            self.superseded[b.index()] = true;
-        }
         Ok(Some((a, b)))
     }
 
@@ -252,27 +236,28 @@ impl EvidenceGraph {
     #[must_use]
     pub fn edges(&self) -> BTreeSet<(NodeId, NodeId, EdgeKind)> {
         self.graph
-            .edge_references()
-            .map(|edge| {
-                let (from, to) = (self.id_of(edge.source()), self.id_of(edge.target()));
-                (from, to, *edge.weight())
-            })
+            .node_indices()
+            .flat_map(|ix| self.outgoing(ix))
             .collect()
     }
 
-    /// The edges that start or end at the node, as `(from, to, kind)`, sorted. The cost
-    /// is the number of these edges, not the size of the graph.
+    fn outgoing(&self, ix: NodeIndex) -> impl Iterator<Item = (NodeId, NodeId, EdgeKind)> + '_ {
+        let id = self.id_of(ix);
+        self.graph
+            .outgoing(ix)
+            .iter()
+            .map(move |&(to, kind)| (id, self.id_of(to), kind))
+    }
+
+    /// The edges that start or end at this node, sorted.
     pub fn edges_of(&self, id: NodeId) -> Result<Vec<(NodeId, NodeId, EdgeKind)>, GraphError> {
         let ix = self.ix(id)?;
-        let outgoing = self.graph.edges_directed(ix, Direction::Outgoing);
-        let incoming = self.graph.edges_directed(ix, Direction::Incoming);
-        let mut edges: Vec<(NodeId, NodeId, EdgeKind)> = outgoing
-            .chain(incoming)
-            .map(|edge| {
-                let (from, to) = (self.id_of(edge.source()), self.id_of(edge.target()));
-                (from, to, *edge.weight())
-            })
-            .collect();
+        let incoming = self
+            .graph
+            .incoming(ix)
+            .iter()
+            .map(|&(from, kind)| (self.id_of(from), id, kind));
+        let mut edges: Vec<_> = self.outgoing(ix).chain(incoming).collect();
         edges.sort_unstable();
         Ok(edges)
     }
@@ -288,16 +273,13 @@ impl EvidenceGraph {
     /// The ids of all dirty derived memories, sorted.
     #[must_use]
     pub fn dirty(&self) -> Vec<NodeId> {
-        self.index
-            .iter()
-            .filter(|&(_, &ix)| {
-                matches!(
-                    self.graph[ix].kind,
-                    NodeKind::DerivedMemory { dirty: true, .. }
-                )
-            })
-            .map(|(&id, _)| id)
-            .collect()
+        let mut ids: Vec<_> = self
+            .graph
+            .dirty_indices()
+            .map(|ix| self.id_of(ix))
+            .collect();
+        ids.sort_unstable();
+        ids
     }
 
     /// Refuses while a dependency is dirty or superseded: replace the manifest or clear
@@ -318,8 +300,8 @@ impl EvidenceGraph {
                 dependency,
             });
         }
-        if let NodeKind::DerivedMemory { dirty, .. } = &mut self.graph[ix].kind {
-            *dirty = false;
+        if self.is_dirty(ix) {
+            self.graph.set_dirty(ix, false);
             self.touch(ix);
         }
         Ok(())
@@ -369,7 +351,7 @@ impl EvidenceGraph {
 
     fn touch(&mut self, ix: NodeIndex) {
         if self.base.is_some() {
-            self.changed.insert(ix);
+            Arc::make_mut(&mut self.changed).insert(ix);
         }
     }
 
@@ -378,16 +360,14 @@ impl EvidenceGraph {
         if self.index.contains_key(&id) {
             return Err(GraphError::DuplicateNode(id));
         }
-        let ix = self.graph.add_node(node);
+        let ix = self.graph.push(id, node);
         self.index.insert(id, ix);
         self.touch(ix);
-        self.ids.push(id);
-        self.superseded.push(false);
         Ok(id)
     }
 
     fn id_of(&self, ix: NodeIndex) -> NodeId {
-        self.ids[ix.index()]
+        self.graph.id(ix)
     }
 
     fn ix(&self, id: NodeId) -> Result<NodeIndex, GraphError> {
@@ -412,20 +392,18 @@ impl EvidenceGraph {
     }
 
     fn connects(&self, a: NodeIndex, b: NodeIndex, kind: EdgeKind) -> bool {
-        self.graph
-            .edges_connecting(a, b)
-            .any(|edge| *edge.weight() == kind)
+        self.graph.outgoing(a).contains(&(b, kind))
     }
 
     fn dependencies(&self, ix: NodeIndex) -> impl Iterator<Item = NodeIndex> + '_ {
         self.graph
-            .edges(ix)
-            .filter(|edge| *edge.weight() == EdgeKind::DependsOn)
-            .map(|edge| edge.target())
+            .outgoing(ix)
+            .iter()
+            .filter_map(|&(to, kind)| (kind == EdgeKind::DependsOn).then_some(to))
     }
 
     fn is_stale(&self, ix: NodeIndex) -> bool {
-        self.superseded[ix.index()]
+        self.graph.superseded(ix)
             || matches!(
                 self.graph[ix].kind,
                 NodeKind::DerivedMemory { dirty: true, .. }
@@ -437,9 +415,9 @@ impl EvidenceGraph {
         let mut seen = BTreeSet::new();
         let mut queue = VecDeque::from([start]);
         while let Some(ix) = queue.pop_front() {
-            for edge in self.graph.edges_directed(ix, Direction::Incoming) {
-                if *edge.weight() == kind && seen.insert(edge.source()) {
-                    queue.push_back(edge.source());
+            for &(from, relation) in self.graph.incoming(ix) {
+                if relation == kind && seen.insert(from) {
+                    queue.push_back(from);
                 }
             }
         }
@@ -449,12 +427,10 @@ impl EvidenceGraph {
     fn mark_dirty(&mut self, nodes: BTreeSet<NodeIndex>) -> Vec<NodeId> {
         let mut marked = Vec::new();
         for ix in nodes {
-            if let NodeKind::DerivedMemory { dirty, .. } = &mut self.graph[ix].kind {
-                if !*dirty {
-                    *dirty = true;
-                    self.touch(ix);
-                    marked.push(self.ids[ix.index()]);
-                }
+            if self.is_derived(ix) && !self.is_dirty(ix) {
+                self.graph.set_dirty(ix, true);
+                self.touch(ix);
+                marked.push(self.id_of(ix));
             }
         }
         marked.sort_unstable();

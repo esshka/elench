@@ -37,10 +37,12 @@ fn the_same_edge_is_added_only_one_time() {
 
     graph.add_edge(a, b, EdgeKind::Supports).unwrap();
     graph.add_edge(a, b, EdgeKind::Supports).unwrap();
-    assert_eq!(graph.graph.edge_count(), 1);
+    assert_eq!(graph.edges_of(a).unwrap().len(), 1);
+    assert_eq!(graph.edges_of(b).unwrap().len(), 1);
 
     graph.add_edge(a, b, EdgeKind::Contradicts).unwrap();
-    assert_eq!(graph.graph.edge_count(), 2);
+    assert_eq!(graph.edges_of(a).unwrap().len(), 2);
+    assert_eq!(graph.edges_of(b).unwrap().len(), 2);
 }
 
 #[test]

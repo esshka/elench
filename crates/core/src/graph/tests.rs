@@ -1,5 +1,5 @@
 use petgraph::algo::is_cyclic_directed;
-use petgraph::visit::EdgeFiltered;
+use petgraph::graphmap::DiGraphMap;
 
 use super::*;
 
@@ -34,6 +34,11 @@ fn is_dirty(graph: &EvidenceGraph, id: NodeId) -> bool {
 
 // A second, independent check of the invariant: the insert path uses its own reachability walk.
 fn is_acyclic(graph: &EvidenceGraph, kind: EdgeKind) -> bool {
-    let of_kind = EdgeFiltered::from_fn(&graph.graph, |edge| *edge.weight() == kind);
+    let of_kind = DiGraphMap::<NodeId, ()>::from_edges(
+        graph
+            .edges()
+            .into_iter()
+            .filter_map(|(a, b, k)| (k == kind).then_some((a, b))),
+    );
     !is_cyclic_directed(&of_kind)
 }

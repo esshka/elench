@@ -27,6 +27,7 @@ reqwest = { version = "0.13", default-features = false, features = ["http2", "js
 rustsat = "0.7"
 rustsat-cadical = "0.7"
 serde = { version = "1", features = ["derive"] }
+smallvec = "1.16"
 serde_json = "1"
 tempfile = "3"
 thiserror = "2"

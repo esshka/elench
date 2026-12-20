@@ -323,3 +323,42 @@ fn insertion_order_does_not_change_the_outputs() {
     assert_eq!(plain.manifest(d3), flipped.manifest(d3));
     assert_eq!(plain.edges(), flipped.edges());
 }
+
+#[test]
+fn dirty_masks_and_adjacency_are_isolated_across_versions() {
+    let mut original = EvidenceGraph::new();
+    let source = fact(&mut original, "source");
+    let other = fact(&mut original, "other");
+    let keys: Vec<_> = (0..140)
+        .map(|i| derived(&mut original, &format!("node {i}"), &[source]))
+        .collect();
+    let before = original.snapshot();
+    let base = original.track_changes();
+    let mut fork = original.clone();
+    let replacement = fact(&mut fork, "replacement");
+    supersede(&mut fork, replacement, source);
+    let mut clean = fork.clone();
+    for &key in &keys {
+        clean.replace_manifest(key, &[other]).unwrap();
+        clean.clear_dirty(key).unwrap();
+    }
+    assert_eq!(fork.dirty(), sorted(keys.clone()));
+    assert_eq!(fork.recompute_order(), sorted(keys.clone()));
+    assert!(clean.dirty().is_empty());
+    assert!(original.dirty().is_empty());
+    assert_eq!(original.snapshot(), before);
+    assert!(original.changes_since(&base).unwrap().nodes.is_empty());
+    assert_eq!(
+        fork.changes_since(&base).unwrap().nodes.len(),
+        keys.len() + 1
+    );
+    assert_eq!(fork.edges_of(source).unwrap().len(), keys.len() + 1);
+    assert_eq!(clean.edges_of(source).unwrap().len(), 1);
+    assert_eq!(clean.edges_of(other).unwrap().len(), keys.len());
+    let mut reopened = EvidenceGraph::restore(&fork.snapshot()).unwrap();
+    assert_eq!(reopened.dirty(), fork.dirty());
+    reopened.replace_manifest(keys[63], &[other]).unwrap();
+    reopened.clear_dirty(keys[63]).unwrap();
+    assert_eq!(reopened.dirty().len(), keys.len() - 1);
+    assert_eq!(fork.dirty().len(), keys.len());
+}

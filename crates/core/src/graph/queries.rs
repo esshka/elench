@@ -1,7 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use petgraph::graph::NodeIndex;
-use petgraph::visit::EdgeRef;
 
 use super::{EvidenceGraph, GraphError};
 use crate::id::NodeId;
@@ -41,9 +40,9 @@ impl EvidenceGraph {
             }
             let mut next = Vec::new();
             for ix in level {
-                for edge in self.graph.edges(ix) {
-                    if *edge.weight() == EdgeKind::Supersedes && found.insert(edge.target()) {
-                        next.push(edge.target());
+                for &(target, kind) in self.graph.outgoing(ix) {
+                    if kind == EdgeKind::Supersedes && found.insert(target) {
+                        next.push(target);
                     }
                 }
             }
@@ -65,8 +64,8 @@ impl EvidenceGraph {
         let mut users = BTreeMap::<NodeIndex, Vec<NodeIndex>>::new();
         let mut waiting = BTreeMap::new();
         let mut level = Vec::new();
-        for ix in self.graph.node_indices() {
-            if !self.is_dirty(ix) || self.superseded(ix) {
+        for ix in self.graph.dirty_indices() {
+            if self.superseded(ix) {
                 continue;
             }
             let mut count = 0_usize;
@@ -125,7 +124,7 @@ impl EvidenceGraph {
         order
     }
 
-    fn is_dirty(&self, ix: NodeIndex) -> bool {
+    pub(super) fn is_dirty(&self, ix: NodeIndex) -> bool {
         matches!(
             self.graph[ix].kind,
             NodeKind::DerivedMemory { dirty: true, .. }
@@ -133,7 +132,7 @@ impl EvidenceGraph {
     }
 
     fn superseded(&self, ix: NodeIndex) -> bool {
-        self.superseded[ix.index()]
+        self.graph.superseded(ix)
     }
 
     fn latest_of(&self, ix: NodeIndex) -> BTreeSet<NodeIndex> {

@@ -3599,3 +3599,66 @@ with 6,400 checked values. The scale test excludes file parsing, Python
 conversion and context selection. A single price edit still supplies
 the entire orders document. Testing a field update API is the next
 step for that workload.
+
+## Partial updates and copy-on-write
+
+[Commands](README.md#local-engine-scale) and
+[measurements](analysis/patch_cow.json). The release worker uses the same
+orders, common fee and five trials as the previous scale test. We ran the
+main workload and the 20-write history at each size on the same Apple M1
+Max with 32 GiB RAM. Before is a new full-document run at `b13493c`.
+The two columns for `c3ec25a` show full snapshots and patches on the same
+build. The last two columns repeat both workloads with copy-on-write
+(COW) pages in the graph and indexes. All runs start with full loads.
+
+### 10,000 initial nodes
+
+| Median | Before | Full | Patch | COW full | COW patch |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Initial build, ms | 53.28 | 56.11 | 54.11 | 47.03 | 47.23 |
+| One price, write only, ms | 16.13 | 16.27 | 6.44 | 14.72 | 5.08 |
+| One price, total, ms | 23.05 | 23.54 | 12.79 | 19.58 | 10.11 |
+| 20 prices, total, ms | 23.70 | 23.49 | 12.29 | 19.20 | 10.53 |
+| Common fee, total, ms | 29.34 | 29.24 | 28.81 | 28.86 | 27.90 |
+| One unused setting in the history test, ms | 6.40 | 6.35 | 6.25 | 4.54 | 4.63 |
+| Reopen after mixed edits, ms | 38.10 | 37.69 | 38.99 | 39.86 | 40.39 |
+| Peak RSS during mixed edits, MiB | 34.95 | 34.48 | 29.67 | 29.70 | 26.67 |
+| Peak RSS during history writes, MiB | 31.53 | 28.78 | 29.31 | 20.09 | 20.06 |
+
+### 100,000 initial nodes
+
+| Median | Before | Full | Patch | COW full | COW patch |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Initial build, ms | 453.93 | 444.34 | 444.10 | 356.85 | 361.15 |
+| One price, write only, ms | 166.05 | 162.67 | 25.32 | 146.77 | 5.48 |
+| One price, total, ms | 188.83 | 187.63 | 45.49 | 151.68 | 10.09 |
+| 200 prices, total, ms | 178.26 | 178.72 | 44.86 | 159.60 | 19.03 |
+| Common fee, total, ms | 188.81 | 187.57 | 184.56 | 203.25 | 193.32 |
+| One unused setting in the history test, ms | 20.71 | 22.00 | 20.32 | 5.23 | 4.66 |
+| Reopen after mixed edits, ms | 339.36 | 338.03 | 340.39 | 350.77 | 361.96 |
+| Peak RSS during mixed edits, MiB | 251.64 | 250.66 | 219.09 | 219.02 | 192.36 |
+| Peak RSS during history writes, MiB | 237.16 | 231.22 | 223.86 | 124.14 | 124.08 |
+
+Totals include ingest and refresh. The median uses the total of each
+trial. Each price change invalidates two outputs. On 100K nodes, sending
+one price instead of all 19,999 orders reduced total time by a factor of
+4.12 on the patch build. Sharing graph pages then reduced it by another
+factor of 4.51. Individual final trials ranged from 9.25 to 11.07 ms.
+Creating a batch for that refresh took less than 0.001 ms with COW.
+The cost of copying changed pages is part of the writes and calculations.
+
+The common fee invalidates 19,999 bills. A first COW implementation
+searched the last key of distant pages and took 220.02 ms with patches.
+Keeping page boundaries together reduced the median to 193.32 ms.
+This is still 2.4% above the original run. Trial ranges overlap.
+Reopen time also increased. Retained file allocation after reopening
+was unchanged across builds. For 10K and 100K respectively it was
+5 and 56 MiB after mixed edits, and 4 and 48.07 MiB after 20 writes.
+
+The worker checked dirty counts, generation numbers and all bill values.
+An additional test compares the entire graph and parent ID for each of
+nine generations from full and partial writes at 1,000 nodes. The
+in-memory tests check page sharing, independent changes to both ends of
+an edge and dirty flags across page boundaries. The public API replay
+also checks document formats, rollback and dependencies. Timings exclude
+file parsing, input construction, Python conversion and context selection.

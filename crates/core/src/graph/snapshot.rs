@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use petgraph::visit::EdgeRef;
 use serde::{Deserialize, Serialize};
 
 use super::{EvidenceGraph, GraphError};
@@ -26,7 +25,7 @@ impl EvidenceGraph {
     pub fn track_changes(&mut self) -> GraphBase {
         let base = GraphBase(Arc::new(()));
         self.base = Some(base.clone());
-        self.changed.clear();
+        self.changed = Arc::default();
         base
     }
 
@@ -43,11 +42,7 @@ impl EvidenceGraph {
         let mut nodes = Vec::with_capacity(indices.len());
         for ix in indices {
             nodes.push(self.graph[ix].clone());
-            edges.extend(
-                self.graph
-                    .edges(ix)
-                    .map(|e| (self.id_of(ix), self.id_of(e.target()), *e.weight())),
-            );
+            edges.extend(self.outgoing(ix));
         }
         edges.sort_unstable();
         Some(GraphSnapshot { nodes, edges })

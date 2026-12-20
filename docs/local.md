@@ -198,5 +198,12 @@ fn run() -> Result<(), LocalError> {
 A batch belongs to the state from which it started. A write or rollback
 makes outstanding batches stale. Drop a batch to discard it. The engine
 reconstructs the current index from the graph when it opens a generation.
-It keeps the full graph in memory and copies it for a write. This mode
-does not infer relations from arbitrary prose or monitor files for changes.
+It keeps the graph in memory. A batch shares pages with the original
+graph and the current record index. The first write copies the page
+directory and affected pages. A graph page holds up to 64 nodes, their
+links and a mask of dirty nodes. Node payloads stay shared until edited.
+The ordered indexes use sorted pages of up to 128 entries. Changes to
+a shared input with many readers can still touch most graph pages.
+These in-memory pages do not change stored snapshots or delta records.
+This mode does not infer relations from arbitrary prose or monitor files
+for changes.

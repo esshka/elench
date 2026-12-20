@@ -16,6 +16,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **py**: `Engine.local(path)` opens a local store with document ingest, tracked Python calculations, recompute, context selection and rollback.
 
 ### Changed
+- **core**, **runtime**: Graph clones and local batches share unchanged pages in memory. Existing stores need no migration.
 - **core**: Shared inputs and long dependency chains take less work to order for recompute. The order stays the same.
 - **FORMAT** **store**: New generations can use version 3 deltas. Version 2 checkpoints and the API cache stay valid. Use this release or later to read deltas. Keep a copy before upgrading if you need an older reader.
 - **BREAKING** **runtime**: The oracle engine rejects a local store. Add a case for `EngineError::LocalStore` to exhaustive matches and open that file with `LocalEngine`.

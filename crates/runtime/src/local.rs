@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 
+use elench_core::ordered_index::OrderedIndex;
 use elench_core::{EdgeKind, EvidenceGraph, NodeId, NodeKind};
 use elench_solver::{SolveError, solve};
 use elench_store::{Store, StoreError};
@@ -102,7 +103,7 @@ struct Payload {
 #[derive(Clone, Default)]
 struct State {
     graph: EvidenceGraph,
-    current: BTreeMap<Key, NodeId>,
+    current: OrderedIndex<Key, NodeId>,
 }
 
 impl State {
@@ -114,7 +115,7 @@ impl State {
     }
 
     fn restore(graph: EvidenceGraph) -> Result<Self, LocalError> {
-        let mut current = BTreeMap::new();
+        let mut current = OrderedIndex::default();
         for (id, node) in graph.nodes() {
             let payload: Payload =
                 serde_json::from_str(&node.text).map_err(|_| LocalError::InvalidStore)?;

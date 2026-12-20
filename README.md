@@ -142,7 +142,7 @@ elench/
 
 | Crate | Primary dependencies |
 | --- | --- |
-| `elench-core` | `blake3`, `petgraph`, `serde` |
+| `elench-core` | `blake3`, `petgraph`, `serde`, `smallvec` |
 | `elench-solver` | `rustsat`, `rustsat-cadical` |
 | `elench-store` | `redb`, `postcard` |
 | `elench-runtime` | `tokio`, `reqwest`, `governor`, `futures` |
@@ -780,7 +780,7 @@ computer:
   memory that `recompute` makes gets none, so a contradiction with it is not
   found.
 - **Retained history.** Checkpoints and deltas stay in the file after
-  rollback. The engine still copies the current graph in memory for a write.
+  rollback. Graph versions share memory pages until a write changes them.
 - **Cache writes in async code.** Each cache write blocks its thread for about
   6 ms.
 - **Token estimate.** The context budget counts four characters as one token

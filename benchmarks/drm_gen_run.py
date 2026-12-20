@@ -29,12 +29,15 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import common  # noqa: E402
 import drm_gen  # noqa: E402
+import gdv_arms  # noqa: E402
 import results  # noqa: E402
 
 MODES = ("full", "rag", "elench", "elench-missing-edge", "elench-agent-manifest")
 QUESTIONS = (("source", "source_question"), ("derived", "derived_question"))
 # The kinds where the new value changes the answer about the last conclusion.
 GAP_KINDS = ("update", "multi-update")
+# The pairs of modes that a result file compares.
+PAIRS = (("elench", "rag"), ("elench-agent-manifest", "rag"), ("elench", "elench-agent-manifest"))
 # The numbers of one update that a row adds for all updates of its scenario.
 COUNTS = ("supersedes_to_distractor", "supersedes_to_other_fact", "dirtied", "replaced", "kept", "unchanged", "rebuilds_distractors")
 NOTES = "Each scenario has two questions. `gold_retrieved`: the newest value is in the context. `stale`: an old conclusion of the chain is in the context."
@@ -282,6 +285,21 @@ def cells(rows, modes):
     return out
 
 
+def comparisons(rows):
+    """For each pair of modes, the paired difference of the correct answers about the
+    last conclusion, for the scenarios of `GAP_KINDS` that the two modes have."""
+    scores = {}
+    for row in rows:
+        if row["kind"] in GAP_KINDS and "error" not in row:
+            scores.setdefault(row["mode"], {})[row["id"]] = float(row["derived"]["correct"])
+    out = {}
+    for first, second in PAIRS:
+        ids = sorted(set(scores.get(first, {})) & set(scores.get(second, {})))
+        if len(ids) > 1:
+            out[f"{first} minus {second}"] = gdv_arms.paired([scores[first][one] for one in ids], [scores[second][one] for one in ids])
+    return out
+
+
 def result(rows, total, by_cell, meta):
     """The result file of `results.py`. A mode that does not use a scenario has `None`
     for its questions."""
@@ -310,7 +328,7 @@ def result(rows, total, by_cell, meta):
             "tokens": column("context_tokens"),
             "turns": [None] * len(ids),
         }
-    return {"meta": meta, "arms": arms, "per_question": {"ids": ids, "arms": columns}}
+    return {"meta": meta, "arms": arms, "per_question": {"ids": ids, "arms": columns}, "comparisons": comparisons(rows)}
 
 
 def estimate(scenarios, modes, distractors):
@@ -408,6 +426,8 @@ def main():
     for lines in (total, by_cell):
         print("\n" + common.table(lines, list(lines[0])))
     common.usage_report(started, [reader, judge, agent], cache)
+    for name, line in comparisons(rows).items():
+        print(f"{name}: {line['mean']:+.3f}, 95 % interval {line['interval_95']}, {line['higher']} higher, {line['lower']} lower, {line['inputs']} scenarios")
     for row in rows:
         if "error" in row:
             print(f"ERROR {row['id']} {row['mode']}: {row['error']}")

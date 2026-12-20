@@ -297,7 +297,7 @@ def test_an_empty_selection_of_the_model_is_an_error_row(tmp_path):
 def test_the_tables_and_the_result_file_have_each_mode(tmp_path, monkeypatch):
     monkeypatch.setattr(results, "RESULTS", tmp_path)
     rows = []
-    for number, kind in enumerate(("update", "cosmetic", "control")):
+    for number, kind in enumerate(("update", "multi-update", "cosmetic", "control")):
         folder = tmp_path / str(number)
         folder.mkdir()
         rows += run(folder, first(kind)).__getitem__(0).values()
@@ -305,19 +305,23 @@ def test_the_tables_and_the_result_file_have_each_mode(tmp_path, monkeypatch):
     total, by_cell = drm_gen_run.summary(rows, modes), drm_gen_run.cells(rows, modes)
 
     elench = next(line for line in total if line["mode"] == "elench")
-    assert (elench["scenarios"], elench["derived, update"], elench["stale conclusion in context"], elench["chain rebuilt"]) == (3, 1.0, 0.0, 1.0)
+    assert (elench["scenarios"], elench["derived, update"], elench["stale conclusion in context"], elench["chain rebuilt"]) == (4, 1.0, 0.0, 1.0)
     assert (elench["false invalidations"], elench["rebuild calls, cosmetic"], elench["calls saved, cosmetic"]) == (0, 1, 2)
     missing = next(line for line in total if line["mode"] == "elench-missing-edge")
-    assert (missing["scenarios"], missing["derived, update"], missing["chain rebuilt"], missing["derived, cosmetic"]) == (1, 0.0, 0.0, None)
+    assert (missing["scenarios"], missing["derived, update"], missing["chain rebuilt"], missing["derived, cosmetic"]) == (2, 0.0, 0.0, None)
     agent = next(line for line in total if line["mode"] == "elench-agent-manifest")
     assert (agent["manifest recall"], agent["manifest precision"], agent["reaches the change"]) == (1.0, 1.0, 1.0)
-    assert [(cell["kind"], cell["depth"]) for cell in by_cell] == [("update", 3), ("cosmetic", 3), ("control", 3)]
-    assert by_cell[0]["elench"] == "1 of 1" and by_cell[0]["rag"] == "0 of 1" and by_cell[1]["elench-missing-edge"] is None
+    assert [(cell["kind"], cell["depth"]) for cell in by_cell] == [("update", 3), ("multi-update", 3), ("cosmetic", 3), ("control", 3)]
+    assert by_cell[0]["elench"] == "1 of 1" and by_cell[0]["rag"] == "0 of 1" and by_cell[2]["elench-missing-edge"] is None
 
     meta = dict.fromkeys(results.META) | {"suite": "drm-gen", "run": "test"}
     data = json.loads(results.write(drm_gen_run.result(rows, total, by_cell, meta)).read_text())
-    assert set(data["arms"]) == set(modes) and len(data["per_question"]["ids"]) == 6
-    assert data["arms"]["elench"]["total"] == 6 and data["arms"]["elench-missing-edge"]["total"] == 2
+    assert set(data["arms"]) == set(modes) and len(data["per_question"]["ids"]) == 8
+    assert data["arms"]["elench"]["total"] == 8 and data["arms"]["elench-missing-edge"]["total"] == 4
     assert data["arms"]["elench"]["extra"]["derived by kind and depth"]["update/3"] == "1 of 1"
     assert data["per_question"]["arms"]["elench-missing-edge"]["correct"].count(None) == 4
+    # `elench` is correct in the two scenarios where the new value changes the answer.
+    gap = data["comparisons"]["elench minus rag"]
+    assert (gap["inputs"], gap["mean"], gap["higher"], gap["interval_95"]) == (2, 1.0, 2, [1.0, 1.0])
+    assert data["comparisons"]["elench minus elench-agent-manifest"]["equal"] == 2
     assert set(data["per_question"]["arms"]["rag"]) == {"correct", "gold_retrieved", "stale", "tokens", "turns"}

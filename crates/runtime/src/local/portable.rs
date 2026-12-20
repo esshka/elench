@@ -268,7 +268,7 @@ impl LocalEngine {
     ) -> Result<ContextManifestV1> {
         let (manifest, blobs) = self.snapshot(keys)?;
         verify::validate(&manifest, &blobs.data)?;
-        bundle::publish(path.as_ref(), &serde_json::to_vec(&manifest)?, &blobs.data)?;
+        bundle::publish_packed(path.as_ref(), &serde_json::to_vec(&manifest)?, &blobs.data)?;
         Ok(manifest)
     }
 

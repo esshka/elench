@@ -61,6 +61,7 @@ pub fn verify(path: impl AsRef<Path>, expected: Option<&str>) -> Result<Verified
     for (id, info) in &manifest.body.objects {
         data.insert(id.clone(), reader.object(id, info.bytes)?);
     }
+    reader.finish()?;
     let rows = validate(&manifest, &data)?;
     let rendered = data.remove(&manifest.body.render).ok_or(INVALID)?;
     Ok(VerifiedContext {

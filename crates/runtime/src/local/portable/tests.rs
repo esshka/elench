@@ -34,14 +34,12 @@ fn export_is_deterministic_and_scoped() {
         fs::read(root.join("a/context.lock")).unwrap(),
         fs::read(root.join("b/context.lock")).unwrap()
     );
-    for id in a.body.objects.keys() {
-        let data = fs::read(root.join("a/objects").join(id)).unwrap();
-        assert_eq!(bundle::digest(&data), *id);
-        assert!(!String::from_utf8_lossy(&data).contains("unrelated"));
-    }
+    let bytes = fs::read(root.join("a/objects.pack")).unwrap();
+    assert_eq!(bytes, fs::read(root.join("b/objects.pack")).unwrap());
+    assert!(!String::from_utf8_lossy(&bytes).contains("unrelated"));
     let all = db.capture_context(root.join("full"), None).unwrap();
     assert_eq!(
-        fs::read(root.join("full/objects").join(all.body.render)).unwrap(),
+        replay(root.join("full"), Some(all.id())).unwrap(),
         serde_json::to_vec(&db.build_context_lock().unwrap()).unwrap()
     );
     assert_eq!(db.head_generation(), before);
@@ -87,16 +85,23 @@ fn replay_after_removing_store_and_reject_damage() {
     fs::remove_file(root.join("db")).unwrap();
     assert_eq!(replay(&path, Some(a.id())).unwrap(), expected);
     assert!(verify(&path, Some("different")).is_err());
-    for id in a.body.objects.keys() {
-        let p = path.join("objects").join(id);
-        let mut bytes = fs::read(&p).unwrap();
-        bytes[0] ^= 1;
+    let p = path.join("objects.pack");
+    let mut bytes = fs::read(&p).unwrap();
+    let mut offset = 4;
+    for info in a.body.objects.values() {
+        bytes[offset] ^= 1;
         fs::write(&p, &bytes).unwrap();
         assert!(verify(&path, None).is_err());
-        bytes[0] ^= 1;
-        fs::write(&p, bytes).unwrap();
+        bytes[offset] ^= 1;
+        offset += info.bytes;
     }
-    fs::remove_file(path.join("objects").join(&a.body.render)).unwrap();
+    assert_eq!(offset, bytes.len());
+    bytes.push(0);
+    fs::write(&p, &bytes).unwrap();
+    assert!(verify(&path, None).is_err());
+    fs::write(&p, &bytes[..offset - 1]).unwrap();
+    assert!(verify(&path, None).is_err());
+    fs::remove_file(p).unwrap();
     assert!(replay(&path, None).is_err());
 }
 
@@ -123,8 +128,8 @@ fn refuse_link_to_valid_data_outside_bundle() {
     let dir = tempdir().unwrap();
     let db = order(dir.path());
     let path = dir.path().join("a");
-    let a = db.capture_context(&path, None).unwrap();
-    let render = path.join("objects").join(a.body.render);
+    db.capture_context(&path, None).unwrap();
+    let render = path.join("objects.pack");
     let outside = dir.path().join("elsewhere");
     fs::rename(&render, &outside).unwrap();
     std::os::unix::fs::symlink(outside, render).unwrap();

@@ -247,6 +247,10 @@ pub(super) struct Tracker {
     registry: Arc<Registry>,
     pub journal: Journal,
     reader: Option<Box<RecordReader>>,
+    // One immutable source and one output hint per batch. Resolve the
+    // output record at finish because the evidence can change in place.
+    source: Option<(NodeId, InputRef)>,
+    output: Option<(NodeId, super::Payload)>,
 }
 
 impl Tracker {
@@ -257,6 +261,8 @@ impl Tracker {
             registry: engine.registry.clone()?,
             journal: Journal::new(engine.head),
             reader: None,
+            source: None,
+            output: None,
         })
     }
 
@@ -279,6 +285,18 @@ impl Tracker {
 
     fn prior(&mut self, name: &str) -> Result<RecordId> {
         self.previous(name)?.ok_or(LocalError::InvalidStore)
+    }
+
+    pub(super) fn remember_output(&mut self, id: NodeId, key: Key, value: &Value) {
+        if matches!(value, Value::Number(_) | Value::Bool(_) | Value::Null) {
+            self.output = Some((
+                id,
+                super::Payload {
+                    key,
+                    data: Data::Value(value.clone()),
+                },
+            ));
+        }
     }
 
     fn input(&mut self, input: super::Payload, id: NodeId) -> Result<InputRef> {
@@ -330,9 +348,27 @@ impl Tracker {
         let mut material = Vec::with_capacity(inputs.len());
         let mut formula_id = None;
         for &id in inputs.iter() {
-            let input = state.payload(id)?;
+            if let Some((cached, input)) = &self.source
+                && id == *cached
+            {
+                material.push(input.clone());
+                continue;
+            }
+            let input = if self
+                .output
+                .as_ref()
+                .is_some_and(|(cached, _)| id == *cached)
+            {
+                self.output.take().ok_or(LocalError::InvalidStore)?.1
+            } else {
+                state.payload(id)?
+            };
             if formula::visible(&input.key) {
-                material.push(self.input(input, id)?);
+                let input = self.input(input, id)?;
+                if matches!(input.kind, ReadKind::Field) {
+                    self.source = Some((id, input.clone()));
+                }
+                material.push(input);
             } else if input.key == formula::definition(key)? {
                 let Data::Value(expr) = input.data else {
                     return Err(LocalError::InvalidStore);

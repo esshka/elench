@@ -272,6 +272,9 @@ impl LocalBatch {
                 let Data::Value(value) = payload.data else {
                     return Err(LocalError::InvalidStore);
                 };
+                if let Some(tracker) = &mut self.tracker {
+                    tracker.remember_output(id, payload.key, &value);
+                }
                 self.track(id);
                 return Ok(Some(value));
             }

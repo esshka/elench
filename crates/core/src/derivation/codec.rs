@@ -247,6 +247,47 @@ fn write_set(out: &mut Vec<u8>, mut items: Vec<Vec<u8>>) -> Result<(), Error> {
     Ok(())
 }
 
+// Avoid temporary arrays and cloned keys on the common local path.
+// Other read kinds keep their general typed representation.
+fn write_input(input: &super::InputRef, bytes: &mut Vec<u8>) -> Result<(), Error> {
+    use super::ReadKind;
+    let tag: &[u8] = match input.kind {
+        ReadKind::Field => b"field",
+        ReadKind::Membership => b"membership",
+        ReadKind::Output => b"output",
+        _ => return input.material().write(bytes, 3),
+    };
+    array(bytes, 4)?;
+    input.key.write(bytes, 4)?;
+    bytes.push(7);
+    blob(bytes, tag)?;
+    if let Some(id) = input.value {
+        digest(bytes, id.as_bytes());
+    } else {
+        bytes.push(0);
+    }
+    if let Some(position) = input.position {
+        Value::U64(position).write(bytes, 4)?;
+    } else {
+        bytes.push(0);
+    }
+    Ok(())
+}
+
+fn write_observed(input: super::Observed, out: &mut Vec<u8>) -> Result<(), Error> {
+    use super::Observed;
+    let (tag, id): (&[u8], _) = match &input {
+        Observed::Node(id) => (b"node", id.as_bytes()),
+        Observed::Record(id) => (b"record", id.as_bytes()),
+        Observed::Revision(id) => (b"revision", id.as_bytes()),
+    };
+    array(out, 2)?;
+    out.push(7);
+    blob(out, tag)?;
+    digest(out, id);
+    Ok(())
+}
+
 impl super::BuildRecord {
     /// Encode a build and its evidence together for a durable commit.
     /// The two sets have independent sort and duplicate rules.
@@ -256,11 +297,11 @@ impl super::BuildRecord {
         let mut evidence = Vec::with_capacity(self.build.inputs.len());
         for input in &self.build.inputs {
             let mut bytes = Vec::with_capacity(160);
-            input.material().write(&mut bytes, 3)?;
+            write_input(input, &mut bytes)?;
             let mut item = Vec::with_capacity(bytes.len() + 80);
             array(&mut item, 3)?;
             item.extend_from_slice(&bytes);
-            input.observed.body().write(&mut item, 3)?;
+            write_observed(input.observed, &mut item)?;
             item.push(7);
             blob(&mut item, input.origin.as_bytes())?;
             evidence.push(item);

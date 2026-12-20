@@ -64,15 +64,18 @@ struct Layer {
 }
 
 impl Layer {
-    fn decode(bytes: &[u8]) -> Result<Self> {
+    fn header(bytes: &[u8]) -> Result<(Self, &[u8])> {
         let (raw, hash) = bytes
             .split_at_checked(bytes.len().saturating_sub(32))
             .ok_or(StoreError::Integrity)?;
         if blake3::hash(raw).as_bytes() != hash {
             return Err(StoreError::Integrity);
         }
-        let (mut layer, tail): (Self, _) =
-            postcard::take_from_bytes(raw).map_err(|_| StoreError::Integrity)?;
+        postcard::take_from_bytes(raw).map_err(|_| StoreError::Integrity)
+    }
+
+    fn decode(bytes: &[u8]) -> Result<Self> {
+        let (mut layer, tail) = Self::header(bytes)?;
         // Earlier strict writers stopped after the definition map.
         if !tail.is_empty() {
             layer.directory = postcard::from_bytes(tail).map_err(|_| StoreError::Integrity)?;
@@ -182,7 +185,14 @@ pub(super) fn write(
         return Err(StoreError::StaleRevision);
     }
     let mut layers = lift(tx.open_table(LAYERS))?;
-    let prior = parent.map(|p| layer(&layers, p)).transpose()?;
+    // A delta inherits the parent ID and definitions. Check the digest
+    // of the entire layer, but decode the page directory only on lookup.
+    let prior = if let Some(p) = parent {
+        let bytes = lift(layers.get(p))?.ok_or(StoreError::Integrity)?;
+        Some(Layer::header(bytes.value())?.0)
+    } else {
+        None
+    };
     let graph_hash = *blake3::hash(&raw).as_bytes();
     let mut revision = Revision {
         parent: prior.as_ref().map(|v| RevisionId::from_bytes(v.revision)),

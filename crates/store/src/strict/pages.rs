@@ -3,7 +3,10 @@
 
 use super::{Digest, Journal, OUTPUTS, Result, StoreError, lift};
 use elench_core::derivation::RecordId;
-use redb::{ReadOnlyTable, ReadTransaction, ReadableTable, TableDefinition, WriteTransaction};
+use redb::{
+    ReadOnlyTable, ReadTransaction, ReadableTable, ReadableTableMetadata, TableDefinition,
+    WriteTransaction,
+};
 use std::{collections::BTreeMap, sync::Mutex};
 
 const PAGE: usize = 256;
@@ -43,6 +46,9 @@ pub(super) fn write(
     base: Vec<(u64, Directory)>,
     journal: &Journal,
 ) -> Result<Directory> {
+    if base.is_empty() && journal.entries.is_empty() {
+        return Ok(Vec::new());
+    }
     let mut table = lift(tx.open_table(PAGES))?;
     let mut inherited = BTreeMap::new();
     if !base.is_empty() {
@@ -140,13 +146,16 @@ pub struct RecordReader {
 
 impl RecordReader {
     pub(super) fn new(read: &ReadTransaction, base: Vec<(u64, Directory)>) -> Result<Self> {
+        let legacy = lift(read.open_table(OUTPUTS))?;
+        let has_legacy = !lift(legacy.is_empty())?;
         Ok(Self {
             cache: Mutex::default(),
             layers: base
                 .into_iter()
+                .filter(|(_, dir)| has_legacy || !dir.is_empty())
                 .map(|(id, dir)| Index { id, dir })
                 .collect(),
-            legacy: lift(read.open_table(OUTPUTS))?,
+            legacy,
             pages: lift(read.open_table(PAGES))?,
         })
     }

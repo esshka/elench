@@ -206,6 +206,9 @@ The question `source` is about the fact that changed.
   order, so they are a sample of all kinds.
 - `--estimate` prints an estimate of the calls of a run with empty caches,
   and makes no call. Use it before each paid run.
+- `--agent-max-tokens 8192` gives the manifest model a higher limit for one
+  answer. `--max-tokens` also changes the requests of the engine, so the
+  stored rebuild answers are then not read.
 
 In the mode `elench-agent-manifest`, the System 2 model gets one new
 conclusion and a numbered list: all facts of session 1, the distractor

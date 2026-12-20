@@ -390,6 +390,7 @@ def main():
     parser.add_argument("--run", default="gen-pilot", help="the name of the folder in benchmarks/runs")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--estimate", action="store_true", help="print the number of calls and stop")
+    parser.add_argument("--agent-max-tokens", type=int, default=0, help="the token limit of an answer of the manifest model, 0: the value of --max-tokens")
     common.run_arguments(parser)
     args = parser.parse_args()
     started = time.monotonic()
@@ -407,7 +408,10 @@ def main():
 
     run = common.RUNS / args.run
     llm = functools.partial(common.LLM, provider=args.provider, cache_path=args.cache_dir / "llm_cache.sqlite", max_tokens=args.max_tokens)
-    reader, judge, agent = llm(args.model), llm(args.judge_model or args.model), llm(args.model)
+    reader, judge = llm(args.model), llm(args.judge_model or args.model)
+    # `--max-tokens` is a part of each System 2 request of the engine, and thus of the key of
+    # each stored rebuild. A limit for the manifest model only keeps those answers.
+    agent = llm(args.model, max_tokens=args.agent_max_tokens or args.max_tokens)
     pool = drm_gen.load(common.ROOT / "drm_gen_distractors.jsonl")
     # A store is used again only for the same scenarios, models and thresholds.
     config = [args.model, args.provider, args.thresholds, common.DEFAULT_THRESHOLDS, scenarios, common.engine_build()]

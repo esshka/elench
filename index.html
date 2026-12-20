@@ -197,6 +197,8 @@
     .sim-switch button { flex: 1; padding: 9px 6px; }
   }
 </style>
+<link rel="stylesheet" href="./flow.css">
+<script src="./flow.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -207,6 +209,7 @@
     <span class="ann-chip mono">RUST ENGINE · PYTHON MODULE · MCP SERVER</span>
     <span class="ann-spacer"></span>
     <nav class="ann-links" aria-label="More">
+      <a href="#local-graph">How it works</a>
       <a href="#compare">Compare</a>
     </nav>
     <button class="icon-btn" type="button" aria-label="Use dark theme" data-theme-toggle>
@@ -226,7 +229,8 @@
       <h1 id="hero-h">Stop agents from acting on stale memory.</h1>
       <p class="ann-lead">When a fact changes, Elench finds the conclusions that came from it and rebuilds them. Before each model call, it selects a context with no conflict. The solver takes <span data-fill="lock">about 1 ms</span> for 10 candidates on a graph of 900 facts. A change to the prompt rules stays only if it passes a score gate. Each context names its memory version, so the agent can keep a record of what the model saw.</p>
       <div class="ann-cta">
-        <a class="btn btn-primary" href="#contact">Request a pilot</a>
+        <a class="btn btn-primary" href="#local-graph">Explore the graph</a>
+        <a class="btn" href="#contact">Request a pilot</a>
         <a class="btn" href="https://github.com/esshka/elench/tree/main">View the source code</a>
       </div>
     </div>
@@ -285,6 +289,47 @@
         <p><strong>Send the full history in each prompt.</strong> It works, but the prompt grows with the history. In our test, the full history used <span data-fill="ratio">4.3×</span> the tokens of the Elench context for the same accuracy.</p>
       </div>
     </div>
+  </div>
+</section>
+
+<section class="flow" id="local-graph" aria-labelledby="flow-h" data-local-flow>
+  <div class="frame">
+    <header>
+      <div>
+        <p>HOW IT WORKS · LOCAL MODE</p>
+        <h2 id="flow-h">Which results need an update?</h2>
+      </div>
+      <div class="flow-intro">Your code calculates a bill. Elench records the inputs of each function. Change the price or the fee and follow the arrows.</div>
+    </header>
+    <figure>
+      <div class="flow-controls">
+        <div role="group" aria-label="Choose a field to change">
+          <span>CHANGE</span>
+          <button type="button" data-edit="price" aria-pressed="true">Unit price</button>
+          <button type="button" data-edit="fee" aria-pressed="false">Fee</button>
+        </div>
+        <div role="group" aria-label="Inspect a step">
+          <button type="button" data-step="0" aria-pressed="false">1. Original</button>
+          <button type="button" data-step="1" aria-pressed="true">2. Edit</button>
+          <button type="button" data-step="2" aria-pressed="false">3. Recompute</button>
+        </div>
+      </div>
+      <div class="flow-graph" role="group" aria-label="Unit price and units determine the subtotal. The subtotal and fee determine the bill. Only a current bill can enter the context.">
+        <svg aria-hidden="true"></svg>
+        <div data-node="price" data-state="edit"><span>Unit price</span><strong>$110</strong><small>Was $100</small></div>
+        <div data-node="subtotal" data-state="stale"><span>Subtotal</span><strong>Stale</strong><small>Price × units</small></div>
+        <div data-node="units"><span>Units</span><strong>2</strong><small>Order A</small></div>
+        <div data-node="fee"><span>Fee</span><strong>$5</strong><small>Flat rate</small></div>
+        <div data-node="bill" data-state="stale"><span>Bill</span><strong>Stale</strong><small>Subtotal + fee</small></div>
+        <div data-node="context" data-state="stale"><span>context.lock</span><strong>Withheld</strong><small>Bill excluded</small></div>
+      </div>
+      <figcaption aria-live="polite" aria-atomic="true">
+        <span class="flow-version">VERSION 3</span>
+        <span class="flow-note">The price rose by $10. The subtotal and the bill are stale. Both stay out of the context.</span>
+      </figcaption>
+    </figure>
+    <noscript><p>After recompute, the subtotal is $220 and the bill is $225. Enable JavaScript to compare changes.</p></noscript>
+    <p class="flow-foot">This example shows a local update in two steps. Rust and Python can also save the edit and new results together. Local mode needs no model or API key. In the separate model mode, Jev is an optional judge. <a href="https://github.com/esshka/elench/blob/main/docs/local.md">Read the local guide →</a></p>
   </div>
 </section>
 

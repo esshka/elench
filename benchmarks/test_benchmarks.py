@@ -278,12 +278,15 @@ def test_a_statement_of_the_assistant_is_found_by_its_word():
     assert not common.about_assistant("The user has an assistance dog and three bikes.")
 
 
-def test_the_probe_starts_from_the_wording_of_the_engine():
+def test_the_engine_has_the_wording_that_the_owner_probe_selected():
+    import owner_probe
     import wording_probe
 
     source = (common.ROOT.parent / "crates/runtime/src/jev.rs").read_text()
-    for text in wording_probe.ENGINE.values():
+    for text in owner_probe.CHOICES["named"].values():
         assert json.dumps(text) in source
+    # The probes keep the wording of the prompt set `prompts-3` as `engine`.
+    assert json.dumps(wording_probe.ENGINE["supersedes"]) not in source
     assert wording_probe.is_update({"supersedes": 0.55, "contradicts": 0.4})
     assert not wording_probe.is_update({"supersedes": 0.45, "contradicts": 0.5})
     assert not wording_probe.is_update({"supersedes": 0.7, "contradicts": 0.1})

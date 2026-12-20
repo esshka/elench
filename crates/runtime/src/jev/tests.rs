@@ -42,7 +42,7 @@ fn a_slash_at_the_end_of_the_base_url_is_removed() {
 #[test]
 fn the_version_has_the_model_and_the_prompt_set() {
     let client = TypeSafeJevClient::new(JevConfig::new("key")).unwrap();
-    assert_eq!(client.version(), "jev-1.16.0+prompts-3");
+    assert_eq!(client.version(), "jev-1.16.0+prompts-4");
 }
 
 #[test]

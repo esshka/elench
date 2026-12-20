@@ -22,7 +22,7 @@ import drm_mini  # noqa: E402
 
 QUESTION = "How does `new_statement` relate to `existing_statement`?"
 
-# The text of `crates/runtime/src/jev.rs` at this time (prompt set `prompts-3`).
+# The text of `crates/runtime/src/jev.rs` with the prompt set `prompts-3`.
 ENGINE = {
     "supports": "The new statement agrees with the existing statement in each detail, or it is evidence for it.",
     "contradicts": "The two statements cannot be true at the same time, and they are not two values of one attribute at different times.",

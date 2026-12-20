@@ -10,6 +10,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ### Changed
 - **runtime**, **mcp**, **py**: The default Jev model is `jev-1.16.0`. It was `jev-1.14.0`. The API cache has no answer of the new model, so the user pays for each Jev call one time again. To stay on the old model, set `JevConfig::model`, `model_id` or `ELENCH_JEV_MODEL` to `jev-1.14.0`.
+- **runtime**: The Jev question for the edge class has new criteria for `supersedes` and `unrelated`: the same attribute of a different person or a different thing does not supersede. The prompt set of the Jev client is `prompts-4`, so the API cache has no edge answer for it, and the user pays for each Jev edge call one time again.
 
 ## [0.1.1] - 2026-12-07
 

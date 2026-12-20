@@ -12,7 +12,7 @@ use crate::oracle::{EdgeClassification, OracleError, System1Oracle};
 
 // A change to a prompt below changes the answers. Increase this then: it is part of each
 // cache key, so old answers are not read for the new prompts.
-const PROMPT_SET: &str = "prompts-3";
+const PROMPT_SET: &str = "prompts-4";
 
 // A request has a limit of 64k tokens, and it has no limit for the number of questions.
 // The questions of one call go into requests of this size or less.
@@ -129,8 +129,8 @@ impl System1Oracle for TypeSafeJevClient {
                     "criteria": {
                         "supports": "The new statement agrees with the existing statement in each detail, or it is evidence for it.",
                         "contradicts": "The two statements cannot be true at the same time, and they are not two values of one attribute at different times.",
-                        "supersedes": "The two statements are about the same subject and the same attribute, and they give different values. The new statement is later, so its value replaces the value of the existing statement.",
-                        "unrelated": "The two statements are about different things, or the two can be true at the same time and one is not evidence for the other.",
+                        "supersedes": "The two statements give different values for the same attribute of the same person or thing. The new statement is later, so its value replaces the value of the existing statement. A value for a different person or a different thing does not supersede. The user and a person with a name are different persons.",
+                        "unrelated": "The two statements are about different things, or the two can be true at the same time and one is not evidence for the other. The same attribute of a different person or a different thing is unrelated. A statement about the user and a statement about a person with a name are about different persons, so they are unrelated.",
                     },
                 })
             })
@@ -179,9 +179,6 @@ impl System1Oracle for TypeSafeJevClient {
         answers.iter().map(noul).collect()
     }
 
-    // This prompt is not the prompt of the old `score_step`, but `PROMPT_SET` is the
-    // same: the cache key has the name of the method, so no answer of the old prompt is
-    // read. An increase would make each stored edge answer stale.
     async fn score_steps(&self, goal: &str, steps: &[String]) -> Result<Vec<f64>, OracleError> {
         let state = json!({ "goal": goal });
         let questions: Vec<Value> = steps

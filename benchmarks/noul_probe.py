@@ -1,7 +1,7 @@
 """Compares the 4-way Choice of the engine with two Noul questions for a pair of
 statements. It calls Jev (small paid requests) and changes nothing in the engine.
 
-    Choice    the question of `crates/runtime/src/jev.rs` (prompt set `prompts-3`)
+    Choice    the question of the engine with the prompt set `prompts-3`
     2-Noul    `same_target` and `incompatible` in one request. Code that knows the
               event times makes the edge: `Supersedes` for two facts of different
               times, `Contradicts` if not.

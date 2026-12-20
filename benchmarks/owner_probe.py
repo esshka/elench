@@ -2,9 +2,10 @@
 attribute of a different person. It calls Jev (small paid requests) and changes nothing
 in the engine.
 
-    engine   the 4-way Choice of `crates/runtime/src/jev.rs` (prompt set `prompts-3`)
+    engine   the 4-way Choice of the engine with the prompt set `prompts-3`
     owner    the Choice with the wording `owner` of `wording_probe.py`
-    named    the wording `owner`, and: the user and a person with a name are different
+    named    the wording `owner`, and: the user and a person with a name are different.
+             The engine has this wording from the prompt set `prompts-4`
     same     a Noul: are the two statements about the same person or the same thing?
     person   a Noul: is the old statement about the same person as the new one?
     subject  a Choice of three: the same person and thing, a different person, or a

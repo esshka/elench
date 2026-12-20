@@ -76,10 +76,15 @@ with elench.Engine.local("orders.redb") as engine:
     print(engine.dirty_derived())  # subtotal for A, then total
     engine.recompute_dirty()
     print(engine.get("total"))  # 250
+    engine.patch("orders", "A", {"price": 120}, recompute=True)
+    print(engine.get("total"))  # 310
 ```
 
 Each ingest replaces a complete named snapshot. Omitted records and
-fields are removed. To load a file, use `engine.ingest_document("orders.json")`.
+fields are removed. Use `patch` or `patch_many` to set selected fields.
+Set `recompute=True` to commit edits and results in one generation.
+If a calculation fails, the edits are discarded. To load a file, use
+`engine.ingest_document("orders.json")`.
 See [Local mode](docs/local.md) for the input formats, the Rust API,
 callback rules, recovery and limits.
 

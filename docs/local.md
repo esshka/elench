@@ -91,10 +91,10 @@ with elench.Engine.local("shipping.redb") as engine:
     print(report["generation"], report["changed"], report["dirty"])
 ```
 
-Both methods return the same report as ingest. The engine keeps omitted
+By default, both methods return the same report as ingest. The engine keeps omitted
 records and fields. A new field invalidates readers of its default.
 None sets a JSON null. A nested object replaces the entire field.
-If all values are equal, the generation stays the same. Unknown documents
+An edit alone creates no generation if all values are equal. Unknown documents
 or IDs, empty field mappings and edits to the ID reject the whole patch.
 To add or remove rows or remove fields, supply a full snapshot with
 `ingest`. These calls update the local store and leave input files alone.
@@ -121,6 +121,8 @@ with elench.Engine.local("shipping.redb") as engine:
         return sum(ctx.output("invoice", item) for item in ctx.keys("orders"))
 
     print(total())
+    report = engine.patch("orders", "A", {"price": 160}, recompute=True)
+    print(report["generation"], report["processed"], engine.get("total"))
     print(engine.manifest("invoice", "A"))
     print(engine.build_context_lock())
 ```
@@ -167,6 +169,22 @@ your application. Otherwise the calculation fails and stays dirty.
 Handle a failed callback outside the transaction. Do not call the
 engine from a callback. Use the read context for tracked accesses.
 
+## Commit edits and results together
+
+Use `recompute=True` with `patch` or `patch_many` to apply the edits
+and check all dirty outputs in dependency order. This includes pending
+work from earlier writes. Each function sees the new fields and the
+results of earlier calculations in the same batch. The engine saves
+one generation when the batch changes the graph. If the fields match
+and the graph is clean, it keeps the current generation.
+
+The report gives the generation, the changed field keys, an empty
+`dirty` list and a `processed` list. The last list includes outputs
+that the engine could reuse without a function call. If a required
+function is missing or raises an exception, the fields, results,
+dependencies and head stay as they were before the call. The engine
+cannot undo external actions of a function. Keep functions pure.
+
 ## Rust
 
 The runtime accepts records as ordered maps. Applications can use the
@@ -191,9 +209,22 @@ fn run() -> Result<(), LocalError> {
     }
     engine.commit(batch)?;
     assert_eq!(engine.get(&key)?, Some(json!(100)));
+    let edits: Records = serde_json::from_value(json!({"A": {"price": 120}}))?;
+    let report = engine.patch_many_and_recompute("orders", edits, |batch, output| {
+        assert_eq!(output, &key);
+        Ok(batch.field("orders", "A", "price")?.unwrap_or(json!(0)))
+    })?;
+    assert_eq!(report.processed, [key.clone()]);
+    assert_eq!(engine.get(&key)?, Some(json!(120)));
     Ok(())
 }
 ```
+
+Use `patch_and_recompute` for one record. Both atomic methods open the
+read scope for each calculation. Read inputs from the batch and return
+the value or an error. To manage scopes yourself, call `prepare_patch`,
+check `batch.dirty()` and commit the batch once. The engine rejects a
+prepared patch with unfinished scopes or dirty current outputs.
 
 A batch belongs to the state from which it started. A write or rollback
 makes outstanding batches stale. Drop a batch to discard it. The engine

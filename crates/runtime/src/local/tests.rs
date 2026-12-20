@@ -189,3 +189,122 @@ fn a_patch_cannot_resurrect_a_removed_record() {
     assert_eq!(local.graph().snapshot(), before);
     assert_eq!(local.head_generation(), Some(2));
 }
+
+#[test]
+fn atomic_patch_discards_partial_results_and_commits_once_on_retry() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("atomic.redb");
+    let mut engine = LocalEngine::open(&path).unwrap();
+    engine
+        .ingest_document("d", rows(json!({"a":{"x":1},"b":{"x":2}})))
+        .unwrap();
+    let first = Key::output("sum", None);
+    let last = Key::output("double", None);
+    let mut batch = engine.batch();
+    batch.begin(first.clone()).unwrap();
+    batch.field("d", "a", "x").unwrap();
+    batch.field("d", "b", "x").unwrap();
+    batch.finish(json!(3)).unwrap();
+    batch.begin(last.clone()).unwrap();
+    batch.output(&first).unwrap();
+    batch.finish(json!(6)).unwrap();
+    engine.commit(batch).unwrap();
+    let original = engine.graph().snapshot();
+    let updates = || rows(json!({"a":{"x":4},"b":{"x":5}}));
+    let (pending, _) = engine.prepare_patch("d", updates()).unwrap();
+    assert_eq!(pending.dirty().unwrap(), [first.clone(), last.clone()]);
+    assert!(matches!(engine.commit(pending), Err(LocalError::Dirty)));
+    let failed = engine.patch_many_and_recompute("d", updates(), |batch, key| {
+        if key == &first {
+            assert_eq!(batch.field("d", "a", "x")?, Some(json!(4)));
+            assert_eq!(batch.field("d", "b", "x")?, Some(json!(5)));
+            return Ok(json!(9));
+        }
+        assert_eq!(batch.output(&first)?, Some(json!(9)));
+        Err(LocalError::Invalid("calculation failed"))
+    });
+    assert!(matches!(
+        failed,
+        Err(LocalError::Invalid("calculation failed"))
+    ));
+    assert_eq!(engine.graph().snapshot(), original);
+    assert_eq!(engine.store.generation_ids().unwrap(), [1, 2]);
+    drop(engine);
+    let mut engine = LocalEngine::open(&path).unwrap();
+    assert_eq!(engine.graph().snapshot(), original);
+    let (old, _) = engine.prepare_patch("d", updates()).unwrap();
+    let result = engine
+        .patch_many_and_recompute("d", updates(), |batch, key| {
+            if key == &first {
+                batch.field("d", "a", "x")?;
+                batch.field("d", "b", "x")?;
+                return Ok(json!(9));
+            }
+            assert_eq!(batch.output(&first)?, Some(json!(9)));
+            Ok(json!(18))
+        })
+        .unwrap();
+    assert_eq!(result.generation, Some(3));
+    assert_eq!(result.changed.len(), 2);
+    assert_eq!(result.processed, [first, last.clone()]);
+    assert!(matches!(engine.commit(old), Err(LocalError::StaleBatch)));
+    let noop = engine
+        .patch_and_recompute(
+            "d",
+            "a",
+            BTreeMap::from([("x".into(), json!(4))]),
+            |_, _| unreachable!(),
+        )
+        .unwrap();
+    assert_eq!(noop.generation, Some(3));
+    assert!(noop.processed.is_empty() && noop.changed.is_empty());
+    assert_eq!(engine.store.generation(3).unwrap().parent, Some(2));
+    drop(engine);
+    let mut engine = LocalEngine::open(path).unwrap();
+    assert_eq!(engine.get(&last).unwrap(), Some(json!(18)));
+    assert!(engine.dirty().unwrap().is_empty());
+    engine.rollback(2).unwrap();
+    assert_eq!(engine.graph().snapshot(), original);
+}
+
+#[test]
+fn atomic_refresh_skips_a_consumer_when_its_input_keeps_its_id() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut engine = LocalEngine::open(dir.path().join("local")).unwrap();
+    engine
+        .ingest_document("d", rows(json!({"a":{"x":1}})))
+        .unwrap();
+    let flag = Key::output("positive", None);
+    let label = Key::output("label", None);
+    let mut batch = engine.batch();
+    batch.begin(flag.clone()).unwrap();
+    batch.field("d", "a", "x").unwrap();
+    batch.finish(json!(true)).unwrap();
+    batch.begin(label.clone()).unwrap();
+    batch.output(&flag).unwrap();
+    batch.finish(json!("yes")).unwrap();
+    engine.commit(batch).unwrap();
+
+    let result = engine
+        .patch_and_recompute(
+            "d",
+            "a",
+            BTreeMap::from([("x".into(), json!(2))]),
+            |batch, key| {
+                assert_eq!(key, &flag);
+                assert_eq!(batch.field("d", "a", "x")?, Some(json!(2)));
+                Ok(json!(true))
+            },
+        )
+        .unwrap();
+    assert_eq!(result.processed, [flag, label.clone()]);
+    assert_eq!(engine.get(&label).unwrap(), Some(json!("yes")));
+    assert!(engine.dirty().unwrap().is_empty());
+    assert_eq!(
+        engine
+            .patch_many("d", rows(json!({"a":{"x":3}})))
+            .unwrap()
+            .dirty,
+        result.processed
+    );
+}

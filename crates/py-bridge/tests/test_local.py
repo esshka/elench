@@ -241,3 +241,82 @@ def test_patch_records_and_refresh_after_restart(tmp_path):
         engine.rollback(head)
         assert engine.get("amount", "b") == 2
         assert engine.field("d", "a", "z", 9) == 9
+
+
+def test_atomic_patch_restores_sources_and_nested_outputs_after_failure(tmp_path):
+    path = tmp_path / "local"
+    with elench.Engine.local(path) as engine:
+        engine.ingest("d", [{"id": "a", "x": 1}, {"id": "b", "x": 2}])
+
+        @engine.derived
+        def amount(ctx):
+            return ctx.record("d", "a").x + ctx.record("d", "b").x
+
+        @engine.derived
+        def total(ctx):
+            value = ctx.output("amount")
+            if value == 9:
+                raise ValueError("invalid total")
+            return 2 * value
+
+        assert total() == 6
+        before = engine.build_context_lock()
+        with pytest.raises(ValueError, match="invalid total"):
+            engine.patch_many("d", {"a": {"x": 4}, "b": {"x": 5}}, recompute=True)
+        assert engine.build_context_lock() == before
+        assert engine.dirty_derived() == []
+    with elench.Engine.local(path) as engine:
+        assert engine.build_context_lock() == before
+        with pytest.raises(KeyError, match="register"):
+            engine.patch("d", "a", {"x": 4}, recompute=True)
+        assert engine.head_generation() == before["generation"]
+        assert engine.field("d", "a", "x") == 1
+        assert engine.get("total") == 6
+
+
+def test_atomic_patch_updates_manifest_and_stops_at_equal_values(tmp_path):
+    path = tmp_path / "local"
+    with elench.Engine.local(path) as engine:
+        engine.ingest("d", [{"id": "a", "x": 3, "y": 3, "select": "x"}, {"id": "b", "fee": 1}])
+        calls = []
+
+        @engine.derived
+        def amount(ctx):
+            row = ctx.record("d", "a")
+            return row[row.select]
+
+        @engine.derived
+        def total(ctx):
+            calls.append("total")
+            return ctx.output("amount") + ctx.record("d", "b").fee
+
+        assert total() == 4
+        start = engine.head_generation()
+        switch = engine.patch("d", "a", {"select": "y"}, recompute=True)
+        assert [key["name"] for key in switch["processed"]] == ["amount", "total"]
+        assert switch["dirty"] == [] and switch["generation"] == start + 1
+        assert calls == ["total"]
+        assert {key["field"] for key in engine.manifest("amount")} == {"select", "y"}
+        assert engine.patch("d", "a", {"select": "y"}, recompute=True) == {
+            "generation": start + 1,
+            "changed": [],
+            "dirty": [],
+            "processed": [],
+        }
+        assert engine.patch("d", "a", {"x": 7}, recompute=True)["processed"] == []
+        updated = engine.patch_many("d", {"a": {"y": 5}, "b": {"fee": 3}}, recompute=True)
+        assert len(updated["changed"]) == 2
+        assert updated["generation"] == start + 3
+        assert engine.get("total") == 8
+        engine.patch("d", "b", {"fee": 4})
+        pending = engine.dirty_derived()
+        refresh = engine.patch_many("d", {}, recompute=True)
+        assert refresh["processed"] == pending
+        assert refresh["generation"] == start + 5
+        assert engine.get("total") == 9
+    with elench.Engine.local(path) as engine:
+        assert engine.get("total") == 9
+        assert engine.dirty_derived() == []
+        engine.rollback(start)
+        assert engine.get("total") == 4
+        assert {key["field"] for key in engine.manifest("amount")} == {"select", "x"}

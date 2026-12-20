@@ -3662,3 +3662,82 @@ in-memory tests check page sharing, independent changes to both ends of
 an edge and dirty flags across page boundaries. The public API replay
 also checks document formats, rollback and dependencies. Timings exclude
 file parsing, input construction, Python conversion and context selection.
+
+## Atomic local patches
+
+2026-12-20. [Measurements for each trial](analysis/atomic_patch.json).
+[Run instructions](README.md#local-engine-scale). Apple M1 Max with
+32 GiB RAM, Darwin 27.2.0, Rust 1.94.0, release build. Each version ran
+five trials of each graph size for mixed edits and five for history.
+The order of sizes alternated. Each trial started with a new local
+database and used separate processes for setup, edits and verification.
+The versions ran in sequence. No model or external service ran.
+
+The baseline used `--patch` at `cdb3f6f`. It wrote the fields and dirty
+flags, then refreshed the results in another generation. Each time
+below is the median of the five sums of write and refresh times.
+The atomic worker timed one public Rust call with the same inputs and
+formulas. It checked for reusable outputs before invoking each formula.
+The baseline worker ran every dirty formula directly. In this workload
+all affected outputs change. Both workers excluded input construction,
+Python conversion, RSS samples, context selection and result checks.
+
+The first atomic version looked up the output at the cache check, at
+the start of the calculation and at its end. The final version retains
+the ID in the read scope. It also uses that ID for ordinary batches.
+A nested calculation cannot replace an output of an active parent.
+
+| Initial nodes | Change | Two commits, ms | First atomic, ms | Final atomic, ms | Final time change |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 10,000 | One price | 9.75 | 5.05 | 5.02 | -48.5% |
+| 10,000 | 20 prices | 10.01 | 5.43 | 5.58 | -44.2% |
+| 10,000 | Common fee | 28.97 | 24.84 | 22.69 | -21.7% |
+| 100,000 | One price | 10.63 | 6.23 | 5.41 | -49.1% |
+| 100,000 | 200 prices | 18.35 | 12.00 | 12.57 | -31.5% |
+| 100,000 | Common fee | 180.85 | 201.19 | 191.80 | +6.1% |
+| 1,000,000 | One price | 11.65 | 6.11 | 5.99 | -48.6% |
+| 1,000,000 | 2,000 prices | 125.34 | 119.13 | 115.54 | -7.8% |
+| 1,000,000 | Common fee | 2,487.24 | 2,585.52 | 2,566.12 | +3.2% |
+
+Each price affects two results. The common fee affects 1,999, 19,999
+or 199,999 bills. A single price took 10.17 to 12.81 ms before and
+5.87 to 6.14 ms after at one million nodes. The ranges for the common
+fee overlap at both larger sizes. At one million they were 2,393.86
+to 2,567.88 ms and 2,536.67 to 2,623.09 ms. These trials show no
+speed advantage for large changes to a shared input. The ranges for
+2,000 prices also overlap. Percentages use the unrounded medians.
+
+### Resource use and control runs
+
+Each cell gives the baseline and final median. A history trial writes
+an unused setting 20 times. The write median uses all 100 samples per
+size. Both modes commit each of these edits once. The history worker
+then reopens the file. It changes the fee without a refresh to measure
+the dependency walk separately in both modes.
+
+| Metric | 10,000 nodes | 100,000 nodes | 1,000,000 nodes |
+| --- | ---: | ---: | ---: |
+| Initial build, ms | 47.08 → 49.75 | 383.50 → 360.03 | 4,193.50 → 4,317.30 |
+| Unchanged price, ms | 0.01 → 0.02 | 0.02 → 0.03 | 0.06 → 0.08 |
+| Unused setting in mixed edits, ms | 4.66 → 5.02 | 5.91 → 5.22 | 6.65 → 7.41 |
+| Reopen after mixed edits, ms | 39.73 → 39.86 | 374.85 → 359.89 | 5,133.84 → 5,395.50 |
+| Peak RSS for mixed edits, MiB | 26.91 → 28.11 | 192.52 → 209.61 | 1,877.67 → 1,957.95 |
+| File allocation after mixed edits, MiB | 5 → 5 | 56 → 64 | 388.30 → 388.35 |
+| History write, ms | 4.73 → 4.62 | 4.75 → 4.80 | 4.87 → 5.11 |
+| Peak RSS for history writes, MiB | 20.23 → 20.16 | 124.47 → 126.81 | 1,222.78 → 1,230.92 |
+| File allocation after history writes, MiB | 4 → 4 | 48.07 → 48.07 | 256.29 → 256.29 |
+| Reopen after history writes, ms | 32.79 → 32.70 | 266.54 → 281.22 | 3,962.34 → 3,912.93 |
+| Extra dependency walk, ms | 0.11 → 0.10 | 1.52 → 1.61 | 23.78 → 25.36 |
+
+Fewer commits did not reduce peak RSS in the mixed workload. At one
+million nodes the file length grew from 512 to 640 MiB. The allocated
+blocks changed by only 0.05 MiB. Neither value measures write traffic.
+
+The mixed workload ended at generation 6 instead of 9, with the same
+node count in both modes. After each price or fee change and at reopen,
+the worker checked every bill against a separate formula. History
+reached generation 22 before the diagnostic edit. At 1,000 nodes a
+separate test compares the current values and direct dependencies after
+reopen. The generation numbers change logical timestamps, so node IDs
+can differ. Failure tests check that the prior graph and history survive
+an error in a later calculation.

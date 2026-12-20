@@ -68,6 +68,28 @@ impl Local {
         result(py, &changes)
     }
 
+    fn prepare_patch(
+        &self,
+        py: Python<'_>,
+        document: &str,
+        records: &Bound<'_, PyAny>,
+    ) -> PyResult<(Batch, Py<PyAny>, Py<PyAny>)> {
+        let records: Records = from_python(py, records, "records")?;
+        let engine = self.engine()?;
+        let (batch, changed, dirty) = py
+            .detach(|| {
+                let (batch, changed) = engine.prepare_patch(document, records)?;
+                let dirty = batch.dirty()?;
+                Ok::<_, LocalError>((batch, changed, dirty))
+            })
+            .map_err(error)?;
+        Ok((
+            Batch(Some(batch)),
+            result(py, &changed)?,
+            result(py, &dirty)?,
+        ))
+    }
+
     fn batch(&self, py: Python<'_>) -> PyResult<Batch> {
         let engine = self.engine()?;
         Ok(Batch(Some(py.detach(|| engine.batch()))))

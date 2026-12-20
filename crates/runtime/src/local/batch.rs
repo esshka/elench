@@ -5,6 +5,8 @@ use elench_core::GraphError;
 
 struct Frame {
     key: Key,
+    // A nested scope cannot write this key. Keep its ID until finish.
+    old: Option<NodeId>,
     inputs: BTreeSet<NodeId>,
 }
 
@@ -16,6 +18,7 @@ pub struct LocalBatch {
     time: i64,
     frames: Vec<Frame>,
     changed: bool,
+    require_clean: bool,
 }
 
 impl LocalBatch {
@@ -26,7 +29,31 @@ impl LocalBatch {
             time: engine.next,
             frames: Vec::new(),
             changed: false,
+            require_clean: false,
         }
+    }
+
+    pub(super) fn with_edits(
+        engine: &LocalEngine,
+        edits: Vec<(Key, Value)>,
+        require_clean: bool,
+    ) -> Result<(Self, Vec<Key>), LocalError> {
+        let mut batch = Self::new(engine);
+        batch.require_clean = require_clean;
+        batch.changed = !edits.is_empty();
+        let mut changed = Vec::with_capacity(edits.len());
+        for (key, value) in edits {
+            batch
+                .state
+                .fact(key.clone(), Data::Value(value), batch.time)?;
+            changed.push(key);
+        }
+        Ok((batch, changed))
+    }
+
+    /// Return the dirty outputs of this uncommitted state in dependency order.
+    pub fn dirty(&self) -> Result<Vec<Key>, LocalError> {
+        self.state.dirty()
     }
 
     pub(super) fn commit(self, engine: &mut LocalEngine) -> Result<(), LocalError> {
@@ -35,6 +62,9 @@ impl LocalBatch {
         }
         if !self.frames.is_empty() {
             return Err(LocalError::Invalid("unfinished calculation"));
+        }
+        if self.require_clean && !self.state.graph.recompute_order().is_empty() {
+            return Err(LocalError::Dirty);
         }
         if self.changed {
             engine.save(self.state)?;
@@ -99,6 +129,17 @@ impl LocalBatch {
         Ok(())
     }
 
+    fn reusable(&mut self, id: NodeId) -> Result<bool, LocalError> {
+        if self.state.is_dirty(id) {
+            match self.state.graph.clear_dirty(id) {
+                Ok(()) => self.changed = true,
+                Err(GraphError::StaleDependency { .. }) => return Ok(false),
+                Err(e) => return Err(e.into()),
+            }
+        }
+        Ok(true)
+    }
+
     /// Read a clean result. Return None when the caller must run the function.
     /// If all direct inputs kept their IDs, stop propagation at this node.
     pub fn output(&mut self, key: &Key) -> Result<Option<Value>, LocalError> {
@@ -106,12 +147,8 @@ impl LocalBatch {
         let Some(&id) = self.state.current.get(key) else {
             return Ok(None);
         };
-        if self.state.is_dirty(id) {
-            match self.state.graph.clear_dirty(id) {
-                Ok(()) => self.changed = true,
-                Err(GraphError::StaleDependency { .. }) => return Ok(None),
-                Err(e) => return Err(e.into()),
-            }
+        if !self.reusable(id)? {
+            return Ok(None);
         }
         self.track(id);
         match self.state.payload(id)?.data {
@@ -123,16 +160,36 @@ impl LocalBatch {
     /// Start a missing or dirty result. Use finish to close its read scope.
     pub fn begin(&mut self, key: Key) -> Result<(), LocalError> {
         self.check(&key)?;
-        if let Some(id) = self.state.current.get(&key) {
-            if !self.state.is_dirty(*id) {
-                return Err(LocalError::Invalid("output is already current"));
-            }
+        let old = self.state.current.get(&key).copied();
+        if old.is_some_and(|id| !self.state.is_dirty(id)) {
+            return Err(LocalError::Invalid("output is already current"));
         }
+        self.start(key, old);
+        Ok(())
+    }
+
+    // Check the cache and start a scope with one lookup. A nested
+    // calculation can already have refreshed this output.
+    pub(super) fn begin_refresh(&mut self, key: &Key) -> Result<bool, LocalError> {
+        self.check(key)?;
+        let id = *self
+            .state
+            .current
+            .get(key)
+            .ok_or(LocalError::InvalidStore)?;
+        if self.reusable(id)? {
+            return Ok(false);
+        }
+        self.start(key.clone(), Some(id));
+        Ok(true)
+    }
+
+    fn start(&mut self, key: Key, old: Option<NodeId>) {
         self.frames.push(Frame {
             key,
+            old,
             inputs: BTreeSet::new(),
         });
-        Ok(())
     }
 
     /// Commit to this batch only. Equal values still receive a new manifest.
@@ -150,7 +207,7 @@ impl LocalBatch {
             key: key.clone(),
             data: Data::Value(value),
         })?;
-        let old = self.state.current.get(&key).copied();
+        let old = frame.old;
         let graph = &mut self.state.graph;
         let id = if let Some(id) = old.filter(|id| graph.get(*id).is_some_and(|n| n.text == text)) {
             graph.replace_manifest(id, &inputs)?;

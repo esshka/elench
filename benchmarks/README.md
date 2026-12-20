@@ -13,7 +13,7 @@ The records of the benchmark runs, with all results, are in
 | [`ingest.py`](#autonomous-ingest-offline) | Infer links from document changes and check the stored graph and context. No model or API key |
 | [`structural.py`](#structural-diff-and-automatic-provenance-offline) | Compare row and cell edits with inferred or recorded dependencies. No model or API key |
 | [`local_runtime.py`](#local-engine-replay) | Check the local engine through the installed Python API. No model or API key |
-| [`local_scale.py`](#local-engine-scale) | Measure native writes, recompute, RSS and database growth at 10,000 and 100,000 nodes |
+| [`local_scale.py`](#local-engine-scale) | Measure native writes, recompute, RSS and database growth up to 1,000,000 nodes |
 | `longmemeval.py` | LongMemEval (`xiaowu0162/longmemeval-cleaned` on Hugging Face) |
 | `drm_mini.py` | A small suite for derived memories. It is our own data, not DRM-Bench |
 | `drm_mini.jsonl` | The 20 scenarios of the small suite |
@@ -645,6 +645,23 @@ the no-op, supply the same price for one record. The partial run saves
 results in a `patch/` subfolder. The two methods use the same inputs
 for the calculations and the same checks after edits and at reopen.
 
+Use `--atomic` to save partial edits and results in one generation.
+The driver times the entire call and writes results under `atomic/`.
+The default and `--patch` runs time the edit and refresh separately.
+For the comparison, use the median of the totals from each trial.
+The history test keeps the final fee edit separate in all modes so
+that the worker can measure the walk on the dirty graph.
+
+Repeat the [atomic patch comparison](NOTEBOOK.md#atomic-local-patches)
+with the release worker above.
+
+```bash
+for mode in --patch --atomic; do
+    $PY -IB benchmarks/local_scale.py --nodes 10000 100000 1000000 "$mode"
+    $PY -IB benchmarks/local_scale.py --nodes 10000 100000 1000000 "$mode" --history
+done
+```
+
 For N initial nodes the worker makes N/5 minus one orders. Each has
 three fields (price, units, tag) and two results (subtotal and bill).
 The subtotal reads price and units. The bill reads its subtotal and
@@ -655,8 +672,7 @@ a common fee. Two collection keys and three settings complete the graph.
   third reopens the last generation and verifies every bill.
 - The normal run checks an identical snapshot, an unused setting,
   one price, about 1% of the prices, then the common fee. Each edit
-  supplies a full snapshot of only the affected document. Time the
-  ingest and the batch that refreshes its dirty outputs separately.
+  uses a full snapshot of the affected document by default.
 - The history run changes the unused setting 20 times. After reopening,
   change the common fee. Time an extra call to `recompute_order` on
   the dirty graph before any refresh.

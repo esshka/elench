@@ -72,7 +72,7 @@ fn number(v: Option<Value>) -> u64 {
     v.and_then(|x| x.as_u64()).unwrap()
 }
 
-fn calculate(batch: &mut LocalBatch, key: &Key) {
+fn value_for(batch: &mut LocalBatch, key: &Key) -> Result<Value, LocalError> {
     let Key::Output {
         name,
         arg: Some(row),
@@ -80,19 +80,24 @@ fn calculate(batch: &mut LocalBatch, key: &Key) {
     else {
         unreachable!()
     };
-    batch.begin(key.clone()).unwrap();
     let value = match name.as_str() {
         "subtotal" => {
-            number(batch.field("orders", row, "price").unwrap())
-                * number(batch.field("orders", row, "units").unwrap())
+            number(batch.field("orders", row, "price")?)
+                * number(batch.field("orders", row, "units")?)
         }
         "bill" => {
-            number(batch.output(&Key::output("subtotal", Some(row))).unwrap())
-                + number(batch.field("settings", "main", "fee").unwrap())
+            number(batch.output(&Key::output("subtotal", Some(row)))?)
+                + number(batch.field("settings", "main", "fee")?)
         }
         _ => unreachable!(),
     };
-    batch.finish(json!(value)).unwrap();
+    Ok(json!(value))
+}
+
+fn calculate(batch: &mut LocalBatch, key: &Key) {
+    batch.begin(key.clone()).unwrap();
+    let value = value_for(batch, key).unwrap();
+    batch.finish(value).unwrap();
 }
 
 fn refresh(engine: &mut LocalEngine, keys: &[Key]) -> (f64, f64, f64) {
@@ -109,6 +114,19 @@ fn refresh(engine: &mut LocalEngine, keys: &[Key]) -> (f64, f64, f64) {
     (clone, compute, ms(write))
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Mode {
+    Full,
+    Patch,
+    Atomic,
+}
+
+impl Mode {
+    fn final_head(self) -> u64 {
+        if self == Self::Atomic { 6 } else { 9 }
+    }
+}
+
 enum Edit {
     Snapshot(Records),
     Field(String, BTreeMap<String, Value>),
@@ -116,6 +134,15 @@ enum Edit {
 }
 
 impl Edit {
+    fn atomic(self, engine: &mut LocalEngine, doc: &str) -> elench_runtime::local::Recomputed {
+        match self {
+            Self::Field(id, fields) => engine.patch_and_recompute(doc, &id, fields, value_for),
+            Self::Batch(rows) => engine.patch_many_and_recompute(doc, rows, value_for),
+            Self::Snapshot(_) => unreachable!(),
+        }
+        .unwrap()
+    }
+
     fn write(self, engine: &mut LocalEngine, doc: &str) -> elench_runtime::local::Changes {
         match self {
             Self::Snapshot(rows) => engine.ingest_document(doc, rows),
@@ -126,8 +153,8 @@ impl Edit {
     }
 }
 
-fn setting_edit(partial: bool, tag: usize, fee: usize) -> Edit {
-    if !partial {
+fn setting_edit(write_mode: Mode, tag: usize, fee: usize) -> Edit {
+    if write_mode == Mode::Full {
         return Edit::Snapshot(settings(tag, fee));
     }
     let (field, value) = if fee == 5 {
@@ -141,8 +168,8 @@ fn setting_edit(partial: bool, tag: usize, fee: usize) -> Edit {
     )
 }
 
-fn price_edit(partial: bool, n: usize, edited: usize) -> Edit {
-    if !partial {
+fn price_edit(write_mode: Mode, n: usize, edited: usize) -> Edit {
+    if write_mode == Mode::Full {
         return Edit::Snapshot(orders(n, edited));
     }
     let price = |i: usize| {
@@ -169,11 +196,24 @@ fn apply(
     edit: Edit,
     doc: &str,
     name: &str,
-    changed: usize,
-    dirty: usize,
+    expected: (usize, usize),
+    mode: Mode,
 ) -> Vec<Value> {
+    let (changed, dirty) = expected;
     let head = engine.head_generation().unwrap_or(0);
     let start = Instant::now();
+    if mode == Mode::Atomic {
+        let report = edit.atomic(engine, doc);
+        let elapsed = ms(start);
+        assert_eq!(report.changed.len(), changed);
+        assert_eq!(report.processed.len(), dirty);
+        assert_eq!(report.generation, Some(head + u64::from(changed > 0)));
+        assert!(engine.dirty().unwrap().is_empty());
+        let mut row = sample(path, engine, name, elapsed);
+        row["changed"] = json!(changed);
+        row["processed"] = json!(dirty);
+        return vec![row];
+    }
     let report = edit.write(engine, doc);
     let elapsed = ms(start);
     assert_eq!(report.changed.len(), changed);
@@ -238,59 +278,59 @@ fn edits(
     path: &Path,
     n: usize,
     bulk: usize,
-    partial: bool,
+    write_mode: Mode,
 ) -> Vec<Value> {
     let mut samples = vec![];
     check_bills(engine, n, 0, 5);
     samples.extend(apply(
         engine,
         path,
-        price_edit(partial, n, 0),
+        price_edit(write_mode, n, 0),
         "orders",
         "noop",
-        0,
-        0,
+        (0, 0),
+        write_mode,
     ));
     samples.extend(apply(
         engine,
         path,
-        setting_edit(partial, 1, 5),
+        setting_edit(write_mode, 1, 5),
         "settings",
         "small",
-        1,
-        0,
+        (1, 0),
+        write_mode,
     ));
     samples.extend(apply(
         engine,
         path,
-        price_edit(partial, n, 1),
+        price_edit(write_mode, n, 1),
         "orders",
         "one",
-        1,
-        2,
+        (1, 2),
+        write_mode,
     ));
     check_bills(engine, n, 1, 5);
     samples.extend(apply(
         engine,
         path,
-        price_edit(partial, n, bulk + 1),
+        price_edit(write_mode, n, bulk + 1),
         "orders",
         "bulk",
-        bulk,
-        2 * bulk,
+        (bulk, 2 * bulk),
+        write_mode,
     ));
     check_bills(engine, n, bulk + 1, 5);
     samples.extend(apply(
         engine,
         path,
-        setting_edit(partial, 1, 7),
+        setting_edit(write_mode, 1, 7),
         "settings",
         "shared",
-        1,
-        n,
+        (1, n),
+        write_mode,
     ));
     check_bills(engine, n, bulk + 1, 7);
-    assert_eq!(engine.head_generation(), Some(9));
+    assert_eq!(engine.head_generation(), Some(write_mode.final_head()));
 
     samples
 }
@@ -303,7 +343,12 @@ fn main() {
     let n = nodes / 5 - 1;
     let bulk = (nodes / 5) / 100;
     let mode = args[3].as_str();
-    let partial = args.get(4).is_some_and(|arg| arg == "--patch");
+    let write_mode = match args.get(4).map(String::as_str) {
+        None => Mode::Full,
+        Some("--patch") => Mode::Patch,
+        Some("--atomic") => Mode::Atomic,
+        _ => panic!("unknown edit mode"),
+    };
     assert_eq!(path.exists(), mode != "setup");
     let start = Instant::now();
     let mut engine = LocalEngine::open(path).unwrap();
@@ -314,11 +359,11 @@ fn main() {
         "edits" => {
             samples.push(sample(path, &engine, "open", open_ms));
             assert_eq!(engine.graph().len(), nodes);
-            samples.extend(edits(&mut engine, path, n, bulk, partial));
+            samples.extend(edits(&mut engine, path, n, bulk, write_mode));
         }
         "verify" => {
             samples.push(sample(path, &engine, "reopen", open_ms));
-            assert_eq!(engine.head_generation(), Some(9));
+            assert_eq!(engine.head_generation(), Some(write_mode.final_head()));
             assert_eq!(engine.graph().len(), nodes + 5 + 3 * bulk + n);
             check_bills(&engine, n, bulk + 1, 7);
         }
@@ -329,11 +374,11 @@ fn main() {
                 samples.extend(apply(
                     &mut engine,
                     path,
-                    setting_edit(partial, i, 5),
+                    setting_edit(write_mode, i, 5),
                     "settings",
                     &format!("write_{i}"),
-                    1,
-                    0,
+                    (1, 0),
+                    write_mode,
                 ));
             }
             check_bills(&engine, n, 0, 5);
@@ -344,7 +389,7 @@ fn main() {
             samples.push(sample(path, &engine, "reopen", open_ms));
             check_bills(&engine, n, 0, 5);
             // Compare the cost of finding the dirty set with the full shared update.
-            let input = setting_edit(partial, 20, 7);
+            let input = setting_edit(write_mode, 20, 7);
             let start = Instant::now();
             let update = input.write(&mut engine, "settings");
             samples.push(sample(path, &engine, "shared", ms(start)));
@@ -370,7 +415,7 @@ mod tests {
         let mut engine = LocalEngine::open(&path).unwrap();
         setup(&mut engine, &path, 199);
         assert_eq!(engine.graph().len(), 1000);
-        let rows = edits(&mut engine, &path, 199, 2, false);
+        let rows = edits(&mut engine, &path, 199, 2, Mode::Full);
         assert_eq!(rows[0]["generation"], 2);
         assert_eq!(rows.last().unwrap()["generation"], 9);
         drop(engine);
@@ -382,11 +427,11 @@ mod tests {
     #[test]
     fn patches_and_full_snapshots_give_the_same_generations() {
         let dir = tempfile::tempdir().unwrap();
-        let run = |file: &str, partial| {
+        let run = |file: &str, write_mode| {
             let path = dir.path().join(file);
             let mut engine = LocalEngine::open(&path).unwrap();
             setup(&mut engine, &path, 199);
-            edits(&mut engine, &path, 199, 2, partial);
+            edits(&mut engine, &path, 199, 2, write_mode);
             drop(engine);
             let store = elench_store::Store::open(path).unwrap();
             store
@@ -399,6 +444,34 @@ mod tests {
                 })
                 .collect::<Vec<_>>()
         };
-        assert_eq!(run("full", false), run("partial", true));
+        assert_eq!(run("full", Mode::Full), run("partial", Mode::Patch));
+    }
+
+    #[test]
+    fn atomic_edits_keep_the_same_values_and_dependencies_after_reopen() {
+        let dir = tempfile::tempdir().unwrap();
+        let run = |file: &str, mode| {
+            let path = dir.path().join(file);
+            let mut engine = LocalEngine::open(&path).unwrap();
+            setup(&mut engine, &path, 199);
+            edits(&mut engine, &path, 199, 2, mode);
+            drop(engine);
+            let engine = LocalEngine::open(path).unwrap();
+            assert_eq!(engine.head_generation(), Some(mode.final_head()));
+            assert!(engine.dirty().unwrap().is_empty());
+            assert_eq!(engine.graph().len(), 1210);
+            check_bills(&engine, 199, 3, 7);
+            engine
+                .build_context_lock()
+                .unwrap()
+                .active_nodes
+                .into_iter()
+                .map(|mut node| {
+                    node.manifest.sort();
+                    (node.key, (node.value, node.manifest))
+                })
+                .collect::<BTreeMap<_, _>>()
+        };
+        assert_eq!(run("patch", Mode::Patch), run("atomic", Mode::Atomic));
     }
 }

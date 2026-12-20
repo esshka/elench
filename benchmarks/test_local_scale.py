@@ -33,3 +33,9 @@ def test_totals_keep_the_timing_pairs_and_memory_units():
     assert row["rss_mib"] == 2
     assert row["allocated_mib"] == 1
     assert row["file_mib"] == 3
+
+    combined = trial(4, 9)
+    combined[0]["stages"] = [s for s in combined[0]["stages"] if not s["name"].endswith("_refresh")]
+    atomic = local_scale.summarize([combined], atomic=True)
+    assert atomic["edit_and_refresh_ms"] == {"one": 4, "bulk": 4, "shared": 4}
+    assert atomic["initial_ms"] == 13

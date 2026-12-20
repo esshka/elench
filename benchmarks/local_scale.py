@@ -15,12 +15,12 @@ PROBE = ROOT.parent / "target/release/examples/local_scale"
 MIB = 1024**2
 
 
-def worker(path, nodes, phase, patch):
+def worker(path, nodes, phase, mode):
     with tempfile.TemporaryFile() as output:
         actions = [(os.POSIX_SPAWN_DUP2, output.fileno(), 1)]
         args = [str(PROBE), str(path), str(nodes), phase]
-        if patch:
-            args.append("--patch")
+        if mode:
+            args.append(mode)
         pid = os.posix_spawn(args[0], args, os.environ, file_actions=actions)
         _, status, usage = os.wait4(pid, 0)
         if status:
@@ -32,14 +32,14 @@ def worker(path, nodes, phase, patch):
     return dict(phase=phase, peak_mib=round(peak, 2), stages=stages)
 
 
-def run(nodes, history, patch):
+def run(nodes, history, mode):
     phases = ("setup", "history", "diagnose") if history else ("setup", "edits", "verify")
     with tempfile.TemporaryDirectory(prefix="elench-scale-") as folder:
         path = pathlib.Path(folder) / "graph.redb"
-        return [worker(path, nodes, phase, patch) for phase in phases]
+        return [worker(path, nodes, phase, mode) for phase in phases]
 
 
-def summarize(trials):
+def summarize(trials, *, atomic=False):
     def median(values):
         return round(statistics.median(values), 2)
 
@@ -75,7 +75,9 @@ def summarize(trials):
         result["history_write_ms"] = median(t[f"write_{i}"] for t in by_trial for i in range(1, 21))
     else:
         for name in ("one", "bulk", "shared"):
-            totals[name] = median(t[name] + t[name + "_refresh"] for t in by_trial)
+            totals[name] = median(
+                t[name] if atomic else t[name] + t[name + "_refresh"] for t in by_trial
+            )
         result["edit_and_refresh_ms"] = totals
     return result
 
@@ -88,7 +90,9 @@ def main():
     parser.add_argument(
         "--history", action="store_true", help="time 20 small writes and the shared dependency walk"
     )
-    parser.add_argument("--patch", action="store_true", help="apply the same edits as partial updates")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--atomic", action="store_true", help="commit patches and refresh together")
+    modes.add_argument("--patch", action="store_true", help="apply the same edits as partial updates")
     args = parser.parse_args()
     if sys.platform not in ("darwin", "linux"):
         parser.error("use macOS or Linux for wait4 RSS measurements")
@@ -99,8 +103,9 @@ def main():
     ):
         parser.error("use positive trials and distinct multiples of five at least 1000")
     folder = ROOT / "runs" / args.run
-    if args.patch:
-        folder = folder / "patch"
+    mode = "--atomic" if args.atomic else "--patch" if args.patch else None
+    if mode:
+        folder = folder / mode.removeprefix("--")
     if args.history:
         folder = folder / "history"
     folder.mkdir(parents=True, exist_ok=True)
@@ -110,12 +115,13 @@ def main():
         release=platform.release(),
         rust=subprocess.check_output(["rustc", "--version"], text=True).strip(),
         trials=args.trials,
-        patch=args.patch,
+        patch=args.patch or args.atomic,
+        atomic=args.atomic,
     )
     results = {n: [] for n in args.nodes}
     for i in range(args.trials):
         for n in args.nodes if i % 2 == 0 else args.nodes[::-1]:
-            trial = run(n, args.history, args.patch)
+            trial = run(n, args.history, mode)
             results[n].append(trial)
             print(
                 i + 1,
@@ -125,7 +131,7 @@ def main():
                 flush=True,
             )
             (folder / "samples.json").write_text(json.dumps(results, indent=2, sort_keys=True) + "\n")
-    report["sizes"] = {n: summarize(runs) for n, runs in results.items()}
+    report["sizes"] = {n: summarize(runs, atomic=args.atomic) for n, runs in results.items()}
     (folder / "summary.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
 
 

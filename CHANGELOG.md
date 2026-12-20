@@ -9,6 +9,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **runtime**: Use `patch_and_recompute` or `patch_many_and_recompute` to commit local edits and all dirty results in one generation. A failed calculation discards the edits.
+- **py**: Set `recompute=True` on `LocalEngine.patch` or `patch_many` to save fields and computed results together. The default still defers calculations.
 - **runtime**, **py**: Use `LocalEngine.patch` and `patch_many` to set fields on existing records in one generation without resubmitting the document.
 - **core**: Track edits from a graph state and get the changed nodes and their outgoing edges.
 - **store**: Use `commit_tracked` to save edits from a graph and its clones without comparing two complete snapshots.

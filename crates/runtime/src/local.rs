@@ -209,6 +209,14 @@ pub struct Changes {
     pub dirty: Vec<Key>,
 }
 
+/// The outputs checked in dependency order include cache hits.
+#[derive(Debug, Serialize)]
+pub struct Recomputed {
+    pub generation: Option<u64>,
+    pub changed: Vec<Key>,
+    pub processed: Vec<Key>,
+}
+
 #[derive(Debug, Serialize)]
 pub struct LocalNode {
     pub id: String,
@@ -319,6 +327,78 @@ impl LocalEngine {
     /// Apply all edits to one document in a single generation. Omitted
     /// fields and records stay unchanged. Use ingest to change membership.
     pub fn patch_many(&mut self, document: &str, records: Records) -> Result<Changes, LocalError> {
+        let edits = self.patch_edits(document, records)?;
+        if edits.is_empty() {
+            return Ok(Changes {
+                generation: self.head,
+                changed: vec![],
+                dirty: self.dirty()?,
+            });
+        }
+        let (batch, changed) = LocalBatch::with_edits(self, edits, false)?;
+        let dirty = batch.dirty()?;
+        Ok(Changes {
+            generation: self.commit(batch)?,
+            changed,
+            dirty,
+        })
+    }
+
+    /// Apply a patch and refresh all dirty outputs in one generation.
+    /// The callback reads inputs in an open scope and returns the new value.
+    pub fn patch_and_recompute(
+        &mut self,
+        document: &str,
+        record: &str,
+        fields: BTreeMap<String, Value>,
+        calculate: impl FnMut(&mut LocalBatch, &Key) -> Result<Value, LocalError>,
+    ) -> Result<Recomputed, LocalError> {
+        self.patch_many_and_recompute(
+            document,
+            BTreeMap::from([(record.into(), fields)]),
+            calculate,
+        )
+    }
+
+    /// Include outputs that were dirty before the patch. Skip calculations if
+    /// their inputs are still current. Discard the batch on the first error.
+    pub fn patch_many_and_recompute(
+        &mut self,
+        document: &str,
+        records: Records,
+        mut calculate: impl FnMut(&mut LocalBatch, &Key) -> Result<Value, LocalError>,
+    ) -> Result<Recomputed, LocalError> {
+        let (mut batch, changed) = self.prepare_patch(document, records)?;
+        let processed = batch.dirty()?;
+        for key in &processed {
+            if batch.begin_refresh(key)? {
+                let value = calculate(&mut batch, key)?;
+                batch.finish(value)?;
+            }
+        }
+        Ok(Recomputed {
+            generation: self.commit(batch)?,
+            changed,
+            processed,
+        })
+    }
+
+    /// Stage edits for callers that manage their own calculation scopes.
+    /// Return the batch and changed field keys. Refresh all outputs from
+    /// `batch.dirty()` before commit. Drop the batch on error.
+    pub fn prepare_patch(
+        &self,
+        document: &str,
+        records: Records,
+    ) -> Result<(LocalBatch, Vec<Key>), LocalError> {
+        LocalBatch::with_edits(self, self.patch_edits(document, records)?, true)
+    }
+
+    fn patch_edits(
+        &self,
+        document: &str,
+        records: Records,
+    ) -> Result<Vec<(Key, Value)>, LocalError> {
         let rows = Key::rows(document);
         if !self.state.current.contains_key(&rows) {
             return Err(LocalError::Invalid("unknown document"));
@@ -361,26 +441,7 @@ impl LocalEngine {
                 }
             }
         }
-        if edits.is_empty() {
-            return Ok(Changes {
-                generation: self.head,
-                changed: vec![],
-                dirty: self.dirty()?,
-            });
-        }
-        let mut state = self.state.clone();
-        let mut changed = Vec::with_capacity(edits.len());
-        for (key, value) in edits {
-            state.fact(key.clone(), Data::Value(value), self.next)?;
-            changed.push(key);
-        }
-        let dirty = state.dirty()?;
-        self.save(state)?;
-        Ok(Changes {
-            generation: self.head,
-            changed,
-            dirty,
-        })
+        Ok(edits)
     }
 
     /// Drop the batch to discard all reads and computed results.

@@ -51,6 +51,47 @@ impl Local {
         )))
     }
 
+    #[staticmethod]
+    fn convert(py: Python<'_>, source: &str, destination: &str) -> PyResult<()> {
+        py.detach(|| elench_store::Store::convert(source, destination))
+            .map_err(error)
+    }
+
+    fn register(
+        &mut self,
+        name: String,
+        definition: (String, String, String, String, String),
+    ) -> PyResult<()> {
+        use elench_core::derivation::{DerivationSpec, Value as Typed};
+        let (version, artifact, config, dependencies, runtime) = definition;
+        let spec = DerivationSpec {
+            name,
+            kind: "python".into(),
+            version,
+            interface: "local-v1".into(),
+            output_schema: "json".into(),
+            implementation: Typed::Text(artifact).id().map_err(error)?,
+            configuration: Typed::Text(config),
+            environment: Typed::Text(dependencies),
+            runtime,
+            dependency_policy: "declared".into(),
+            evaluator: "python-callback-v1".into(),
+        };
+        self.handle()?.register_definition(spec).map_err(error)
+    }
+
+    fn sync_definitions(&mut self, py: Python<'_>) -> PyResult<Option<u64>> {
+        let handle = self.handle()?;
+        py.detach(|| handle.sync_definitions()).map_err(error)
+    }
+
+    fn record_id(&mut self, name: &str, arg: Option<&str>) -> PyResult<Option<String>> {
+        self.handle()?
+            .record_id(&Key::output(name, arg))
+            .map(|record| record.map(|v| v.to_string()))
+            .map_err(error)
+    }
+
     fn run_command(
         &mut self,
         py: Python<'_>,

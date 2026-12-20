@@ -722,3 +722,119 @@ fn sparse_batches_detect_conflicts_and_switch_to_full_checkpoints() {
     assert_eq!(engine.store.generation(34).unwrap().parent, Some(3));
     assert_eq!(engine.graph().len(), 5);
 }
+
+fn strict_spec(version: &str) -> elench_core::derivation::DerivationSpec {
+    use elench_core::derivation::{DerivationSpec, Value as Typed};
+    DerivationSpec {
+        name: "double".into(),
+        kind: "rust".into(),
+        version: version.into(),
+        interface: "v1".into(),
+        output_schema: "json".into(),
+        implementation: Typed::Text(version.into()).id().unwrap(),
+        configuration: Typed::Null,
+        environment: Typed::Null,
+        runtime: "local".into(),
+        dependency_policy: "direct".into(),
+        evaluator: "1".into(),
+    }
+}
+
+#[test]
+fn strict_sync_reaches_unopened_instances_and_rejects_stale_batches() {
+    use elench_core::derivation::Value as Typed;
+    let dir = tempfile::tempdir().unwrap();
+    for count in [1, 100, 1000] {
+        let path = dir.path().join(count.to_string());
+        let mut engine = LocalEngine::open_strict(&path).unwrap();
+        engine
+            .ingest_document("d", rows(json!({"a":{"price":100}})))
+            .unwrap();
+        engine.register_definition(strict_spec("2")).unwrap();
+        engine.sync_definitions().unwrap();
+        let mut batch = engine.batch();
+        let keys: Vec<_> = (0..count)
+            .map(|n| Key::output("double", Some(&n.to_string())))
+            .collect();
+        for key in &keys {
+            batch.begin(key.clone()).unwrap();
+            batch.field("d", "a", "price").unwrap();
+            batch.finish(json!(200)).unwrap();
+        }
+        let head = engine.commit(batch).unwrap().unwrap();
+        let first = engine.record_id(&keys[0]).unwrap().unwrap();
+        drop(engine);
+        let mut engine = LocalEngine::open_strict(&path).unwrap();
+        engine.register_definition(strict_spec("3")).unwrap();
+        assert!(matches!(
+            engine.batch().output(&keys[0]),
+            Err(LocalError::Definitions)
+        ));
+        assert!(matches!(
+            engine.build_context_lock(),
+            Err(LocalError::Definitions)
+        ));
+        engine.sync_definitions().unwrap();
+        assert_eq!(engine.dirty().unwrap().len(), count);
+        let stale = engine.batch();
+        let changed = engine
+            .recompute_dirty(|batch, _| {
+                batch.field("d", "a", "price")?;
+                Ok(json!(300))
+            })
+            .unwrap();
+        assert_eq!(changed.processed.len(), count);
+        assert!(matches!(engine.commit(stale), Err(LocalError::StaleBatch)));
+        assert_eq!(engine.get(keys.last().unwrap()).unwrap(), Some(json!(300)));
+        let current = engine.record_id(&keys[0]).unwrap().unwrap();
+        assert_ne!(current, first);
+        let Typed::Array(record) = engine.store.object("record", current.as_bytes()).unwrap()
+        else {
+            panic!()
+        };
+        assert_eq!(record.len(), 5);
+        engine.rollback(head).unwrap();
+        assert_eq!(engine.record_id(&keys[0]).unwrap(), Some(first));
+        assert!(engine.get(&keys[0]).is_err());
+        engine.register_definition(strict_spec("2")).unwrap();
+        assert_eq!(engine.get(&keys[0]).unwrap(), Some(json!(200)));
+    }
+}
+
+#[test]
+fn strict_formula_and_evidence_follow_rollback() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("data");
+    let mut lazy = LocalEngine::open_lazy_with_mode(&path, true).unwrap();
+    lazy.run_command(
+        "ingest_document",
+        json!({"document":"d","records":[{"id":"a","price":100}]}),
+    )
+    .unwrap();
+    let define = |factor: i64| {
+        json!({"name":"total","formula":{"op":"multiply",
+        "left":{"op":"field","document":"d","record":"a","field":"price"},
+        "right":{"op":"literal","value":factor}}})
+    };
+    let key = Key::output("total", None);
+    lazy.run_command("define", define(2)).unwrap();
+    let first = lazy.record_id(&key).unwrap().unwrap();
+    drop(lazy);
+    let mut lazy = LocalEngine::open_lazy_with_mode(&path, true).unwrap();
+    assert_eq!(lazy.record_id(&key).unwrap(), Some(first));
+    assert!(!lazy.is_loaded());
+    lazy.run_command("define", define(3)).unwrap();
+    let second = lazy.record_id(&key).unwrap().unwrap();
+    assert_ne!(first, second);
+    lazy.run_command("rollback", json!({"target_gen":2}))
+        .unwrap();
+    assert_eq!(lazy.record_id(&key).unwrap(), Some(first));
+    assert_eq!(lazy.get(&key).unwrap(), Some(json!(200)));
+    lazy.run_command(
+        "patch",
+        json!({"document":"d","record":"a","fields":{"price":120},"recompute":true}),
+    )
+    .unwrap();
+    assert_eq!(lazy.get(&key).unwrap(), Some(json!(240)));
+    assert_ne!(lazy.record_id(&key).unwrap(), Some(second));
+}

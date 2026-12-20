@@ -156,6 +156,7 @@ impl LazyLocalEngine {
         };
         let store = &self.engine.store;
         let mut part = LocalEngine {
+            registry: self.engine.registry.clone(),
             store: Arc::clone(store),
             state: State::default(),
             head: self.engine.head,
@@ -225,7 +226,7 @@ impl LazyLocalEngine {
             return self.engine.commit(batch);
         };
         let timestamp = batch.time;
-        if let Some(state) = batch.finalize(&self.engine)? {
+        if let Some((state, journal)) = batch.finalize(&self.engine)? {
             let change = LocalPatch {
                 graph: &state.graph,
                 base: sparse.base.as_ref().ok_or(LocalError::InvalidStore)?,
@@ -237,7 +238,7 @@ impl LazyLocalEngine {
             let (id, values, links) = self
                 .engine
                 .store
-                .commit_local_patch(change, lazy::project)?
+                .commit_patch(change, lazy::project, journal.as_ref())?
                 .ok_or(LocalError::StaleBatch)?;
             self.index = Some(Arc::new(values));
             self.links = Some(Arc::new(links));

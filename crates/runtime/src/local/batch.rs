@@ -20,6 +20,7 @@ struct Frame {
 /// A transaction for nested calculations. A read belongs to the innermost
 /// frame. The parent reads the result of its child, not all the child's inputs.
 pub struct LocalBatch {
+    tracker: Option<super::derivation::Tracker>,
     pub(super) sparse: Option<Box<super::sparse::Sparse>>,
     state: State,
     revision: Arc<()>,
@@ -38,6 +39,7 @@ pub struct LocalBatch {
 impl LocalBatch {
     pub(super) fn new(engine: &LocalEngine) -> Self {
         Self {
+            tracker: super::derivation::Tracker::new(engine),
             sparse: None,
             state: engine.state.clone(),
             revision: Arc::clone(&engine.revision),
@@ -57,6 +59,7 @@ impl LocalBatch {
         edits: Vec<super::Edit>,
         require_clean: bool,
     ) -> Result<(Self, Vec<Key>), LocalError> {
+        engine.check_registry()?;
         let mut batch = Self::new(engine);
         batch.require_clean = require_clean;
         batch.changed = !edits.is_empty();
@@ -108,13 +111,17 @@ impl LocalBatch {
         if self.sparse.is_some() {
             return Err(LocalError::StaleBatch);
         }
-        if let Some(state) = self.finalize(engine)? {
-            engine.save(state)?;
+        if let Some((state, journal)) = self.finalize(engine)? {
+            engine.save_with(state, journal.as_ref())?;
         }
         Ok(())
     }
 
-    pub(super) fn finalize(mut self, engine: &LocalEngine) -> Result<Option<State>, LocalError> {
+    pub(super) fn finalize(
+        mut self,
+        engine: &LocalEngine,
+    ) -> Result<Option<(State, Option<elench_store::Journal>)>, LocalError> {
+        engine.check_registry()?;
         if !Arc::ptr_eq(&self.revision, &engine.revision) {
             return Err(LocalError::StaleBatch);
         }
@@ -125,7 +132,9 @@ impl LocalBatch {
         if self.require_clean && !self.state.graph.recompute_order().is_empty() {
             return Err(LocalError::Dirty);
         }
-        Ok(self.changed.then_some(self.state))
+        Ok(self
+            .changed
+            .then_some((self.state, self.tracker.map(|t| t.journal))))
     }
 
     fn fetch(&mut self, key: &Key) -> Result<(), LocalError> {
@@ -204,6 +213,9 @@ impl LocalBatch {
     }
 
     fn check(&self, key: &Key) -> Result<(), LocalError> {
+        if let Some(tracker) = &self.tracker {
+            tracker.check()?;
+        }
         if !matches!(key, Key::Output { name, .. } if !name.is_empty()) {
             return Err(LocalError::Invalid("expected a named output"));
         }
@@ -270,7 +282,12 @@ impl LocalBatch {
         let node = self.state.graph.get(id).ok_or(LocalError::InvalidStore)?;
         let payload: Payload = if matches!(node.kind, NodeKind::DerivedMemory { dirty: true, .. }) {
             match self.state.graph.clear_dirty(id) {
-                Ok(()) => self.changed = true,
+                Ok(()) => {
+                    if let Some(t) = &mut self.tracker {
+                        t.reuse(&self.state, id)?;
+                    }
+                    self.changed = true;
+                }
                 Err(GraphError::StaleDependency { .. }) => return Ok(None),
                 Err(e) => return Err(e.into()),
             }
@@ -303,6 +320,9 @@ impl LocalBatch {
         if !self.frames.is_empty() {
             return Err(LocalError::Invalid("unfinished calculation"));
         }
+        if let Some(tracker) = &self.tracker {
+            tracker.check()?;
+        }
         self.require_clean = true;
         let plan = self
             .plan
@@ -316,6 +336,9 @@ impl LocalBatch {
         if calculate {
             self.start(payload.key.clone(), Some(target.id()), Some(target));
         } else {
+            if let Some(t) = &mut self.tracker {
+                t.reuse(&self.state, target.id())?;
+            }
             self.changed = true;
         }
         Ok(Some((payload.key, calculate)))
@@ -338,15 +361,24 @@ impl LocalBatch {
             .last()
             .ok_or(LocalError::Invalid("no open calculation"))?;
         let key = frame.key.clone();
-        let inputs: Vec<_> = frame.inputs.iter().copied().collect();
+        let mut inputs: Vec<_> = frame.inputs.iter().copied().collect();
         if inputs.is_empty() {
             return Err(GraphError::EmptyManifest.into());
         }
-        let text = serde_json::to_string(&Payload {
+        let payload = Payload {
             key: key.clone(),
             data: Data::Value(value),
-        })?;
+        };
+        let text = serde_json::to_string(&payload)?;
         let old = frame.old;
+        if let Some(tracker) = &mut self.tracker {
+            let Data::Value(value) = &payload.data else {
+                unreachable!()
+            };
+            let equal =
+                old.is_some_and(|id| self.state.graph.get(id).is_some_and(|n| n.text == text));
+            tracker.capture(&self.state, &key, value, &mut inputs, false, equal)?;
+        }
         let graph = &mut self.state.graph;
         let id = if let Some(id) = old.filter(|id| graph.get(*id).is_some_and(|n| n.text == text)) {
             graph.replace_manifest(id, &inputs)?;

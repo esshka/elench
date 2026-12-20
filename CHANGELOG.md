@@ -9,6 +9,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **runtime**: Register local definitions and call `sync_definitions` to invalidate all instances of each changed definition. Inspect the last committed execution with `record_id`.
+- **py**: Use `@db.derived(version="1")` in strict mode. Call `db.sync_definitions()` after registration and `db.recompute_dirty()` to refresh results. Use `LocalEngine.convert` to copy a closed legacy file.
 - **runtime**: Open a strict local file with `LocalEngine::open_strict` or `open_lazy_with_mode`.
 - **py**: Select a separate v4 store with `Engine.local(path, strict=True)`.
 - **core**: Use `derivation` to encode typed values and identify definitions, builds, evidence, revisions and manifest bodies. Existing node IDs, cache keys and stored generations stay valid.

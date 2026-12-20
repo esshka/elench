@@ -86,6 +86,13 @@ impl Journal {
         }
     }
 
+    pub(super) fn unverified(parent: Option<u64>) -> Self {
+        Self {
+            imported: true,
+            ..Self::new(parent)
+        }
+    }
+
     pub fn define(&mut self, name: String, spec: &DerivationSpec) -> Result<SpecId> {
         let id = spec.id()?;
         self.definitions.insert(name, (id, spec.body().encode()?));
@@ -183,16 +190,25 @@ pub(super) fn write(
         revision.definitions.insert(name.clone(), Some(*spec));
         definitions.insert(name.clone(), *spec.as_bytes());
     }
+    let mut ordered = Vec::with_capacity(journal.entries.len() * 2);
     for (name, entry) in &journal.entries {
+        ordered.push((&entry.key, entry.build.as_slice()));
+        ordered.push((entry.record.as_bytes(), entry.body.as_slice()));
+        lift(outputs.insert((id, name.as_str()), entry.record.as_bytes()))?;
+        revision.records.insert(name.clone(), Some(entry.record));
+    }
+    ordered.sort_unstable_by_key(|(key, _)| *key);
+    for (key, bytes) in ordered {
+        lift(objects.insert(key, bytes))?;
+    }
+    let mut builds: Vec<_> = journal.entries.values().collect();
+    builds.sort_unstable_by_key(|e| e.key);
+    for entry in builds {
         if let Some(old) = lift(results.insert(&entry.key, &entry.value))?
             && old.value() != &entry.value
         {
             return Err(StoreError::ConflictingBuild);
         }
-        lift(objects.insert(&entry.key, entry.build.as_slice()))?;
-        lift(objects.insert(entry.record.as_bytes(), entry.body.as_slice()))?;
-        lift(outputs.insert((id, name.as_str()), entry.record.as_bytes()))?;
-        revision.records.insert(name.clone(), Some(entry.record));
     }
     let rid = revision.id()?;
     lift(objects.insert(rid.as_bytes(), revision.body().encode()?.as_slice()))?;

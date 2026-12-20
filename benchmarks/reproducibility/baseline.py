@@ -127,5 +127,27 @@ def run_case(name, python, mcp, b1_change="code", mode="baseline"):
     result = compare(name, rows, reference, case["baseline"])
     if name == "B1":
         result["change"] = b1_change
+    result["matches_expected"] = result["matches_baseline"]
+    if mode == "strict" and name != "B3":
+        records = [row["record"] for row in rows]
+        result["records"] = records
+        valid = all(records) and records[0] != records[1] and not result["value_mismatches"]
+        if name == "B1":
+            expected = dict(
+                values=[200, 300],
+                calls=[1, 1],
+                dirty=[[], ["total"]],
+                renamed=300,
+                same_context=False,
+            )
+            result["blocked_before_sync"] = rows[1]["blocked"]
+            valid = (
+                valid
+                and rows[1]["blocked"]
+                and compare(name, rows, reference, expected)["matches_baseline"]
+            )
+        else:
+            valid = valid and result["matches_baseline"] and records[1] == records[2] != records[3]
+        result["matches_expected"] = bool(valid)
     result["mode"] = mode
     return result

@@ -118,6 +118,9 @@ impl LazyLocalEngine {
     }
 
     pub fn get(&mut self, key: &Key) -> Result<Option<Value>, LocalError> {
+        if matches!(key, Key::Output { .. }) {
+            self.engine.check_registry()?;
+        }
         if let Some(index) = &self.index {
             let bytes = serde_json::to_vec(key)?;
             match self.engine.store.indexed_value(index, &bytes)? {

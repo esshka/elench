@@ -4,7 +4,7 @@ from functools import wraps
 from pathlib import Path
 from threading import RLock, get_ident
 
-from . import documents
+from . import documents, identity
 from .elench import _Local
 
 
@@ -62,12 +62,17 @@ class ReadContext:
         return self._engine._evaluate(self._batch, name, arg)
 
 
-def _exclusive(method):
+def _exclusive(method=None, *, verify=False):
+    if method is None:
+        return lambda fn: _exclusive(fn, verify=verify)
+
     @wraps(method)
     def call(self, *args, **kwargs):
         with self._lock:
             if self._scope is not None:
                 raise RuntimeError("use the read context inside a calculation")
+            if self._strict and verify:
+                self._check_definitions()
             return method(self, *args, **kwargs)
 
     return call
@@ -80,6 +85,8 @@ class LocalEngine:
         self._store = _Local(str(Path(store_path)), strict)
         self._lock = RLock()
         self._functions = {}
+        self._strict = strict
+        self._definitions = {}
         self._scope = None
 
     def __enter__(self):
@@ -102,8 +109,9 @@ class LocalEngine:
     def close(self):
         self._store.close()
         self._functions.clear()
+        self._definitions.clear()
 
-    @_exclusive
+    @_exclusive(verify=True)
     def ingest_many(self, snapshots):
         """Replace the named documents in one atomic generation."""
         if not isinstance(snapshots, dict) or not all(isinstance(k, str) and k for k in snapshots):
@@ -117,7 +125,7 @@ class LocalEngine:
         """Set fields of an existing record. None stores a JSON null."""
         return self.patch_many(document, {record: fields}, recompute=recompute)
 
-    @_exclusive
+    @_exclusive(verify=True)
     def patch_many(self, document, updates, *, recompute=False):
         """Commit edits and optionally refresh all dirty outputs in the same generation."""
         if not isinstance(document, str) or not document or not isinstance(updates, dict):
@@ -136,12 +144,39 @@ class LocalEngine:
         """Use the file stem as its logical name unless the caller supplies a name."""
         return self.ingest(Path(path).stem if name is None else name, documents.load(path))
 
+    @staticmethod
+    def convert(source, destination):
+        """Copy a closed 0.2 file into a new strict file. Keep the original file."""
+        _Local.convert(str(Path(source)), str(Path(destination)))
+
+    def _check_definitions(self):
+        for name, parameters in self._definitions.items():
+            self._store.register(name, identity.describe(self._functions[name], *parameters))
+
+    @_exclusive(verify=True)
+    def sync_definitions(self):
+        """Commit changed definitions. Refresh dirty results before reading them."""
+        return self._store.sync_definitions()
+
     @_exclusive
-    def derived(self, function):
-        """Register a pure calculation by name. The optional argument is a string ID."""
+    def record_id(self, name, arg=None):
+        """Return the last recorded execution ID, including a dirty result."""
+        return self._store.record_id(name, arg)
+
+    @_exclusive
+    def derived(self, function=None, *, version=None, config=None, dependencies=None):
+        """Register a calculation. Strict mode requires a version and explicit synchronization."""
+        if function is None:
+            return lambda fn: self.derived(fn, version=version, config=config, dependencies=dependencies)
         name = function.__name__
         if name in self._functions:
             raise ValueError(f"duplicate calculation {name}")
+        if self._strict:
+            parameters = version, config, dependencies
+            self._store.register(name, identity.describe(function, *parameters))
+            self._definitions[name] = parameters
+        elif any(item is not None for item in (version, config, dependencies)):
+            raise ValueError("versioned calculations require strict=True")
         self._functions[name] = function
 
         @wraps(function)
@@ -168,11 +203,13 @@ class LocalEngine:
         try:
             function = self._functions[name]
             result = function(self._scope) if arg is None else function(self._scope, arg)
+            if self._strict:
+                self._check_definitions()
             batch.finish(result)
         finally:
             self._scope = parent
 
-    @_exclusive
+    @_exclusive(verify=True)
     def compute(self, name, arg=None):
         """Calculate a missing or dirty output and its required inputs."""
         found, value = self._store.get(name, arg, True)
@@ -183,7 +220,7 @@ class LocalEngine:
         self._store.commit(batch)
         return value
 
-    @_exclusive
+    @_exclusive(verify=True)
     def recompute_dirty(self):
         """Refresh dirty outputs in dependency order. Commit only after all succeed."""
         return self._refresh(self._store.batch())
@@ -197,7 +234,7 @@ class LocalEngine:
             processed.append({"kind": "output", "name": name, "arg": arg})
         return {"generation": self._store.commit(batch), "processed": processed}
 
-    @_exclusive
+    @_exclusive(verify=True)
     def get(self, name, arg=None):
         """Read a current output without running any application code."""
         found, value = self._store.get(name, arg, False)
@@ -218,7 +255,7 @@ class LocalEngine:
     def manifest(self, name, arg=None):
         return self._store.manifest(name, arg)
 
-    @_exclusive
+    @_exclusive(verify=True)
     def build_context_lock(self):
         return self._store.build_context_lock()
 

@@ -4553,3 +4553,11 @@ reference in all 60 control trials. The new core changed all 6,606 keys
 for declared changes. The runtime does not yet use them. Rust and Python
 agreed on all 80 byte fixtures in 30 local process pairs.
 See [the report and limits](reproducibility/results-030.md).
+
+## Strict store and local derivations (2026-12-20)
+
+The 120 reference trials gave 60 correct results at baseline, 60 after
+the strict store and 120 with strict derivations. The five-shape history
+suite passed 10,000 operations. At 1M a shared fee update rose from
+2.45 s to 16.55 s. See [the full stage comparison](reproducibility/results-pr03-pr04.md)
+for memory, allocation, variability and the limits of these checks.

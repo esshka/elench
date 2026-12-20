@@ -319,7 +319,7 @@ impl Store {
                     Some(parent),
                     depth,
                     bytes,
-                    journal.unwrap_or(&super::Journal::new(Some(parent))),
+                    journal.unwrap_or(&super::Journal::unverified(Some(parent))),
                 )?
             } else if journal.is_some() {
                 return Err(StoreError::Integrity);

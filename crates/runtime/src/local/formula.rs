@@ -182,6 +182,11 @@ pub(super) fn calculate(batch: &mut LocalBatch, key: &Key) -> Result<Value> {
 }
 
 pub(super) fn define(engine: &mut LocalEngine, key: &Key, expr: Value) -> Result<Value> {
+    if let Key::Output { name, .. } = key
+        && engine.callback_name(name)
+    {
+        return Err(Invalid("the name belongs to a registered callback"));
+    }
     let guard = definition(key)?;
     let old = engine.get(&guard)?;
     if engine.state.graph.has_pending_outputs() {

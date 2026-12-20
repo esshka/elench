@@ -133,7 +133,7 @@ enum Mode {
 
 impl Mode {
     fn final_head(self) -> u64 {
-        if self == Self::Atomic { 6 } else { 9 }
+        (if self == Self::Atomic { 6 } else { 9 }) + extra_generation()
     }
 }
 
@@ -259,6 +259,9 @@ fn setup(engine: &mut LocalEngine, path: &Path, n: usize) -> Vec<Value> {
         ("settings".to_owned(), settings(0, 5)),
     ]);
     let start = Instant::now();
+    if strict() {
+        engine.sync_definitions().unwrap();
+    }
     let report = engine.ingest_documents(docs).unwrap();
     let ingest = sample(path, engine, "load", ms(start));
     assert_eq!(report.changed.len(), 3 * n + 5);
@@ -271,8 +274,11 @@ fn setup(engine: &mut LocalEngine, path: &Path, n: usize) -> Vec<Value> {
     built["clone_ms"] = json!(clone);
     built["compute_ms"] = json!(compute);
     built["commit_ms"] = json!(commit);
-    assert_eq!(engine.graph().len(), 5 * n + 5);
-    assert_eq!(engine.graph().edges().len(), 4 * n);
+    assert_eq!(engine.graph().len(), 5 * n + 5 + 2 * usize::from(strict()));
+    assert_eq!(
+        engine.graph().edges().len(),
+        (4 + 2 * usize::from(strict())) * n
+    );
     vec![ingest, built]
 }
 
@@ -345,11 +351,48 @@ fn edits(
     samples
 }
 
+fn strict() -> bool {
+    env::var_os("ELENCH_SCALE_STRICT").is_some()
+}
+
+fn extra_generation() -> u64 {
+    u64::from(strict())
+}
+
+fn open(path: &Path) -> elench_runtime::local::LazyLocalEngine {
+    use elench_core::derivation::{DerivationSpec, Value as Typed};
+    let mut handle = LocalEngine::open_lazy_with_mode(path, strict()).unwrap();
+    if strict() {
+        let artifact = Typed::Bytes(include_bytes!("local_scale.rs").to_vec())
+            .id()
+            .unwrap();
+        for name in ["subtotal", "bill"] {
+            handle
+                .register_definition(DerivationSpec {
+                    name: name.into(),
+                    kind: "rust".into(),
+                    version: "1".into(),
+                    interface: "json".into(),
+                    output_schema: "integer".into(),
+                    implementation: artifact,
+                    configuration: Typed::Null,
+                    environment: Typed::Null,
+                    runtime: "local".into(),
+                    dependency_policy: "direct".into(),
+                    evaluator: "1".into(),
+                })
+                .unwrap();
+        }
+        if handle.head_generation().is_some() {
+            handle.sync_definitions().unwrap();
+        }
+    }
+    handle
+}
+
 fn cold(path: &Path, nodes: usize, mode: &str) {
     let start = Instant::now();
-    let mut handle =
-        LocalEngine::open_lazy_with_mode(path, env::var_os("ELENCH_SCALE_STRICT").is_some())
-            .unwrap();
+    let mut handle = open(path);
     assert!(!handle.is_loaded());
     let row = if mode == "manifest" {
         let inputs = handle.manifest(&output("bill", 0)).unwrap();
@@ -357,7 +400,13 @@ fn cold(path: &Path, nodes: usize, mode: &str) {
         assert!(!handle.is_loaded());
         assert_eq!(inputs.len(), 2);
         assert!(inputs.contains(&output("subtotal", 0)));
-        sample_at(path, nodes, Some(2), "cold_manifest", elapsed)
+        sample_at(
+            path,
+            nodes,
+            handle.head_generation(),
+            "cold_manifest",
+            elapsed,
+        )
     } else {
         let fields = BTreeMap::from([("price".into(), json!(101))]);
         let report = handle
@@ -367,7 +416,7 @@ fn cold(path: &Path, nodes: usize, mode: &str) {
         assert!(!handle.is_loaded());
         assert_eq!(report.changed.len(), 1);
         assert_eq!(report.processed.len(), 2);
-        assert_eq!(report.generation, Some(3));
+        assert_eq!(report.generation, Some(3 + extra_generation()));
         assert_eq!(number(handle.get(&output("bill", 0)).unwrap()), 207);
         sample_at(path, nodes + 3, report.generation, "cold_one", elapsed)
     };
@@ -378,8 +427,9 @@ fn main() {
     let args: Vec<_> = env::args().collect();
     let path = Path::new(&args[1]);
     let nodes: usize = args[2].parse().unwrap();
-    assert!(nodes >= 1000 && nodes % 5 == 0);
+    assert!(nodes >= 1000 && nodes.is_multiple_of(5));
     let n = nodes / 5 - 1;
+    let nodes = nodes + 2 * usize::from(strict());
     let bulk = (nodes / 5) / 100;
     let mode = args[3].as_str();
     let write_mode = match args.get(4).map(String::as_str) {
@@ -394,9 +444,7 @@ fn main() {
     }
     let mut samples = vec![];
     let start = Instant::now();
-    let mut handle =
-        LocalEngine::open_lazy_with_mode(path, env::var_os("ELENCH_SCALE_STRICT").is_some())
-            .unwrap();
+    let mut handle = open(path);
     let open_ms = ms(start);
     if mode != "setup" {
         let (name, count, expected) = match mode {
@@ -444,7 +492,7 @@ fn main() {
             check_bills(engine, n, bulk + 1, 7);
         }
         "history" => {
-            assert_eq!(engine.head_generation(), Some(2));
+            assert_eq!(engine.head_generation(), Some(2 + extra_generation()));
             for i in 1..=20 {
                 samples.extend(apply(
                     engine,
@@ -459,7 +507,7 @@ fn main() {
             check_bills(engine, n, 0, 5);
         }
         "diagnose" => {
-            assert_eq!(engine.head_generation(), Some(22));
+            assert_eq!(engine.head_generation(), Some(22 + extra_generation()));
             assert_eq!(engine.graph().len(), nodes + 20);
             check_bills(engine, n, 0, 5);
             // Compare the cost of finding the dirty set with the full shared update.

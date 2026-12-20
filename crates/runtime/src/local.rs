@@ -14,6 +14,7 @@ use thiserror::Error;
 
 mod batch;
 mod commands;
+mod derivation;
 mod formula;
 mod index;
 mod lazy;
@@ -80,6 +81,10 @@ impl Key {
 
 #[derive(Debug, Error)]
 pub enum LocalError {
+    #[error("register all producers and call sync_definitions before using current results")]
+    Definitions,
+    #[error(transparent)]
+    Identity(#[from] elench_core::derivation::Error),
     #[error(transparent)]
     Store(#[from] StoreError),
     #[error(transparent)]
@@ -256,6 +261,7 @@ pub struct LocalContext {
 /// A local graph with exclusive access to one store. A write commits the
 /// whole change or leaves both the graph and the head unchanged.
 pub struct LocalEngine {
+    registry: Option<Arc<derivation::Registry>>,
     store: Arc<Store>,
     state: State,
     head: Option<u64>,
@@ -294,6 +300,7 @@ impl LocalEngine {
             Self::next_generation(&store)?
         };
         Ok(Self {
+            registry: derivation::Registry::open(&store, head, None)?,
             store: Arc::new(store),
             state,
             head,
@@ -316,11 +323,28 @@ impl LocalEngine {
         self.state.dirty()
     }
 
-    fn save(&mut self, mut state: State) -> Result<(), LocalError> {
+    fn save(&mut self, state: State) -> Result<(), LocalError> {
+        self.check_registry()?;
+        let journal = self
+            .registry
+            .as_ref()
+            .map(|_| elench_store::Journal::new(self.head));
+        self.save_with(state, journal.as_ref())
+    }
+
+    fn save_with(
+        &mut self,
+        mut state: State,
+        journal: Option<&elench_store::Journal>,
+    ) -> Result<(), LocalError> {
         let next = self.next.checked_add(1).ok_or(LocalError::InvalidStore)?;
-        let id = self
-            .store
-            .commit_indexed(&mut state.graph, self.next, lazy::project)?;
+        let id = if let Some(journal) = journal {
+            self.store
+                .commit_recorded(&mut state.graph, self.next, lazy::project, journal)?
+        } else {
+            self.store
+                .commit_indexed(&mut state.graph, self.next, lazy::project)?
+        };
         self.state = state;
         self.head = Some(id);
         self.next = next;
@@ -514,7 +538,10 @@ impl LocalEngine {
 
     pub fn rollback(&mut self, generation: u64) -> Result<(), LocalError> {
         let state = State::restore(self.store.generation(generation)?.graph)?;
+        let registry =
+            derivation::Registry::open(&self.store, Some(generation), self.registry.as_deref())?;
         self.store.rollback(generation)?;
+        self.registry = registry;
         self.state = state;
         self.head = Some(generation);
         self.revision = Arc::new(());
@@ -523,6 +550,9 @@ impl LocalEngine {
 
     /// Return only clean, current values. A missing field has no value.
     pub fn get(&self, key: &Key) -> Result<Option<Value>, LocalError> {
+        if matches!(key, Key::Output { .. }) {
+            self.check_registry()?;
+        }
         self.get_resolved(self.state.current.resolve(key))
     }
 
@@ -559,6 +589,7 @@ impl LocalEngine {
 
     /// Internal guards participate in the solve but do not become user data.
     pub fn build_context_lock(&self) -> Result<LocalContext, LocalError> {
+        self.check_registry()?;
         let weights = self.state.current.values().map(|&id| (id, 1.0)).collect();
         let lock = solve(
             &self.state.graph,

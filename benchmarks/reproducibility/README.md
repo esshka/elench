@@ -100,3 +100,47 @@ observed revision, node or producer record. For a transaction that changes
 both producer and consumer, identify the producer first. Reference its
 node or record in the consumer. Compute the new revision last. A read
 of provenance requires the producer record in the build key.
+
+## Strict local runs for PR 03 and PR 04
+
+See [the stage comparison](results-pr03-pr04.md) and the
+[compact samples](../results/strict-local.json). Use a separate checkout
+and release build for each stage. Use the baseline packages for B1 to B3
+at 0.2.0, the storage-only build at `a2de573` for `strict-store` and
+the PR 04 build for `strict`. The storage-only mode accepts unversioned
+callbacks only at the intermediate revision. The package versions stay
+at 0.2.0 until release. Record the Git revision with the run.
+
+For each checkout build the native programs and install the Python
+package in a dedicated environment with `maturin develop --release --uv`.
+Run from the repository root. Replace the mode and destination for each
+stage. Use a fresh output directory.
+
+```bash
+cargo build --release --locked -p elench-mcp
+cargo build --release --locked -p elench-runtime --example local_scale
+PY=crates/py-bridge/.venv/bin/python
+MODE=strict
+DST=benchmarks/runs/s34-strict
+"$PY" -m benchmarks.reproducibility run --repeat 30 --mode "$MODE" \
+  --mcp target/release/elench-mcp --out "$DST/code"
+"$PY" -m benchmarks.reproducibility run --repeat 30 --mode "$MODE" \
+  --mcp target/release/elench-mcp --case B1 --b1-change closure --out "$DST/closure"
+export ELENCH_SCALE_STRICT=1
+"$PY" -IB benchmarks/local_scale.py --nodes 10000 100000 1000000 --atomic --trials 5 --run s34-strict
+"$PY" -IB benchmarks/local_scale.py --nodes 10000 100000 1000000 --atomic --trials 5 --run s34-strict --history
+unset ELENCH_SCALE_STRICT
+"$PY" -m benchmarks.reproducibility.history --seeds 20 --steps 100
+```
+
+Omit the scale environment variable for the baseline. The history module
+needs PR 04. It compares every public manifest and output with a fresh
+reference after refresh. It checks dirty flags and denied reads before
+deferred refresh. Use the failing shape, seed and first failing prefix
+to isolate an error.
+
+Collect samples with `python -m benchmarks.reproducibility.stages` and
+three run folders in baseline, store and derivation order. Each folder
+must contain the code and closure case logs and both scale sample files.
+The optional `--strict-cases` argument selects a separate run folder for
+the final Python and MCP trials.

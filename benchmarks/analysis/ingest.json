@@ -1,0 +1,532 @@
+{
+  "local": {
+    "addenda": {
+      "changed_text_updates": 144,
+      "dirty": {
+        "f1": 0.4518,
+        "fn": 245,
+        "fp": 5,
+        "precision": 0.9537,
+        "recall": 0.296,
+        "tp": 103
+      },
+      "edges": {
+        "Contradicts": {
+          "f1": null,
+          "fn": 0,
+          "fp": 0,
+          "precision": null,
+          "recall": null,
+          "tp": 0
+        },
+        "DependsOn": {
+          "f1": 0.6954,
+          "fn": 212,
+          "fp": 212,
+          "precision": 0.6954,
+          "recall": 0.6954,
+          "tp": 484
+        },
+        "Retract": {
+          "f1": null,
+          "fn": 0,
+          "fp": 0,
+          "precision": null,
+          "recall": null,
+          "tp": 0
+        },
+        "Supersedes": {
+          "f1": 0.9951,
+          "fn": 1,
+          "fp": 1,
+          "precision": 0.9951,
+          "recall": 0.9951,
+          "tp": 203
+        },
+        "Supports": {
+          "f1": null,
+          "fn": 0,
+          "fp": 0,
+          "precision": null,
+          "recall": null,
+          "tp": 0
+        }
+      },
+      "exact": 35,
+      "exact_dirty": 84,
+      "exact_facts": 203,
+      "histories": 168,
+      "inconsistent_locks": 0,
+      "missing_clean_note_locks": 3,
+      "missing_current": 1,
+      "old_text_locks": 98,
+      "revisions": 372,
+      "stale_fact_locks": 1,
+      "stale_note_locks": 117,
+      "updates": 204
+    },
+    "fields": {
+      "dirty": {
+        "f1": 1.0,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tp": 256
+      },
+      "edges": {
+        "Contradicts": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 32
+        },
+        "DependsOn": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 224
+        },
+        "Retract": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 32
+        },
+        "Supersedes": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 96
+        },
+        "Supports": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 32
+        }
+      },
+      "exact": 32,
+      "exact_dirty": 128,
+      "exact_facts": 128,
+      "histories": 32,
+      "inconsistent_locks": 0,
+      "missing_clean_note_locks": 0,
+      "missing_current": 0,
+      "revisions": 160,
+      "stale_fact_locks": 0,
+      "stale_note_locks": 0,
+      "updates": 128
+    },
+    "labelled_pairs": {
+      "f1": 0.4286,
+      "fn": 14,
+      "fp": 2,
+      "pairs": 36,
+      "precision": 0.75,
+      "recall": 0.3,
+      "tp": 6
+    },
+    "paraphrases": {
+      "dirty": {
+        "f1": 0.9412,
+        "fn": 0,
+        "fp": 32,
+        "precision": 0.8889,
+        "recall": 1.0,
+        "tp": 256
+      },
+      "edges": {
+        "Contradicts": {
+          "f1": 0.0,
+          "fn": 32,
+          "fp": 16,
+          "precision": 0.0,
+          "recall": 0.0,
+          "tp": 0
+        },
+        "DependsOn": {
+          "f1": 0.8571,
+          "fn": 32,
+          "fp": 32,
+          "precision": 0.8571,
+          "recall": 0.8571,
+          "tp": 192
+        },
+        "Retract": {
+          "f1": 0.4,
+          "fn": 0,
+          "fp": 96,
+          "precision": 0.25,
+          "recall": 1.0,
+          "tp": 32
+        },
+        "Supersedes": {
+          "f1": 0.0,
+          "fn": 96,
+          "fp": 0,
+          "precision": null,
+          "recall": 0.0,
+          "tp": 0
+        },
+        "Supports": {
+          "f1": 0.0,
+          "fn": 32,
+          "fp": 0,
+          "precision": null,
+          "recall": 0.0,
+          "tp": 0
+        }
+      },
+      "exact": 0,
+      "exact_dirty": 96,
+      "exact_facts": 128,
+      "histories": 32,
+      "inconsistent_locks": 128,
+      "missing_clean_note_locks": 32,
+      "missing_current": 64,
+      "revisions": 160,
+      "stale_fact_locks": 0,
+      "stale_note_locks": 0,
+      "updates": 128
+    },
+    "sentences": {
+      "dirty": {
+        "f1": 1.0,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tp": 256
+      },
+      "edges": {
+        "Contradicts": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 32
+        },
+        "DependsOn": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 224
+        },
+        "Retract": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 32
+        },
+        "Supersedes": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 96
+        },
+        "Supports": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 32
+        }
+      },
+      "exact": 32,
+      "exact_dirty": 128,
+      "exact_facts": 128,
+      "histories": 32,
+      "inconsistent_locks": 0,
+      "missing_clean_note_locks": 0,
+      "missing_current": 0,
+      "revisions": 160,
+      "stale_fact_locks": 0,
+      "stale_note_locks": 0,
+      "updates": 128
+    }
+  },
+  "overlap": {
+    "addenda": {
+      "changed_text_updates": 144,
+      "dirty": {
+        "f1": 0.4518,
+        "fn": 245,
+        "fp": 5,
+        "precision": 0.9537,
+        "recall": 0.296,
+        "tp": 103
+      },
+      "edges": {
+        "Contradicts": {
+          "f1": null,
+          "fn": 0,
+          "fp": 0,
+          "precision": null,
+          "recall": null,
+          "tp": 0
+        },
+        "DependsOn": {
+          "f1": 0.6954,
+          "fn": 212,
+          "fp": 212,
+          "precision": 0.6954,
+          "recall": 0.6954,
+          "tp": 484
+        },
+        "Retract": {
+          "f1": null,
+          "fn": 0,
+          "fp": 0,
+          "precision": null,
+          "recall": null,
+          "tp": 0
+        },
+        "Supersedes": {
+          "f1": 0.9951,
+          "fn": 1,
+          "fp": 1,
+          "precision": 0.9951,
+          "recall": 0.9951,
+          "tp": 203
+        },
+        "Supports": {
+          "f1": null,
+          "fn": 0,
+          "fp": 0,
+          "precision": null,
+          "recall": null,
+          "tp": 0
+        }
+      },
+      "exact": 35,
+      "exact_dirty": 84,
+      "exact_facts": 203,
+      "histories": 168,
+      "inconsistent_locks": 0,
+      "missing_clean_note_locks": 3,
+      "missing_current": 1,
+      "old_text_locks": 98,
+      "revisions": 372,
+      "stale_fact_locks": 1,
+      "stale_note_locks": 117,
+      "updates": 204
+    },
+    "fields": {
+      "dirty": {
+        "f1": 0.9412,
+        "fn": 0,
+        "fp": 32,
+        "precision": 0.8889,
+        "recall": 1.0,
+        "tp": 256
+      },
+      "edges": {
+        "Contradicts": {
+          "f1": 0.6667,
+          "fn": 0,
+          "fp": 32,
+          "precision": 0.5,
+          "recall": 1.0,
+          "tp": 32
+        },
+        "DependsOn": {
+          "f1": 0.9333,
+          "fn": 0,
+          "fp": 32,
+          "precision": 0.875,
+          "recall": 1.0,
+          "tp": 224
+        },
+        "Retract": {
+          "f1": 0.0,
+          "fn": 32,
+          "fp": 0,
+          "precision": null,
+          "recall": 0.0,
+          "tp": 0
+        },
+        "Supersedes": {
+          "f1": 0.8571,
+          "fn": 0,
+          "fp": 32,
+          "precision": 0.75,
+          "recall": 1.0,
+          "tp": 96
+        },
+        "Supports": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 32
+        }
+      },
+      "exact": 0,
+      "exact_dirty": 96,
+      "exact_facts": 128,
+      "histories": 32,
+      "inconsistent_locks": 0,
+      "missing_clean_note_locks": 32,
+      "missing_current": 32,
+      "revisions": 160,
+      "stale_fact_locks": 0,
+      "stale_note_locks": 0,
+      "updates": 128
+    },
+    "labelled_pairs": {
+      "f1": 0.4286,
+      "fn": 14,
+      "fp": 2,
+      "pairs": 36,
+      "precision": 0.75,
+      "recall": 0.3,
+      "tp": 6
+    },
+    "paraphrases": {
+      "dirty": {
+        "f1": 0.9412,
+        "fn": 0,
+        "fp": 32,
+        "precision": 0.8889,
+        "recall": 1.0,
+        "tp": 256
+      },
+      "edges": {
+        "Contradicts": {
+          "f1": 0.0,
+          "fn": 32,
+          "fp": 16,
+          "precision": 0.0,
+          "recall": 0.0,
+          "tp": 0
+        },
+        "DependsOn": {
+          "f1": 0.9333,
+          "fn": 0,
+          "fp": 32,
+          "precision": 0.875,
+          "recall": 1.0,
+          "tp": 224
+        },
+        "Retract": {
+          "f1": 0.4,
+          "fn": 0,
+          "fp": 96,
+          "precision": 0.25,
+          "recall": 1.0,
+          "tp": 32
+        },
+        "Supersedes": {
+          "f1": 0.0,
+          "fn": 96,
+          "fp": 0,
+          "precision": null,
+          "recall": 0.0,
+          "tp": 0
+        },
+        "Supports": {
+          "f1": 0.0,
+          "fn": 32,
+          "fp": 0,
+          "precision": null,
+          "recall": 0.0,
+          "tp": 0
+        }
+      },
+      "exact": 0,
+      "exact_dirty": 96,
+      "exact_facts": 128,
+      "histories": 32,
+      "inconsistent_locks": 128,
+      "missing_clean_note_locks": 32,
+      "missing_current": 64,
+      "revisions": 160,
+      "stale_fact_locks": 0,
+      "stale_note_locks": 0,
+      "updates": 128
+    },
+    "sentences": {
+      "dirty": {
+        "f1": 0.9412,
+        "fn": 0,
+        "fp": 32,
+        "precision": 0.8889,
+        "recall": 1.0,
+        "tp": 256
+      },
+      "edges": {
+        "Contradicts": {
+          "f1": 0.6667,
+          "fn": 0,
+          "fp": 32,
+          "precision": 0.5,
+          "recall": 1.0,
+          "tp": 32
+        },
+        "DependsOn": {
+          "f1": 0.9333,
+          "fn": 0,
+          "fp": 32,
+          "precision": 0.875,
+          "recall": 1.0,
+          "tp": 224
+        },
+        "Retract": {
+          "f1": 0.0,
+          "fn": 32,
+          "fp": 0,
+          "precision": null,
+          "recall": 0.0,
+          "tp": 0
+        },
+        "Supersedes": {
+          "f1": 0.8571,
+          "fn": 0,
+          "fp": 32,
+          "precision": 0.75,
+          "recall": 1.0,
+          "tp": 96
+        },
+        "Supports": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 32
+        }
+      },
+      "exact": 0,
+      "exact_dirty": 96,
+      "exact_facts": 128,
+      "histories": 32,
+      "inconsistent_locks": 0,
+      "missing_clean_note_locks": 32,
+      "missing_current": 32,
+      "revisions": 160,
+      "stale_fact_locks": 0,
+      "stale_note_locks": 0,
+      "updates": 128
+    }
+  }
+}

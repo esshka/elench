@@ -3159,3 +3159,156 @@ free text or write new derived text. The normal engine can call models
 for these tasks. To test a local-first mode, start with explicit record
 IDs and versions. Disable model calls, save a generation, close the
 process, reopen it offline and verify the current evidence after an edit.
+
+## Autonomous ingest experiment design
+
+Plan before the first score. Compare a word overlap baseline with a
+local parser that uses entity and field names when available. Use no
+model, network or API cache. The prototype gets a source, a revision,
+a document mode and text. One statement per line. A notes section
+identifies conclusions. Infer all links, including their manifests.
+Keep expected relations and changed line IDs in the scorer only.
+
+- Test 32 histories each with fields, sentences and changes of wording.
+  Include two simultaneous sources, a reorder, concurrent edits, a
+  removal with an insertion and a return to an earlier value.
+- Also run all 168 existing generated cases as addenda. Shuffle the
+  initial facts with distractors about another person. Give the system
+  only the next assertion at update time. No new conclusion text.
+- Check replacement precision on the labelled later pairs in the old
+  holdout file. Use text only for matching. That file has a selection
+  bias from an earlier experiment. Use no model scores.
+- Use Dice overlap of content words, minimum 0.55 for a replacement.
+  For implicit dependencies take up to two nonzero matches. Compare
+  exact field references when available. Freeze these rules for the run.
+- Count directed edge precision and recall on the final history.
+  Score retractions separately. For each changed revision compare
+  current facts and dirty notes, and test the real lock for stale nodes.
+  Check graph and lock after closing and reopening the store. Also
+  count histories with all correct links and states. Any false
+  replacement or stale lock rules out automatic use without review.
+
+### Additional controls after the first ingest run
+
+The 168 addendum histories all contain replacements. They cannot
+measure false updates on an independent addition. Reuse their initial
+documents and append the first fact about a second, previously unseen
+person from the same template. Expect no new edge. Test the first
+parser and an extra guard. The guard checks for an explicit owner
+at the start of a sentence or after "of". Require the same owner if
+either is known. For the guarded runs also give each conclusion all
+prior facts and notes as inputs. This conservative test measures the
+cost of excess invalidation. Run it on both additions and replacements.
+These two changes act on separate link types. Do not use these extra
+runs for the original decision.
+
+## Autonomous ingest results
+
+**Use explicit field references for local ingest. Keep uncertain updates
+out of automatic replacement.** The experimental parser handles the
+small field grammar. With implicit dependencies it can replace the right
+fact and still let an obsolete conclusion into the context.
+
+[Code and commands](README.md#autonomous-ingest-offline).
+[Main scores](analysis/ingest.json) and
+[extra controls](analysis/ingest_controls.json).
+The parser is a benchmark prototype in Python. The Rust probe applies its
+predictions with the Elench graph, MaxSAT and store. The production
+engine has no new mode. No LLM, Jev, embedding service or cached model
+prediction took part in the run.
+
+### Full document revisions
+
+Each history has five steps. Start with two simultaneous sources and
+four notes. Reorder lines, edit two fields, remove a phone number while
+adding the same number for another person, then restore an earlier
+office value. The repeated value must get a new ID. Check all steps,
+including the initial graph. Each group has 32 variations of one story.
+The groups use matched names and places.
+
+| Input | Exact histories with overlap | Exact histories with parser | Correct active facts after edits | Exact dirty set after edits |
+| --- | ---: | ---: | ---: | ---: |
+| Fields | 0/32 | 32/32 | 128/128 | 128/128 |
+| Simple sentences | 0/32 | 32/32 | 128/128 | 128/128 |
+| Changes of wording | 0/32 | 0/32 | 128/128 | 96/128 |
+
+The last two columns use the parser. In each of the first two groups
+it found all 96 replacement, 32 support, 32 contradiction and 224
+dependency edges, with no extra edges. All 32 retractions were correct.
+The overlap method treated the phone transfer as a replacement and
+added false conflicts between people.
+
+With changes of wording the parser found 192 of 224 dependencies, with
+32 extra links. It missed all 96 replacements, 32 supports and 32
+contradictions. It made 16 false contradictions. The current fact set
+still passed. A full snapshot lets the system remove absent lines and
+insert new lines without knowing which pair is an update. This loses
+the version chain. Each of the 128 later locks contained both sides
+of the true conflict.
+
+### A new statement without a full document
+
+In the 168 generated histories each of the 204 addenda replaces one
+earlier fact. The parser and the overlap method gave the same results.
+The tests include 12 templates and distractors from the same template.
+The column for a correct history requires all intermediate states.
+
+| Measure | Local parser |
+| --- | ---: |
+| Correct history | 35/168 |
+| Replacement precision and recall | 203/204 each |
+| Dependency precision and recall | 484/696 each |
+| Exact dirty set | 84/204 |
+| Dirty notes detected | 103/348 |
+| Locks with a superseded fact | 1/204 |
+| Locks with a note that needs a check | 117/204 |
+
+The text check was added after the first run. Of the 117 failures, 19
+were cosmetic changes with the same expected note text. In 98 of the
+144 updates where a note had to change, a lock contained text different
+from the expected new note. This measures old text that remains visible.
+The experiment does not rebuild notes.
+
+For example, in `gen-109` the second change to the start date of the
+user's kitchen repair matched Paul's repair instead. The user's old
+date stayed in the lock and Paul's valid fact disappeared.
+
+On 36 previously labelled pairs with a later event time, the parser
+selected 8 updates. Only 6 were correct out of 20 actual updates
+(75% precision and 30% recall). The file contains pairs selected by
+earlier model experiments. Only the two texts enter the prediction.
+This small sample tests transfer to other wording. It cannot give an
+estimate for general traffic.
+
+### Independent facts and conservative invalidation
+
+In this extra test the first version is identical to the addendum test.
+Instead of a replacement, the next statement is about a new person.
+The parser made **151 false replacements in 168 additions**. Combining
+these controls with the positive addenda gives 203 true and 152 false
+replacements, or 57.2% precision. The proportion depends on the mix of
+positive and negative cases.
+
+With the extra owner check, all 204 replacements were correct and no
+independent addition replaced a fact. The check recognizes a narrow
+English grammar. All the new people have explicit names. This test
+does not cover pronouns, aliases, a new event for the same person or
+several possible owners of one statement.
+
+Giving each note all prior inputs kept old notes out of every lock.
+This also hid 72 valid notes after 36 of the 204 edits. It added 1,488
+incorrect dependency edges and reduced dependency precision to 31.9%.
+No history had an exact graph with this rule. It trades availability
+for safety on these examples.
+
+All 2,748 saved generations across the two main methods and three
+extra runs had identical snapshots and locks after the store reopened.
+The replay retained the parser state and node IDs in the same process.
+Recovery of the parser after a process exit remains untested.
+A second run reproduced all initial scores and individual errors.
+
+**Decision.** Test stable document, entity and field IDs with explicit
+references first. For uncertain prose, keep competing facts separate.
+Record the actual inputs when an application creates a derived note.
+Next test same-owner additions, ambiguous references and changed
+document structure before any automatic replacement of free text.

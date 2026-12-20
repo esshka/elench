@@ -10,6 +10,7 @@ The records of the benchmark runs, with all results, are in
 | --- | --- |
 | [`reactive.py`](#reactive-embeddings-offline) | Source walks and reactive vectors. No model or API key |
 | [`representations.py`](#four-retrieval-methods-offline) | Four retrieval methods and indexed walks. No model or API key |
+| [`ingest.py`](#autonomous-ingest-offline) | Infer links from document changes and check the stored graph and context. No model or API key |
 | `longmemeval.py` | LongMemEval (`xiaowu0162/longmemeval-cleaned` on Hugging Face) |
 | `drm_mini.py` | A small suite for derived memories. It is our own data, not DRM-Bench |
 | `drm_mini.jsonl` | The 20 scenarios of the small suite |
@@ -503,3 +504,58 @@ Use `--repeats 0` for quality only. By default the number of timed rounds
 equals the number of methods. The script saves `challenge.jsonl`,
 `pilot.jsonl` and `summary.json` under `benchmarks/runs/<run>/`.
 The time units and the round format are the same as in the pilot.
+
+## Autonomous ingest offline
+
+[Results and limits](NOTEBOOK.md#autonomous-ingest-results).
+Run from the repository root with Python 3.10 or later and a local
+Cargo cache. The probe makes temporary databases. It does not open
+an engine database or an API cache.
+
+```bash
+cargo build --offline --release -p elench-runtime --example ingest_probe
+PY=crates/py-bridge/.venv/bin/python
+$PY -IB benchmarks/ingest.py
+$PY -IB benchmarks/ingest.py --controls
+cargo test --offline -p elench-runtime --example ingest_probe
+```
+
+- [ingest_cases.py](ingest_cases.py) makes the documents and a separate
+  reference graph. Each step has one or more sources. Each line has one
+  statement. The caller identifies a full snapshot, an addendum or a list
+  of notes. Notes follow their possible inputs. The input has no links.
+- [local_ingest.py](local_ingest.py) gets the document history in order.
+  It assigns an ID to each new line. A snapshot preserves equal lines
+  across reorders and retracts missing lines. An addendum leaves unmatched
+  lines in place. For each source, match new and old lines one to one,
+  with the highest score first. The baseline uses word overlap. The local
+  method also reads fields such as `Mia.city = Rome`, `Mia's city is Rome`
+  and `The city of Mia is Rome`. For two parsed facts the owner and
+  attribute must match. Equal values from simultaneous sources give
+  support. Different values give a conflict between simultaneous sources
+  or a replacement within a source. A note can refer to earlier fields or
+  note names. With no explicit match, use up to two positive word matches.
+  Omit a note with no input. The scorer counts its missing edges.
+- [ingest_probe.rs](../crates/runtime/examples/ingest_probe.rs) gets only
+  the predicted operations. It uses the real graph, store and MaxSAT
+  solver. Each fact and note has weight one, with no budget. A removal
+  adds a marker that supersedes the old fact. The probe excludes markers
+  from the solver and reports these edges as `Retract`. This convention
+  is local to the experiment. After each step, save an immutable
+  generation, close the store, reopen it and compare the snapshot and
+  lock. Use the restored graph for the next step.
+- [ingest.py](ingest.py) checks the results. A history passes if all
+  edges, current facts and dirty notes are correct at every step and
+  each lock contains the expected evidence. Either side of a conflict
+  can win. Count links once per history, with direction. Count states
+  and locks after each revision except the first. A note can have an
+  obsolete source even if its expected text did not change. The added
+  text check compares the original and expected notes in the generated
+  suite. It does not generate new text.
+
+Results go to `benchmarks/runs/<run>/`. The default is `local-ingest`.
+See `summary.json`, `controls.json` and the error files for each method.
+A line ID is `revision/source/line`. Revisions start at one and lines
+start at zero. An empty source endpoint on a retraction denotes the
+marker. The extra controls compare an unrelated addition and a version
+that checks the owner's name and uses all prior inputs for a note.

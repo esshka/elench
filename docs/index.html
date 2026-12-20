@@ -102,7 +102,7 @@
       </div>
       <div class="cell">
         <dt class="mono">CONCLUSIONS AFTER AN UPDATE</dt>
-        <dd><span class="v" data-fill="ledger.drm">14/14 vs 6/14</span><span class="n" data-fill="ledger.drmNote">Elench vs RAG</span></dd>
+        <dd><span class="v" data-fill="ledger.drm">108/108 vs 17/108</span><span class="n" data-fill="ledger.drmNote">Elench vs RAG</span></dd>
       </div>
       <div class="cell">
         <dt class="mono">RULE SET SIZE</dt>
@@ -272,7 +272,7 @@
   <div class="frame">
     <header class="sec-head">
       <h2 id="bench-h">Evaluation dossier</h2>
-      <p>Each result is one run with pinned model versions. For three of the four suites, the rule for a real difference was written before the run. Null results stay in the report.</p>
+      <p>Each result is one run with pinned model versions. For each suite, the rule for a real difference was written before the run. Null results stay in the report.</p>
     </header>
     <p class="load-error" data-load-error hidden>The benchmark data did not load. Serve the folder over HTTP: <code>python3 -m http.server -d docs</code>.</p>
 
@@ -343,14 +343,14 @@
             <li>Model versions are pinned for each run. The client of the fast judge refuses a model alias that can move.</li>
             <li>Each model answer is kept. A second run of the same experiment reads the kept answers and gives the same result.</li>
             <li>Each arm of a suite gets the same questions and the same models. The arms with retrieval get the same retrieval.</li>
-            <li>The rule for a real difference was written before the run, for B-02, B-03 and B-04.</li>
+            <li>The rule for a real difference was written before the run, for each suite.</li>
           </ul>
         </div>
         <div>
           <h4 class="mono">OPEN LIMITS</h4>
           <ul>
             <li>The thresholds of the engine are not calibrated yet.</li>
-            <li>The B-01 suite is our own and small. The public benchmark for it is not released.</li>
+            <li>The B-01 suite is our own, and we wrote its templates. The public benchmark for it is not released.</li>
             <li>Model answers near a threshold can change between runs.</li>
             <li>In B-03, no rule set was better than no rules.</li>
             <li>B-04 has one training run for each arm and one test run. An interval does not cover a second training.</li>

@@ -17,6 +17,7 @@ import subprocess
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 DRM = "drm-mini-drm-distract.json"
+DRM_GEN = "drm-gen-gen-full.json"
 LONGMEMEVAL = "longmemeval-s20-knowledge-update.json"
 RACE_TEST = "race-bioasq-race-test.json"
 GDV = "gdvbench-gdv-arms-2-test.json"
@@ -30,6 +31,19 @@ DRM_COUNTS = {
     "new fact in context": 14,
     "old conclusion in context": 14,
 }
+
+# Numbers of the generated suite that its result file does not have, from
+# benchmarks/NOTEBOOK.md ("Result of all scenarios"). `read_by_person` is condition 3 of
+# the rule for a real gap: set it after a person reads the 20 scenarios.
+DRM_GEN_NOTEBOOK = {
+    "wrong_edge_scenarios": 34,
+    "missing_edge_no_wrong_edge": {"correct": 24, "total": 74},
+    "manifests_equal": {"correct": 137, "total": 165},
+    "read_by_person": False,
+}
+DRM_GEN_NET = 11
+# The kinds where the new value changes the answer about the last conclusion.
+DRM_GEN_GAP = ("update", "multi-update")
 
 # Numbers that no result file has. Lock time: README.md (900 facts,
 # 7164 edges, 10 candidates). Store sizes: benchmarks/NOTEBOOK.md (s-probe, s-probe2).
@@ -74,6 +88,70 @@ def drm(data):
         row["supersedes_to_distractor"] = extra.get("supersedes to distractor")
         arms.append(row)
     return {"arms": arms, "distractors": 42, "context_top_k": data["meta"]["thresholds"]["context_top_k"]}
+
+
+def cells(table, kinds, depth=None):
+    """The sum of a table with `<kind>/<depth>` keys and `<count> of <total>` values."""
+    correct = total = 0
+    for key, value in table.items():
+        kind, level = key.split("/")
+        if value and kind in kinds and depth in (None, int(level)):
+            done, _, of = value.partition(" of ")
+            correct, total = correct + int(done), total + int(of)
+    return {"correct": correct, "total": total}
+
+
+def drm_gen(data):
+    arms = []
+    for arm in ("full", "rag", "elench-missing-edge", "elench-agent-manifest", "elench"):
+        values = data["arms"][arm]
+        extra = values["extra"]
+        tables = extra["by kind and depth"]
+        arms.append({
+            "arm": arm,
+            "update": cells(tables["correct"], DRM_GEN_GAP),
+            "by_depth": [cells(tables["correct"], DRM_GEN_GAP, depth) for depth in (1, 2, 3)],
+            "stale": cells(tables["stale conclusion in context"], DRM_GEN_GAP),
+            "context_tokens": r(extra["context tokens, derived update"], 2),
+            "errors": values["errors"],
+            "wrong_supersedes": extra["wrong supersedes"],
+            "rebuilds_of_others": extra["rebuild calls, distractors"],
+            "calls_made_cosmetic": extra["rebuild calls, cosmetic"],
+            "calls_saved_cosmetic": extra["calls saved, cosmetic"],
+            "false_invalidations": extra["false invalidations"],
+        })
+    pairs = {}
+    for name, pair in data["comparisons"].items():
+        low, high = pair["interval_95"]
+        net = pair["higher"] - pair["lower"]
+        # The two conditions on the numbers of the rule in benchmarks/NOTEBOOK.md ("The
+        # rules, written before the first paid call").
+        if net >= DRM_GEN_NET and low > 0:
+            verdict = "higher"
+        elif -net >= DRM_GEN_NET and high < 0:
+            verdict = "lower"
+        else:
+            verdict = "no real gap"
+        pairs[name] = {
+            "n": pair["inputs"],
+            "mean": pair["mean"],
+            "ci_low": low,
+            "ci_high": high,
+            "higher": pair["higher"],
+            "lower": pair["lower"],
+            "equal": pair["equal"],
+            "verdict": verdict,
+        }
+    all_rows = data["arms"]["full"]["extra"]["by kind and depth"]["correct"]
+    return {
+        "arms": arms,
+        "pairs": pairs,
+        "net": DRM_GEN_NET,
+        "scenarios": {kind: cells(all_rows, (kind,))["total"] for kind in ("update", "multi-update", "cosmetic", "control")},
+        "distractors": 42,
+        "context_top_k": data["meta"]["thresholds"]["context_top_k"],
+        **DRM_GEN_NOTEBOOK,
+    }
 
 
 def longmemeval(data):
@@ -194,6 +272,7 @@ def build(folder):
         "repo_url": repo_url(),
     }
     for key, name, make in (
+        ("drm_gen", DRM_GEN, drm_gen),
         ("drm", DRM, drm),
         ("longmemeval", LONGMEMEVAL, longmemeval),
         ("race_test", RACE_TEST, race),

@@ -109,6 +109,221 @@
   "context_top_k": 5,
   "distractors": 42
  },
+ "drm_gen": {
+  "arms": [
+   {
+    "arm": "full",
+    "by_depth": [
+     {
+      "correct": 36,
+      "total": 36
+     },
+     {
+      "correct": 36,
+      "total": 36
+     },
+     {
+      "correct": 36,
+      "total": 36
+     }
+    ],
+    "calls_made_cosmetic": 0,
+    "calls_saved_cosmetic": 0,
+    "context_tokens": 785.05,
+    "errors": 0,
+    "false_invalidations": 0,
+    "rebuilds_of_others": 0,
+    "stale": {
+     "correct": 108,
+     "total": 108
+    },
+    "update": {
+     "correct": 108,
+     "total": 108
+    },
+    "wrong_supersedes": 0
+   },
+   {
+    "arm": "rag",
+    "by_depth": [
+     {
+      "correct": 6,
+      "total": 36
+     },
+     {
+      "correct": 8,
+      "total": 36
+     },
+     {
+      "correct": 3,
+      "total": 36
+     }
+    ],
+    "calls_made_cosmetic": 0,
+    "calls_saved_cosmetic": 0,
+    "context_tokens": 183.09,
+    "errors": 0,
+    "false_invalidations": 0,
+    "rebuilds_of_others": 0,
+    "stale": {
+     "correct": 108,
+     "total": 108
+    },
+    "update": {
+     "correct": 17,
+     "total": 108
+    },
+    "wrong_supersedes": 0
+   },
+   {
+    "arm": "elench-missing-edge",
+    "by_depth": [
+     {
+      "correct": 16,
+      "total": 36
+     },
+     {
+      "correct": 24,
+      "total": 36
+     },
+     {
+      "correct": 12,
+      "total": 36
+     }
+    ],
+    "calls_made_cosmetic": 0,
+    "calls_saved_cosmetic": 0,
+    "context_tokens": 162.06,
+    "errors": 0,
+    "false_invalidations": 0,
+    "rebuilds_of_others": 101,
+    "stale": {
+     "correct": 108,
+     "total": 108
+    },
+    "update": {
+     "correct": 52,
+     "total": 108
+    },
+    "wrong_supersedes": 74
+   },
+   {
+    "arm": "elench-agent-manifest",
+    "by_depth": [
+     {
+      "correct": 36,
+      "total": 36
+     },
+     {
+      "correct": 35,
+      "total": 35
+     },
+     {
+      "correct": 34,
+      "total": 34
+     }
+    ],
+    "calls_made_cosmetic": 31,
+    "calls_saved_cosmetic": 29,
+    "context_tokens": 171.04,
+    "errors": 3,
+    "false_invalidations": 0,
+    "rebuilds_of_others": 99,
+    "stale": {
+     "correct": 0,
+     "total": 105
+    },
+    "update": {
+     "correct": 105,
+     "total": 105
+    },
+    "wrong_supersedes": 73
+   },
+   {
+    "arm": "elench",
+    "by_depth": [
+     {
+      "correct": 36,
+      "total": 36
+     },
+     {
+      "correct": 36,
+      "total": 36
+     },
+     {
+      "correct": 36,
+      "total": 36
+     }
+    ],
+    "calls_made_cosmetic": 24,
+    "calls_saved_cosmetic": 36,
+    "context_tokens": 173.35,
+    "errors": 0,
+    "false_invalidations": 0,
+    "rebuilds_of_others": 101,
+    "stale": {
+     "correct": 0,
+     "total": 108
+    },
+    "update": {
+     "correct": 108,
+     "total": 108
+    },
+    "wrong_supersedes": 74
+   }
+  ],
+  "context_top_k": 5,
+  "distractors": 42,
+  "manifests_equal": {
+   "correct": 137,
+   "total": 165
+  },
+  "missing_edge_no_wrong_edge": {
+   "correct": 24,
+   "total": 74
+  },
+  "net": 11,
+  "pairs": {
+   "elench minus elench-agent-manifest": {
+    "ci_high": 0.0,
+    "ci_low": 0.0,
+    "equal": 105,
+    "higher": 0,
+    "lower": 0,
+    "mean": 0.0,
+    "n": 105,
+    "verdict": "no real gap"
+   },
+   "elench minus rag": {
+    "ci_high": 0.9116,
+    "ci_low": 0.7736,
+    "equal": 17,
+    "higher": 91,
+    "lower": 0,
+    "mean": 0.8426,
+    "n": 108,
+    "verdict": "higher"
+   },
+   "elench-agent-manifest minus rag": {
+    "ci_high": 0.9089,
+    "ci_low": 0.7673,
+    "equal": 17,
+    "higher": 88,
+    "lower": 0,
+    "mean": 0.8381,
+    "n": 105,
+    "verdict": "higher"
+   }
+  },
+  "read_by_person": false,
+  "scenarios": {
+   "control": 36,
+   "cosmetic": 24,
+   "multi-update": 36,
+   "update": 72
+  },
+  "wrong_edge_scenarios": 34
+ },
  "gdvbench": {
   "arms": [
    {

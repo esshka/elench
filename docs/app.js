@@ -13,6 +13,8 @@
     "rag-facts-only": "RAG, facts only",
     "rag": "RAG",
     "elench": "Elench",
+    "elench-missing-edge": "Elench, missing source",
+    "elench-agent-manifest": "Elench, model sources",
     "rag-k5": "RAG, 5 facts",
     "elench-k5": "Elench, 5",
     "elench-history-k5": "Elench + history, 5",
@@ -34,7 +36,8 @@
     null: ["state-null", "NULL RESULT"],
     eng: ["state-keep", "ENGINEERING"],
     limit: ["state-warn", "LIMIT"],
-    small: ["state-warn", "SMALL SUITE"]
+    small: ["state-warn", "SMALL SUITE"],
+    own: ["state-warn", "OWN SUITE"]
   };
   function tag(key) { return '<span class="state ' + TAGS[key][0] + '">' + TAGS[key][1] + "</span>"; }
 
@@ -100,7 +103,7 @@
     return '<figure class="chart"><h4>' + esc(title) + "</h4>" + svg + "</svg></figure>";
   }
 
-  function tone(a) { return isElench(a) ? "hi" : a === "no-rules" || a === "full" ? "ink" : ""; }
+  function tone(a) { return a === "elench-missing-edge" ? "" : isElench(a) ? "hi" : a === "no-rules" || a === "full" ? "ink" : ""; }
 
   function bars(title, rows, value, text, max, scaleText) {
     return chart(title, rows.map(function (r) {
@@ -125,10 +128,10 @@
     fill("status", fmt(d.rust_tests.offline) + " offline tests");
     fill("ledger.lock", fmt(m.lock_ms_after.value, 1) + " ms");
     fill("ledger.lockNote", "10 candidates, graph of " + fmt(m.lock_graph.facts) + " facts");
-    if (d.drm) {
-      var e = arm(d.drm.arms, "elench").DerivedUpdate, r = arm(d.drm.arms, "rag").DerivedUpdate;
+    if (d.drm_gen) {
+      var e = arm(d.drm_gen.arms, "elench").update, r = arm(d.drm_gen.arms, "rag").update;
       fill("ledger.drm", e.correct + "/" + e.total + " <small>vs</small> " + r.correct + "/" + r.total);
-      fill("ledger.drmNote", "Elench vs RAG, " + d.drm.distractors + " distractor facts");
+      fill("ledger.drmNote", "Elench vs RAG, " + d.drm_gen.distractors + " distractor facts");
     }
     if (d.race_test) {
       var ace = arm(d.race_test.arms, "ace-style").playbook_tokens;
@@ -157,29 +160,44 @@
       " against " + others.join(", ") + ". The gate made the rule set smaller, not more accurate.");
   }
 
-  function renderDrm(d) {
-    var rows = d.arms;
-    var e = arm(rows, "elench"), rag = arm(rows, "rag"), full = arm(rows, "full"), fo = arm(rows, "rag-facts-only");
+  // `small` is the first suite of 20 scenarios: one line under the generated suite.
+  function renderDrm(d, small) {
+    var rows = d.arms, n = d.scenarios;
+    var e = arm(rows, "elench"), rag = arm(rows, "rag"), full = arm(rows, "full"), agent = arm(rows, "elench-agent-manifest"), lost = arm(rows, "elench-missing-edge");
+    var p = d.pairs["elench minus rag"];
+    var total = n.update + n["multi-update"] + n.cosmetic + n.control;
+    function part(x) { return x.correct + " of " + x.total; }
     facts("drm", [
-      ["Suite", "Our own. The public benchmark for this is not released."],
-      ["Inputs", rag.SourceUpdate.total + " scenarios: " + rag.DerivedUpdate.total + " change a conclusion, " + rag["derived, cosmetic"].total + " are cosmetic"],
+      ["Suite", "Our own, from 12 templates. The public benchmark for this is not released."],
+      ["Inputs", total + " scenarios: " + e.update.total + " change a chain of 1 to 3 conclusions, " + n.cosmetic + " are cosmetic, " + n.control + " are controls"],
       ["Context", d.context_top_k + " places, " + d.distractors + " distractor facts"],
-      ["Status", '<span class="tags">' + tag("gain") + tag("small") + "</span>"]
+      ["Status", '<span class="tags">' + tag("gain") + tag("own") + "</span>"]
     ]);
     $('[data-chart="drm"]').innerHTML =
-      bars("Conclusion updates, correct", rows, function (r) { return r.DerivedUpdate.correct; },
-        function (r) { return r.DerivedUpdate.correct + "/" + r.DerivedUpdate.total; }, e.DerivedUpdate.total) +
-      bars("Cosmetic updates, correct", rows, function (r) { return r["derived, cosmetic"].correct; },
-        function (r) { return r["derived, cosmetic"].correct + "/" + r["derived, cosmetic"].total; }, e["derived, cosmetic"].total) +
+      bars("Conclusion updates, correct", rows, function (r) { return r.update.correct; },
+        function (r) { return r.update.correct + "/" + r.update.total; }, e.update.total) +
+      bars("Old conclusion in the context", rows, function (r) { return r.stale.correct; },
+        function (r) { return r.stale.correct + "/" + r.stale.total; }, e.stale.total) +
       bars("Context size, tokens", rows, function (r) { return r.context_tokens; }, function (r) { return fmt(r.context_tokens); });
-    var missed = rag["new fact in context"].total - rag["new fact in context"].correct;
-    findings("drm", [
-      ["gain", "Elench is correct in " + e.DerivedUpdate.correct + " of " + e.DerivedUpdate.total + " update scenarios with " + fmt(e.context_tokens) + " context tokens. The full history is also correct, with " + fmt(full.context_tokens / e.context_tokens, 1) + "× the tokens."],
-      ["gain", "RAG is wrong when the new fact is not in its " + d.context_top_k + " places (" + missed + " of 14). The old conclusion is in its context in " + rag["old conclusion in context"].correct + " of 14 scenarios. In the Elench context: " + e["old conclusion in context"].correct + "."],
-      ["gain", "When a rebuild kept the meaning, the chain stopped and " + e.calls_saved + " model calls were saved. RAG with facts only gets " + fo["derived, cosmetic"].correct + " of 6 cosmetic scenarios."],
-      ["limit", "One run of a small suite. In " + e.supersedes_to_distractor + " cases, the engine marked a distractor fact as replaced. No question asks about a distractor, so the accuracy does not show this error."]
-    ]);
-    return { id: "B-01", q: "Does a conclusion follow a changed fact?", res: "Elench " + e.DerivedUpdate.correct + "/14 · RAG " + rag.DerivedUpdate.correct + "/14", tags: ["gain", "small"] };
+    var rule = "The rule written before the run: a net difference of " + d.net + " scenarios or more, an interval without 0, and a person reads 20 of the scenarios. ";
+    var numbers = p.verdict === "higher";
+    var items = [
+      ["gain", "Elench is correct in " + part(e.update) + " scenarios where a new value changes the last conclusion of a chain. RAG is correct in " + part(rag.update) + ": only when the new value is in its " + d.context_top_k + " places. For chains of 1, 2 and 3 conclusions, RAG has " + rag.by_depth.map(function (x) { return x.correct; }).join(", ") + " of " + rag.by_depth[0].total + "."],
+      ["gain", "The old conclusion is in the RAG context in " + part(rag.stale) + " scenarios, and in the Elench context in " + e.stale.correct + ". Elench uses " + fmt(e.context_tokens) + " context tokens. The full history is also correct, with " + fmt(full.context_tokens / e.context_tokens, 1) + "× the tokens."],
+      [numbers && d.read_by_person ? "pass" : "limit", "Paired difference, Elench minus RAG: " + signed(p.mean, 3) + ", 95 % CI [" + signed(p.ci_low, 3) + ", " + signed(p.ci_high, 3) + "], higher on " + p.higher + " scenarios and lower on " + p.lower + ". " + rule +
+        (!numbers ? "Verdict: <strong>no real gap</strong>." : d.read_by_person ? "Verdict: <strong>a real gap</strong>." : "The two conditions on the numbers are true. The reading by a person is not done yet.")],
+      ["gain", "When the model selects the sources of each conclusion from a list, the result stays: " + part(agent.update) + ", and " + agent.errors + " scenarios stopped with a model error. The selection is equal to the sources of the generator in " + part(d.manifests_equal) + " scenarios."],
+      ["gain", "In the " + n.cosmetic + " cosmetic scenarios, the rebuild stopped after the first conclusion: " + e.calls_saved_cosmetic + " model calls saved, " + e.calls_made_cosmetic + " made. In the " + n.control + " control scenarios, " + e.false_invalidations + " conclusions became out of date."],
+      ["limit", "A conclusion that does not declare the changed fact is not rebuilt. Then Elench is correct in " + part(lost.update) + ", and in " + part(d.missing_edge_no_wrong_edge) + " scenarios without the error of the next line."],
+      ["limit", "In " + d.wrong_edge_scenarios + " of " + total + " scenarios, the engine marked the same fact of a different person as replaced (" + e.wrong_supersedes + " links), and it rebuilt " + e.rebuilds_of_others + " conclusions about other persons with the wrong value. No question asks about them, so the accuracy does not show this error."],
+      ["limit", "One run. We wrote the templates, and the scenarios are small and clean. A rebuild needs only the sources that a conclusion declares."]
+    ];
+    if (small) {
+      var se = arm(small.arms, "elench").DerivedUpdate, sr = arm(small.arms, "rag").DerivedUpdate;
+      items.push(["small", "The first suite, " + arm(small.arms, "rag").SourceUpdate.total + " scenarios written by hand: Elench " + part(se) + ", RAG " + part(sr) + "."]);
+    }
+    findings("drm", items);
+    return { id: "B-01", q: "Does a conclusion follow a changed fact?", res: "Elench " + e.update.correct + "/" + e.update.total + " · RAG " + rag.update.correct + "/" + rag.update.total, tags: ["gain", "own"] };
   }
 
   function renderLme(d, m) {
@@ -281,7 +299,7 @@
     renderLedger(d);
     renderFailure(d);
     var rows = [];
-    if (d.drm) rows.push(renderDrm(d.drm));
+    if (d.drm_gen) rows.push(renderDrm(d.drm_gen, d.drm));
     if (d.longmemeval) rows.push(renderLme(d.longmemeval, d.measured_elsewhere));
     if (d.race_test) rows.push(renderRace(d.race_test));
     if (d.gdvbench) rows.push(renderGdv(d.gdvbench));

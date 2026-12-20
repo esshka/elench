@@ -10,7 +10,7 @@ use crate::node::{EdgeKind, Node, NodeKind};
 /// The ID protects against reuse of the same position in another graph.
 #[derive(Clone, Copy, Debug)]
 pub struct RecomputeTarget {
-    ix: NodeIndex,
+    pub(super) ix: NodeIndex,
     id: NodeId,
 }
 

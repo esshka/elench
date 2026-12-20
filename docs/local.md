@@ -199,10 +199,14 @@ when its key matches the request. It tracks each read, including cache
 hits. A change of branch records the new inputs. No read cache survives
 the batch.
 
-The graph receives each result as soon as the function finishes. The
-engine groups up to 16,384 changes to the index of current output IDs.
-It applies pending changes before a read of a replaced output or a
-commit. This limit does not split a transaction into generations.
+The engine groups up to 16,384 independent replacements. It checks
+the entire group before adding nodes and edges. It then updates the
+index of current output IDs and checks shared dependents once. A
+read of a pending result applies the group inside the transaction.
+Nested results are available immediately. Equal results keep their
+IDs and receive new manifests. Each group stays private until the
+transaction commits. A failure in a later group discards earlier
+groups in that transaction.
 
 ## Rust
 

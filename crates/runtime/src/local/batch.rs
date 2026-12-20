@@ -1,10 +1,10 @@
 use super::{
     Arc, BTreeSet, Data, EdgeKind, Key, LocalEngine, LocalError, NodeId, Payload, State, Value,
 };
-use elench_core::{GraphError, NodeKind, RecomputeTarget};
+use elench_core::{DerivedReplacement, GraphError, NodeKind, RecomputeTarget};
 
 // Limit temporary keys on very large edits. A dependent read can force
-// an earlier flush. The graph always receives changes immediately.
+// an earlier flush. Only independent top-level results can wait.
 const UPDATE_LIMIT: usize = 16_384;
 
 struct Frame {
@@ -12,7 +12,8 @@ struct Frame {
     // A nested scope cannot write this key. Keep its ID until finish.
     old: Option<NodeId>,
     inputs: BTreeSet<NodeId>,
-    hint: Option<RecomputeTarget>,
+    target: Option<RecomputeTarget>,
+    try_hint: bool,
 }
 
 /// A transaction for nested calculations. A read belongs to the innermost
@@ -29,6 +30,7 @@ pub struct LocalBatch {
     // for repeated reads across outputs without retaining whole documents.
     last_field: Option<(Key, NodeId, Data)>,
     replacements: Vec<(Key, NodeId)>,
+    pending: Vec<DerivedReplacement>,
 }
 
 impl LocalBatch {
@@ -43,6 +45,7 @@ impl LocalBatch {
             plan: None,
             last_field: None,
             replacements: Vec::new(),
+            pending: Vec::new(),
         }
     }
 
@@ -66,7 +69,16 @@ impl LocalBatch {
 
     /// Return the dirty outputs of this uncommitted state in dependency order.
     pub fn dirty(&self) -> Result<Vec<Key>, LocalError> {
-        self.state.dirty()
+        if self.pending.is_empty() {
+            return self.state.dirty();
+        }
+        // A caller can inspect the batch between steps. Rebuild the
+        // remaining order with the same edges as a dependent read.
+        let mut state = self.state.clone();
+        state
+            .graph
+            .replace_derived_batch(&mut self.pending.clone())?;
+        state.dirty()
     }
 
     pub(super) fn commit(mut self, engine: &mut LocalEngine) -> Result<(), LocalError> {
@@ -76,11 +88,11 @@ impl LocalBatch {
         if !self.frames.is_empty() {
             return Err(LocalError::Invalid("unfinished calculation"));
         }
+        self.flush()?;
         if self.require_clean && !self.state.graph.recompute_order().is_empty() {
             return Err(LocalError::Dirty);
         }
         if self.changed {
-            self.flush();
             engine.save(self.state)?;
         }
         Ok(())
@@ -159,18 +171,22 @@ impl LocalBatch {
         Ok(())
     }
 
-    fn flush(&mut self) {
-        if !self.replacements.is_empty() {
+    fn flush(&mut self) -> Result<(), LocalError> {
+        if !self.pending.is_empty() {
+            self.state.graph.replace_derived_batch(&mut self.pending)?;
             self.state.current.replace_many(&mut self.replacements);
         }
+        Ok(())
     }
 
     fn current_output(&mut self, key: &Key) -> Result<Option<NodeId>, LocalError> {
         let Some(&id) = self.state.current.get(key) else {
             return Ok(None);
         };
-        if !self.replacements.is_empty() && self.state.graph.is_superseded(id)? {
-            self.flush();
+        // Pending targets are dirty until the group is published. A read
+        // of any dirty result can introduce a dependency on this group.
+        if !self.pending.is_empty() && self.state.is_dirty(id) {
+            self.flush()?;
             return Ok(self.state.current.get(key).copied());
         }
         Ok(Some(id))
@@ -182,7 +198,13 @@ impl LocalBatch {
         self.check(key)?;
         // Try the old manifest once per scope. A changed branch falls
         // back to the current index and records the actual read.
-        if let Some(target) = self.frames.last_mut().and_then(|frame| frame.hint.take()) {
+        if let Some(target) = self.frames.last_mut().and_then(|frame| {
+            if std::mem::take(&mut frame.try_hint) {
+                frame.target
+            } else {
+                None
+            }
+        }) {
             if let Some((id, node)) = self.state.graph.clean_output_input(target) {
                 let payload: Payload = serde_json::from_str(&node.text)?;
                 if payload.key == *key {
@@ -251,12 +273,13 @@ impl LocalBatch {
         Ok(Some((payload.key, calculate)))
     }
 
-    fn start(&mut self, key: Key, old: Option<NodeId>, hint: Option<RecomputeTarget>) {
+    fn start(&mut self, key: Key, old: Option<NodeId>, target: Option<RecomputeTarget>) {
         self.frames.push(Frame {
             key,
             old,
             inputs: BTreeSet::new(),
-            hint,
+            target,
+            try_hint: target.is_some(),
         });
     }
 
@@ -281,19 +304,21 @@ impl LocalBatch {
             graph.replace_manifest(id, &inputs)?;
             graph.clear_dirty(id)?;
             id
+        } else if let Some(target) = frame.target {
+            let item = DerivedReplacement::new(target, text, self.time, inputs);
+            let id = item.id();
+            self.pending.push(item);
+            self.replacements.push((key, id));
+            if self.pending.len() == UPDATE_LIMIT {
+                self.flush()?;
+            }
+            id
         } else {
             let id = graph.insert_derived(text, self.time, &inputs)?;
             if let Some(old) = old {
                 graph.add_edge(id, old, EdgeKind::Supersedes)?;
             }
-            if self.plan.is_some() && old.is_some() && self.frames.len() == 1 {
-                self.replacements.push((key, id));
-                if self.replacements.len() == UPDATE_LIMIT {
-                    self.flush();
-                }
-            } else {
-                self.state.current.insert(key, id);
-            }
+            self.state.current.insert(key, id);
             id
         };
         self.changed = true;

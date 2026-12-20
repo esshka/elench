@@ -9,6 +9,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **core**: Use `replace_derived_batch` with `DerivedReplacement` to validate and apply independent output versions together. Invalid input leaves the graph unchanged.
 - **core**: Use `recompute_batch` and `prepare_recompute` to check scheduled outputs in dependency order as the graph changes.
 - **runtime**: Use `LocalEngine::recompute_dirty` to refresh pending outputs in one generation or `LocalBatch::next_recompute` to run the batch one step at a time.
 - **runtime**: Use `patch_and_recompute` or `patch_many_and_recompute` to commit local edits and all dirty results in one generation. A failed calculation discards the edits.
@@ -20,6 +21,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **py**: `Engine.local(path)` opens a local store with document ingest, tracked Python calculations, recompute, context selection and rollback.
 
 ### Changed
+- **runtime**, **py**: Local recompute groups graph changes for independent results. Dependent reads see the new values before commit.
 - **runtime**, **py**: Local recompute and atomic patches reuse shared inputs and group index updates. Calculations keep their order and their own direct dependencies.
 - **core**, **runtime**: Graph clones and local batches share unchanged pages in memory. Existing stores need no migration.
 - **core**: Shared inputs and long dependency chains take less work to order for recompute. The order stays the same.

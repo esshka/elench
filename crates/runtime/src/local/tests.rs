@@ -396,3 +396,41 @@ fn an_interrupted_plan_cannot_publish_a_partial_refresh() {
     assert_eq!(engine.head_generation(), Some(3));
     assert_eq!(engine.dirty().unwrap().len(), 2);
 }
+
+#[test]
+fn pending_results_are_visible_to_reads_and_dirty_queries() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut engine = LocalEngine::open(dir.path().join("db")).unwrap();
+    engine
+        .ingest_document("d", rows(json!({"a":{"x":1}})))
+        .unwrap();
+    let mut batch = engine.batch();
+    for name in ["one", "two"] {
+        batch.begin(Key::output(name, None)).unwrap();
+        batch.field("d", "a", "x").unwrap();
+        batch.finish(json!(1)).unwrap();
+    }
+    engine.commit(batch).unwrap();
+    let (mut batch, _) = engine
+        .prepare_patch("d", rows(json!({"a":{"x":2}})))
+        .unwrap();
+    let plan = batch.dirty().unwrap();
+    assert_eq!(
+        batch.next_recompute().unwrap(),
+        Some((plan[0].clone(), true))
+    );
+    batch.field("d", "a", "x").unwrap();
+    batch.finish(json!(2)).unwrap();
+    assert_eq!(batch.dirty().unwrap(), plan[1..]);
+    assert_eq!(engine.get(&plan[0]).unwrap(), Some(json!(1)));
+    assert_eq!(
+        batch.next_recompute().unwrap(),
+        Some((plan[1].clone(), true))
+    );
+    assert_eq!(batch.output(&plan[0]).unwrap(), Some(json!(2)));
+    batch.finish(json!(3)).unwrap();
+    assert!(batch.dirty().unwrap().is_empty());
+    engine.commit(batch).unwrap();
+    assert_eq!(engine.manifest(&plan[1]).unwrap(), plan[..1]);
+    assert_eq!(engine.get(&plan[1]).unwrap(), Some(json!(3)));
+}

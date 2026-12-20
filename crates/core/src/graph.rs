@@ -9,10 +9,12 @@ use crate::id::NodeId;
 use crate::node::{EdgeKind, Node, NodeKind};
 use crate::ordered_index::OrderedIndex;
 
+mod bulk;
 mod pages;
 mod queries;
 mod snapshot;
 
+pub use bulk::DerivedReplacement;
 pub use queries::RecomputeTarget;
 pub use snapshot::{GraphBase, GraphSnapshot};
 
@@ -414,8 +416,11 @@ impl EvidenceGraph {
 
     /// All nodes that have a path of `kind` edges to `start`. Breadth-first.
     fn reaching(&self, start: NodeIndex, kind: EdgeKind) -> BTreeSet<NodeIndex> {
+        self.reaching_many(VecDeque::from([start]), kind)
+    }
+
+    fn reaching_many(&self, mut queue: VecDeque<NodeIndex>, kind: EdgeKind) -> BTreeSet<NodeIndex> {
         let mut seen = BTreeSet::new();
-        let mut queue = VecDeque::from([start]);
         while let Some(ix) = queue.pop_front() {
             for &(from, relation) in self.graph.incoming(ix) {
                 if relation == kind && seen.insert(from) {

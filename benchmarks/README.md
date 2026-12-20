@@ -364,6 +364,7 @@ rules.
 | `drm-mini-drm-distract.json` | The distractor run of the small suite, with `contradicts_threshold` 0.80 |
 | `longmemeval-s20-knowledge-update.json` | The 20 full histories with 5 and 10 facts in a context |
 | `drm-gen-gen-pilot.json`, `drm-gen-gen-full.json` | The generated suite for derived memories: the first 20 scenarios, and all 168 |
+| `drm-gen-gen-other.json` | All 168 scenarios again, with the question about a different person |
 | `race-bioasq-race-test.json` | The rule evolution arms on the 100 test questions |
 | `race-bioasq-race-dev.json` | The same playbooks (round 2) on the 40 dev questions |
 | `race-bioasq-race-round1-dev.json` | Round 1 on dev, with the faulty curator prompt. Its stores are gone, so a rule has no value |

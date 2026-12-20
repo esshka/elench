@@ -132,6 +132,14 @@
     "context_tokens": 785.05,
     "errors": 0,
     "false_invalidations": 0,
+    "other": {
+     "correct": 168,
+     "total": 168
+    },
+    "other_wrong_edge": {
+     "correct": 0,
+     "total": 0
+    },
     "rebuilds_of_others": 0,
     "stale": {
      "correct": 108,
@@ -164,6 +172,14 @@
     "context_tokens": 183.09,
     "errors": 0,
     "false_invalidations": 0,
+    "other": {
+     "correct": 168,
+     "total": 168
+    },
+    "other_wrong_edge": {
+     "correct": 0,
+     "total": 0
+    },
     "rebuilds_of_others": 0,
     "stale": {
      "correct": 108,
@@ -196,6 +212,14 @@
     "context_tokens": 162.06,
     "errors": 0,
     "false_invalidations": 0,
+    "other": {
+     "correct": 84,
+     "total": 108
+    },
+    "other_wrong_edge": {
+     "correct": 0,
+     "total": 23
+    },
     "rebuilds_of_others": 101,
     "stale": {
      "correct": 108,
@@ -228,6 +252,14 @@
     "context_tokens": 171.05,
     "errors": 0,
     "false_invalidations": 0,
+    "other": {
+     "correct": 145,
+     "total": 168
+    },
+    "other_wrong_edge": {
+     "correct": 0,
+     "total": 23
+    },
     "rebuilds_of_others": 101,
     "stale": {
      "correct": 0,
@@ -260,6 +292,14 @@
     "context_tokens": 173.35,
     "errors": 0,
     "false_invalidations": 0,
+    "other": {
+     "correct": 145,
+     "total": 168
+    },
+    "other_wrong_edge": {
+     "correct": 0,
+     "total": 23
+    },
     "rebuilds_of_others": 101,
     "stale": {
      "correct": 0,

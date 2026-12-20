@@ -17,7 +17,7 @@ import subprocess
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 DRM = "drm-mini-drm-distract.json"
-DRM_GEN = "drm-gen-gen-full.json"
+DRM_GEN = "drm-gen-gen-other.json"
 LONGMEMEVAL = "longmemeval-s20-knowledge-update.json"
 RACE_TEST = "race-bioasq-race-test.json"
 GDV = "gdvbench-gdv-arms-2-test.json"
@@ -119,6 +119,10 @@ def drm_gen(data):
             "calls_made_cosmetic": extra["rebuild calls, cosmetic"],
             "calls_saved_cosmetic": extra["calls saved, cosmetic"],
             "false_invalidations": extra["false invalidations"],
+            # The question about a different person, in all scenarios and in the
+            # scenarios with a wrong edge to that person.
+            "other": {"correct": count(extra["other person"], extra["scenarios"]), "total": extra["scenarios"]},
+            "other_wrong_edge": {"correct": count(extra["other person, wrong edge"], extra["wrong edge to the person"]) or 0, "total": extra["wrong edge to the person"]},
         })
     pairs = {}
     for name, pair in data["comparisons"].items():

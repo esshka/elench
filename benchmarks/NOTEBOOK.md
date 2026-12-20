@@ -2561,3 +2561,50 @@ statements do not change.
    them, because then a different cause is there.
 3. The question is about one of the three persons, so the result does not
    count each wrong edge.
+
+### Result of the question about a different person (2026-12-20, one run)
+
+```bash
+$PY -I benchmarks/drm_gen_run.py --provider alibaba --run gen-other
+```
+
+168 scenarios, 6 minutes. 918 LLM calls made ($0.037) and no engine call.
+No answer to the two earlier questions changed.
+
+| Mode | Correct about the person | With a wrong edge to the person | With no such edge |
+| --- | --- | --- | --- |
+| `full` | 168 of 168 | - | 168 of 168 |
+| `rag` | 168 of 168 | - | 168 of 168 |
+| `elench` | 145 of 168 | 0 of 23 | 145 of 145 |
+| `elench-agent-manifest` | 145 of 168 | 0 of 23 | 145 of 145 |
+| `elench-missing-edge` | 84 of 108 | 0 of 23 | 84 of 85 |
+
+By the three points that were written before the run:
+
+1. **The damage is 23 of 23.** In each scenario with a wrong edge to the
+   person of the question, `elench` is wrong and `rag` is correct.
+2. **The control is clean.** In the 145 scenarios with no such edge,
+   `elench` and `rag` are correct in each one, so no scenario is there for a
+   person to read.
+3. The question is about one of the three persons. 23 of the 34 scenarios
+   with a wrong edge have the edge to that person.
+
+- The cause is the rebuild. The fact of the person is superseded, so it is
+  not in the context. The conclusion of the person is rebuilt with the new
+  value of the user, and the reader repeats it. In `gen-004`, Nora takes 7
+  pills each day for 20 days (140 pills). Her conclusion became "Nora needs
+  100 vitamin pills for the hiking trip (5 pills each day for 20 days)".
+- The first text of the conclusion of the person is in the context in 0 of
+  the 23 scenarios, and in 145 of the other 145.
+- The 23 scenarios are in five templates: `bus-tickets` 9, `trip-pills` 7,
+  `dinner-rice` 5, `grocery-budget` 1 and `class-days` 1. In each one, the
+  first fact has the same words for each person, and only the name and the
+  value are different.
+- The manifest does not change this: the wrong edge comes from Jev at
+  ingest, before a conclusion is used.
+
+Thus a wrong `Supersedes` edge to the same attribute of a different person
+is a real error of the engine with `jev-1.16.0` and the prompt set
+`prompts-3`: it removes a correct fact and makes a wrong conclusion. In this
+suite it occurs in 34 of the 108 scenarios where the first fact of the user
+changes, and in no `cosmetic` or `control` scenario.

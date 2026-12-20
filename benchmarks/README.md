@@ -8,6 +8,7 @@ The records of the benchmark runs, with all results, are in
 
 | File | Content |
 | --- | --- |
+| [`reproducibility/`](reproducibility/README.md) | Frozen 0.2.0 local cases and a clean reference. No model or API key |
 | [`reactive.py`](#reactive-embeddings-offline) | Source walks and reactive vectors. No model or API key |
 | [`representations.py`](#four-retrieval-methods-offline) | Four retrieval methods and indexed walks. No model or API key |
 | [`ingest.py`](#autonomous-ingest-offline) | Infer links from document changes and check the stored graph and context. No model or API key |

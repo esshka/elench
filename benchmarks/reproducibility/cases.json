@@ -1,0 +1,35 @@
+{
+  "version": "0.2.0",
+  "cases": {
+    "B1": {
+      "source": {"price": 100},
+      "steps": [{"factor": 2}, {"factor": 3, "restart": true}],
+      "expected": [
+        {"value": 200, "reads": ["price"]},
+        {"value": 300, "reads": ["price"]}
+      ],
+      "baseline": {"values": [200, 200], "calls": [1, 0], "dirty": [[], []], "renamed": 300, "same_context": true}
+    },
+    "B2": {
+      "source": {"pick": "x", "x": 7, "y": 7},
+      "steps": [{}, {"patch": {"pick": "y"}}, {"patch": {"x": 11}}, {"patch": {"y": 11}}],
+      "expected": [
+        {"value": 7, "reads": ["pick", "x"]},
+        {"value": 7, "reads": ["pick", "y"]},
+        {"value": 7, "reads": ["pick", "y"]},
+        {"value": 11, "reads": ["pick", "y"]}
+      ],
+      "baseline": {"values": [7, 7, 7, 11], "calls": [1, 1, 0, 1], "dirty": [[], ["pick"], [], ["pick"]], "same_id_after_switch": true}
+    },
+    "B3": {
+      "source": {"price": 100},
+      "steps": [{"factor": 2}, {"factor": 3, "restart": true}, {"rollback": 2}],
+      "expected": [
+        {"value": 200, "reads": ["price"]},
+        {"value": 300, "reads": ["price"]},
+        {"value": 200, "reads": ["price"]}
+      ],
+      "baseline": {"values": [200, 300, 200], "generations": [2, 3, 2]}
+    }
+  }
+}

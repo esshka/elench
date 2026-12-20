@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="./styles.css">
 <script src="./demo.js" defer></script>
 <script src="./app.js" defer></script>
+<link rel="stylesheet" href="./flow.css">
+<script src="./flow.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -37,7 +39,7 @@
         <li><a href="#origins">Origins</a></li>
       </ul>
     </nav>
-    <p class="status mono" aria-label="Test status"><span class="dot" aria-hidden="true"></span><span data-fill="status">398 offline tests</span></p>
+    <p class="status mono" aria-label="Test status"><span class="dot" aria-hidden="true"></span><span data-fill="status">452 offline tests</span></p>
     <button class="icon-btn" type="button" aria-label="Use dark theme" data-theme-toggle>
       <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13"/><path d="M3.5 16.5L16.5 3.5V16.5Z"/></svg>
     </button>
@@ -60,7 +62,8 @@
         context with no conflict.
       </p>
       <div class="actions">
-        <a class="btn btn-primary" href="#demo">Open the debugger</a>
+        <a class="btn btn-primary" href="#local-graph">Explore the graph</a>
+        <a class="btn" href="#demo">Open the debugger</a>
         <a class="btn" href="#benchmarks">Read the benchmarks</a>
       </div>
     </div>
@@ -113,6 +116,47 @@
         <dd><span class="v" data-fill="ledger.gdv">+0.189</span><span class="n" data-fill="ledger.gdvNote">Jaccard, rules vs no rules</span></dd>
       </div>
     </dl>
+  </div>
+</section>
+
+<section class="flow" id="local-graph" aria-labelledby="flow-h" data-local-flow>
+  <div class="frame">
+    <header>
+      <div>
+        <p>HOW IT WORKS · LOCAL MODE</p>
+        <h2 id="flow-h">Which results need an update?</h2>
+      </div>
+      <div class="flow-intro">Your code calculates a bill. Elench records the inputs of each function. Change the price or the fee and follow the arrows.</div>
+    </header>
+    <figure>
+      <div class="flow-controls">
+        <div role="group" aria-label="Choose a field to change">
+          <span>CHANGE</span>
+          <button type="button" data-edit="price" aria-pressed="true">Unit price</button>
+          <button type="button" data-edit="fee" aria-pressed="false">Fee</button>
+        </div>
+        <div role="group" aria-label="Inspect a step">
+          <button type="button" data-step="0" aria-pressed="false">1. Original</button>
+          <button type="button" data-step="1" aria-pressed="true">2. Edit</button>
+          <button type="button" data-step="2" aria-pressed="false">3. Recompute</button>
+        </div>
+      </div>
+      <div class="flow-graph" role="group" aria-label="Unit price and units determine the subtotal. The subtotal and fee determine the bill. Only a current bill can enter the context.">
+        <svg aria-hidden="true"></svg>
+        <div data-node="price" data-state="edit"><span>Unit price</span><strong>$110</strong><small>Was $100</small></div>
+        <div data-node="subtotal" data-state="stale"><span>Subtotal</span><strong>Stale</strong><small>Price × units</small></div>
+        <div data-node="units"><span>Units</span><strong>2</strong><small>Order A</small></div>
+        <div data-node="fee"><span>Fee</span><strong>$5</strong><small>Flat rate</small></div>
+        <div data-node="bill" data-state="stale"><span>Bill</span><strong>Stale</strong><small>Subtotal + fee</small></div>
+        <div data-node="context" data-state="stale"><span>context.lock</span><strong>Withheld</strong><small>Bill excluded</small></div>
+      </div>
+      <figcaption aria-live="polite" aria-atomic="true">
+        <span class="flow-version">VERSION 3</span>
+        <span class="flow-note">The price rose by $10. The subtotal and the bill are stale. Both stay out of the context.</span>
+      </figcaption>
+    </figure>
+    <noscript><p>After recompute, the subtotal is $220 and the bill is $225. Enable JavaScript to compare changes.</p></noscript>
+    <p class="flow-foot">This example shows a local update in two steps. Rust and Python can also save the edit and new results together. Local mode needs no model or API key. In the separate model mode, Jev is an optional judge. <a href="https://github.com/esshka/elench/blob/main/docs/local.md">Read the local guide →</a></p>
   </div>
 </section>
 
@@ -173,7 +217,7 @@
   <div class="frame">
     <header class="sec-head sec-head-split">
       <h2 id="how-h">Four build-system principles, in one pipeline</h2>
-      <p>Each stage gives one guarantee. The stages run in this order for each change and each model call.</p>
+      <p>In model mode, Elench can also check meaning and test changes to prompt rules. Local mode uses the dependencies that your code reads.</p>
     </header>
     <ol class="pipeline">
       <li class="stage">

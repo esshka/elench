@@ -546,7 +546,7 @@
  "repo_url": "https://github.com/esshka/elench",
  "rust_tests": {
   "ignored": 6,
-  "offline": 398,
-  "total": 404
+  "offline": 452,
+  "total": 458
  }
 }

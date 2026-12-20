@@ -18,6 +18,7 @@ mod derivation;
 mod formula;
 mod index;
 mod lazy;
+pub mod portable;
 mod sparse;
 pub use batch::LocalBatch;
 use index::{CurrentIndex, IndexKey};

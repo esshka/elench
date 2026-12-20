@@ -302,6 +302,16 @@ impl Store {
         if self.strict { STRICT_META } else { META }
     }
 
+    /// Resolve the parent on the selected branch without loading its graph.
+    pub fn parent_revision(&self, id: u64) -> Result<Option<RevisionId>> {
+        let read = lift(self.db.begin_read())?;
+        let layers = lift(read.open_table(LAYERS))?;
+        layer(&layers, id)?
+            .parent
+            .map(|p| Ok(RevisionId::from_bytes(layer(&layers, p)?.revision)))
+            .transpose()
+    }
+
     /// Verify the complete revision body, including its full record map.
     pub fn revision(&self, id: u64) -> Result<RevisionInfo> {
         self.read_revision(id, true)

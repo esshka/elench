@@ -9,6 +9,7 @@ readme.workspace = true
 description = "The Elench memory engine: ingest, lazy recompute, context lock, rule evolution and rollback"
 
 [dependencies]
+blake3.workspace = true
 elench-core.workspace = true
 elench-solver.workspace = true
 elench-store.workspace = true

@@ -341,6 +341,7 @@ dependencies = [
 name = "elench-runtime"
 version = "0.2.0"
 dependencies = [
+ "blake3",
  "elench-core",
  "elench-solver",
  "elench-store",

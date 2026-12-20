@@ -2,6 +2,7 @@
 
 mod adjacency;
 pub use adjacency::{Adjacency, AdjacencyIndex, LocalPatch};
+pub mod bundle;
 mod cache;
 mod delta;
 mod strict;

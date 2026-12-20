@@ -1,0 +1,93 @@
+//! Measure a fixed selection in a strict `local_scale` setup.
+use elench_core::derivation::{DerivationSpec, Value as Typed};
+use elench_runtime::local::{Key, LocalBatch, LocalEngine, LocalError};
+use serde_json::{Value, json};
+use std::{collections::BTreeMap, env, path::Path, time::Instant};
+
+fn definition(name: &str) -> DerivationSpec {
+    DerivationSpec {
+        name: name.into(),
+        kind: "rust".into(),
+        version: "1".into(),
+        interface: "json".into(),
+        output_schema: "integer".into(),
+        implementation: Typed::Bytes(include_bytes!("local_scale.rs").to_vec())
+            .id()
+            .unwrap(),
+        configuration: Typed::Null,
+        environment: Typed::Null,
+        runtime: "local".into(),
+        dependency_policy: "direct".into(),
+        evaluator: "1".into(),
+    }
+}
+
+fn calculate(batch: &mut LocalBatch, key: &Key) -> Result<Value, LocalError> {
+    let Key::Output {
+        name,
+        arg: Some(row),
+    } = key
+    else {
+        unreachable!()
+    };
+    let number = |v: Option<Value>| v.unwrap().as_u64().unwrap();
+    Ok(json!(match name.as_str() {
+        "subtotal" =>
+            number(batch.field("orders", row, "price")?)
+                * number(batch.field("orders", row, "units")?),
+        "bill" =>
+            number(batch.output(&Key::output("subtotal", Some(row)))?)
+                + number(batch.field("settings", "main", "fee")?),
+        _ => unreachable!(),
+    }))
+}
+
+fn measure<T>(report: &mut Value, name: &str, f: impl FnOnce() -> T) -> T {
+    let start = Instant::now();
+    let result = f();
+    report[name] = json!(start.elapsed().as_secs_f64() * 1000.);
+    result
+}
+
+fn capture(root: &Path, report: &mut Value) {
+    let mut db = measure(report, "open_ms", || {
+        LocalEngine::open_strict(root.join("graph.redb")).unwrap()
+    });
+    for name in ["subtotal", "bill"] {
+        db.register_definition(definition(name)).unwrap();
+    }
+    let keys: Vec<_> = (0..10)
+        .map(|i| Key::output("bill", Some(&format!("R{i:06}"))))
+        .collect();
+    let head = db.head_generation();
+    let a = measure(report, "create_ms", || {
+        db.capture_context(root.join("a"), Some(&keys)).unwrap()
+    });
+    assert_eq!(head, db.head_generation());
+    assert_eq!(a.nodes(), 43);
+    report["a"] = json!(a.id());
+    db.patch_and_recompute(
+        "orders",
+        "R000000",
+        BTreeMap::from([("price".into(), json!(101))]),
+        calculate,
+    )
+    .unwrap();
+    let b = measure(report, "next_ms", || {
+        db.capture_context(root.join("b"), Some(&keys)).unwrap()
+    });
+    assert_ne!(a.id(), b.id());
+    assert_eq!(db.get(&keys[0]).unwrap(), Some(json!(207)));
+    report["b"] = json!(b.id());
+}
+
+fn main() {
+    let args: Vec<_> = env::args().collect();
+    let root = Path::new(&args[1]);
+    let mut report = json!({});
+    match args[3].as_str() {
+        "capture" => capture(root, &mut report),
+        _ => panic!("unknown phase"),
+    }
+    println!("{report}");
+}

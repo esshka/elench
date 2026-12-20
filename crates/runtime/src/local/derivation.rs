@@ -11,7 +11,7 @@ use elench_store::{Journal, RecordReader};
 use std::sync::Weak;
 type Result<T> = std::result::Result<T, LocalError>;
 
-fn typed(value: &Value) -> Typed {
+pub(super) fn typed(value: &Value) -> Typed {
     match value {
         Value::Null => Typed::Null,
         Value::Bool(v) => Typed::Bool(*v),
@@ -30,7 +30,7 @@ fn typed(value: &Value) -> Typed {
     }
 }
 
-fn guard(name: &str) -> Key {
+pub(super) fn guard(name: &str) -> Key {
     Key::field("", name, "spec")
 }
 

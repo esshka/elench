@@ -9,6 +9,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **FORMAT** **runtime**: Export a strict local selection and its inputs to a new portable v1 directory with `capture_context`. Existing solver locks and stores stay valid.
+- **store**: Publish immutable bundles and read the parent revision of a strict generation.
 - **store**: Use `revision_header` for lazy access. Use `revision` for a full check of the revision and its output pages.
 - **store**: Use `record_reader` for repeated lookups on a fixed revision and its ancestors.
 - **core**: Use `BuildRecord::encode` and `Revision::encode` to get canonical bytes and their IDs in one operation. Existing identifiers stay valid.

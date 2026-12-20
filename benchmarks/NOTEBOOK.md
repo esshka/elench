@@ -2783,3 +2783,33 @@ Limits: one run, and the generated pairs have one form of the error (the
 user against a person with a name). The 30 LongMemEval pairs are pairs that
 an earlier rule of the Choice selected. The probe sent pairs, not a full
 history, so it does not show the result of a benchmark with the new wording.
+
+## The wording `named` in the engine: prompt set `prompts-4` (2026-12-20)
+
+The Jev client has the wording `named` for `supersedes` and `unrelated`, as
+the prompt set `prompts-4`. The API cache has no edge answer for it. Two
+measurements tell if the change stays. The model is `jev-1.16.0` in each
+run.
+
+1. The generated suite, all modes, as the run `gen-prompts4`, against the
+   run `gen-other` (`prompts-3`).
+2. The first 30 `knowledge-update` questions of `longmemeval_oracle.json`
+   (the pilot set and the holdout set, 15 each), with the engine of
+   `prompts-3` and with the engine of `prompts-4`. The earlier runs of these
+   sets used `jev-1.14.0`, so they are not the baseline.
+
+**What counts, written before the first paid run.** The change stays only
+if each condition is true:
+
+1. Generated suite, `elench`: 7 or fewer wrong `Supersedes` edges (74
+   before), and 165 or more correct answers of 168 about a different person
+   (145 before).
+2. Generated suite, `elench`: 106 or more correct answers of 108 about the
+   last conclusion (108 before), and no `control` scenario with a dirty
+   conclusion.
+3. LongMemEval: in each of the two sets, `elench` with `prompts-4` has the
+   correct answers of `elench` with `prompts-3`, with a loss of 1 at most.
+   The report gives each question where the two differ, with its cause.
+
+If a condition is false, the commit with the wording is reverted. It is not
+pushed before the result.

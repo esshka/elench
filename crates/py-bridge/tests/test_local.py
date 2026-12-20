@@ -405,8 +405,50 @@ def test_indexed_reads_and_explicit_load_after_reopen(tmp_path):
         assert engine.get("fee", "a") == 1
         assert engine.field("d", "a", "x") == 1
         engine.patch("d", "b", {"x": 3})
-        assert engine.is_loaded()
+        assert not engine.is_loaded()
     with elench.Engine.local(path) as engine:
         assert not engine.is_loaded()
         assert engine.get("fee", "a") == 1
         assert engine.field("d", "b", "x") == 3
+
+
+def test_lazy_patch_switches_inputs_and_keeps_failed_edits_private(tmp_path):
+    path = tmp_path / "local"
+    calls = []
+
+    def quote(ctx):
+        row = ctx.record("d", "a")
+        calls.append(row.select)
+        if row.select == "reject":
+            raise ValueError("rejected")
+        return row.get(row.select, 42)
+
+    with elench.Engine.local(path) as engine:
+        engine.ingest("d", [{"id": "a", "select": "x", "x": 1, "y": 1}])
+        assert engine.derived(quote)() == 1
+        head = engine.head_generation()
+
+    with elench.Engine.local(path) as engine:
+        engine.derived(quote)
+        with pytest.raises(ValueError, match="rejected"):
+            engine.patch("d", "a", {"select": "reject"}, recompute=True)
+        assert engine.head_generation() == head
+        assert engine.field("d", "a", "select") == "x"
+        engine.patch("d", "a", {"select": "y"}, recompute=True)
+        assert {key["field"] for key in engine.manifest("quote")} == {"select", "y"}
+        assert engine.patch("d", "a", {"x": 3}, recompute=True)["processed"] == []
+        engine.patch("d", "a", {"select": "z"}, recompute=True)
+        assert engine.get("quote") == 42
+        engine.patch("d", "a", {"z": None}, recompute=True)
+        assert engine.get("quote") is None
+        assert calls == ["x", "reject", "y", "z", "z"]
+        assert not engine.is_loaded()
+
+    with elench.Engine.local(path) as engine:
+        assert engine.get("quote") is None
+        assert engine.patch("d", "a", {"z": 4})["dirty"][0]["name"] == "quote"
+        assert not engine.is_loaded()
+        engine.derived(quote)
+        assert engine.patch("d", "a", {"x": 5}, recompute=True)["processed"][0]["name"] == "quote"
+        assert engine.is_loaded()
+        assert engine.get("quote") == 4

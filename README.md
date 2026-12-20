@@ -55,9 +55,10 @@ It needs no network, model, API key or background service. Use a separate
 file for a local store. The engine records reads while your functions run.
 After an edit, it keeps affected outputs out of the context until they are
 current. The store retains the graph, values and dependencies across restarts.
-Python uses saved indexes for point reads and manifests. Call `engine.load()` to
-load the graph before the first write. Rust callers can use
-`LocalEngine::open_lazy` for indexed point reads and manifests.
+Python uses saved indexes for point reads, manifests and small patches.
+Rust callers can use `LocalEngine::open_lazy` for the same operations.
+Use `load()` to check the whole graph at startup. See [local memory](docs/local.md)
+for the conditions that require full recovery.
 
 ```python
 import elench

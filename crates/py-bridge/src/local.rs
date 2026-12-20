@@ -63,7 +63,7 @@ impl Local {
         records: &Bound<'_, PyAny>,
     ) -> PyResult<Py<PyAny>> {
         let records: Records = from_python(py, records, "records")?;
-        let engine = self.engine(py)?;
+        let engine = self.handle()?;
         let changes = py
             .detach(|| engine.patch_many(document, records))
             .map_err(error)?;
@@ -77,7 +77,7 @@ impl Local {
         records: &Bound<'_, PyAny>,
     ) -> PyResult<(Batch, Py<PyAny>)> {
         let records: Records = from_python(py, records, "records")?;
-        let engine = self.engine(py)?;
+        let engine = self.handle()?;
         let (batch, changed) = py
             .detach(|| engine.prepare_patch(document, records))
             .map_err(error)?;
@@ -91,7 +91,7 @@ impl Local {
 
     fn commit(&mut self, py: Python<'_>, mut batch: PyRefMut<'_, Batch>) -> PyResult<Option<u64>> {
         let batch = batch.0.take().ok_or_else(closed)?;
-        let engine = self.engine(py)?;
+        let engine = self.handle()?;
         py.detach(|| engine.commit(batch)).map_err(error)
     }
 

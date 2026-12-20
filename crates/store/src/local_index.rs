@@ -4,6 +4,7 @@
 use elench_core::Node;
 use redb::{ReadableDatabase, ReadableTable, TableDefinition, WriteTransaction};
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 use super::{Store, StoreError, delta, lift};
 
@@ -14,15 +15,15 @@ const PAGES: TableDefinition<(u64, u64), &[u8]> = TableDefinition::new("local_va
 const PAGE: usize = 128;
 
 #[derive(Serialize, Deserialize)]
-struct Directory {
-    generation: u64,
+pub(super) struct Directory {
+    pub(super) generation: u64,
     parent: Option<u64>,
     // Each entry contains the last key and the digest of one page.
     pages: Vec<(Digest, Digest)>,
 }
 
 /// The directories of the current local generation and its base layers.
-pub struct LocalIndex(Vec<Directory>);
+pub struct LocalIndex(pub(super) Vec<Arc<Directory>>);
 
 /// A missing key differs from an unavailable or damaged page.
 pub enum IndexedValue {
@@ -61,18 +62,18 @@ pub(super) fn write<'a>(
     parent: Option<u64>,
     nodes: impl Iterator<Item = &'a Node>,
     project: Project,
-) -> Result<(), StoreError> {
+) -> Result<Option<Directory>, StoreError> {
     let mut table = lift(tx.open_table(PAGES))?;
     let mut rows = Vec::new();
     for node in nodes {
         let Some((key, value)) = project(node) else {
-            return Ok(());
+            return Ok(None);
         };
         rows.push((digest(key), value));
     }
     rows.sort_unstable_by_key(|r| r.0);
     if rows.windows(2).any(|p| p[0].0 == p[1].0) {
-        return Ok(());
+        return Ok(None);
     }
     let mut dir = Directory {
         generation,
@@ -88,7 +89,7 @@ pub(super) fn write<'a>(
     let checksum = digest(&header);
     header.extend_from_slice(&checksum);
     lift(table.insert((generation, 0), header.as_slice()))?;
-    Ok(())
+    Ok(Some(dir))
 }
 
 impl Store {
@@ -102,7 +103,7 @@ impl Store {
                 return Ok(None);
             };
             let parent = dir.parent;
-            layers.push(dir);
+            layers.push(Arc::new(dir));
             let Some(p) = parent else {
                 return Ok(Some(LocalIndex(layers)));
             };

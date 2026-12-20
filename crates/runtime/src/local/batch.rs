@@ -20,9 +20,10 @@ struct Frame {
 /// A transaction for nested calculations. A read belongs to the innermost
 /// frame. The parent reads the result of its child, not all the child's inputs.
 pub struct LocalBatch {
+    pub(super) sparse: Option<Box<super::sparse::Sparse>>,
     state: State,
     revision: Arc<()>,
-    time: i64,
+    pub(super) time: i64,
     frames: Vec<Frame>,
     changed: bool,
     require_clean: bool,
@@ -37,6 +38,7 @@ pub struct LocalBatch {
 impl LocalBatch {
     pub(super) fn new(engine: &LocalEngine) -> Self {
         Self {
+            sparse: None,
             state: engine.state.clone(),
             revision: Arc::clone(&engine.revision),
             time: engine.next,
@@ -87,7 +89,32 @@ impl LocalBatch {
         state.dirty()
     }
 
-    pub(super) fn commit(mut self, engine: &mut LocalEngine) -> Result<(), LocalError> {
+    pub(super) fn calculate(
+        &mut self,
+        mut calculate: impl FnMut(&mut LocalBatch, &Key) -> Result<Value, LocalError>,
+    ) -> Result<Vec<Key>, LocalError> {
+        let mut processed = Vec::new();
+        while let Some((key, needed)) = self.next_recompute()? {
+            if needed {
+                let value = calculate(self, &key)?;
+                self.finish(value)?;
+            }
+            processed.push(key);
+        }
+        Ok(processed)
+    }
+
+    pub(super) fn commit(self, engine: &mut LocalEngine) -> Result<(), LocalError> {
+        if self.sparse.is_some() {
+            return Err(LocalError::StaleBatch);
+        }
+        if let Some(state) = self.finalize(engine)? {
+            engine.save(state)?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn finalize(mut self, engine: &LocalEngine) -> Result<Option<State>, LocalError> {
         if !Arc::ptr_eq(&self.revision, &engine.revision) {
             return Err(LocalError::StaleBatch);
         }
@@ -98,8 +125,12 @@ impl LocalBatch {
         if self.require_clean && !self.state.graph.recompute_order().is_empty() {
             return Err(LocalError::Dirty);
         }
-        if self.changed {
-            engine.save(self.state)?;
+        Ok(self.changed.then_some(self.state))
+    }
+
+    fn fetch(&mut self, key: &Key) -> Result<(), LocalError> {
+        if let Some(sparse) = &mut self.sparse {
+            sparse.fetch(&mut self.state, key)?;
         }
         Ok(())
     }
@@ -121,6 +152,7 @@ impl LocalBatch {
                 return Ok(data);
             }
         }
+        self.fetch(&key)?;
         let id = if let Some(id) = self.state.current.get(&key) {
             *id
         } else {
@@ -189,6 +221,7 @@ impl LocalBatch {
     }
 
     fn current_output(&mut self, key: &Key) -> Result<Option<NodeId>, LocalError> {
+        self.fetch(key)?;
         let Some(slot) = self.state.current.resolve(key) else {
             return Ok(None);
         };

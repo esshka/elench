@@ -692,14 +692,26 @@ stages in each trial. On an eager build, graph recovery is already
 part of open. Use the worker from `476a104` for the eager baseline
 at `1856b5f` to get separate first-read measurements.
 
+For the [adjacency comparison](NOTEBOOK.md#persistent-adjacency-and-lazy-graph-mutations),
+run both commands with `--atomic`. For the `75eeced` baseline, use the
+driver and worker at `85c76a6`. In the worker's `cold` function,
+use `handle.load().unwrap().manifest(...)` and remove the assertion
+that the graph is still unloaded after the read. Then run `85c76a6`
+and the build with lazy patches without changes. Use different run
+names. The main series includes two extra processes on a copy of the
+initial file. The first reads the manifest of one bill. The second
+patches one price and refreshes both affected outputs. Both times
+include opening the file. The original mixed and history workers
+still load the complete graph before editing.
+
 For N initial nodes the worker makes N/5 minus one orders. Each has
 three fields (price, units, tag) and two results (subtotal and bill).
 The subtotal reads price and units. The bill reads its subtotal and
 a common fee. Two collection keys and three settings complete the graph.
 
 - The first process ingests both documents and computes all results
-  in one batch. The second opens the store and applies edits. The
-  third reopens the last generation and verifies every bill.
+  in one batch. Another process opens the store and applies edits.
+  The last process reopens the last generation and verifies every bill.
 - The normal run checks an identical snapshot, an unused setting,
   one price, about 1% of the prices, then the common fee. Each edit
   uses a full snapshot of the affected document by default.

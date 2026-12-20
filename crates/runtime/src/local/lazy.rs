@@ -1,4 +1,4 @@
-//! Indexed point reads. Operations on the graph load the original generation.
+//! Indexed local reads and full graph recovery.
 
 use elench_store::{AdjacencyIndex, IndexedValue, LocalIndex};
 use serde::Deserialize;
@@ -28,11 +28,11 @@ pub(super) fn project(node: &elench_core::Node) -> Option<(&[u8], &[u8])> {
 }
 
 /// An exclusive local handle that reads fields and cached outputs by key.
-/// Call load to access the full engine, including full updates.
+/// Small patches can stay on disk. Call load for full graph operations.
 pub struct LazyLocalEngine {
-    engine: LocalEngine,
-    index: Option<LocalIndex>,
-    links: Option<Arc<AdjacencyIndex>>,
+    pub(super) engine: LocalEngine,
+    pub(super) index: Option<Arc<LocalIndex>>,
+    pub(super) links: Option<Arc<AdjacencyIndex>>,
 }
 
 impl LocalEngine {
@@ -48,7 +48,7 @@ impl LocalEngine {
         let engine = Self::from_store(store, head, index.is_some())?;
         Ok(LazyLocalEngine {
             engine,
-            index,
+            index: index.map(Arc::new),
             links: None,
         })
     }
@@ -73,13 +73,14 @@ impl LazyLocalEngine {
             let state = State::restore(self.engine.store.generation(id)?.graph)?;
             self.engine.state = state;
             self.engine.next = next;
+            self.engine.revision = Arc::new(());
             self.index = None;
             self.links = None;
         }
         Ok(&mut self.engine)
     }
 
-    fn links(&mut self) -> Result<Option<Arc<AdjacencyIndex>>, LocalError> {
+    pub(super) fn links(&mut self) -> Result<Option<Arc<AdjacencyIndex>>, LocalError> {
         if self.index.is_some() && self.links.is_none() {
             let head = self.engine.head.ok_or(LocalError::InvalidStore)?;
             self.links = self.engine.store.adjacency_index(head)?.map(Arc::new);

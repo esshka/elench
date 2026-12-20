@@ -25,7 +25,7 @@ subsequent write gets a new number. Keep the file on local disk and use
 the access controls of the operating system. Old generations retain old
 values, including fields that a new document removes.
 
-## Indexed reads on open
+## Indexed reads and patches after open
 
 Each local write saves a read index in a separate redb table in the
 same transaction as the generation. The index maps a digest of the
@@ -36,13 +36,20 @@ contain only the current nodes that changed. A read checks the newest
 layer first and follows at most 31 parent links. Rollback selects the
 index of the selected generation. A branch refers to its actual parent.
 
-Python uses indexed reads by default. In Rust, use the lazy handle
-for point reads. The original `LocalEngine::open` still loads the
+A second table stores direct input keys in node ID order and reverse
+links from each input to possible readers. An edit adds links for
+the new manifest. The engine checks each candidate against its current
+manifest. This excludes old branches even when a result kept its value
+and node ID. The next full index removes obsolete candidates.
+
+Python uses the indexes by default. In Rust, use the lazy handle
+for point reads, manifests and patches. The original `LocalEngine::open` still loads the
 entire graph.
 
 ```rust
 let mut reader = LocalEngine::open_lazy("shipping.redb")?;
 let price = reader.get(&Key::field("orders", "A", "price"))?;
+let changes = reader.patch("orders", "A", BTreeMap::from([("price".into(), json!(110))]))?;
 let engine = reader.load()?;
 ```
 
@@ -53,20 +60,35 @@ with elench.Engine.local("shipping.redb") as engine:
     engine.load()
 ```
 
-Point reads, including cached results, do not require the whole graph.
-A request for row IDs reads the whole ID list for that document. A
-dirty output still requires recompute. Writes, tracked calculations,
-dependency queries, context selection and rollback load the graph
-and reconstruct its in-memory indexes. Use `load()` at startup if
-you need to check the entire generation before serving requests.
+Point reads and direct manifests do not require the whole graph. A
+request for row IDs reads the whole ID list for that document. A dirty
+output still requires recompute.
 
-The index costs extra space and write time. It does not change the
-generation format. An empty database starts with a loaded empty graph.
-If an older file has no matching index, the engine uses full recovery
-until a new local write saves an index. A missing or invalid directory
-also causes full recovery. If an index page is missing or fails its
-checksum, the engine reads the original generation. An indexed read
-does not validate unrelated graph data.
+On a clean generation, `patch` and `patch_many` can load only edited
+fields, their readers and the inputs of these readers. This also works
+with `recompute=True` in Python and with `patch_and_recompute`,
+`patch_many_and_recompute` or `prepare_patch` and `commit` in Rust.
+New reads inside a calculation fetch additional inputs. A new field
+can require the row ID list to check membership. The engine saves one
+delta and both index layers in the same transaction. A successful
+small patch can leave `is_loaded()` false. A batch prepared this way
+must go back to the same handle before a call to `load()`.
+
+The engine loads the full graph for pending dirty work, a checkpoint
+after 31 deltas, an empty patch map or a large planned walk. The
+planning limit is 4,096 fields, candidate readers per input or nodes
+and pending steps in a dependency walk. It bounds the initial work.
+A calculation that selects new inputs can read more. Full ingest,
+standalone calculations on missing or dirty outputs, a list of all
+dirty nodes, context selection and rollback also use the full graph.
+
+Both indexes cost extra space and write time. The generation format
+stays the same. Old stores can use full recovery until the next local
+commit builds the missing index. A failed checksum or a missing page
+during planning causes full recovery. If a new read fails after a
+calculation starts, discard the batch. The engine does not repeat the
+callback. Use `load()` to check the full generation before use. An
+indexed read does not validate unrelated graph data.
 
 ## Ingest full snapshots
 

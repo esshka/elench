@@ -9,6 +9,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **store**: Use `next_generation_id` and `commit_local_patch` to save a tracked local subgraph with its indexes.
+- **runtime**: Use the patch methods on `LazyLocalEngine` to change fields and recompute results without loading an entire clean graph.
 - **core**: Use `current_adjacency_since` to scan live edges and `has_pending_outputs` to check for dirty outputs.
 - **store**: Local commits save an optional adjacency index. Use `adjacency` to read inputs and `reader_candidates` to find possible readers.
 - **runtime**, **py**: Read a saved manifest without loading the graph. The index takes additional disk space. Old generations remain readable.
@@ -32,6 +34,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **py**: `Engine.local(path)` opens a local store with document ingest, tracked Python calculations, recompute, context selection and rollback.
 
 ### Changed
+- **py**: A small patch can leave `is_loaded()` false, including when `recompute=True`. Use `load()` to check the full generation.
 - **runtime**, **py**: Local writes save a read index in the database. This takes additional disk space and write time. Older generations remain readable.
 - **py**: `Engine.local` defers graph recovery on indexed stores. Errors in graph data can surface at first graph use. Call `load()` to check recovery at startup.
 - **runtime**: Local edits and recompute reuse resolved key symbols. The public keys and stored node IDs stay the same.

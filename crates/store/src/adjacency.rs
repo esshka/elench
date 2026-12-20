@@ -5,14 +5,15 @@ use super::{Store, StoreError, delta, lift, local_index::Project};
 use elench_core::{EdgeKind, EvidenceGraph, GraphBase, NodeId, NodeKind};
 use redb::{ReadableDatabase, ReadableTable, TableDefinition, WriteTransaction};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 type Digest = [u8; 32];
 const PAGES: TableDefinition<(u64, u64), &[u8]> = TableDefinition::new("local_links_v1");
 const PAGE: usize = 128;
 
 #[derive(Serialize, Deserialize)]
-struct Directory {
+pub(super) struct Directory {
     generation: u64,
     parent: Option<u64>,
     depth: u8,
@@ -21,7 +22,7 @@ struct Directory {
 }
 
 /// The directories of one immutable branch, newest first.
-pub struct AdjacencyIndex(Vec<Directory>);
+pub struct AdjacencyIndex(Vec<Arc<Directory>>);
 
 /// Metadata for one local key. Input keys follow the order of their node IDs.
 #[derive(Serialize, Deserialize)]
@@ -72,34 +73,34 @@ pub(super) fn write(
     depth: u8,
     parent: Option<u64>,
     graph: &EvidenceGraph,
-    base: Option<&GraphBase>,
+    base: Option<(&GraphBase, &BTreeMap<NodeId, NodeId>)>,
     project: Project,
-) -> Result<(), StoreError> {
+) -> Result<Option<Directory>, StoreError> {
     let mut forward = Vec::new();
     let mut rows: Vec<Row<'_>> = Vec::new();
-    for (_, node, links) in graph.current_adjacency_since(base) {
+    for (id, node, links) in graph.current_adjacency_since(base.map(|p| p.0)) {
         let Some((key, _)) = project(node) else {
-            return Ok(());
+            return Ok(None);
         };
         let timestamp = match node.kind {
             NodeKind::SourceFact { timestamp, .. } | NodeKind::DerivedMemory { timestamp, .. } => {
                 timestamp
             }
-            NodeKind::Rule { .. } => return Ok(()),
+            NodeKind::Rule { .. } => return Ok(None),
         };
-        let mut previous = None;
+        let mut previous = base.and_then(|(_, history)| history.get(&id).copied());
         let mut inputs = Vec::new();
         for (kind, id, target) in links {
             match kind {
                 EdgeKind::DependsOn => {
                     let Some((input, _)) = project(target) else {
-                        return Ok(());
+                        return Ok(None);
                     };
                     inputs.push((id, input));
                     rows.push((digest(input), true, key));
                 }
                 EdgeKind::Supersedes if previous.is_none() => previous = Some(id),
-                _ => return Ok(()),
+                _ => return Ok(None),
             }
         }
         inputs.sort_unstable_by_key(|p| p.0);
@@ -118,7 +119,7 @@ pub(super) fn write(
         .windows(2)
         .any(|pair| !pair[1].1 && pair[0].0 == pair[1].0)
     {
-        return Ok(());
+        return Ok(None);
     }
     let mut dir = Directory {
         generation,
@@ -137,7 +138,7 @@ pub(super) fn write(
     let checksum = digest(&header);
     header.extend_from_slice(&checksum);
     lift(table.insert((generation, 0), header.as_slice()))?;
-    Ok(())
+    Ok(Some(dir))
 }
 
 impl Store {
@@ -151,7 +152,7 @@ impl Store {
                 return Ok(None);
             };
             let parent = dir.parent;
-            layers.push(dir);
+            layers.push(Arc::new(dir));
             let Some(p) = parent else {
                 return Ok(Some(AdjacencyIndex(layers)));
             };
@@ -228,6 +229,116 @@ impl Store {
             }
         }
         Ok(true)
+    }
+}
+
+/// A tracked local subgraph. The caller must include all live dependents
+/// of each edit. Historical supersession targets can stay on disk.
+#[derive(Clone, Copy)]
+pub struct LocalPatch<'a> {
+    pub graph: &'a EvidenceGraph,
+    pub base: &'a GraphBase,
+    pub previous: &'a BTreeMap<NodeId, NodeId>,
+    pub values: &'a super::LocalIndex,
+    pub links: &'a AdjacencyIndex,
+    pub timestamp: i64,
+}
+
+impl Store {
+    /// Get the next generation number, including after a rollback.
+    pub fn next_generation_id(&self) -> Result<u64, StoreError> {
+        let read = lift(self.db.begin_read())?;
+        let table = lift(read.open_table(super::GENERATIONS))?;
+        Ok(lift(table.last())?.map_or(1, |(id, _)| id.value() + 1))
+    }
+
+    /// Publish the delta and both index layers in one transaction.
+    /// Return None for a stale patch, a different tracking point or an invalid projection.
+    pub fn commit_local_patch(
+        &self,
+        change: LocalPatch<'_>,
+        project: Project,
+    ) -> Result<Option<(u64, super::LocalIndex, AdjacencyIndex)>, StoreError> {
+        use super::{GENERATIONS, HEAD, META, Stored, local_index};
+        let LocalPatch {
+            graph,
+            base,
+            previous,
+            values,
+            links,
+            timestamp,
+        } = change;
+        let parent = links.0[0].generation;
+        if !links.can_patch() || values.0[0].generation != parent {
+            return Ok(None);
+        }
+        let Some(mut snapshot) = graph.changes_since(base) else {
+            return Ok(None);
+        };
+        // Delta replay replaces every outgoing edge of each edited node.
+        for node in &snapshot.nodes {
+            let id = node.id();
+            if let Some(old) = previous.get(&id) {
+                snapshot.edges.push((id, *old, EdgeKind::Supersedes));
+            }
+        }
+        snapshot.edges.sort_unstable();
+        let depth = links.0[0].depth + 1;
+        let tx = lift(self.db.begin_write())?;
+        let (id, value_dir, link_dir) = {
+            let mut meta = lift(tx.open_table(META))?;
+            let mut generations = lift(tx.open_table(GENERATIONS))?;
+            let id = lift(generations.last())?.map_or(1, |(last, _)| last.value() + 1);
+            if lift(meta.get(HEAD))?.map(|head| head.value()) != Some(parent)
+                || u64::try_from(timestamp) != Ok(id)
+            {
+                return Ok(None);
+            }
+            let bytes = delta::encode(
+                &Stored {
+                    graph: snapshot,
+                    lock: None,
+                    parent: Some(parent),
+                    timestamp,
+                },
+                depth,
+            )?;
+            lift(generations.insert(id, bytes.as_slice()))?;
+            let Some(value_dir) = local_index::write(
+                &tx,
+                id,
+                Some(parent),
+                graph.current_nodes_since(Some(base)),
+                project,
+            )?
+            else {
+                return Ok(None);
+            };
+            let Some(link_dir) = write(
+                &tx,
+                id,
+                depth,
+                Some(parent),
+                graph,
+                Some((base, previous)),
+                project,
+            )?
+            else {
+                return Ok(None);
+            };
+            lift(meta.insert(HEAD, id))?;
+            (id, value_dir, link_dir)
+        };
+        lift(tx.commit())?;
+        let mut new_values = values.0.clone();
+        new_values.insert(0, Arc::new(value_dir));
+        let mut new_links = links.0.clone();
+        new_links.insert(0, Arc::new(link_dir));
+        Ok(Some((
+            id,
+            super::LocalIndex(new_values),
+            AdjacencyIndex(new_links),
+        )))
     }
 }
 

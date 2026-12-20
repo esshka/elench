@@ -359,11 +359,10 @@ fn cold(path: &Path, nodes: usize, mode: &str) {
     } else {
         let fields = BTreeMap::from([("price".into(), json!(101))]);
         let report = handle
-            .load()
-            .unwrap()
             .patch_and_recompute("orders", "R000000", fields, value_for)
             .unwrap();
         let elapsed = ms(start);
+        assert!(!handle.is_loaded());
         assert_eq!(report.changed.len(), 1);
         assert_eq!(report.processed.len(), 2);
         assert_eq!(report.generation, Some(3));

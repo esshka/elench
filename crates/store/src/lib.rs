@@ -1,7 +1,7 @@
 //! Generations of the evidence graph and the API cache, in one `redb` file.
 
 mod adjacency;
-pub use adjacency::{Adjacency, AdjacencyIndex};
+pub use adjacency::{Adjacency, AdjacencyIndex, LocalPatch};
 mod cache;
 mod delta;
 mod local_index;
@@ -225,7 +225,16 @@ impl Store {
                     graph.current_nodes_since(base.as_ref()),
                     project,
                 )?;
-                adjacency::write(&write, id, depth, prior, graph, base.as_ref(), project)?;
+                let empty_history = std::collections::BTreeMap::new();
+                adjacency::write(
+                    &write,
+                    id,
+                    depth,
+                    prior,
+                    graph,
+                    base.as_ref().map(|token| (token, &empty_history)),
+                    project,
+                )?;
             }
             lift(meta.insert(HEAD, id))?;
             (id, depth)

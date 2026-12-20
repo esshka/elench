@@ -95,7 +95,7 @@ class LocalEngine:
 
     @_exclusive
     def load(self):
-        """Load the graph now to prepare for writes or graph queries."""
+        """Load and check the full graph now. Small patches can run without this step."""
         self._store.load()
 
     @_exclusive

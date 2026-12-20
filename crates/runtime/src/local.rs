@@ -15,6 +15,7 @@ use thiserror::Error;
 mod batch;
 mod index;
 mod lazy;
+mod sparse;
 pub use batch::LocalBatch;
 use index::{CurrentIndex, IndexKey};
 pub use lazy::LazyLocalEngine;
@@ -253,7 +254,7 @@ pub struct LocalContext {
 /// A local graph with exclusive access to one store. A write commits the
 /// whole change or leaves both the graph and the head unchanged.
 pub struct LocalEngine {
-    store: Store,
+    store: Arc<Store>,
     state: State,
     head: Option<u64>,
     revision: Arc<()>,
@@ -286,7 +287,7 @@ impl LocalEngine {
             Self::next_generation(&store)?
         };
         Ok(Self {
-            store,
+            store: Arc::new(store),
             state,
             head,
             revision: Arc::new(()),
@@ -416,16 +417,9 @@ impl LocalEngine {
         &mut self,
         mut batch: LocalBatch,
         changed: Vec<Key>,
-        mut calculate: impl FnMut(&mut LocalBatch, &Key) -> Result<Value, LocalError>,
+        calculate: impl FnMut(&mut LocalBatch, &Key) -> Result<Value, LocalError>,
     ) -> Result<Recomputed, LocalError> {
-        let mut processed = Vec::new();
-        while let Some((key, needed)) = batch.next_recompute()? {
-            if needed {
-                let value = calculate(&mut batch, &key)?;
-                batch.finish(value)?;
-            }
-            processed.push(key);
-        }
+        let processed = batch.calculate(calculate)?;
         Ok(Recomputed {
             generation: self.commit(batch)?,
             changed,
@@ -449,6 +443,11 @@ impl LocalEngine {
         if self.state.current.get(&rows).is_none() {
             return Err(LocalError::Invalid("unknown document"));
         }
+        self.patch_fields(document, records)
+    }
+
+    fn patch_fields(&self, document: &str, records: Records) -> Result<Vec<Edit>, LocalError> {
+        let rows = Key::rows(document);
         let mut membership: Option<Vec<String>> = None;
         let mut edits = Vec::new();
         for (record, fields) in records {

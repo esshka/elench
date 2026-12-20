@@ -593,3 +593,132 @@ fn a_legacy_generation_uses_normal_recovery_until_the_next_write() {
     );
     assert!(!lazy.is_loaded());
 }
+
+#[test]
+fn sparse_patches_keep_history_and_refresh_dynamic_inputs() {
+    let dir = tempfile::tempdir().unwrap();
+    let run = |file: &str, eager: bool| {
+        let path = dir.path().join(file);
+        let mut engine = LocalEngine::open(&path).unwrap();
+        engine
+            .ingest_document(
+                "d",
+                rows(json!({"a":{"select":"x","x":1,"y":1},"b":{"price":2}})),
+            )
+            .unwrap();
+        let sum = Key::output("sum", None);
+        let source = Key::output("source", None);
+        let other = Key::output("other", None);
+        let calculate = |b: &mut LocalBatch, k: &Key| {
+            if k == &sum {
+                return Ok(json!(b.output(&source)?.unwrap().as_u64().unwrap() + 10));
+            }
+            if k == &other {
+                return Ok(b.field("d", "b", "price")?.unwrap());
+            }
+            let field = b.field("d", "a", "select")?.unwrap();
+            if field == "other" {
+                return Ok(b.output(&other)?.unwrap());
+            }
+            Ok(b.field("d", "a", field.as_str().unwrap())?
+                .unwrap_or(Value::Null))
+        };
+        let mut batch = engine.batch();
+        for k in [&source, &sum, &other] {
+            batch.begin(k.clone()).unwrap();
+            let value = calculate(&mut batch, k).unwrap();
+            batch.finish(value).unwrap();
+        }
+        engine.commit(batch).unwrap();
+        drop(engine);
+        let mut handle = LocalEngine::open_lazy(&path).unwrap();
+        if eager {
+            handle.load().unwrap();
+        }
+        let mut reports = vec![];
+        for changes in [
+            json!({"a":{"x":2}}),
+            json!({"a":{"x":3}}),
+            json!({"a":{"select":"y","y":3}}),
+            json!({"a":{"x":4}}),
+            json!({"a":{"select":"other"}}),
+            json!({"b":{"price":9}}),
+            json!({"a":{"select":"x"},"b":{"price":10}}),
+            json!({"b":{"price":11}}),
+        ] {
+            let result = handle
+                .patch_many_and_recompute("d", rows(changes), calculate)
+                .unwrap();
+            reports.push((result.processed, handle.manifest(&source).unwrap()));
+            assert_eq!(eager, handle.is_loaded());
+        }
+        assert!(reports[3].0.is_empty());
+        let deferred = handle.patch_many("d", rows(json!({"a":{"x":8}}))).unwrap();
+        assert_eq!(deferred.dirty, [source, sum.clone()]);
+        assert!(matches!(handle.get(&sum), Err(LocalError::Dirty)));
+        assert_eq!(eager, handle.is_loaded());
+        drop(handle);
+        let store = Store::open(&path).unwrap();
+        let snapshots = store
+            .generation_ids()
+            .unwrap()
+            .into_iter()
+            .map(|id| store.generation(id).unwrap().graph.snapshot())
+            .collect::<Vec<_>>();
+        (reports, snapshots)
+    };
+    assert_eq!(run("full", true), run("sparse", false));
+}
+
+#[test]
+fn sparse_batches_detect_conflicts_and_switch_to_full_checkpoints() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("memory");
+    let mut engine = LocalEngine::open(&path).unwrap();
+    engine
+        .ingest_document("d", rows(json!({"a":{"x":1}})))
+        .unwrap();
+    drop(engine);
+    let mut lazy = LocalEngine::open_lazy(&path).unwrap();
+    let update = |n| rows(json!({"a":{"x":n}}));
+    let (stale, _) = lazy.prepare_patch("d", update(2)).unwrap();
+    assert_eq!(lazy.patch_many("d", update(1)).unwrap().generation, Some(1));
+    lazy.patch_many("d", update(3)).unwrap();
+    assert!(matches!(lazy.commit(stale), Err(LocalError::StaleBatch)));
+    let (stale, _) = lazy.prepare_patch("d", update(2)).unwrap();
+    assert!(!lazy.is_loaded());
+    assert!(matches!(
+        lazy.load().unwrap().commit(stale),
+        Err(LocalError::StaleBatch)
+    ));
+    drop(lazy);
+    let mut lazy = LocalEngine::open_lazy(&path).unwrap();
+    for n in 4..=33 {
+        assert_eq!(
+            lazy.patch_many("d", update(n)).unwrap().generation,
+            Some(n - 1)
+        );
+        assert!(!lazy.is_loaded());
+    }
+    assert_eq!(
+        lazy.patch_many("d", update(34)).unwrap().generation,
+        Some(33)
+    );
+    assert!(lazy.is_loaded());
+    lazy.load().unwrap().rollback(3).unwrap();
+    drop(lazy);
+    let mut lazy = LocalEngine::open_lazy(&path).unwrap();
+    assert_eq!(
+        lazy.patch_many("d", update(35)).unwrap().generation,
+        Some(34)
+    );
+    assert!(!lazy.is_loaded());
+    drop(lazy);
+    let engine = LocalEngine::open(&path).unwrap();
+    assert_eq!(
+        engine.get(&Key::field("d", "a", "x")).unwrap(),
+        Some(json!(35))
+    );
+    assert_eq!(engine.store.generation(34).unwrap().parent, Some(3));
+    assert_eq!(engine.graph().len(), 5);
+}

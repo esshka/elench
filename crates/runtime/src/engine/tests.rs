@@ -14,6 +14,7 @@ mod ingest;
 mod measure;
 mod prune;
 mod recompute;
+mod selection;
 
 const PARIS: &str = "The office is in Paris.";
 const BERLIN: &str = "The office moved to Berlin.";

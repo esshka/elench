@@ -13,7 +13,7 @@ mod hybrid;
 pub use embedding::{EmbedConfig, EmbeddingOracle, OpenAiEmbeddingClient};
 pub use hybrid::HybridRetriever;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Scored {
     pub id: NodeId,
     /// Higher is more relevant. Always more than 0.
@@ -22,6 +22,11 @@ pub struct Scored {
 
 /// Selects the nodes that are most relevant to a text.
 pub trait CandidateRetriever: Send + Sync {
+    /// Return the exact lexical policy only when BM25 alone produced the hits.
+    fn bm25_policy(&self) -> Option<Bm25Retriever> {
+        None
+    }
+
     /// At most `k` facts and derived memories that are not superseded, best first. A
     /// retriever that calls a model can give an error.
     fn top_k(
@@ -44,7 +49,7 @@ fn candidates(graph: &EvidenceGraph) -> impl Iterator<Item = (NodeId, &Node)> {
 ///
 /// ponytail: reads all node texts on each call. Keep an inverted index, or use
 /// embeddings, when the graph is large.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Bm25Retriever {
     pub k1: f64,
     pub b: f64,
@@ -57,6 +62,9 @@ impl Default for Bm25Retriever {
 }
 
 impl CandidateRetriever for Bm25Retriever {
+    fn bm25_policy(&self) -> Option<Bm25Retriever> {
+        Some(*self)
+    }
     async fn top_k(
         &self,
         graph: &EvidenceGraph,
@@ -147,6 +155,12 @@ impl AnyRetriever {
 }
 
 impl CandidateRetriever for AnyRetriever {
+    fn bm25_policy(&self) -> Option<Bm25Retriever> {
+        match self {
+            Self::Bm25(policy) => Some(*policy),
+            _ => None,
+        }
+    }
     async fn top_k(
         &self,
         graph: &EvidenceGraph,

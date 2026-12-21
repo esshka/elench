@@ -59,6 +59,25 @@ where
 /// has no statistics: a change of a statistic must not change the text, because the text
 /// is part of the cache key of each run.
 pub(super) fn context_prompt(graph: &EvidenceGraph, lock: &ContextLock) -> String {
+    prompt(graph, lock, None)
+}
+
+pub(super) fn render(graph: &EvidenceGraph, lock: &ContextLock) -> crate::selection::Render {
+    let mut spans = Vec::new();
+    let bytes = prompt(graph, lock, Some(&mut spans)).into_bytes();
+    crate::selection::Render {
+        renderer: "runner-text-v1".into(),
+        spans,
+        bytes,
+    }
+}
+
+fn prompt(
+    graph: &EvidenceGraph,
+    lock: &ContextLock,
+    mut spans: Option<&mut Vec<crate::selection::Span>>,
+) -> String {
+    use crate::selection::{Section, Span};
     let mut sections = [
         ("Rules:", Vec::new()),
         ("Facts:", Vec::new()),
@@ -72,17 +91,37 @@ pub(super) fn context_prompt(graph: &EvidenceGraph, lock: &ContextLock) -> Strin
             NodeKind::DerivedMemory { .. } => 2,
         };
         // A rule has no time, so the rules stay in id order.
-        let line = (timestamp_of(graph, id), id, format!("- {}", node.text));
+        let line = (timestamp_of(graph, id), id, node.text.as_str());
         sections[section].1.push(line);
     }
-    sections
-        .iter_mut()
-        .filter(|(_, lines)| !lines.is_empty())
-        .map(|(title, lines)| {
-            lines.sort_unstable();
-            let lines: Vec<&str> = lines.iter().map(|(_, _, line)| line.as_str()).collect();
-            format!("{title}\n{}", lines.join("\n"))
-        })
-        .collect::<Vec<_>>()
-        .join("\n\n")
+    let mut text = String::new();
+    for (i, (title, mut lines)) in sections.into_iter().enumerate() {
+        if lines.is_empty() {
+            continue;
+        }
+        if !text.is_empty() {
+            text.push_str("\n\n");
+        }
+        text.push_str(title);
+        lines.sort_unstable();
+        for (_, id, line) in lines {
+            text.push_str("\n- ");
+            let start = text.len();
+            text.push_str(line);
+            if let Some(log) = spans.as_deref_mut() {
+                let section = match i {
+                    0 => Section::Rule,
+                    1 => Section::Fact,
+                    _ => Section::Conclusion,
+                };
+                log.push(Span {
+                    section,
+                    id,
+                    start,
+                    end: text.len(),
+                });
+            }
+        }
+    }
+    text
 }

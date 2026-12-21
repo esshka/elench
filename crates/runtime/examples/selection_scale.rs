@@ -31,6 +31,19 @@ fn main() {
     }
     let open_ms = start.elapsed().as_secs_f64() * 1000.;
     let start = Instant::now();
+    if args[3] == "render" {
+        let selection = engine.trace_context().unwrap();
+        let elapsed = start.elapsed().as_secs_f64() * 1000.;
+        let render = selection.render;
+        let count = render.spans.len();
+        assert_eq!(count, args[2].parse::<usize>().unwrap());
+        assert_eq!(selection.decision.lock.active_nodes.len(), count + 2);
+        println!(
+            "{}",
+            json!({"selected":count,"bytes":render.bytes.len(),"digest":blake3::hash(&render.bytes).to_string(),"open_ms":open_ms,"select_ms":elapsed})
+        );
+        return;
+    }
     let (context, trace) = match args[3].as_str() {
         "off" => (engine.build_context_lock().unwrap(), None),
         "solver" => {

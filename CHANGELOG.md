@@ -9,6 +9,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **runtime**: Call `trace_context` to freeze a local or model selection, its graph, ranking inputs and exact renderer spans. Capture includes private data.
 - **runtime**: Call `build_context_traced` to inspect local solver decisions for the same all-current JSON selection.
 - **solver**: Use `solve_traced` to inspect weights, constraints, equal optima, pruning and greedy budget changes. The normal solve does not request a trace.
 - **py**: Call `save_context` with a `LockArchive` to reuse objects. Call `export` to transfer one lock.

@@ -12,6 +12,7 @@ mod oracle;
 pub mod report;
 mod retrieval;
 mod runner;
+pub mod selection;
 
 pub use cache::{Cached, CachedRunner};
 pub use engine::{

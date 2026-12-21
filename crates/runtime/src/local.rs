@@ -616,6 +616,22 @@ impl LocalEngine {
         Ok((self.render_local(&trace.lock)?, trace))
     }
 
+    /// Freeze a uniform solver decision. This includes the complete graph
+    /// with private fields and historical nodes. Use only trusted storage.
+    pub fn trace_context(&self) -> Result<crate::selection::Selection, LocalError> {
+        use crate::selection::{Selection, Source};
+        let (context, decision) = self.build_context_traced()?;
+        let render = context.render()?;
+        Ok(Selection {
+            graph: self.graph().snapshot(),
+            source: Source::Local {
+                generation: self.head,
+            },
+            decision,
+            render,
+        })
+    }
+
     fn render_local(&self, lock: &elench_core::ContextLock) -> Result<LocalContext, LocalError> {
         let mut active_nodes = vec![];
         for &id in &lock.active_nodes {
@@ -635,6 +651,38 @@ impl LocalEngine {
         Ok(LocalContext {
             generation: self.head,
             active_nodes,
+        })
+    }
+}
+
+impl LocalContext {
+    /// Record byte ranges for public nodes in the canonical JSON response.
+    fn render(&self) -> Result<crate::selection::Render, LocalError> {
+        use crate::selection::{Render, Section, Span};
+        let mut bytes = format!(
+            "{{\"generation\":{},\"active_nodes\":[",
+            serde_json::to_string(&self.generation)?
+        )
+        .into_bytes();
+        let mut spans = Vec::with_capacity(self.active_nodes.len());
+        for node in &self.active_nodes {
+            if !spans.is_empty() {
+                bytes.push(b',');
+            }
+            let start = bytes.len();
+            serde_json::to_writer(&mut bytes, node)?;
+            spans.push(Span {
+                section: Section::Local,
+                id: node.id.parse().map_err(|_| LocalError::InvalidStore)?,
+                start,
+                end: bytes.len(),
+            });
+        }
+        bytes.extend_from_slice(b"]}");
+        Ok(Render {
+            renderer: "local-json-v1".into(),
+            spans,
+            bytes,
         })
     }
 }

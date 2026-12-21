@@ -11,15 +11,9 @@ use crate::retrieval::CandidateRetriever;
 // The solver rounds a weight to this step. A smaller difference has no effect.
 const WEIGHT_STEP: f64 = 0.0001;
 
-/// Which bound of the value of a rule gives the weight of the rule.
-#[derive(Clone, Copy)]
-pub(super) enum RuleBound {
-    /// The careful estimate, for a context that is served.
-    Lower,
-    /// The hopeful estimate, for the runs of an evolution step. With the lower bound, a
-    /// rule with few trials has weight 0, so no run can measure its value.
-    Upper,
-}
+use crate::retrieval::Scored;
+pub(super) use crate::selection::RuleBound;
+use crate::selection::{ModelSelection, Policy, Ranking, Request, Selection, Source};
 
 pub(super) struct LockRequest<'a> {
     pub graph: &'a EvidenceGraph,
@@ -73,25 +67,155 @@ where
         &self,
         request: LockRequest<'_>,
     ) -> Result<ContextLock, EngineError> {
-        let graph = request.graph;
-        let mut weights: BTreeMap<NodeId, f64> = BTreeMap::new();
-        let mut costs: BTreeMap<NodeId, usize> = BTreeMap::new();
+        let (weights, costs) = self.prepare(&request, None).await?;
+        let budget = request.max_tokens.map(|max_tokens| TokenBudget {
+            max_tokens,
+            costs: &costs,
+        });
+        Ok(solve(
+            request.graph,
+            self.store.head_generation()?.unwrap_or(0),
+            &weights,
+            budget,
+        )?)
+    }
 
-        let mut rules = active_rules(graph);
-        let total_trials: u32 = rules.iter().map(|rule| rule.stats.trials).sum();
-        rules.retain(|rule| !request.without.contains(&rule.id));
-        let texts: Vec<String> = rules.iter().map(|rule| rule.text.clone()).collect();
+    fn policy(&self) -> Policy {
+        let cfg = &self.config;
+        Policy {
+            context_top_k: cfg.context_top_k,
+            recency_half_life: cfg.recency_half_life,
+            ucb_beta: cfg.ucb_beta,
+            rule_routing_threshold: cfg.rule_routing_threshold,
+            conflict_recency_margin: cfg.conflict_recency_margin,
+        }
+    }
+
+    async fn prepare(
+        &self,
+        request: &LockRequest<'_>,
+        log: Option<&mut Ranking>,
+    ) -> Result<Inputs, EngineError> {
+        let graph = request.graph;
+        let pool = Pool::new(graph, request.without);
+        let texts: Vec<_> = pool.rules.iter().map(|r| r.text.clone()).collect();
         let routing = self
             .system1
             .route_rules(request.compact_state, &texts)
             .await?;
-        for (rule, probability) in rules.iter().zip(routing) {
-            let weight = if probability < self.config.rule_routing_threshold {
+        let found = self
+            .retriever
+            .top_k(graph, request.query, self.config.context_top_k)
+            .await?;
+        Ok(self
+            .policy()
+            .assemble(request, pool, &routing, &found, log)?)
+    }
+
+    /// Freeze both inputs and the exact text that the runner receives.
+    pub async fn trace_context(&self, query: Request) -> Result<Selection, EngineError> {
+        let mut ranking = Ranking::default();
+        let request = query.borrow(&self.graph);
+        let (weights, costs) = self.prepare(&request, Some(&mut ranking)).await?;
+        if ranking.routes.len() != ranking.rules.len()
+            || ranking.routes.iter().any(|p| !(0.0..=1.0).contains(p))
+        {
+            return Err(crate::oracle::OracleError::InvalidAnswer(
+                "invalid rule routing vector".into(),
+            )
+            .into());
+        }
+        if self.store.head_generation()? != self.head {
+            return Err(elench_store::StoreError::StaleRevision.into());
+        }
+        let budget = query.max_tokens.map(|max_tokens| TokenBudget {
+            max_tokens,
+            costs: &costs,
+        });
+        let decision = elench_solver::solve_traced(
+            &self.graph,
+            self.head.unwrap_or_default(),
+            &weights,
+            budget,
+        )?;
+        let render = super::run::render(&self.graph, &decision.lock);
+        Ok(Selection {
+            source: Source::Model(Box::new(ModelSelection {
+                request: query,
+                policy: self.policy(),
+                router: self.system1.version().into(),
+                bm25: self.retriever.bm25_policy(),
+                ranking,
+            })),
+            graph: self.graph.snapshot(),
+            decision,
+            render,
+        })
+    }
+}
+
+type Inputs = (BTreeMap<NodeId, f64>, BTreeMap<NodeId, usize>);
+
+impl Request {
+    fn borrow<'a>(&'a self, graph: &'a EvidenceGraph) -> LockRequest<'a> {
+        LockRequest {
+            graph,
+            query: &self.query,
+            compact_state: &self.compact_state,
+            max_tokens: self.max_tokens,
+            now: self.now,
+            bound: self.bound,
+            without: &self.without,
+        }
+    }
+}
+
+struct Pool {
+    rules: Vec<super::ActiveRule>,
+    total_trials: u32,
+}
+
+impl Pool {
+    fn new(graph: &EvidenceGraph, without: &[NodeId]) -> Self {
+        let mut rules = active_rules(graph);
+        let total_trials = rules.iter().map(|rule| rule.stats.trials).sum();
+        rules.retain(|rule| !without.contains(&rule.id));
+        Self {
+            rules,
+            total_trials,
+        }
+    }
+}
+
+impl Policy {
+    fn assemble(
+        &self,
+        request: &LockRequest<'_>,
+        pool: Pool,
+        routing: &[f64],
+        found: &[Scored],
+        mut log: Option<&mut Ranking>,
+    ) -> Result<Inputs, GraphError> {
+        let graph = request.graph;
+        let Pool {
+            rules,
+            total_trials,
+        } = pool;
+        let mut weights = BTreeMap::new();
+        let mut costs = BTreeMap::new();
+        if let Some(r) = log.as_deref_mut() {
+            r.total_trials = total_trials;
+            r.rules = rules.iter().map(|rule| rule.id).collect();
+            r.routes = routing.to_vec();
+            r.hits = found.to_vec();
+        }
+        for (rule, &probability) in rules.iter().zip(routing) {
+            let weight = if probability < self.rule_routing_threshold {
                 0.0
             } else {
                 let value = match request.bound {
-                    RuleBound::Lower => rule.stats.lcb(total_trials, self.config.ucb_beta),
-                    RuleBound::Upper => rule.stats.ucb(total_trials, self.config.ucb_beta),
+                    RuleBound::Lower => rule.stats.lcb(total_trials, self.ucb_beta),
+                    RuleBound::Upper => rule.stats.ucb(total_trials, self.ucb_beta),
                 };
                 value.clamp(0.0, 1.0) * probability
             };
@@ -99,15 +223,14 @@ where
             costs.insert(rule.id, rule.token_cost);
         }
 
-        let found = self
-            .retriever
-            .top_k(graph, request.query, self.config.context_top_k)
-            .await?;
         let best_score = found.first().map_or(1.0, |best| best.score);
         let mut pending = Vec::new();
         for scored in found {
             let trust = trust_of(graph, scored.id)?;
             let recency = self.recency(graph, scored.id, request.now);
+            if let Some(r) = log.as_deref_mut() {
+                r.trust_and_recency.push((scored.id, trust, recency));
+            }
             weights.insert(scored.id, scored.score / best_score * trust * recency);
             pending.push(scored.id);
         }
@@ -115,25 +238,28 @@ where
             for dependency in graph.manifest(id)? {
                 if let Entry::Vacant(entry) = weights.entry(dependency) {
                     entry.insert(0.0);
+                    if let Some(r) = log.as_deref_mut() {
+                        r.expanded.push(dependency);
+                    }
                     pending.push(dependency);
                 }
             }
         }
 
-        self.prefer_newer_in_conflicts(graph, &mut weights);
-
-        let generation = self.store.head_generation()?.unwrap_or(0);
-        let budget = request.max_tokens.map(|max_tokens| {
+        if let Some(r) = log.as_deref_mut() {
+            r.before_preference = weights.iter().map(|(&id, w)| (id, w.to_bits())).collect();
+        }
+        self.prefer_newer_in_conflicts(graph, &mut weights, log.as_deref_mut());
+        if request.max_tokens.is_some() || log.is_some() {
             for &id in weights.keys() {
-                let text = &graph.get(id).expect("a candidate from the graph").text;
+                let text = &graph.get(id).ok_or(GraphError::UnknownNode(id))?.text;
                 costs.entry(id).or_insert_with(|| estimate_tokens(text));
             }
-            TokenBudget {
-                max_tokens,
-                costs: &costs,
-            }
-        });
-        Ok(solve(graph, generation, &weights, budget)?)
+        }
+        if let Some(r) = log {
+            r.costs = costs.iter().map(|(&id, &cost)| (id, cost)).collect();
+        }
+        Ok((weights, costs))
     }
 
     /// For two facts that contradict, the solver keeps the fact with the higher weight.
@@ -143,6 +269,7 @@ where
         &self,
         graph: &EvidenceGraph,
         weights: &mut BTreeMap<NodeId, f64>,
+        mut log: Option<&mut Ranking>,
     ) {
         // The time of a derived memory is its build time, so only facts are compared.
         let event_time = |id: NodeId| match graph.get(id).map(|node| &node.kind) {
@@ -167,8 +294,11 @@ where
             else {
                 continue;
             };
-            let close = old_weight - new_weight <= self.config.conflict_recency_margin;
+            let close = old_weight - new_weight <= self.conflict_recency_margin;
             if new_weight > 0.0 && old_weight >= new_weight && close {
+                if let Some(r) = log.as_deref_mut() {
+                    r.preferences.push((newer, older));
+                }
                 weights.insert(newer, old_weight);
                 // The older fact must be lower by one step of the solver or more.
                 weights.insert(older, new_weight.min(old_weight - WEIGHT_STEP).max(0.0));
@@ -178,8 +308,7 @@ where
 
     /// 1 for a new node, one half after one half-life.
     fn recency(&self, graph: &EvidenceGraph, id: NodeId, now: i64) -> f64 {
-        let (Some(half_life), Some(timestamp)) =
-            (self.config.recency_half_life, timestamp_of(graph, id))
+        let (Some(half_life), Some(timestamp)) = (self.recency_half_life, timestamp_of(graph, id))
         else {
             return 1.0;
         };

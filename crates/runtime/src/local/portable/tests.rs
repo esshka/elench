@@ -286,3 +286,30 @@ fn incremental_save_checks_records_when_values_stay_equal() {
     assert_eq!(again.id(), ids[0]);
     assert_eq!(added.objects, 0);
 }
+
+#[test]
+fn traced_json_has_exact_public_spans_and_uniform_weights() {
+    let dir = tempdir().unwrap();
+    let db = order(dir.path());
+    let selected = db.trace_context().unwrap();
+    let original = db.build_context_lock().unwrap();
+    assert_eq!(
+        serde_json::to_vec(&original).unwrap(),
+        selected.render.bytes
+    );
+    assert!(
+        selected
+            .decision
+            .candidates
+            .iter()
+            .all(|c| c.units == 10000)
+    );
+    assert_eq!(original.active_nodes.len(), selected.render.spans.len());
+    for (node, span) in original.active_nodes.iter().zip(selected.render.spans) {
+        assert_eq!(node.id, span.id.to_string());
+        assert_eq!(
+            serde_json::to_vec(node).unwrap(),
+            selected.render.bytes[span.start..span.end]
+        );
+    }
+}

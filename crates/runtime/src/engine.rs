@@ -136,6 +136,7 @@ pub enum EngineError {
 /// then replaces the graph. Thus an error leaves the graph equal to the head generation.
 pub struct Engine<S1, S2, R> {
     graph: EvidenceGraph,
+    head: Option<u64>,
     store: Arc<Store>,
     system1: S1,
     system2: S2,
@@ -157,7 +158,8 @@ where
         retriever: R,
         config: EngineConfig,
     ) -> Result<Self, EngineError> {
-        let graph = match store.head_generation()? {
+        let head = store.head_generation()?;
+        let graph = match head {
             Some(head) => store.generation(head)?.graph,
             None => EvidenceGraph::new(),
         };
@@ -169,6 +171,7 @@ where
         }
         Ok(Self {
             graph,
+            head,
             store,
             system1,
             system2,
@@ -225,12 +228,14 @@ where
         let graph = self.store.generation(target)?.graph;
         self.store.rollback(target)?;
         self.graph = graph;
+        self.head = Some(target);
         Ok(())
     }
 
     fn commit(&mut self, mut next: EvidenceGraph, now: i64) -> Result<u64, EngineError> {
         let generation = self.store.commit_tracked(&mut next, None, now)?;
         self.graph = next;
+        self.head = Some(generation);
         Ok(generation)
     }
 }

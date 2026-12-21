@@ -4,9 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reproducible calculations · Elench</title>
-<meta name="description" content="Reproducible calculations **Development preview from main.** The published 0.2.0 packages support
-local updates and rollback. Build the development version to record
-calculation identities, trans">
+<meta name="description" content="Reproducible calculations Use a strict store to track the calculation behind a value, transfer
+a context to another machine or replay a task. This mode is optional. An order costs 100 per unit. A">
 <meta name="color-scheme" content="light dark">
 <script>
 try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
@@ -21,7 +20,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/tree/main">main</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.3.0">v0.3.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -30,7 +29,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade from 0.1.x</a>
+    <a href="migration.html">Upgrade to 0.3.0</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
@@ -48,20 +47,20 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <a href="performance.html">Performance</a>
     <a href="limitations.html">Troubleshooting</a>
     <a href="development.html">Development</a>
-    <h2>Development preview</h2>
+    <h2>Reproducibility</h2>
     <a href="reproducible.html" aria-current="page">Reproducible calculations</a>
     <a href="context-lock.html">Portable context.lock</a>
     <a href="offline-replay.html">Offline replay</a>
+    <a href="release-candidate.html">Inspection and migration</a>
     <h2>Roadmap</h2>
     <a href="plans-v0.3.0.html">v0.3.0 plan</a>
     <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
   </nav>
   <main id="content">
-    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Development preview</div>
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Reproducibility</div>
     <article><h1 id="reproducible-calculations">Reproducible calculations</h1>
-<p><strong>Development preview from main.</strong> The published 0.2.0 packages support
-local updates and rollback. Build the development version to record
-calculation identities, transfer a context or replay a task.</p>
+<p>Use a strict store to track the calculation behind a value, transfer
+a context to another machine or replay a task. This mode is optional.</p>
 <p>An order costs 100 per unit. A function multiplies that price by two.
 Later, a developer changes the multiplier to three. The order has not
 changed, but the old total of 200 is no longer current. A strict store
@@ -97,19 +96,15 @@ until the application synchronizes the new definition.</p>
 <td><a href="offline-replay.html">Offline replay</a></td>
 </tr>
 </tbody>
-</table></div><h2 id="build-a-development-checkout">Build a development checkout</h2>
-<p>Use Rust 1.90 or later, a C++ compiler and libclang. See
+</table></div><h2 id="build-a-release-checkout">Build a release checkout</h2>
+<p>The Python example needs only the <a href="getting-started.html#python">published wheel</a>.
+The CLI is available as <code>cargo install --locked elench-cli --version 0.3.0</code>.
+For the fixture and Rust examples, use the commands below. Install
+Rust 1.90 or later, a C++ compiler and libclang. See
 <a href="development.html">Build from source</a> for the full setup.</p>
-<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/esshka/elench.git
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>git<span class="w"> </span>clone<span class="w"> </span>--branch<span class="w"> </span>v0.3.0<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>https://github.com/esshka/elench.git
 <span class="nb">cd</span><span class="w"> </span>elench
 cargo<span class="w"> </span>build<span class="w"> </span>--locked<span class="w"> </span>--release<span class="w"> </span>-p<span class="w"> </span>elench-cli<span class="w"> </span>-p<span class="w"> </span>elench-mcp
-</code></pre></div><p>For the Python example, use the local bridge from the same checkout.
-Start at the repository root with Python 3.10 or later and uv.</p>
-<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="nb">cd</span><span class="w"> </span>crates/py-bridge
-uv<span class="w"> </span>venv<span class="w"> </span>.venv
-uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--python<span class="w"> </span>.venv/bin/python<span class="w"> </span><span class="s2">&quot;maturin&gt;=1.9.4,&lt;2&quot;</span>
-<span class="nv">VIRTUAL_ENV</span><span class="o">=</span><span class="s2">&quot;</span><span class="nv">$PWD</span><span class="s2">/.venv&quot;</span><span class="w"> </span>.venv/bin/maturin<span class="w"> </span>develop<span class="w"> </span>--release<span class="w"> </span>--uv
-<span class="nb">cd</span><span class="w"> </span>../..
 </code></pre></div><h2 id="record-a-calculation">Record a calculation</h2>
 <p>Save the following code as <code>strict_order.py</code> in the repository root.
 Use a new store and a new export directory for the first run.</p>
@@ -126,10 +121,11 @@ Use a new store and a new export directory for the first run.</p>
     <span class="n">keys</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">&quot;kind&quot;</span><span class="p">:</span> <span class="s2">&quot;output&quot;</span><span class="p">,</span> <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;total&quot;</span><span class="p">}]</span>
     <span class="n">lock_id</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">capture_context</span><span class="p">(</span><span class="s2">&quot;order-lock&quot;</span><span class="p">,</span> <span class="n">keys</span><span class="o">=</span><span class="n">keys</span><span class="p">)</span>
 
+<span class="nb">print</span><span class="p">(</span><span class="n">lock_id</span><span class="p">)</span>
 <span class="n">saved</span> <span class="o">=</span> <span class="n">LocalEngine</span><span class="o">.</span><span class="n">replay</span><span class="p">(</span><span class="s2">&quot;order-lock&quot;</span><span class="p">,</span> <span class="n">expect</span><span class="o">=</span><span class="n">lock_id</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">saved</span><span class="p">[</span><span class="s2">&quot;active_nodes&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="s2">&quot;value&quot;</span><span class="p">])</span>
-</code></pre></div><div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>crates/py-bridge/.venv/bin/python<span class="w"> </span>strict_order.py
-</code></pre></div><p>The example prints <code>200</code>. It closes the source store before replay.
+</code></pre></div><div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>python<span class="w"> </span>strict_order.py
+</code></pre></div><p>The example prints the lock ID and <code>200</code>. Use the first line as <code>LOCK_ID</code>. It closes the source store before replay.
 Keep the ID in a trusted location. The package contains the selected
 output and the evidence for its inputs. To execute the callback again,
 register the approved original definition. See the
@@ -145,20 +141,20 @@ versions explicitly. Store external inputs as fields. An arbitrary
 file read or network request inside a callback can escape tracking.</p>
 <h2 id="existing-stores">Existing stores</h2>
 <p>Back up a closed 0.2 store. Use
-<code>LocalEngine.convert(&quot;old.redb&quot;, &quot;new.redb&quot;)</code> with the development
-Python bridge and a new destination. Register and synchronize the
+<code>LocalEngine.convert(&quot;old.redb&quot;, &quot;new.redb&quot;)</code> with the Python
+package and a new destination. Register and synchronize the
 definitions in the converted store. Old records do not acquire
 historical identities retroactively. Keep the original file.</p>
-<p>For local MCP formulas, use the development binary with
-<code>target/release/elench-mcp --local --strict --store formulas.redb</code>.
-Use the <a href="getting-started.html">published quick start</a> for version 0.2.0.</p>
+<p>For local MCP formulas, use the installed server with
+<code>elench-mcp --local --strict --store formulas.redb</code>.
+See <a href="release-candidate.html#migrate-and-roll-back">migration and rollback</a>.</p>
 </article>
     <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/reproducible.md">View Markdown ↗</a></div>
     <nav class="pager" aria-label="Page navigation">
 <a href="development.html"><small>← Previous</small>Development</a><a class="next" href="context-lock.html"><small>Next →</small>Portable context.lock</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
-<a class="h2" href="#choose-what-to-record">Choose what to record</a><a class="h2" href="#build-a-development-checkout">Build a development checkout</a><a class="h2" href="#record-a-calculation">Record a calculation</a><a class="h2" href="#change-a-definition">Change a definition</a><a class="h2" href="#existing-stores">Existing stores</a>  </nav></aside>
+<a class="h2" href="#choose-what-to-record">Choose what to record</a><a class="h2" href="#build-a-release-checkout">Build a release checkout</a><a class="h2" href="#record-a-calculation">Record a calculation</a><a class="h2" href="#change-a-definition">Change a definition</a><a class="h2" href="#existing-stores">Existing stores</a>  </nav></aside>
 </div>
 <dialog aria-label="Search documentation">
   <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>

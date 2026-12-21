@@ -21,7 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.3.0">v0.3.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -30,7 +30,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade from 0.1.x</a>
+    <a href="migration.html">Upgrade to 0.3.0</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
@@ -48,10 +48,11 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <a href="performance.html" aria-current="page">Performance</a>
     <a href="limitations.html">Troubleshooting</a>
     <a href="development.html">Development</a>
-    <h2>Development preview</h2>
+    <h2>Reproducibility</h2>
     <a href="reproducible.html">Reproducible calculations</a>
     <a href="context-lock.html">Portable context.lock</a>
     <a href="offline-replay.html">Offline replay</a>
+    <a href="release-candidate.html">Inspection and migration</a>
     <h2>Roadmap</h2>
     <a href="plans-v0.3.0.html">v0.3.0 plan</a>
     <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
@@ -62,15 +63,68 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <p>The local benchmark models orders with a price, unit count and tag.
 Each order has a subtotal and a bill. Every bill also depends on the
 same fee. A price edit changes two results. The fee can change all bills.</p>
-<h2 id="development-preview">Development preview</h2>
-<p>On the strict development build, the <a href="https://github.com/esshka/elench/blob/main/benchmarks/reproducibility/results-pr07.md">offline replay report</a>
-compares four revisions on 10K, 100K and 1M nodes. At 1M the median
-full export took 14.20 s and rebuild with verification took 44.96 s.
-The median peak memory for selection with full tracing increased by
-about 26% in a follow-up comparison. Use <a href="context-lock.html#export-specific-outputs">explicit keys</a>
-when only a small set of outputs is required.</p>
-<p>The following local benchmarks describe version 0.2.0.</p>
-<h2 id="first-request">First request</h2>
+<h2 id="reproducible-calculations">Reproducible calculations</h2>
+<p>These are medians from five 0.3.0 release candidate trials on macOS
+ARM64 with Rust 1.94.0. Cold operations start in a new process. The
+OS file cache remains active. The first two rows use a strict store.
+The small lock selects ten bills and 43 evidence nodes. The full trace
+records the entire graph and the solver decision.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Operation</th>
+<th style="text-align:right">10K nodes</th>
+<th style="text-align:right">100K nodes</th>
+<th style="text-align:right">1M nodes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open, patch and refresh two outputs</td>
+<td style="text-align:right">15.57 ms</td>
+<td style="text-align:right">19.17 ms</td>
+<td style="text-align:right">47.73 ms</td>
+</tr>
+<tr>
+<td>Peak RSS for the first patch</td>
+<td style="text-align:right">10.84 MiB</td>
+<td style="text-align:right">25.53 MiB</td>
+<td style="text-align:right">141.75 MiB</td>
+</tr>
+<tr>
+<td>Open and capture ten bills</td>
+<td style="text-align:right">33.33 ms</td>
+<td style="text-align:right">63.99 ms</td>
+<td style="text-align:right">142.90 ms</td>
+</tr>
+<tr>
+<td>Verify and replay ten bills</td>
+<td style="text-align:right">0.88 ms</td>
+<td style="text-align:right">0.95 ms</td>
+<td style="text-align:right">0.91 ms</td>
+</tr>
+<tr>
+<td>Rebuild ten bills</td>
+<td style="text-align:right">49.19 ms</td>
+<td style="text-align:right">54.09 ms</td>
+<td style="text-align:right">52.62 ms</td>
+</tr>
+<tr>
+<td>Verify and rebuild the full trace</td>
+<td style="text-align:right">0.31 s</td>
+<td style="text-align:right">3.22 s</td>
+<td style="text-align:right">41.78 s</td>
+</tr>
+</tbody>
+</table></div><p>At 1M nodes, replay takes 0.91 ms after export. Creating that small
+package from a closed store takes 142.90 ms. A full rebuild peaks at
+3,939 MiB. A shared fee edit reaches 199,999 bills and takes 5.88 s
+in strict mode and 2.71 s in compatibility mode. The strict store
+records new evidence for the affected calculations.</p>
+<p>Use <a href="context-lock.html#export-specific-outputs">explicit keys</a> for a
+small request. The archive reused all object bytes on 100 repeated
+saves of the same selection. See the <a href="https://github.com/esshka/elench/blob/main/benchmarks/reproducibility/results-pr09.md">release checks and ranges</a>.
+These measurements exclude model inference and network calls.</p>
+<h2 id="version-020-baseline">Version 0.2.0 baseline</h2>
 <p>Each measurement is a median of five trials on an Apple M1 Max with
 32 GiB of RAM, Rust 1.94.0 and a release build. Each worker opened a
 new process. The OS file cache stayed active. The test used local
@@ -168,7 +222,7 @@ individual times. These numbers describe this workload on one host.</p>
 <a href="storage.html"><small>← Previous</small>Storage and recovery</a><a class="next" href="limitations.html"><small>Next →</small>Troubleshooting</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
-<a class="h2" href="#development-preview">Development preview</a><a class="h2" href="#first-request">First request</a><a class="h2" href="#write-costs">Write costs</a><a class="h2" href="#reproduce-the-measurements">Reproduce the measurements</a>  </nav></aside>
+<a class="h2" href="#reproducible-calculations">Reproducible calculations</a><a class="h2" href="#version-020-baseline">Version 0.2.0 baseline</a><a class="h2" href="#write-costs">Write costs</a><a class="h2" href="#reproduce-the-measurements">Reproduce the measurements</a>  </nav></aside>
 </div>
 <dialog aria-label="Search documentation">
   <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspection, compatibility and migration · Elench</title>
+<meta name="description" content="Inspection, compatibility and migration Use version 0.3.0 of the CLI, MCP server and Python wheel together.
+Start with [installation](getting-started.md). Keep a backup before
+you [convert a 0.2 ">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.3.0">v0.3.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html">Upgrade to 0.3.0</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <h2>Reproducibility</h2>
+    <a href="reproducible.html">Reproducible calculations</a>
+    <a href="context-lock.html">Portable context.lock</a>
+    <a href="offline-replay.html">Offline replay</a>
+    <a href="release-candidate.html" aria-current="page">Inspection and migration</a>
+    <h2>Roadmap</h2>
+    <a href="plans-v0.3.0.html">v0.3.0 plan</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Reproducibility</div>
+    <article><h1 id="inspection-compatibility-and-migration">Inspection, compatibility and migration</h1>
+<p>Use version 0.3.0 of the CLI, MCP server and Python wheel together.
+Start with <a href="getting-started.html">installation</a>. Keep a backup before
+you <a href="#migrate-and-roll-back">convert a 0.2 store</a>.</p>
+<h2 id="compatibility">Compatibility</h2>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Data</th>
+<th>Inspection and replay</th>
+<th>Rebuild and current state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.2 local store</td>
+<td>Open in compatibility mode or convert a closed copy.</td>
+<td>A historical callback has no verified identity. Register it and refresh first.</td>
+</tr>
+<tr>
+<td>Strict local lock</td>
+<td>Rust, CLI and Python read the portable directory. Both strict MCP servers read IDs in their own store.</td>
+<td>Built-in formulas run offline. Python and Rust can supply approved callbacks. Current checks need the corresponding store.</td>
+</tr>
+<tr>
+<td>Decision trace</td>
+<td>CLI and Python verify the package and replay exact bytes.</td>
+<td>Decision scope uses frozen candidates. Full scope is unavailable.</td>
+</tr>
+<tr>
+<td>Full local trace</td>
+<td>CLI and Python inspect or replay the selection.</td>
+<td>Full scope rebuilds formulas. Rust can supply callback evaluators.</td>
+</tr>
+<tr>
+<td>Model trace</td>
+<td>Inspect or replay the recorded context.</td>
+<td>Decision scope is offline. Full retrieval requires a supported retriever and uses recorded routing.</td>
+</tr>
+<tr>
+<td>Task receipt</td>
+<td>Rust, CLI and Python reproduce the recorded result or failure.</td>
+<td>This does not predict a new response. A custom runner can have unobserved operations.</td>
+</tr>
+<tr>
+<td>Redacted summary</td>
+<td>Only aggregate counts and a summary ID are available.</td>
+<td>No replay, rebuild or current check is possible.</td>
+</tr>
+</tbody>
+</table></div><p>The two local MCP servers support the <code>local</code> lock scope. Use a trusted
+application for external packages, traces and task receipts. An unsupported
+scope is an error. Full rebuild never downloads a producer implementation.</p>
+<h2 id="inspect-a-changed-order">Inspect a changed order</h2>
+<p>Follow <a href="context-lock.html#export-specific-outputs">Export specific outputs</a>
+to create <code>orders.redb</code> and <code>snapshot</code>. Use the same shell. The following
+commands change the price, inspect the dirty state and calculate the new total.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>target/release/elench-mcp<span class="w"> </span>--local<span class="w"> </span>--strict<span class="w"> </span>--store<span class="w"> </span>orders.redb<span class="w"> </span><span class="s">&lt;&lt;&#39;JSON&#39;</span>
+<span class="s">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;elench_patch&quot;,&quot;arguments&quot;:{&quot;document&quot;:&quot;orders&quot;,&quot;record&quot;:&quot;A&quot;,&quot;fields&quot;:{&quot;price&quot;:105}}}}</span>
+<span class="s">JSON</span>
+<span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>why-dirty<span class="w"> </span>total<span class="w"> </span>--store<span class="w"> </span>orders.redb
+target/release/elench-mcp<span class="w"> </span>--local<span class="w"> </span>--strict<span class="w"> </span>--store<span class="w"> </span>orders.redb<span class="w"> </span><span class="s">&lt;&lt;&#39;JSON&#39;</span>
+<span class="s">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:2,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;elench_recompute_dirty&quot;,&quot;arguments&quot;:{}}}</span>
+<span class="s">JSON</span>
+<span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>lock<span class="w"> </span>create<span class="w"> </span>--store<span class="w"> </span>orders.redb<span class="w"> </span>--out<span class="w"> </span>revised<span class="w"> </span>--select<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$KEYS</span><span class="s2">&quot;</span>
+<span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>why<span class="w"> </span>total<span class="w"> </span>--lock<span class="w"> </span>revised<span class="w"> </span>--before<span class="w"> </span>snapshot
+<span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>diff<span class="w"> </span>snapshot<span class="w"> </span>revised
+<span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>replay<span class="w"> </span>snapshot
+<span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>check-current<span class="w"> </span>snapshot<span class="w"> </span>--store<span class="w"> </span>orders.redb<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">test</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$?</span><span class="s2">&quot;</span><span class="w"> </span>-eq<span class="w"> </span><span class="m">1</span>
+<span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>redact<span class="w"> </span>snapshot<span class="w"> </span>&gt;<span class="w"> </span>summary.json
+</code></pre></div><p>The old lock still returns 200. The current total is 210. The first changed
+input is <code>orders/A/price</code>. The path ends at <code>total</code>. The old check returns
+status <code>mismatch</code> and exit code 1. The path describes recorded dependencies.
+It cannot establish the cause of an edit. Without a baseline, <code>why-dirty</code>
+shows a dirty dependency and its reads. It cannot recover the original edit.</p>
+<p>CLI reports go to stdout. An invalid, incomplete or unsupported operation
+gives a JSON error on stderr and exit code 2. A recorded task failure has
+status <code>recorded_failure</code> and exit code 1. Replay of a context writes the
+original bytes to stdout.</p>
+<h2 id="use-python">Use Python</h2>
+<div class="sample"><div class="caption">python<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">elench</span><span class="w"> </span><span class="kn">import</span> <span class="n">LocalEngine</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">LocalEngine</span><span class="o">.</span><span class="n">why</span><span class="p">(</span><span class="s2">&quot;revised&quot;</span><span class="p">,</span> <span class="s2">&quot;total&quot;</span><span class="p">,</span> <span class="n">before</span><span class="o">=</span><span class="s2">&quot;snapshot&quot;</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">LocalEngine</span><span class="o">.</span><span class="n">inspect_lock</span><span class="p">(</span><span class="s2">&quot;snapshot&quot;</span><span class="p">,</span> <span class="n">redact</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<span class="k">with</span> <span class="n">LocalEngine</span><span class="p">(</span><span class="s2">&quot;orders.redb&quot;</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">db</span><span class="p">:</span>
+    <span class="k">assert</span> <span class="ow">not</span> <span class="n">db</span><span class="o">.</span><span class="n">check_current</span><span class="p">(</span><span class="s2">&quot;snapshot&quot;</span><span class="p">)[</span><span class="s2">&quot;current&quot;</span><span class="p">]</span>
+    <span class="k">assert</span> <span class="n">db</span><span class="o">.</span><span class="n">check_current</span><span class="p">(</span><span class="s2">&quot;revised&quot;</span><span class="p">)[</span><span class="s2">&quot;current&quot;</span><span class="p">]</span>
+    <span class="n">trace_id</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">capture_selection</span><span class="p">(</span><span class="s2">&quot;decision-lock&quot;</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">&quot;decision&quot;</span><span class="p">)</span>
+<span class="n">saved</span> <span class="o">=</span> <span class="n">LocalEngine</span><span class="o">.</span><span class="n">replay_selection</span><span class="p">(</span><span class="s2">&quot;decision-lock&quot;</span><span class="p">,</span> <span class="n">expect</span><span class="o">=</span><span class="n">trace_id</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">saved</span> <span class="o">==</span> <span class="n">LocalEngine</span><span class="o">.</span><span class="n">rebuild_selection</span><span class="p">(</span>
+    <span class="s2">&quot;decision-lock&quot;</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">&quot;decision&quot;</span><span class="p">,</span> <span class="n">expect</span><span class="o">=</span><span class="n">trace_id</span>
+<span class="p">)</span>
+</code></pre></div><p>After the <a href="offline-replay.html#run-the-example">offline task example</a>, use
+<code>target/release/elench receipt replay my-task &quot;$ID&quot;</code> or
+<code>LocalEngine.replay_receipt(&quot;my-task&quot;, expect=execution_id)</code>. Supply the
+execution ID from capture. To compare two receipts, use
+<code>elench receipt diff FIRST FIRST_ID SECOND SECOND_ID</code>. This report shows
+changes to observations, tool calls and outcomes without their contents.</p>
+<h2 id="use-a-strict-mcp-server">Use a strict MCP server</h2>
+<p>Run one server at a time. Use the same store when switching servers.
+The Python server requires the wheel and the matching script.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>target/release/elench-mcp<span class="w"> </span>--local<span class="w"> </span>--strict<span class="w"> </span>--store<span class="w"> </span>orders.redb
+<span class="c1"># Or use the Python server with the same arguments.</span>
+python<span class="w"> </span>crates/py-bridge/tools/elench_mcp.py<span class="w"> </span>--local<span class="w"> </span>--strict<span class="w"> </span>--store<span class="w"> </span>orders.redb
+</code></pre></div><div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Tool</th>
+<th>Arguments</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>elench_capture_context</code></td>
+<td>Optional <code>keys</code> (up to 256) and <code>scope</code> set to <code>local</code>. Omit keys for the whole local solver result.</td>
+</tr>
+<tr>
+<td><code>elench_verify_lock</code>, <code>elench_check_current</code>, <code>elench_redact_lock</code></td>
+<td><code>id</code></td>
+</tr>
+<tr>
+<td><code>elench_diff_locks</code></td>
+<td><code>before</code>, <code>after</code></td>
+</tr>
+<tr>
+<td><code>elench_why</code></td>
+<td><code>id</code>, <code>name</code>, optional <code>arg</code> and <code>before</code></td>
+</tr>
+<tr>
+<td><code>elench_why_dirty</code></td>
+<td><code>name</code> and optional <code>arg</code></td>
+</tr>
+<tr>
+<td><code>elench_replay_lock</code>, <code>elench_rebuild_lock</code></td>
+<td><code>id</code>. Rebuild also requires <code>scope</code> set to <code>local</code>.</td>
+</tr>
+</tbody>
+</table></div><p>Captures persist in the strict database across restarts and rollback.
+Each ID resolves only within that database. MCP cannot import a path or
+execute an imported callback. Read <code>isError</code> first. A current check can
+succeed as an operation with <code>current</code> set to false.</p>
+<p>Replay and rebuild return UTF-8 pages. Other large reports use the same
+format. Use <code>limit</code> from 4 through 16384 bytes. Append <code>text</code> and pass
+<code>next</code> as the next <code>offset</code> until it is null. Keep the store unchanged
+while paging a current report. To export a saved lock, close the server
+and run <code>elench lock export --store orders.redb --expect ID --out NEW_DIR</code>.</p>
+<p>A capture is private. It can include hidden formula inputs, old text and
+user data. Share only the counts from <code>redact</code> when the recipient must
+not see the inputs. Equal counts can have the same summary ID. It does
+not identify a unique source.</p>
+<h2 id="migrate-and-roll-back">Migrate and roll back</h2>
+<ol>
+<li>Stop writers and close all store handles. Back up the original database
+and any separate model cache. Keep the 0.2.0 packages for rollback.</li>
+<li>Use a new destination. Run
+<code>LocalEngine.convert(&quot;old.redb&quot;, &quot;strict.redb&quot;)</code>. The conversion reads
+the original file without write access and refuses an existing destination.</li>
+<li>Open <code>strict.redb</code> in strict mode. Register every Python callback with
+an explicit version. Call <code>sync_definitions()</code> and <code>recompute_dirty()</code>.
+For a formula-only store, call <code>sync_definitions()</code> in Python, close
+the file and use <code>elench_recompute_dirty</code> on the strict MCP server.</li>
+<li>Compare a known result, direct reads and generation history with the
+application log. Save and verify a new lock. A rollback to an imported
+generation requires registration and refresh again.</li>
+<li>To return to 0.2.0, stop the new writer and restore a copy of the old
+file and cache. Reapply later changes from the application log. A
+strict generation cannot be written back as a 0.2 generation.</li>
+</ol>
+<p>New strict files start with an Elench header. Earlier development files
+retain their original layout. Never open such a file with an old reader.
+Keep model stores and separate caches in their original mode. Conversion
+of their data alone does not enable strict local execution.</p>
+<p>See the <a href="https://github.com/esshka/elench/blob/main/benchmarks/reproducibility/results-pr09.md">candidate measurements and limits</a>.</p>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/release-candidate.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="offline-replay.html"><small>← Previous</small>Offline replay</a><a class="next" href="plans-v0.3.0.html"><small>Next →</small>v0.3.0 plan</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#compatibility">Compatibility</a><a class="h2" href="#inspect-a-changed-order">Inspect a changed order</a><a class="h2" href="#use-python">Use Python</a><a class="h2" href="#use-a-strict-mcp-server">Use a strict MCP server</a><a class="h2" href="#migrate-and-roll-back">Migrate and roll back</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

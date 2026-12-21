@@ -21,7 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.3.0">v0.3.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -30,7 +30,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade from 0.1.x</a>
+    <a href="migration.html">Upgrade to 0.3.0</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html" aria-current="page">MCP server</a>
@@ -48,10 +48,11 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <a href="performance.html">Performance</a>
     <a href="limitations.html">Troubleshooting</a>
     <a href="development.html">Development</a>
-    <h2>Development preview</h2>
+    <h2>Reproducibility</h2>
     <a href="reproducible.html">Reproducible calculations</a>
     <a href="context-lock.html">Portable context.lock</a>
     <a href="offline-replay.html">Offline replay</a>
+    <a href="release-candidate.html">Inspection and migration</a>
     <h2>Roadmap</h2>
     <a href="plans-v0.3.0.html">v0.3.0 plan</a>
     <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
@@ -64,12 +65,16 @@ The server compares snapshots, records each read and excludes stale
 outputs from the context. It makes no model calls. It accepts data
 and expressions over standard input. It cannot run client code or
 read a file named in a tool call.</p>
+<p>Use <code>--local --strict</code> with a separate store for nine additional
+<a href="release-candidate.html#use-a-strict-mcp-server">lock and inspection tools</a>.
+Both servers use the same Rust implementation. The standard local
+operations below work in both modes.</p>
 <h2 id="start-a-server">Start a server</h2>
 <p>Install the server with Rust 1.90 or later and a C++ compiler.</p>
-<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.2.0
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.3.0
 elench-mcp<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb
 </code></pre></div><p>Use a separate store for each process. To use the alternative Python
-server, install <code>elench-py==0.2.0</code> and run the following command from
+server, install <code>elench-py==0.3.0</code> and run the following command from
 the matching repository checkout.</p>
 <div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>python3<span class="w"> </span>crates/py-bridge/tools/elench_mcp.py<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb
 </code></pre></div><p>Both programs use MCP over stdio. Each request is a JSON-RPC message

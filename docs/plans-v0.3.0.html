@@ -29,7 +29,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade from 0.1.x</a>
+    <a href="migration.html">Upgrade to 0.3.0</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
@@ -47,10 +47,11 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <a href="performance.html">Performance</a>
     <a href="limitations.html">Troubleshooting</a>
     <a href="development.html">Development</a>
-    <h2>Development preview</h2>
+    <h2>Reproducibility</h2>
     <a href="reproducible.html">Reproducible calculations</a>
     <a href="context-lock.html">Portable context.lock</a>
     <a href="offline-replay.html">Offline replay</a>
+    <a href="release-candidate.html">Inspection and migration</a>
     <h2>Roadmap</h2>
     <a href="plans-v0.3.0.html" aria-current="page">v0.3.0 plan</a>
     <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
@@ -64,6 +65,10 @@ The <a href="https://github.com/esshka/elench/blob/main/benchmarks/reproducibili
 and <a href="https://github.com/esshka/elench/blob/main/benchmarks/reproducibility/results-pr03-pr04.md">PR 03 and PR 04 report</a>
 give the completed experiments and their limits. Use the following
 strict-mode example only with the development build.</p>
+<p>The <a href="release-candidate.html">candidate guide</a> gives the implemented
+interfaces. The <a href="https://github.com/esshka/elench/blob/main/benchmarks/reproducibility/results-pr09.md">PR 08 and PR 09 report</a>
+tracks the release gates. The API examples in the proposal below are
+historical design targets.</p>
 <h3 id="strict-local-development-build">Strict local development build</h3>
 <p>Use a new file for this example. On reopen, register all the callbacks
 before requesting a current result. A matching registry can read the
@@ -1161,7 +1166,7 @@ define what users can safely infer from a successful command.</p>
 </article>
     <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/plans/v0.3.0.md">View Markdown ↗</a></div>
     <nav class="pager" aria-label="Page navigation">
-<a href="offline-replay.html"><small>← Previous</small>Offline replay</a>    </nav>
+<a href="release-candidate.html"><small>← Previous</small>Inspection and migration</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
 <a class="h3" href="#strict-local-development-build">Strict local development build</a><a class="h3" href="#pr-05-local-lock">PR 05 local lock</a><a class="h3" href="#pr-06-selection-and-rendering">PR 06 selection and rendering</a><a class="h3" href="#pr-065-scalable-selection-locks">PR 06.5 scalable selection locks</a><a class="h3" href="#pr-07-offline-model-and-tool-replay">PR 07 offline model and tool replay</a><a class="h2" href="#1-release-decision">1. Release decision</a><a class="h3" href="#connection-to-the-original-design">Connection to the original design</a><a class="h2" href="#2-baseline-and-failure-cases">2. Baseline and failure cases</a><a class="h3" href="#reproduce-b1-with-elench-py-020">Reproduce B1 with elench-py 0.2.0</a><a class="h3" href="#existing-implementation-to-reuse">Existing implementation to reuse</a><a class="h2" href="#3-define-what-each-check-proves">3. Define what each check proves</a><a class="h2" href="#4-identify-a-computation-independently-of-its-value">4. Identify a computation independently of its value</a><a class="h3" href="#records">Records</a><a class="h3" href="#canonical-bytes">Canonical bytes</a><a class="h3" href="#registration-policy">Registration policy</a><a class="h2" href="#5-invalidation-reuse-and-rollback">5. Invalidation, reuse and rollback</a><a class="h2" href="#6-the-portable-contextlock-format">6. The portable context.lock format</a><a class="h3" href="#separate-selection-from-execution">Separate selection from execution</a><a class="h3" href="#capture-the-actual-decision">Capture the actual decision</a><a class="h3" href="#record-external-observations">Record external observations</a><a class="h2" href="#7-persistence-and-interfaces">7. Persistence and interfaces</a><a class="h3" href="#storage-and-compatibility">Storage and compatibility</a><a class="h3" href="#trust-and-data-handling">Trust and data handling</a><a class="h3" href="#proposed-api-surface">Proposed API surface</a><a class="h2" href="#8-experiments-and-independent-checks">8. Experiments and independent checks</a><a class="h3" href="#protocol">Protocol</a><a class="h3" href="#e01-code-updates-and-hidden-inputs">E01. Code updates and hidden inputs</a><a class="h3" href="#e02-branches-absence-and-equal-values">E02. Branches, absence and equal values</a><a class="h3" href="#e03-history-and-differential-testing">E03. History and differential testing</a><a class="h3" href="#e04-canonical-bytes-across-processes-and-platforms">E04. Canonical bytes across processes and platforms</a><a class="h3" href="#e05-selection-ties-and-rendering">E05. Selection, ties and rendering</a><a class="h3" href="#e06-offline-model-and-tool-replay">E06. Offline model and tool replay</a><a class="h3" href="#e07-dune-and-the-missing-edge-control">E07. DUNE and the missing-edge control</a><a class="h3" href="#e08-race-and-rule-history">E08. RACE and rule history</a><a class="h3" href="#e09-damage-privacy-and-interruptions">E09. Damage, privacy and interruptions</a><a class="h3" href="#e10-migration-and-interoperability">E10. Migration and interoperability</a><a class="h3" href="#e11-cost-at-10k-100k-and-1m-nodes">E11. Cost at 10K, 100K and 1M nodes</a><a class="h3" href="#e12-optional-live-drift-study">E12. Optional live drift study</a><a class="h2" href="#9-metrics-and-release-gates">9. Metrics and release gates</a><a class="h2" href="#10-implementation-sequence">10. Implementation sequence</a><a class="h3" href="#first-end-to-end-review-after-pr-05">First end-to-end review after PR 05</a><a class="h2" href="#11-continuous-verification-and-release-report">11. Continuous verification and release report</a><a class="h3" href="#release-decision">Release decision</a>  </nav></aside>

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Elench · Local-first memory for agents</title>
-<meta name="description" content="Elench tracks dependencies and keeps stale results out of context. Run locally with Rust, Python or MCP. No model or API key is required for local calculations.">
+<meta name="description" content="Track changed inputs, rebuild calculations and replay saved decisions offline with Elench 0.3.0. Use Python, Rust, CLI or MCP.">
 <meta property="og:title" content="Elench · Local-first memory for agents">
-<meta property="og:description" content="Elench tracks dependencies and keeps stale results out of context. Run locally with Rust, Python or MCP. No model or API key is required for local calculations.">
+<meta property="og:description" content="Track changed inputs, rebuild calculations and replay saved decisions offline with Elench 0.3.0. Use Python, Rust, CLI or MCP.">
 <meta property="og:type" content="website">
 <meta name="color-scheme" content="light dark">
 <script>
@@ -212,7 +212,7 @@
 <header class="bar">
   <div class="frame ann-top-row">
     <a class="wordmark" href="./"><span class="wm-mark" aria-hidden="true"></span>elench</a>
-    <span class="ann-chip mono">v0.2.0 · RUST · PYTHON · MCP</span>
+    <span class="ann-chip mono">v0.3.0 · RUST · PYTHON · CLI · MCP</span>
     <span class="ann-spacer"></span>
     <nav class="ann-links" aria-label="More">
       <a href="./docs/">Docs</a>
@@ -233,18 +233,18 @@
   <canvas class="hero-dag" aria-hidden="true" data-hero-dag></canvas>
   <div class="frame ann-hero-grid">
     <div>
-      <p class="ann-kicker">ELENCH v0.2.0 · LOCAL MODE</p>
+      <p class="ann-kicker">ELENCH v0.3.0 · REPRODUCIBLE DERIVATIONS</p>
       <h1 id="hero-h">Local-first memory for agents.</h1>
-      <p class="ann-lead">When a fact changes, Elench follows its dependencies and keeps stale results out of context. Save formulas, update records and roll back to a previous version on your own machine. Local mode needs no model or API key.</p>
+      <p class="ann-lead">When a price changes, Elench updates the totals that depend on it. Save the inputs behind a decision in <code>context.lock</code> and replay the result offline. Local calculations need no model or API key.</p>
       <div class="install-local">
-        <pre><code>cargo install --locked elench-mcp <span>--version 0.2.0</span>
+        <pre><code>cargo install --locked elench-mcp <span>--version 0.3.0</span>
 elench-mcp --local --store ./local.redb</code></pre>
-        <div><a href="./docs/">Docs ↗</a><a href="https://crates.io/crates/elench-mcp/0.2.0">crates.io ↗</a><a href="https://pypi.org/project/elench-py/0.2.0/">PyPI ↗</a><a href="https://github.com/esshka/elench/releases/tag/v0.2.0">Release notes ↗</a></div>
+        <div><a href="./docs/">Docs ↗</a><a href="https://crates.io/crates/elench-mcp/0.3.0">crates.io ↗</a><a href="https://pypi.org/project/elench-py/0.3.0/">PyPI ↗</a><a href="https://github.com/esshka/elench/releases/tag/v0.3.0">Release notes ↗</a></div>
       </div>
       <div class="ann-cta">
         <a class="btn btn-primary" href="#local-graph">Explore the graph</a>
         <a class="btn" href="./docs/getting-started.html">Quick start</a>
-        <a class="ann-more" href="#replay">Preview offline replay →</a>
+        <a class="ann-more" href="#replay">See offline replay →</a>
       </div>
     </div>
 
@@ -349,10 +349,10 @@ elench-mcp --local --store ./local.redb</code></pre>
 <section class="ann-band" id="replay" aria-labelledby="replay-h">
   <div class="frame ann-hero-grid">
     <div>
-      <p class="ann-kicker">DEVELOPMENT PREVIEW · MAIN</p>
+      <p class="ann-kicker">NEW IN v0.3.0 · OFFLINE REPLAY</p>
       <h2 id="replay-h">Replay an order without sending a second email</h2>
       <p class="ann-sub">A customer asks why an agent quoted €205. A portable <code>context.lock</code> keeps the inputs and the exact context the model saw. A separate execution receipt keeps the model response and the result of the email tool.</p>
-      <p class="ann-sub">Use both packages to inspect the original run offline, even after the price changes. The Rust example uses local mocks.</p>
+      <p class="ann-sub">Use both packages to inspect the original run after the price changes. The Rust example uses local mocks. <a href="./docs/release-candidate.html">Check compatibility and migration</a>.</p>
       <div class="ann-cta">
         <a class="btn btn-primary" href="./docs/offline-replay.html">Try offline replay</a>
         <a class="ann-more" href="./docs/context-lock.html">Explore context.lock →</a>

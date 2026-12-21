@@ -256,3 +256,19 @@ fn recompute_batch_checks_positions_and_revalidates_each_input() {
     assert!(!graph.prepare_recompute(plan[1]).unwrap().1);
     assert!(graph.recompute_order().is_empty());
 }
+
+#[test]
+fn dependents_go_through_all_levels() {
+    let mut graph = EvidenceGraph::new();
+    let a = fact(&mut graph, "a");
+    let b = fact(&mut graph, "b");
+    let first = derived(&mut graph, "first", &[a]);
+    let second = derived(&mut graph, "second", &[first, b]);
+
+    assert_eq!(graph.dependents(a), Ok([first, second].into()));
+    assert_eq!(graph.dependents(second), Ok([].into()));
+    assert_eq!(
+        graph.dependents(UNKNOWN),
+        Err(GraphError::UnknownNode(UNKNOWN))
+    );
+}

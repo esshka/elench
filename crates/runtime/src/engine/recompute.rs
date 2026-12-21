@@ -87,7 +87,10 @@ async fn plan(
         if cited.is_empty() {
             return Err(EngineError::NoCitation(id));
         }
-        let cited: Vec<NodeId> = cited.into_iter().collect();
+        // The model read each dependency, and its citations can be incomplete. Thus the
+        // manifest keeps all of them: a dependency that is lost here never makes the
+        // node dirty again.
+        let read: Vec<NodeId> = updated.into_iter().collect();
 
         let same_meaning = rebuilt.text == old_text
             || system1
@@ -95,11 +98,11 @@ async fn plan(
                 .await?
                 >= threshold;
         if same_meaning {
-            next.replace_manifest(id, &cited)?;
+            next.replace_manifest(id, &read)?;
             next.clear_dirty(id)?;
             report.kept.push(id);
         } else {
-            let new = match next.insert_derived(rebuilt.text, now, &cited) {
+            let new = match next.insert_derived(rebuilt.text, now, &read) {
                 Ok(new) => new,
                 // The id of a derived memory is its text and its time, so a node
                 // with the new text can be in the graph already.
@@ -112,7 +115,7 @@ async fn plan(
                     // A second dirty node got the same new text in this pass. The
                     // one replacement depends on the dependencies of the two.
                     let mut manifest = next.manifest(existing)?;
-                    manifest.extend(&cited);
+                    manifest.extend(reads_without(&next, existing, read)?);
                     next.replace_manifest(existing, &manifest)?;
                     existing
                 }
@@ -124,6 +127,30 @@ async fn plan(
     }
 
     Ok((next, report))
+}
+
+/// The nodes in `read`, but a node that depends on `target` gives its own dependencies
+/// in its place. Thus `target` can depend on the result, and no fact is lost.
+fn reads_without(
+    graph: &EvidenceGraph,
+    target: NodeId,
+    read: Vec<NodeId>,
+) -> Result<BTreeSet<NodeId>, GraphError> {
+    let above = graph.dependents(target)?;
+    let mut result = BTreeSet::new();
+    let mut seen = BTreeSet::from([target]);
+    let mut open = read;
+    while let Some(id) = open.pop() {
+        if !seen.insert(id) {
+            continue;
+        }
+        if above.contains(&id) {
+            open.extend(graph.manifest(id)?);
+        } else {
+            result.insert(id);
+        }
+    }
+    Ok(result)
 }
 
 fn text_of(graph: &EvidenceGraph, id: NodeId) -> String {

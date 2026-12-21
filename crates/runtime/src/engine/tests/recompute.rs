@@ -133,8 +133,6 @@ async fn a_second_pass_does_nothing() {
 
 #[tokio::test]
 async fn a_child_with_one_changed_parent_is_rebuilt() {
-    const BUDGET: &str = "The budget is ten thousand euros.";
-    const BUDGET_NEW: &str = "The budget is twenty thousand euros.";
     const HOTEL: &str = "Reserve the cheap hotel.";
     const TRIP: &str = "The trip uses the train and the cheap hotel.";
 
@@ -335,4 +333,90 @@ async fn an_oracle_error_in_the_middle_of_a_pass_changes_nothing() {
         sorted(vec![chain.plan, chain.seats])
     );
     assert_eq!(head(&chain.engine), generation);
+}
+
+const BUDGET: &str = "The budget is ten thousand euros.";
+const BUDGET_NEW: &str = "The budget is twenty thousand euros.";
+
+/// The plan depends on two facts, and the rebuild cites only the first one.
+async fn rebuild_that_cites_one_of_two(meaning: f64) -> (TempDir, TestEngine, [NodeId; 3]) {
+    let system1 = MockSystem1::default()
+        .edge(BERLIN, PARIS, EdgeClass::Supersedes)
+        .edge(BUDGET_NEW, BUDGET, EdgeClass::Supersedes)
+        .equivalent(PLAN, PLAN_REWORDED, meaning);
+    let system2 = MockSystem2::default().rewrite(PLAN, PLAN_REWORDED);
+    let (dir, mut engine) = engine(system1, system2);
+    let mut ids = Vec::new();
+    for (time, text) in [(1, PARIS), (2, BUDGET)] {
+        let fact = engine.ingest_fact(text, "user", time, 1.0, time).await;
+        ids.push(fact.unwrap().id);
+    }
+    let (plan, _) = engine.add_derived(PLAN, &ids, 3, 3).unwrap();
+    let berlin = engine.ingest_fact(BERLIN, "user", 4, 1.0, 4).await;
+    let berlin = berlin.unwrap().id;
+    engine.system2.cited = Some(vec![berlin]);
+    engine.recompute(5).await.unwrap();
+    (dir, engine, [plan, berlin, ids[1]])
+}
+
+#[tokio::test]
+async fn a_kept_node_keeps_the_dependencies_that_the_rebuild_does_not_cite() {
+    let (_dir, mut engine, [plan, berlin, budget]) = rebuild_that_cites_one_of_two(0.9).await;
+
+    assert_eq!(
+        engine.graph().manifest(plan),
+        Ok(sorted(vec![berlin, budget]))
+    );
+    // A later change of the fact with no citation makes the plan dirty.
+    let change = engine.ingest_fact(BUDGET_NEW, "user", 6, 1.0, 6).await;
+    assert_eq!(change.unwrap().dirtied, vec![plan]);
+}
+
+#[tokio::test]
+async fn a_replacement_keeps_the_dependencies_that_the_rebuild_does_not_cite() {
+    let (_dir, mut engine, [plan, berlin, budget]) = rebuild_that_cites_one_of_two(0.1).await;
+
+    let new = engine.graph().latest(plan).unwrap()[0];
+    assert_ne!(new, plan);
+    assert_eq!(
+        engine.graph().manifest(new),
+        Ok(sorted(vec![berlin, budget]))
+    );
+    let change = engine.ingest_fact(BUDGET_NEW, "user", 6, 1.0, 6).await;
+    assert!(change.unwrap().dirtied.contains(&new));
+}
+
+/// `seats` depends on `plan`, on a node between them, and on the budget. The rebuilds
+/// of `plan` and of `seats` give the same text, so the first replacement is also the
+/// replacement of a node that read it.
+#[tokio::test]
+async fn a_replacement_that_the_node_read_gets_the_other_dependencies() {
+    const SAME: &str = "Go to Berlin.";
+    const HOTEL: &str = "Reserve a hotel near the station.";
+    let system1 = MockSystem1::default().edge(BERLIN, PARIS, EdgeClass::Supersedes);
+    let system2 = MockSystem2::default()
+        .rewrite(PLAN, SAME)
+        .rewrite(SEATS, SAME);
+    let (_dir, mut engine) = engine(system1, system2);
+    let mut ids = Vec::new();
+    for (time, text) in [(1, PARIS), (2, BUDGET)] {
+        let fact = engine.ingest_fact(text, "user", time, 1.0, time).await;
+        ids.push(fact.unwrap().id);
+    }
+    let (plan, _) = engine.add_derived(PLAN, &ids[..1], 3, 3).unwrap();
+    let (hotel, _) = engine.add_derived(HOTEL, &[plan, ids[1]], 4, 4).unwrap();
+    let (seats, _) = engine.add_derived(SEATS, &[plan, hotel], 5, 5).unwrap();
+    let berlin = engine.ingest_fact(BERLIN, "user", 6, 1.0, 6).await;
+    let berlin = berlin.unwrap().id;
+
+    engine.recompute(7).await.unwrap();
+
+    let new = engine.graph().latest(plan).unwrap()[0];
+    assert_eq!(engine.graph().latest(seats), Ok(vec![new]));
+    // Not `new` and not the new hotel: an edge to one of them makes a cycle.
+    assert_eq!(
+        engine.graph().manifest(new),
+        Ok(sorted(vec![berlin, ids[1]]))
+    );
+    assert!(engine.graph().dirty().iter().all(|&id| id != new));
 }

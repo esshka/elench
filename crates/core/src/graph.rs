@@ -279,6 +279,12 @@ impl EvidenceGraph {
         Ok(deps)
     }
 
+    /// The ids of the derived memories that depend on the node, directly or not.
+    pub fn dependents(&self, id: NodeId) -> Result<BTreeSet<NodeId>, GraphError> {
+        let above = self.reaching(self.ix(id)?, EdgeKind::DependsOn);
+        Ok(above.into_iter().map(|ix| self.id_of(ix)).collect())
+    }
+
     /// The ids of all dirty derived memories, sorted.
     #[must_use]
     pub fn dirty(&self) -> Vec<NodeId> {

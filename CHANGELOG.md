@@ -8,6 +8,12 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+### Added
+- **core**: Call `EvidenceGraph::dependents` to get all derived memories that depend on a node, directly or not.
+
+### Fixed
+- **runtime**: A rebuilt conclusion keeps all the dependencies that System 2 read, not only the ones that it cited. A later change of a source with no citation now makes the conclusion dirty. More rebuilds can occur. A context that selects the conclusion also takes these sources. If a saved recompute receipt has a smaller manifest, replay it with 0.3.0.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added

@@ -109,7 +109,9 @@ Lazy recompute (`recompute`):
 2. If no dependency of a node changed, the node becomes clean with no oracle
    call. This stops the cascade.
 3. If a dependency changed, System 2 rebuilds the node from the latest versions
-   of its dependencies. It cites the dependencies that the new text uses.
+   of its dependencies. It cites the dependencies that the new text uses. The
+   new manifest has all the dependencies that System 2 read, not only the cited
+   ones: a citation can be missing, and a lost dependency hides a later change.
 4. Jev compares the old and the new text. At the cutoff threshold or above
    (0.85, not calibrated), the node keeps its id and gets the new manifest.
 5. Below the threshold, the new text is a new node that supersedes the old

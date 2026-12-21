@@ -142,7 +142,30 @@ fn check_selection(dir: &Path, store: &Path) {
         ],
     );
     let id = trace["id"].as_str().unwrap();
+    let thin = pass(
+        dir,
+        &[
+            "create",
+            "--trace",
+            "--scope",
+            "decision",
+            "--store",
+            "order.redb",
+            "--out",
+            "thin",
+        ],
+    );
+    assert_ne!(thin["id"], trace["id"]);
     std::fs::remove_file(store).unwrap();
+    assert_eq!(
+        pass(dir, &["verify", "--trace", "thin"])["decision_only"],
+        true
+    );
+    assert!(
+        !run(dir, &["rebuild", "--scope", "full", "thin"])
+            .status
+            .success()
+    );
     let check = pass(
         dir,
         &[
@@ -155,6 +178,10 @@ fn check_selection(dir: &Path, store: &Path) {
     );
     assert_eq!(check["mode"], "local");
     let replay = pass(dir, &["replay", "--trace", "selection"]);
+    assert_eq!(
+        pass(dir, &["rebuild", "--scope", "decision", "thin"]),
+        replay
+    );
     for scope in ["full", "decision"] {
         assert_eq!(
             pass(dir, &["rebuild", "--scope", scope, "selection"]),

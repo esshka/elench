@@ -143,6 +143,17 @@ fn encode<T: serde::Serialize>(value: &T, writer: impl Write) -> Result<()> {
 }
 
 pub(super) fn save(path: &Path, selection: &Selection, proof: &Compact) -> Result<String> {
+    let mut body = describe(selection, &[]);
+    body.format = FORMAT.into();
+    save_payload(path, body, selection, &(selection, proof))
+}
+
+pub(super) fn save_payload(
+    path: &Path,
+    mut body: Body,
+    selection: &Selection,
+    payload: &impl serde::Serialize,
+) -> Result<String> {
     if selection
         .graph
         .nodes
@@ -152,15 +163,13 @@ pub(super) fn save(path: &Path, selection: &Selection, proof: &Compact) -> Resul
         return Err(LIMIT);
     }
     publish(path, |file| {
-        let mut body = describe(selection, &[]);
-        body.format = FORMAT.into();
         let mut writer = Sink {
             file,
             body: &mut body,
             bytes: Vec::with_capacity(MAX),
             left: TOTAL,
         };
-        encode(&(selection, proof), &mut writer)?;
+        encode(payload, &mut writer)?;
         let mut rest = writer.bytes.as_slice();
         while !rest.is_empty() {
             let len = boundary(rest).unwrap_or(rest.len());
@@ -207,7 +216,10 @@ impl Read for Pages<'_> {
     }
 }
 
-fn read<T: serde::de::DeserializeOwned + serde::Serialize>(path: &Path, body: &Body) -> Result<T> {
+pub(super) fn read<T: serde::de::DeserializeOwned + serde::Serialize>(
+    path: &Path,
+    body: &Body,
+) -> Result<T> {
     let mut reader = Pages {
         file: input(path, body).map_err(StoreError::from)?,
         chunks: body.chunks.iter(),
@@ -296,6 +308,7 @@ pub(super) fn open(path: &Path, manifest: Manifest) -> Result<Bundle> {
         selection,
         proof: None,
         compact: Some(checked),
+        decision_only: false,
     })
 }
 

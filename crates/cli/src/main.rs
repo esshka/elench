@@ -14,7 +14,7 @@ use std::{
 };
 
 const HELP: &str = "elench lock create --store STORE --out NEW_DIR [--select JSON_KEYS]
-elench lock create --trace --store STORE --out NEW_DIR
+elench lock create --trace [--scope decision|full] --store STORE --out NEW_DIR
 elench lock verify|replay|inspect --trace BUNDLE [--expect ID]
 elench lock rebuild --scope decision|full BUNDLE [--expect ID]
 elench lock save --store STORE --archive FILE [--select JSON_KEYS]
@@ -100,13 +100,19 @@ enum Response {
 fn traced(command: &str, args: &Args) -> Result<Response> {
     if args.keys.is_some()
         || args.archive.is_some()
-        || (args.scope.is_some() && command != "rebuild")
+        || (args.scope.is_some() && !matches!(command, "rebuild" | "create"))
     {
         return Err(USAGE);
     }
     if command == "create" && args.paths.is_empty() && args.expected.is_none() {
         let out = args.out.as_ref().ok_or(USAGE)?;
-        let id = args.open()?.load()?.capture_selection(out)?;
+        let mut db = args.open()?;
+        let db = db.load()?;
+        let id = if args.scope == Some(Scope::Decision) {
+            db.capture_decision(out)?
+        } else {
+            db.capture_selection(out)?
+        };
         return Ok(Response::Json(json!({"status":"pass","id":id})));
     }
     let [path] = args.paths.as_slice() else {
@@ -130,12 +136,17 @@ fn traced(command: &str, args: &Args) -> Result<Response> {
             },
         ),
     };
+    let full = if bundle.decision_only() {
+        "unavailable: decision only"
+    } else {
+        full
+    };
     match command {
         "verify" => Ok(Response::Json(
-            json!({"status":"pass","mode":mode,"id":bundle.id(),"candidates":decision.candidates.len(),"selected":decision.lock.active_nodes.len(),"tied":decision.tied,"recorded_routes":recorded_routes,"full":full}),
+            json!({"status":"pass","mode":mode,"id":bundle.id(),"candidates":decision.candidates.len(),"selected":decision.lock.active_nodes.len(),"tied":decision.tied,"recorded_routes":recorded_routes,"full":full,"decision_only":bundle.decision_only()}),
         )),
         "inspect" => Ok(Response::Json(
-            json!({"id":bundle.id(),"source":trace.source,"decision":decision,"renderer":trace.render.renderer,"spans":trace.render.spans}),
+            json!({"id":bundle.id(),"decision_only":bundle.decision_only(),"source":trace.source,"decision":decision,"renderer":trace.render.renderer,"spans":trace.render.spans}),
         )),
         "replay" => Ok(Response::Bytes(bundle.replay().to_vec())),
         "rebuild" => Ok(Response::Bytes(bundle.rebuild(args.scope.ok_or(USAGE)?)?)),

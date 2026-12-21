@@ -9,6 +9,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **FORMAT** **runtime**: Use `capture_decision`, `save_decision` or `lock create --trace --scope decision` for a smaller package without build records. Use the new reader. Full packages stay valid.
 - **FORMAT** **runtime**: Local selection locks now use bounded compressed pages for up to 2 GiB of evidence. Use the new reader. Existing stores, archives and locks remain readable.
 - **FORMAT** **runtime**: New strict local traces use compact build evidence. Use the current reader. Earlier selection packages and source stores stay valid.
 - **FORMAT** **runtime**: Opt in to `elench.selection.v1` to export all graph data and decision evidence. Use `--trace` for verification and replay and `--scope decision` or `--scope full` for offline rebuilds. Existing local packages, archives and solver locks stay valid.

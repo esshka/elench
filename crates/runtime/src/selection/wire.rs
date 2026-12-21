@@ -12,6 +12,7 @@ use elench_store::bundle;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
+mod decision;
 mod pack;
 const COMPACT: &str = "elench.selection.compact.v1";
 const FORMAT: &str = "elench.selection.v1";
@@ -101,6 +102,7 @@ pub struct Bundle {
     selection: Selection,
     proof: Option<VerifiedContext>,
     compact: Option<Checked>,
+    decision_only: bool,
 }
 
 impl Bundle {
@@ -133,6 +135,7 @@ impl Bundle {
             &crate::local::Key,
         ) -> Result<(crate::local::LocalBatch, serde_json::Value)>,
     ) -> Result<Vec<u8>> {
+        self.check_scope(scope)?;
         if scope == Scope::Full {
             let raw = if let Some(p) = &self.proof {
                 Some(p.rebuild_with(evaluate)?)
@@ -157,11 +160,17 @@ pub fn open(path: impl AsRef<Path>, expected: Option<&str>) -> Result<Bundle> {
     let manifest: Manifest = serde_json::from_slice(&bytes)?;
     let body = &manifest.body;
     if serde_json::to_vec(&manifest)? != bytes
-        || !matches!(body.format.as_str(), FORMAT | COMPACT | pack::FORMAT)
+        || !matches!(
+            body.format.as_str(),
+            FORMAT | COMPACT | pack::FORMAT | decision::FORMAT
+        )
         || body.identity()? != manifest.id
         || expected.is_some_and(|s| s != manifest.id)
     {
         return Err(INVALID);
+    }
+    if body.format == decision::FORMAT {
+        return decision::open(path, manifest);
     }
     if body.format == pack::FORMAT {
         return pack::open(path, manifest);
@@ -209,6 +218,7 @@ pub fn open(path: impl AsRef<Path>, expected: Option<&str>) -> Result<Bundle> {
             selection,
             proof: None,
             compact: Some(checked),
+            decision_only: false,
         });
     }
     let (selection, proof): (Selection, Option<Proof>) =
@@ -230,5 +240,6 @@ pub fn open(path: impl AsRef<Path>, expected: Option<&str>) -> Result<Bundle> {
         selection,
         proof,
         compact: None,
+        decision_only: false,
     })
 }

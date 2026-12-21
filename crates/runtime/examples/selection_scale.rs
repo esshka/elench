@@ -140,6 +140,16 @@ fn main() {
         println!("{}", json!({"refused":error.to_string()}));
         return;
     }
+    if args[3] == "thin" {
+        let id = engine
+            .capture_decision(Path::new(&args[1]).with_extension("bundle"))
+            .unwrap();
+        println!(
+            "{}",
+            json!({"id":id,"save_ms":start.elapsed().as_secs_f64()*1000.})
+        );
+        return;
+    }
     if args[3] == "export" {
         let id = engine
             .capture_selection(Path::new(&args[1]).with_extension("bundle"))

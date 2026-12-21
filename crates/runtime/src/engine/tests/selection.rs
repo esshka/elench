@@ -243,3 +243,20 @@ async fn decision_rebuild_rejects_equal_alternative_and_renderer_changes() {
         ))
     ));
 }
+
+#[tokio::test]
+async fn decision_projection_drops_unrelated_facts_and_refuses_full_scope() {
+    use crate::selection::{Scope, open};
+    let (dir, mut engine) = engine(MockSystem1::default(), MockSystem2::default());
+    engine.ingest_fact("red", "doc", 1, 1., 1).await.unwrap();
+    engine.ingest_fact("blue", "doc", 2, 1., 2).await.unwrap();
+    let selection = engine.trace_context(query("red")).await.unwrap();
+    let expected = selection.render.bytes.clone();
+    let path = dir.path().join("decision");
+    let id = selection.save_decision(&path).unwrap();
+    let b = open(path, Some(&id)).unwrap();
+    assert!(b.decision_only());
+    assert_eq!(b.selection().graph.nodes.len(), 1);
+    assert_eq!(b.rebuild(Scope::Decision).unwrap(), expected);
+    assert!(b.rebuild(Scope::Full).is_err());
+}

@@ -4798,3 +4798,29 @@ $PY -I benchmarks/drm_gen_run.py --provider alibaba --workers 12 --seed 1 --run 
 
 Cost: 1647 LLM calls made ($0.11) and 18,193 engine calls. The benchmark does
 not give the cost of the Jev and System 2 calls of the engine.
+
+## The two rebuild prompts on the same requests (2026-12-22)
+
+**Question.** Does `recompute_from_reads` stop a rebuild from the damage of
+`gen-092`? The run on new scenarios had too few cases to show it.
+
+**Method.** `rebuild_probe.py` sends the same items with the old prompt
+(`plain`) and with the new prompt (`from-reads`). It has no reader and no
+judge: code compares the values of the text. The graph and the BM25 search are
+the real ones, with 15 items for one query. The fact that changes is always in
+the read items.
+
+- `unchanged`: 288 conclusions of the `control` scenarios of seeds 2 to 5. The
+  correct answer is the old text.
+- `forgotten`: the first conclusion of the 108 `update` and `multi-update`
+  scenarios of seed 2. The author did not name the fact that changes.
+
+**Rules, written before the run.** A wrong answer has the class `wrong` or
+`error`. A person or a model reads each `wrong` and each `added` answer.
+
+1. The new prompt is better if, in `unchanged`, it repairs more cases than it
+   breaks, and the sign test gives p < 0.05.
+2. The new prompt is too careful if, in `forgotten`, it has more than 3 wrong
+   answers above the old prompt.
+3. If rule 1 is false and rule 2 is false, the new prompt has no proof. Then it
+   stays only if it is not worse in the two sets.

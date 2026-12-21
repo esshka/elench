@@ -474,4 +474,6 @@ use MiB. The JSON samples retain exact counts and individual operations.
 ```bash
 python3 -m benchmarks.reproducibility.rc_cost target/rc/released/release/examples/local_scale target/release "$D/cost"
 python3 -m benchmarks.reproducibility.rc_report "$D/cost" "$D/after.json"
+python3 -m benchmarks.reproducibility.rc_pairs target/rc/released/release/examples/local_scale target/release "$D/pairs.json" --original
+python3 -m benchmarks.reproducibility.rc_pairs target/rc/released/release/examples/local_scale target/release "$D/rewritten.json"
 ```

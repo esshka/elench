@@ -273,3 +273,35 @@ unchanged revision. The handle checks the registry, revision and stored
 parts before reuse. A new CLI process can reuse the stored parts but
 must repeat selection. Export needs no source store. A receiver needs
 only the exported directory and a trusted ID.
+
+## Inspect a lock and repeat a task
+
+Use the same closed strict formula store as in the export example.
+A dirty path follows pending calculations. A comparison with an earlier
+lock identifies the first changed dependency in the recorded graph.
+
+```sh
+"$BIN" why total --lock after --before before
+"$BIN" why-dirty total --store orders.redb
+"$BIN" redact before > summary.json
+"$BIN" diff --trace first-selection next-selection
+```
+
+The summary contains counts and a separate ID. It cannot authenticate
+or reproduce a source. Keep the full package private. To retrieve a
+private lock saved by a strict MCP server, close the server and use
+`elench lock export --store orders.redb --expect ID --out NEW_DIR`.
+
+A task needs its execution receipt and the lock that it references.
+Supply the trusted execution ID for each package. The following commands
+use local files only.
+
+```sh
+"$BIN" receipt replay run-a "$FIRST_ID"
+"$BIN" receipt diff run-a "$FIRST_ID" run-b "$SECOND_ID"
+```
+
+A recorded task failure returns status `recorded_failure` and exit code 1.
+An invalid package gives exit code 2. The comparison reports whether
+the observations and tool outcomes changed. It sends no request to a model
+or external tool.

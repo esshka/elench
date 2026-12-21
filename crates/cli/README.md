@@ -41,8 +41,9 @@ KEYS='[{"kind":"output","name":"total","arg":null}]'
 
 Omit `--select` for the local solver result. An explicit list preserves
 the order of the keys. It exports the transitive inputs and excludes
-unrelated nodes. Capture opens the full graph. Do not assume that a
-small selection bounds the cost of opening a large store.
+unrelated nodes. For an explicit selection Elench reads the saved value, adjacency and
+record indexes. A missing index, dirty input or large walk can require
+full graph recovery. The solver path needs the full graph.
 
 Use a lock ID from a trusted channel with `--expect`. Without it the
 reader checks internal consistency only. It cannot authenticate the
@@ -56,6 +57,33 @@ returns status 2 with a JSON report on stderr. Inspect the status
 field for incomplete data, an invalid package, an unsupported operation
 or a mismatch. No operation contacts a provider.
 
+## Share objects between versions
+
+Use a separate local archive file for repeated captures. Save the
+returned ID. Keep the source and archive paths separate.
+
+```sh
+"$BIN" lock save --store orders.redb --archive history.redb --select "$KEYS"
+# Set ID to the returned lock ID.
+"$BIN" lock export --archive history.redb --expect "$ID" --out transfer
+"$BIN" lock verify transfer --expect "$ID"
+```
+
+The archive stores each distinct object once. The `added` result
+counts new object payloads only. It excludes manifests, database
+pages and filesystem overhead. One transaction commits all new objects
+and the lock. There is no automatic removal of old objects. Export
+writes a complete standalone copy. No reader searches a nearby archive
+when a portable bundle is incomplete.
+
+For repeated saves in one process, keep a `LockArchive` open in
+Python or use `elench_runtime::local::portable::SharedLocks` in Rust.
+The last verified selection can supply unchanged executions for up
+to 4,096 nodes and 8 MiB of object payload. Each save resolves the
+current dependencies and record IDs and validates the complete package.
+An equal value alone cannot establish unchanged evidence. A new
+process still uses the shared objects on disk.
+
 ## Python callbacks
 
 Use the Python development package for callbacks. For capture and
@@ -66,7 +94,7 @@ Only use trusted functions and data. The engine does not isolate
 callback side effects or detect all dynamic inputs.
 
 ```python
-from elench import Engine, LocalEngine
+from elench import Engine, LocalEngine, LockArchive
 
 def register(db, multiplier):
     @db.derived(version="1")
@@ -81,7 +109,17 @@ with Engine.local("source.redb", strict=True) as db:
     assert total() == 200
     lock = db.capture_context("old", keys=[{"kind": "output", "name": "total"}])
 
-saved = LocalEngine.replay("old", expect=lock)
+    with LockArchive("locks.redb") as history:
+        keys = [{"kind": "output", "name": "total"}]
+        a = db.save_context(history, keys=keys)
+        assert a["id"] == lock
+        db.patch("orders", "A", {"price": 101}, recompute=True)
+        b = db.save_context(history, keys=keys)
+        assert b["id"] != lock
+        assert db.save_context(history, keys=keys)["added"]["objects"] == 0
+        history.export(lock, "transfer-old")
+
+saved = LocalEngine.replay("transfer-old", expect=lock)
 with Engine.local("registry.redb", strict=True) as registry:
     register(registry, 2)
     assert registry.rebuild("old", expect=lock) == saved
@@ -99,8 +137,14 @@ a typed map with the v1 derivation lock domain. JSON integers use
 signed 64-bit encoding when possible. The remaining positive integers
 use unsigned 64-bit encoding. The inventory maps each lowercase hex
 digest to a kind and byte length. The blob digest uses BLAKE3 derive-key
-mode with context `elench portable blob v1`. The object path is
-`objects/<digest>`. Nodes and the local render use compact JSON.
+mode with context `elench portable blob v1`. New exports use one
+`objects.pack` file. Its first four bytes are ASCII `ELP1`. The
+object bytes follow in ascending digest order with no padding. The
+manifest gives each length. The reader rejects extra bytes, missing
+objects and mixed layouts. Earlier loose bundles with paths of the
+form `objects/<digest>` stay readable. Use the current reader for
+packed exports. Packing leaves the v1 lock ID unchanged.
+Nodes and the local render use compact JSON.
 Specs, builds and execution records use EL1 canonical bytes.
 
 The revision and registry digests identify the source view. The package

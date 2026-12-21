@@ -1,4 +1,4 @@
-"""Rotate the five old workload workers to balance run order across trials."""
+"""Rotate the old workload workers to balance run order across trials."""
 
 import argparse
 import hashlib
@@ -9,11 +9,10 @@ import platform
 import subprocess
 
 from .performance import local_scale, trial
-from .portable import SIZES, STAGES
+from .portable import SIZES, STAGES, PERFORMANCE
 
 
-def order(index):
-    stages = ("base", *STAGES)
+def order(index, stages=("base", *STAGES)):
     return stages[index:] + stages[:index]
 
 
@@ -21,10 +20,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workers", type=Path)
     parser.add_argument("out", type=Path)
+    parser.add_argument("--performance", action="store_true")
     args = parser.parse_args()
+    stages = PERFORMANCE if args.performance else order(0)
     args.out.mkdir(parents=True, exist_ok=False)
     os.environ["ELENCH_SCALE_STRICT"] = "1"
-    folders = {s: args.out / s for s in order(0)}
+    folders = {s: args.out / s for s in stages}
     groups = ("mixed", "history")
     data = {s: {g: {n: [] for n in SIZES} for g in groups} for s in folders}
     workers = {s: (args.workers / s).resolve(strict=True) for s in folders}
@@ -35,7 +36,7 @@ def main():
         folder.mkdir()
     for i in range(5):
         for n in SIZES if i % 2 == 0 else SIZES[::-1]:
-            for stage in order(i):
+            for stage in order(i, stages):
                 local_scale.PROBE = workers[stage]
                 runs = trial(n)
                 for group, values in zip(groups, runs, strict=True):

@@ -54,3 +54,47 @@ def test_report_rejects_missing_checks_and_different_locks():
     del last["rebuild_ms"]
     with pytest.raises(ValueError, match="rebuild_ms"):
         validate(series)
+
+
+def test_pack_inventory_and_performance_matrix(tmp_path):
+    from .portable import PERFORMANCE, SIZES
+    from .portable_report import ARCHIVE, PORTABLE, validate_performance
+
+    pack = tmp_path / "objects.pack"
+    pack.write_bytes(b"ELP1data")
+    body = {
+        "selected": list(range(10)),
+        "evidence": list(range(43)),
+        "objects": {"one": {"bytes": 4}},
+    }
+    raw = json.dumps({"id": "lock", "body": body}).encode()
+    (tmp_path / "context.lock").write_bytes(raw)
+    assert inventory(tmp_path) == ("lock", len(raw), {"one": 4})
+    pack.write_bytes(b"ELP1data!")
+    with pytest.raises(AssertionError):
+        inventory(tmp_path)
+
+    def sample(stage):
+        row = dict.fromkeys(PORTABLE, 1)
+        row.update(
+            a="a",
+            b="b",
+            shared=78,
+            objects=86,
+            object_bytes=28214,
+            new_bytes=5011,
+            files=87 if stage in PERFORMANCE[:2] else 2,
+            manifest_bytes=25383,
+            damage_checks=6,
+            open_create_ms=2,
+        )
+        if stage in PERFORMANCE[3:]:
+            row.update(dict.fromkeys(ARCHIVE, 1))
+            row.update(initial={"objects": 86, "bytes": 28214}, added={"objects": 8, "bytes": 5011})
+        return row
+
+    series = {str(n): {s: [sample(s) for _ in range(5)] for s in PERFORMANCE} for n in SIZES}
+    validate_performance(series)
+    series["1000000"]["edits"][2]["added"]["objects"] += 1
+    with pytest.raises(ValueError, match="reuse"):
+        validate_performance(series)

@@ -226,3 +226,48 @@ the working copy before the offline checks. The final CLI tests each
 producer's bundle with a missing, truncated and changed render object.
 The optional report flag `--pilot` also imports the initial, unbalanced
 runs from `benchmarks/runs/p5-STAGE`. The tables exclude those runs.
+
+## PR 05.5 portable lock performance
+
+The [performance report](results-pr05-5.md) lists the six revisions.
+Use the PR 05 commands and build both scale workers at **every**
+revision, including the baseline. Keep `local_scale.rs` unchanged.
+Use the stage names `base`, `indexed`, `packed`, `shared`,
+`incremental` and `edits`. Put the old and new binaries under
+`target/p55/STAGE` and `target/p55/STAGE-new`. Run the strict code
+and closure cases in `benchmarks/runs/p55-cases-STAGE` with 30
+repetitions each. Use the Python and MCP binaries from that revision.
+Do not reuse a build directory for checkouts with older file times.
+
+Use the final checkout for these commands. Complete compilation,
+profiling and functional checks before timing. Keep the two timing
+commands in sequence.
+
+```bash
+cargo build --release --locked -p elench-cli
+cp target/release/elench target/p55/elench
+cargo run --release --locked -p elench-runtime --example strict_compare -- \
+  target/p55/base target/p55/indexed target/p55/packed target/p55/shared \
+  target/p55/incremental target/p55/edits
+python3 -m benchmarks.reproducibility.portable target/p55 benchmarks/runs/p55-portable --performance
+python3 -m benchmarks.reproducibility.portable_control target/p55 benchmarks/runs/p55-control --performance
+python3 -m benchmarks.reproducibility.portable_report benchmarks/runs target/p55/results.json --performance
+```
+
+Use the same five repetitions and three sizes as in PR 05. Rotate the
+starting stage each round. Each stage occurs in five of six positions
+at each size. For the last three stages, an additional process starts
+with a new copy of the same graph. It saves A in a new archive, edits
+one price, saves B, repeats B and reopens the archive. The exported
+pack and manifest must match B byte for byte. The archive timings
+exclude opening the graph, opening the archive and applying the edit.
+Archive RSS includes the entire process.
+
+For a separate macOS profile, set `ELENCH_SCALE_STRICT=1`. Create
+a new folder. Run the old worker with `FOLDER/graph.redb N setup --atomic`
+and copy the file to `FOLDER/edits.redb`. Sample the portable worker
+with `FOLDER N capture` and the old worker with
+`FOLDER/edits.redb N edits --atomic`. Use
+`/usr/bin/sample PID 35 1 -file PROFILE` after starting each process.
+Keep the original worker output. The profiler can miss the start or
+all of a short operation. Use unsampled runs for the timing tables.

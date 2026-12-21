@@ -15,6 +15,7 @@ else:
     from .. import local_scale
 
 STAGES = ("capture", "verify", "rebuild", "cli")
+PERFORMANCE = ("base", "indexed", "packed", "shared", "incremental", "edits")
 SIZES = (10_000, 100_000, 1_000_000)
 
 
@@ -24,20 +25,35 @@ def inventory(path):
     assert len(manifest["body"]["selected"]) == 10
     assert len(manifest["body"]["evidence"]) == 43
     objects = {k: v["bytes"] for k, v in manifest["body"]["objects"].items()}
-    assert objects == {p.name: p.stat().st_size for p in (path / "objects").iterdir()}
+    pack = path / "objects.pack"
+    if pack.exists():
+        with pack.open("rb") as f:
+            assert f.read(4) == b"ELP1" and pack.stat().st_size == 4 + sum(objects.values())
+    else:
+        assert objects == {p.name: p.stat().st_size for p in (path / "objects").iterdir()}
     return manifest["id"], len(raw), objects
 
 
 def damage_checks(cli, path, expected):
     """Use the final CLI to check each version after the source copy is gone."""
     manifest = json.loads((path / "context.lock").read_bytes())["body"]
-    render = path / "objects" / manifest["render"]
+    render = path / "objects.pack"
+    start = 0
+    if render.exists():
+        start = 4 + sum(
+            v["bytes"] for k, v in manifest["objects"].items() if k < manifest["render"]
+        )
+    else:
+        render = path / "objects" / manifest["render"]
     original = render.read_bytes()
+    expected_bytes = original[start : start + manifest["objects"][manifest["render"]]["bytes"]]
+    altered = bytearray(original)
+    altered[start] ^= 1
     checks = 0
     for replacement, status in [
         (None, "incomplete"),
         (original[:-1], "invalid"),
-        (b"!" + original[1:], "invalid"),
+        (altered, "invalid"),
     ]:
         if replacement is None:
             render.unlink()
@@ -52,7 +68,7 @@ def damage_checks(cli, path, expected):
             checks += 1
     render.write_bytes(original)
     replay = subprocess.check_output([cli, "replay", path, "--expect", expected], timeout=30)
-    assert replay == original
+    assert replay == expected_bytes
     return checks
 
 
@@ -85,8 +101,28 @@ def trial(worker, stage, graph, n):
             run("verify")
             assert result.pop("id") == a
             run("replay")
-        if stage in ("rebuild", "cli"):
+        if stage in PERFORMANCE:
+            result["open_create_ms"] = result["open_ms"] + result["create_ms"]
+            result["files"] = sum(p.is_file() for p in (root / "a").rglob("*"))
+            result["allocated"] = sum(
+                p.stat().st_blocks * 512 for p in (root / "a").rglob("*") if p.is_file()
+            )
+            assert result["files"] == (87 if stage in ("base", "indexed") else 2)
+        if stage in ("rebuild", "cli", *PERFORMANCE):
             run("rebuild")
+        if stage in ("shared", "incremental", "edits"):
+            shutil.copyfile(graph, db)
+            run("archive")
+            db.unlink()
+            assert (result.pop("archive_a"), result.pop("archive_b")) == (a, b)
+            assert result["added"]["bytes"] == result["new_bytes"]
+            assert result["added"]["objects"] == result["objects"] - result["shared"]
+            assert (root / "transfer/context.lock").read_bytes() == (
+                root / "b/context.lock"
+            ).read_bytes()
+            assert (root / "transfer/objects.pack").read_bytes() == (
+                root / "b/objects.pack"
+            ).read_bytes()
         result["damage_checks"] = damage_checks(worker.parent / "elench", root / "a", a)
         return result
 
@@ -95,11 +131,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workers", type=Path)
     parser.add_argument("out", type=Path)
+    parser.add_argument("--performance", action="store_true")
     args = parser.parse_args()
+    stages = PERFORMANCE if args.performance else STAGES
     workers = args.workers.resolve(strict=True)
     os.environ["ELENCH_SCALE_STRICT"] = "1"
     report = {"series": {}, "sha256": {}}
-    for name in ["base", "elench"] + [s + "-new" for s in STAGES]:
+    for name in ["base", "elench"] + [s + "-new" for s in stages]:
         report["sha256"][name] = hashlib.sha256((workers / name).read_bytes()).hexdigest()
     args.out.mkdir(parents=True, exist_ok=False)
     for n in SIZES:
@@ -108,9 +146,9 @@ def main():
             local_scale.PROBE = workers / "base"
             local_scale.worker(graph, n, "setup", "--atomic")
             expected = None
-            results = report["series"][n] = {s: [] for s in STAGES}
+            results = report["series"][n] = {s: [] for s in stages}
             for i in range(5):
-                for stage in STAGES[i % 4 :] + STAGES[: i % 4]:
+                for stage in stages[i % len(stages) :] + stages[: i % len(stages)]:
                     sample = trial(workers / (stage + "-new"), stage, graph, n)
                     pair = sample["a"], sample["b"]
                     if expected is None:

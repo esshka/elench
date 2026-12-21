@@ -9,6 +9,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **FORMAT** **runtime**: New strict local traces use compact build evidence. Use the current reader. Earlier selection packages and source stores stay valid.
 - **FORMAT** **runtime**: Opt in to `elench.selection.v1` to export all graph data and decision evidence. Use `--trace` for verification and replay and `--scope decision` or `--scope full` for offline rebuilds. Existing local packages, archives and solver locks stay valid.
 - **runtime**: Call `trace_context` to freeze a local or model selection, its graph, ranking inputs and exact renderer spans. Capture includes private data.
 - **runtime**: Call `build_context_traced` to inspect local solver decisions for the same all-current JSON selection.

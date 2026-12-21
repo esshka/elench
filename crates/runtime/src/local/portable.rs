@@ -9,6 +9,7 @@ use elench_store::{RecordReader, bundle};
 use serde::{Deserialize, Serialize};
 
 mod archive;
+pub(crate) mod compact;
 pub use archive::SharedLocks;
 mod rebuild;
 mod verify;
@@ -402,21 +403,16 @@ impl LocalEngine {
             return Err(LocalError::Invalid("strict mode required"));
         }
         let trace = self.trace_context()?;
-        let keys = trace
+        if trace
             .render
-            .spans
-            .iter()
-            .map(|span| Ok(self.state.payload(span.id)?.key))
-            .collect::<Result<Vec<_>>>()?;
-        let (manifest, blobs) = self.snapshot(Some(&keys))?;
-        verify::validate(&manifest, &blobs.data)?;
-        if blobs.data.get(&manifest.body.render) != Some(&trace.render.bytes) {
-            return Err(INVALID);
+            .bytes
+            .len()
+            .saturating_add(trace.graph.nodes.len().saturating_mul(64))
+            > bundle::MAX_BYTES
+        {
+            return Err(LIMIT);
         }
-        let proof = Proof {
-            manifest: serde_json::to_vec(&manifest)?,
-            data: blobs.data,
-        };
-        crate::selection::save(path.as_ref(), &trace, Some(&proof))
+        let proof = compact::Compact::capture(self, &trace)?;
+        crate::selection::save_local(path.as_ref(), &trace, &proof)
     }
 }

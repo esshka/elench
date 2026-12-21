@@ -2,13 +2,17 @@
 use super::{BTreeMap, INVALID, MISMATCH, Result, Scope, Selection, Source};
 use crate::local::{
     LocalError,
-    portable::{Proof, VerifiedContext},
+    portable::{
+        Proof, VerifiedContext,
+        compact::{Checked, Compact},
+    },
 };
 use elench_core::derivation::{LockId, Value};
 use elench_store::bundle;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
+const COMPACT: &str = "elench.selection.compact.v1";
 const FORMAT: &str = "elench.selection.v1";
 const LIMIT: LocalError = LocalError::Invalid("selection exceeds portable limits");
 const CHUNK: usize = 8 * 1024 * 1024;
@@ -54,13 +58,17 @@ fn describe(selection: &Selection, raw: &[u8]) -> Body {
     }
 }
 
-pub(crate) fn save(path: &Path, selection: &Selection, proof: Option<&Proof>) -> Result<String> {
-    selection.validate()?;
+pub(crate) fn save_local(path: &Path, selection: &Selection, proof: &Compact) -> Result<String> {
     let raw = postcard::to_stdvec(&(selection, proof)).map_err(|_| INVALID)?;
+    publish(path, selection, &raw, COMPACT)
+}
+
+fn publish(path: &Path, selection: &Selection, raw: &[u8], format: &str) -> Result<String> {
     if raw.len() > bundle::MAX_BYTES {
         return Err(LIMIT);
     }
-    let body = describe(selection, &raw);
+    let mut body = describe(selection, raw);
+    body.format = format.into();
     let data = body
         .chunks
         .iter()
@@ -82,7 +90,9 @@ impl Selection {
         if !matches!(self.source, Source::Model(_)) {
             return Err(INVALID);
         }
-        save(path.as_ref(), self, None)
+        self.validate()?;
+        let raw = postcard::to_stdvec(&(self, None::<&Proof>)).map_err(|_| INVALID)?;
+        publish(path.as_ref(), self, &raw, FORMAT)
     }
 }
 
@@ -90,6 +100,7 @@ pub struct Bundle {
     id: String,
     selection: Selection,
     proof: Option<VerifiedContext>,
+    compact: Option<Checked>,
 }
 
 impl Bundle {
@@ -122,11 +133,17 @@ impl Bundle {
             &crate::local::Key,
         ) -> Result<(crate::local::LocalBatch, serde_json::Value)>,
     ) -> Result<Vec<u8>> {
-        if scope == Scope::Full
-            && let Some(proof) = &self.proof
-            && proof.rebuild_with(evaluate)? != self.replay()
-        {
-            return Err(MISMATCH);
+        if scope == Scope::Full {
+            let raw = if let Some(p) = &self.proof {
+                Some(p.rebuild_with(evaluate)?)
+            } else if let Some(p) = &self.compact {
+                Some(p.rebuild_with(evaluate)?)
+            } else {
+                None
+            };
+            if raw.is_some_and(|r| r != self.replay()) {
+                return Err(MISMATCH);
+            }
         }
         Ok(self.selection.reselect(scope)?.bytes)
     }
@@ -139,7 +156,7 @@ pub fn open(path: impl AsRef<Path>, expected: Option<&str>) -> Result<Bundle> {
     let manifest: Manifest = serde_json::from_slice(&bytes)?;
     let body = &manifest.body;
     if serde_json::to_vec(&manifest)? != bytes
-        || body.format != FORMAT
+        || !matches!(body.format.as_str(), FORMAT | COMPACT)
         || body.identity()? != manifest.id
         || expected.is_some_and(|s| s != manifest.id)
         || body.chunks.len() > bundle::MAX_BYTES / CHUNK
@@ -164,6 +181,26 @@ pub fn open(path: impl AsRef<Path>, expected: Option<&str>) -> Result<Bundle> {
         raw.extend_from_slice(part);
     }
     drop(chunks);
+    if body.format == COMPACT {
+        let (selection, proof): (Selection, Compact) =
+            postcard::from_bytes(&raw).map_err(|_| INVALID)?;
+        let mut actual = describe(&selection, &raw);
+        actual.format = COMPACT.into();
+        if actual != *body
+            || postcard::to_stdvec(&(&selection, &proof)).map_err(|_| INVALID)? != raw
+        {
+            return Err(INVALID);
+        }
+        drop(raw);
+        let graph = selection.validate()?;
+        let checked = proof.check(&selection, &graph)?;
+        return Ok(Bundle {
+            id: manifest.id,
+            selection,
+            proof: None,
+            compact: Some(checked),
+        });
+    }
     let (selection, proof): (Selection, Option<Proof>) =
         postcard::from_bytes(&raw).map_err(|_| INVALID)?;
     if describe(&selection, &raw) != *body
@@ -182,5 +219,6 @@ pub fn open(path: impl AsRef<Path>, expected: Option<&str>) -> Result<Bundle> {
         id: manifest.id,
         selection,
         proof,
+        compact: None,
     })
 }

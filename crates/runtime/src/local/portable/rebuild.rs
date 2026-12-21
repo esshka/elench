@@ -60,54 +60,14 @@ impl VerifiedContext {
     /// local registry. Return the same read scope and the computed value.
     pub fn rebuild_with(
         &self,
-        mut evaluate: impl FnMut(SpecId, LocalBatch, &Key) -> Result<(LocalBatch, Value)>,
+        evaluate: impl FnMut(SpecId, LocalBatch, &Key) -> Result<(LocalBatch, Value)>,
     ) -> Result<Vec<u8>> {
-        let dir = tempfile::tempdir().map_err(elench_store::StoreError::from)?;
-        let mut db = LocalEngine::open(dir.path().join("scratch"))?;
-        for row in self.rows.iter().filter(|r| r.record.is_none()) {
-            let (id, _) = db.state.fact(
-                &row.payload.key,
-                row.payload.data.clone(),
-                row.timestamp,
-                None,
-            )?;
-            if id != row.id {
-                return Err(MISMATCH);
-            }
-        }
-        let mut batch = db.batch();
-        for row in self.rows.iter().filter(|r| r.record.is_some()) {
-            let key = &row.payload.key;
-            batch.time = row.timestamp;
-            batch.begin(key.clone())?;
-            let private = row
-                .inputs
-                .iter()
-                .map(|&i| &self.rows[i].payload.key)
-                .find(|k| !formula::visible(k))
-                .ok_or(INVALID)?;
-            let value = if *private == formula::definition(key)? {
-                formula::calculate(&mut batch, key)?
-            } else {
-                batch.read(private.clone(), Data::Missing)?;
-                let (returned, value) = evaluate(row.spec.ok_or(INVALID)?, batch, key)?;
-                batch = returned;
-                value
-            };
-            if batch.finish(value)? != row.id {
-                return Err(MISMATCH);
-            }
-        }
-        db.commit(batch)?;
-        for row in self.rows.iter().filter(|r| r.record.is_some()) {
-            let expected: Vec<_> = row.inputs.iter().map(|&i| self.rows[i].id).collect();
-            if db.graph().manifest(row.id)? != expected {
-                return Err(MISMATCH);
-            }
-        }
-        let mut rebuilt = db.select(&self.selected())?;
-        rebuilt.generation = self.manifest.body.revision.generation;
-        let raw = serde_json::to_vec(&rebuilt)?;
+        let raw = rebuild_rows(
+            &self.rows,
+            &self.selected(),
+            self.manifest.body.revision.generation,
+            evaluate,
+        )?;
         if raw != self.rendered() {
             return Err(MISMATCH);
         }
@@ -224,4 +184,59 @@ impl VerifiedContext {
             rendered,
         }))
     }
+}
+
+pub(super) fn rebuild_rows(
+    rows: &[Row],
+    selected: &[Key],
+    generation: Option<u64>,
+    mut evaluate: impl FnMut(SpecId, LocalBatch, &Key) -> Result<(LocalBatch, Value)>,
+) -> Result<Vec<u8>> {
+    let dir = tempfile::tempdir().map_err(elench_store::StoreError::from)?;
+    let mut db = LocalEngine::open(dir.path().join("scratch"))?;
+    for row in rows.iter().filter(|r| r.record.is_none()) {
+        let (id, _) = db.state.fact(
+            &row.payload.key,
+            row.payload.data.clone(),
+            row.timestamp,
+            None,
+        )?;
+        if id != row.id {
+            return Err(MISMATCH);
+        }
+    }
+    let mut batch = db.batch();
+    for row in rows.iter().filter(|r| r.record.is_some()) {
+        let key = &row.payload.key;
+        batch.time = row.timestamp;
+        batch.begin(key.clone())?;
+        let private = row
+            .inputs
+            .iter()
+            .map(|&i| &rows[i].payload.key)
+            .find(|k| !formula::visible(k))
+            .ok_or(INVALID)?;
+        let value = if *private == formula::definition(key)? {
+            formula::calculate(&mut batch, key)?
+        } else {
+            batch.read(private.clone(), Data::Missing)?;
+            let (returned, value) = evaluate(row.spec.ok_or(INVALID)?, batch, key)?;
+            batch = returned;
+            value
+        };
+        if batch.finish(value)? != row.id {
+            return Err(MISMATCH);
+        }
+    }
+    db.commit(batch)?;
+    for row in rows.iter().filter(|r| r.record.is_some()) {
+        let expected: Vec<_> = row.inputs.iter().map(|&i| rows[i].id).collect();
+        if db.graph().manifest(row.id)? != expected {
+            return Err(MISMATCH);
+        }
+    }
+    let mut rebuilt = db.select(selected)?;
+    rebuilt.generation = generation;
+    let raw = serde_json::to_vec(&rebuilt)?;
+    Ok(raw)
 }

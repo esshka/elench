@@ -95,7 +95,7 @@ use elench_solver::{TokenBudget, solve_traced};
 use std::collections::BTreeMap;
 
 mod wire;
-pub(crate) use wire::save;
+pub(crate) use wire::save_local;
 pub use wire::{Bundle, open};
 
 type Result<T> = std::result::Result<T, LocalError>;
@@ -143,7 +143,7 @@ impl Selection {
         }
     }
 
-    fn validate(&self) -> Result<()> {
+    fn validate(&self) -> Result<EvidenceGraph> {
         let graph = EvidenceGraph::restore(&self.graph)?;
         if graph.snapshot() != self.graph || !self.decision.consistent(&graph)? {
             return Err(INVALID);
@@ -160,7 +160,7 @@ impl Selection {
         if self.show(&graph, &self.decision.lock)? != self.render {
             return Err(LocalError::Invalid("renderer mismatch"));
         }
-        Ok(())
+        Ok(graph)
     }
 
     /// Repeat selection from frozen weights or from the whole graph.

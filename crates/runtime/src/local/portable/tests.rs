@@ -313,3 +313,36 @@ fn traced_json_has_exact_public_spans_and_uniform_weights() {
         );
     }
 }
+
+#[test]
+fn compact_proof_tracks_formula_replacement_and_keeps_old_lock() {
+    use crate::selection::{Scope, open};
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    let mut db = order(root);
+    for n in [2, 3] {
+        if n == 3 {
+            define(&mut db, 3);
+        }
+        let path = root.join(n.to_string());
+        let id = db.capture_selection(&path).unwrap();
+        let other = db
+            .capture_selection(root.join(format!("copy-{n}")))
+            .unwrap();
+        assert_eq!(id, other);
+        assert!(open(&path, Some("wrong")).is_err());
+        let bundle = open(path, Some(&id)).unwrap();
+        assert_eq!(
+            bundle.replay(),
+            serde_json::to_vec(&db.build_context_lock().unwrap()).unwrap()
+        );
+    }
+    drop(db);
+    fs::remove_file(root.join("db")).unwrap();
+    for n in [2, 3] {
+        let bundle = open(root.join(n.to_string()), None).unwrap();
+        for scope in [Scope::Decision, Scope::Full] {
+            assert_eq!(bundle.rebuild(scope).unwrap(), bundle.replay());
+        }
+    }
+}

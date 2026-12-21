@@ -105,7 +105,7 @@ impl<'a> Objects<'a> {
     }
 }
 
-fn canonical_id(id: &str) -> Result<NodeId> {
+pub(super) fn canonical_id(id: &str) -> Result<NodeId> {
     let parsed: NodeId = id.parse().map_err(|_| INVALID)?;
     if parsed.to_string() != id {
         return Err(INVALID);
@@ -135,7 +135,7 @@ fn source(row: &Row) -> Result<InputRef> {
     })
 }
 
-fn decision(record: &[u8]) -> Result<Decision> {
+pub(super) fn decision(record: &[u8]) -> Result<Decision> {
     let raw = Typed::decode(record)?;
     let [_, _, _, decision, _] = array(&raw)?;
     if matches!(decision,Typed::Text(t) if t=="executed") {
@@ -203,6 +203,22 @@ fn execution(
     row: &mut Row,
     prior: &[Row],
 ) -> Result<()> {
+    let record = objects.get(&exec.record, Kind::Record)?;
+    let encoded = expected_record(row, prior, decision(record)?, |_| {
+        Ok(objects.get(&exec.spec, Kind::Spec)?.to_vec())
+    })?;
+    if encoded.record != record || encoded.build != objects.get(&exec.build, Kind::Build)? {
+        return Err(INVALID);
+    }
+    Ok(())
+}
+
+pub(super) fn expected_record(
+    row: &mut Row,
+    prior: &[Row],
+    decision: Decision,
+    spec_bytes: impl FnOnce(&Payload) -> Result<Vec<u8>>,
+) -> Result<elench_core::derivation::EncodedRecord> {
     let Key::Output { arg, .. } = &row.payload.key else {
         return Err(INVALID);
     };
@@ -219,12 +235,8 @@ fn execution(
             return Err(INVALID);
         }
     }
-    let spec = check_spec(
-        objects.get(&exec.spec, Kind::Spec)?,
-        &row.payload.key,
-        private.ok_or(INVALID)?,
-    )?;
-    let record = objects.get(&exec.record, Kind::Record)?;
+    let private = private.ok_or(INVALID)?;
+    let spec = check_spec(&spec_bytes(private)?, &row.payload.key, private)?;
     let build = Build {
         spec,
         output: Typed::Text(serde_json::to_string(&row.payload.key)?),
@@ -234,16 +246,13 @@ fn execution(
     let encoded = BuildRecord {
         build,
         value: typed(value).id()?,
-        decision: decision(record)?,
+        decision,
         receipts: vec![],
     }
     .encode()?;
-    if encoded.record != record || encoded.build != objects.get(&exec.build, Kind::Build)? {
-        return Err(INVALID);
-    }
     row.spec = Some(spec);
     row.record = Some(encoded.id);
-    Ok(())
+    Ok(encoded)
 }
 
 fn check_row(
@@ -258,11 +267,19 @@ fn check_row(
     if node.id().to_string() != id || serde_json::to_vec(&node)? != data {
         return Err(INVALID);
     }
+    let mut row = node_row(&node, inputs, evidence.execution.is_some())?;
+    if let Some(exec) = &evidence.execution {
+        execution(objects, exec, &mut row, prior)?;
+    }
+    Ok(row)
+}
+
+pub(super) fn node_row(node: &Node, inputs: Vec<usize>, derived: bool) -> Result<Row> {
     let payload: Payload = serde_json::from_str(&node.text)?;
     if serde_json::to_string(&payload)? != node.text {
         return Err(INVALID);
     }
-    let mut row = Row {
+    let row = Row {
         id: node.id(),
         timestamp: match node.kind {
             NodeKind::SourceFact { timestamp, .. } | NodeKind::DerivedMemory { timestamp, .. } => {
@@ -275,13 +292,11 @@ fn check_row(
         record: None,
         spec: None,
     };
-    match (&node.kind, &evidence.execution, &row.payload.key) {
-        (NodeKind::DerivedMemory { dirty: false, .. }, Some(exec), Key::Output { .. }) => {
-            execution(objects, exec, &mut row, prior)?;
-        }
+    match (&node.kind, derived, &row.payload.key) {
+        (NodeKind::DerivedMemory { dirty: false, .. }, true, Key::Output { .. }) => {}
         (
             NodeKind::SourceFact { source, trust, .. },
-            None,
+            false,
             Key::Field { .. } | Key::Rows { .. },
         ) if source == SOURCE && trust.to_bits() == 1f64.to_bits() && row.inputs.is_empty() => {
             if matches!(row.payload.key, Key::Rows { .. }) {

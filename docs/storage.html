@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Storage and recovery · Elench</title>
-<meta name="description" content="Storage and recovery The store is one redb file with these tables. Local writes use the last two tables. Table Key Value generations generation number (u64) one immutable generation meta head_gen">
+<meta name="description" content="Storage and recovery For the development build, see [strict stores](reproducible.md) and
+[portable contexts](context-lock.md). Keep an archive in a separate
+file. Back up a closed database before">
 <meta name="color-scheme" content="light dark">
 <script>
 try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
@@ -19,8 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-  <a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>
-  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -47,12 +48,21 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <a href="performance.html">Performance</a>
     <a href="limitations.html">Troubleshooting</a>
     <a href="development.html">Development</a>
+    <h2>Development preview</h2>
+    <a href="reproducible.html">Reproducible calculations</a>
+    <a href="context-lock.html">Portable context.lock</a>
+    <a href="offline-replay.html">Offline replay</a>
+    <h2>Roadmap</h2>
+    <a href="plans-v0.3.0.html">v0.3.0 plan</a>
     <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
   </nav>
   <main id="content">
     <div class="crumb"><a href="index.html">Docs</a><span>/</span>Reference</div>
     <article><h1 id="storage-and-recovery">Storage and recovery</h1>
-<p>The store is one <code>redb</code> file with these tables. Local writes use the last two tables.</p>
+<p>For the development build, see <a href="reproducible.html">strict stores</a> and
+<a href="context-lock.html">portable contexts</a>. Keep an archive in a separate
+file. Back up a closed database before conversion.</p>
+<p>The version 0.2 store is one <code>redb</code> file with these tables. Local writes use the last two tables.</p>
 <div class="table" tabindex="0"><table><thead>
 <tr>
 <th>Table</th>

@@ -21,8 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-  <a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>
-  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -49,6 +48,12 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <a href="performance.html">Performance</a>
     <a href="limitations.html">Troubleshooting</a>
     <a href="development.html">Development</a>
+    <h2>Development preview</h2>
+    <a href="reproducible.html">Reproducible calculations</a>
+    <a href="context-lock.html">Portable context.lock</a>
+    <a href="offline-replay.html">Offline replay</a>
+    <h2>Roadmap</h2>
+    <a href="plans-v0.3.0.html">v0.3.0 plan</a>
     <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
   </nav>
   <main id="content">
@@ -144,13 +149,22 @@ two results. A fee change updates only the bill.</p>
 <li><a href="examples-document-updates.html">Document updates</a> replaces a CSV snapshot.</li>
 <li><a href="examples-agent-memory.html">Agent memory</a> restarts the MCP server and refreshes a travel plan.</li>
 </ul>
+<h2 id="development-preview">Development preview</h2>
+<p>The published quick start uses version 0.2.0. Build from <code>main</code> for
+the following capabilities.</p>
+<ul>
+<li><a href="reproducible.html">Reproducible calculations</a> bind a value to its definition and direct inputs.</li>
+<li><a href="context-lock.html">Portable context.lock</a> transfers a saved selection and its evidence.</li>
+<li><a href="offline-replay.html">Offline replay</a> restores a recorded model or tool response.</li>
+</ul>
+<p>The <a href="plans-v0.3.0.html">v0.3.0 plan</a> lists the experiments and remaining release work.</p>
 </article>
     <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/README.md">View Markdown ↗</a></div>
     <nav class="pager" aria-label="Page navigation">
 <a class="next" href="getting-started.html"><small>Next →</small>Quick start</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
-<a class="h2" href="#choose-an-interface">Choose an interface</a><a class="h2" href="#follow-a-change">Follow a change</a><a class="h2" href="#guides">Guides</a><a class="h2" href="#more-examples">More examples</a>  </nav></aside>
+<a class="h2" href="#choose-an-interface">Choose an interface</a><a class="h2" href="#follow-a-change">Follow a change</a><a class="h2" href="#guides">Guides</a><a class="h2" href="#more-examples">More examples</a><a class="h2" href="#development-preview">Development preview</a>  </nav></aside>
 </div>
 <dialog aria-label="Search documentation">
   <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>

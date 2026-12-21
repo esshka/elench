@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline replay · Elench</title>
+<meta name="description" content="Offline replay **Rust development preview from main.** Record what a model or tool
+returned. Replay the saved result on another machine without an API
+key, the original answer cache or another ex">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+<a class="version" href="https://github.com/esshka/elench/tree/main">main</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html">Upgrade from 0.1.x</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <h2>Development preview</h2>
+    <a href="reproducible.html">Reproducible calculations</a>
+    <a href="context-lock.html">Portable context.lock</a>
+    <a href="offline-replay.html" aria-current="page">Offline replay</a>
+    <h2>Roadmap</h2>
+    <a href="plans-v0.3.0.html">v0.3.0 plan</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Development preview</div>
+    <article><h1 id="offline-replay">Offline replay</h1>
+<p><strong>Rust development preview from main.</strong> Record what a model or tool
+returned. Replay the saved result on another machine without an API
+key, the original answer cache or another external action.</p>
+<h2 id="run-the-example">Run the example</h2>
+<p>Use the <a href="reproducible.html#build-a-development-checkout">development checkout</a>.
+This example uses local mocks. Choose a new directory for each capture.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>build<span class="w"> </span>--release<span class="w"> </span>--locked<span class="w"> </span>-p<span class="w"> </span>elench-runtime<span class="w"> </span>--example<span class="w"> </span>offline_replay
+<span class="nv">BIN</span><span class="o">=</span>target/release/examples/offline_replay
+<span class="nv">ID</span><span class="o">=</span><span class="k">$(</span><span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>capture<span class="w"> </span>my-task<span class="k">)</span>
+<span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>replay<span class="w"> </span>my-task<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ID</span><span class="s2">&quot;</span>
+</code></pre></div><p>The first process creates a temporary database, records a task and
+removes the database when it exits. The second process reads the
+saved package and prints the answer.</p>
+<div class="sample"><div class="caption">text<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>Facts:
+- The order fee is 5 EUR.
+</code></pre></div><p>See the <a href="https://github.com/esshka/elench/blob/main/crates/runtime/examples/offline_replay.rs">Rust example</a>
+for the complete application.</p>
+<h2 id="what-the-two-directories-contain">What the two directories contain</h2>
+<ul>
+<li><code>my-task/lock/</code> contains the <a href="context-lock.html">selection lock</a>. It
+identifies the graph, ranking inputs, decision and exact prompt bytes.</li>
+<li><code>my-task/receipt/</code> contains the execution receipt. It references the
+lock and records the task, ordered calls and observed result or error.</li>
+</ul>
+<p>Keep both directories. Save the returned execution ID separately through
+a trusted channel. The same lock can have different execution receipts.
+A missing receipt leaves the outcome unknown. Check the external system
+before you retry an action that could have already succeeded.</p>
+<h2 id="select-a-rust-api">Select a Rust API</h2>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Goal</th>
+<th>API</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Capture the model task</td>
+<td><code>Engine::run_with_receipt</code></td>
+</tr>
+<tr>
+<td>Capture a custom agent trajectory</td>
+<td><code>Engine::run_with_runner_receipt</code></td>
+</tr>
+<tr>
+<td>Record a tool inside an instrumented runner</td>
+<td><code>replay::invoke_tool</code></td>
+</tr>
+<tr>
+<td>Repeat a saved task</td>
+<td><code>Receipt::replay</code></td>
+</tr>
+<tr>
+<td>Inspect a proposed and retained calculation</td>
+<td><code>RecomputeReceipt</code></td>
+</tr>
+<tr>
+<td>Inspect the rule gate and rejected trials</td>
+<td><code>EvolutionReceipt</code></td>
+</tr>
+</tbody>
+</table></div><p>For individual calls, place <code>Recorder::wrap</code> outside the cache. Keep
+one ordered sequence per independently scheduled branch. Use the
+same pinned client version on replay. Call <code>finish()</code> to detect unused
+entries. The <a href="https://github.com/esshka/elench/blob/main/crates/runtime/OFFLINE.md">runtime guide</a> covers
+embeddings, duplicate batch items, retry history and tool declarations.</p>
+<h2 id="what-a-successful-replay-proves">What a successful replay proves</h2>
+<p>Replay checks the saved identity and repeats the decision using recorded
+inputs. It can reproduce an incorrect decision. In a synthetic test,
+a missing dependency left an old conclusion in place after a change.
+The replay recovered that same stale conclusion. See the
+<a href="https://github.com/esshka/elench/blob/main/benchmarks/reproducibility/results-pr07.md">experiment and measurements</a>.</p>
+<p>A custom runner exposes its trajectory and explicitly recorded actions.
+Private operations inside the runner remain unknown. The rule planner
+can reproduce evaluations and proposed edits without committing them.
+A fresh provider response can differ from a recording.</p>
+<h2 id="limits-and-sensitive-data">Limits and sensitive data</h2>
+<p>Keep captures private. They can contain old records, prompts, tool
+arguments, runner state and provider errors. A receipt object is limited
+to 32 MiB. The larger storage limit for local selection locks does not
+apply to execution receipts. The example is a development binary.
+The published Python and MCP packages do not expose these receipt APIs.</p>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/offline-replay.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="context-lock.html"><small>← Previous</small>Portable context.lock</a><a class="next" href="plans-v0.3.0.html"><small>Next →</small>v0.3.0 plan</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#run-the-example">Run the example</a><a class="h2" href="#what-the-two-directories-contain">What the two directories contain</a><a class="h2" href="#select-a-rust-api">Select a Rust API</a><a class="h2" href="#what-a-successful-replay-proves">What a successful replay proves</a><a class="h2" href="#limits-and-sensitive-data">Limits and sensitive data</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

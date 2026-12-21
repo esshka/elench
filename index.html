@@ -68,6 +68,7 @@
   .sim-switch button { font: 600 0.72rem var(--mono); letter-spacing: 0.04em; padding: 8px 12px; border: 0; background: var(--surface); color: var(--ink); cursor: pointer; }
   .sim-switch button + button { border-left: 1px solid var(--ink); }
   .sim-switch button[aria-pressed="true"][data-mode="rag"] { background: var(--crimson); color: var(--surface); }
+  #replay .sim-switch button[aria-pressed="true"],
   .sim-switch button[aria-pressed="true"][data-mode="elench"] { background: var(--cobalt); color: var(--cobalt-ink); }
   .sim-switch button[aria-pressed="false"][data-mode="elench"] { color: var(--cobalt); box-shadow: inset 0 0 0 2px var(--cobalt); }
   .sim-cue { display: block; margin-top: 6px; font: 600 0.74rem var(--mono); color: var(--cobalt); }
@@ -216,6 +217,7 @@
     <nav class="ann-links" aria-label="More">
       <a href="./docs/">Docs</a>
       <a href="#local-graph">How it works</a>
+      <a href="#replay">Offline replay</a>
       <a href="#compare">Compare</a>
     </nav>
     <button class="icon-btn" type="button" aria-label="Use dark theme" data-theme-toggle>
@@ -242,7 +244,7 @@ elench-mcp --local --store ./local.redb</code></pre>
       <div class="ann-cta">
         <a class="btn btn-primary" href="#local-graph">Explore the graph</a>
         <a class="btn" href="./docs/getting-started.html">Quick start</a>
-        <a class="ann-more" href="#contact">Request a pilot →</a>
+        <a class="ann-more" href="#replay">Preview offline replay →</a>
       </div>
     </div>
 
@@ -341,6 +343,56 @@ elench-mcp --local --store ./local.redb</code></pre>
     </figure>
     <noscript><p>After recompute, the subtotal is $220 and the bill is $225. Enable JavaScript to compare changes.</p></noscript>
     <p class="flow-foot">This example shows the edit and the refresh separately. Set <code>recompute</code> to true to save both in one step. The local server retains the formulas across restarts. <a href="./docs/local-mcp.html">Read the local MCP guide →</a></p>
+  </div>
+</section>
+
+<section class="ann-band" id="replay" aria-labelledby="replay-h">
+  <div class="frame ann-hero-grid">
+    <div>
+      <p class="ann-kicker">DEVELOPMENT PREVIEW · MAIN</p>
+      <h2 id="replay-h">Replay an order without sending a second email</h2>
+      <p class="ann-sub">A customer asks why an agent quoted €205. A portable <code>context.lock</code> keeps the inputs and the exact context the model saw. A separate execution receipt keeps the model response and the result of the email tool.</p>
+      <p class="ann-sub">Use both packages to inspect the original run offline, even after the price changes. The Rust example uses local mocks.</p>
+      <div class="ann-cta">
+        <a class="btn btn-primary" href="./docs/offline-replay.html">Try offline replay</a>
+        <a class="ann-more" href="./docs/context-lock.html">Explore context.lock →</a>
+      </div>
+    </div>
+    <figure class="sim" aria-labelledby="order-h" data-sim>
+      <div class="sim-head">
+        <span class="sim-title" id="order-h">ORDER A · EXAMPLE</span>
+        <span class="sim-switch" role="group" aria-label="Order example">
+          <button type="button" data-mode="record" aria-pressed="true">RECORD</button>
+          <button type="button" data-mode="replay" aria-pressed="false">REPLAY</button>
+        </span>
+      </div>
+      <div class="sim-sec">
+        <p class="sim-label">CONTEXT.LOCK</p>
+        <ul class="sim-rows">
+          <li><span class="when">01</span><span class="txt">2 items × €100<span class="why">The order fee is €5.</span></span><span class="state state-ok mono">€205</span></li>
+        </ul>
+      </div>
+      <div data-sim-view="record">
+        <div class="sim-sec">
+          <p class="sim-label">WRITE THE EXECUTION RECEIPT</p>
+          <ul class="sim-rows">
+            <li><span class="when">02</span><span class="txt">Ask the model for a quote<span class="why">“Your order total is €205.”</span></span><span class="state mono">1 CALL</span></li>
+            <li><span class="when">03</span><span class="txt">Send the email<span class="why">Save the message ID.</span></span><span class="state mono">1 CALL</span></li>
+          </ul>
+        </div>
+        <p class="sim-alert good"><b>ONE EMAIL SENT</b>Select REPLAY to inspect the quote offline.</p>
+      </div>
+      <div data-sim-view="replay" hidden>
+        <div class="sim-sec">
+          <p class="sim-label">READ THE EXECUTION RECEIPT</p>
+          <ul class="sim-rows">
+            <li><span class="when">02</span><span class="txt">Read the saved quote<span class="why">“Your order total is €205.”</span></span><span class="state state-ok mono">0 CALLS</span></li>
+            <li><span class="when">03</span><span class="txt">Read the tool result<span class="why">Recover the same message ID.</span></span><span class="state state-ok mono">0 CALLS</span></li>
+          </ul>
+        </div>
+        <p class="sim-alert good"><b>NO NEW EMAIL</b>The original quote is still €205.</p>
+      </div>
+    </figure>
   </div>
 </section>
 

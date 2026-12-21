@@ -21,8 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-  <a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>
-  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -49,6 +48,12 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <a href="performance.html" aria-current="page">Performance</a>
     <a href="limitations.html">Troubleshooting</a>
     <a href="development.html">Development</a>
+    <h2>Development preview</h2>
+    <a href="reproducible.html">Reproducible calculations</a>
+    <a href="context-lock.html">Portable context.lock</a>
+    <a href="offline-replay.html">Offline replay</a>
+    <h2>Roadmap</h2>
+    <a href="plans-v0.3.0.html">v0.3.0 plan</a>
     <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
   </nav>
   <main id="content">
@@ -57,6 +62,14 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <p>The local benchmark models orders with a price, unit count and tag.
 Each order has a subtotal and a bill. Every bill also depends on the
 same fee. A price edit changes two results. The fee can change all bills.</p>
+<h2 id="development-preview">Development preview</h2>
+<p>On the strict development build, the <a href="https://github.com/esshka/elench/blob/main/benchmarks/reproducibility/results-pr07.md">offline replay report</a>
+compares four revisions on 10K, 100K and 1M nodes. At 1M the median
+full export took 14.20 s and rebuild with verification took 44.96 s.
+The median peak memory for selection with full tracing increased by
+about 26% in a follow-up comparison. Use <a href="context-lock.html#export-specific-outputs">explicit keys</a>
+when only a small set of outputs is required.</p>
+<p>The following local benchmarks describe version 0.2.0.</p>
 <h2 id="first-request">First request</h2>
 <p>Each measurement is a median of five trials on an Apple M1 Max with
 32 GiB of RAM, Rust 1.94.0 and a release build. Each worker opened a
@@ -155,7 +168,7 @@ individual times. These numbers describe this workload on one host.</p>
 <a href="storage.html"><small>← Previous</small>Storage and recovery</a><a class="next" href="limitations.html"><small>Next →</small>Troubleshooting</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
-<a class="h2" href="#first-request">First request</a><a class="h2" href="#write-costs">Write costs</a><a class="h2" href="#reproduce-the-measurements">Reproduce the measurements</a>  </nav></aside>
+<a class="h2" href="#development-preview">Development preview</a><a class="h2" href="#first-request">First request</a><a class="h2" href="#write-costs">Write costs</a><a class="h2" href="#reproduce-the-measurements">Reproduce the measurements</a>  </nav></aside>
 </div>
 <dialog aria-label="Search documentation">
   <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>

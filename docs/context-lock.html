@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portable context.lock · Elench</title>
+<meta name="description" content="Portable context.lock **Development preview from main.** A portable lock pins one context.
+It contains the selected data and evidence needed to check it. Transfer
+the whole directory, including c">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+<a class="version" href="https://github.com/esshka/elench/tree/main">main</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html">Upgrade from 0.1.x</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <h2>Development preview</h2>
+    <a href="reproducible.html">Reproducible calculations</a>
+    <a href="context-lock.html" aria-current="page">Portable context.lock</a>
+    <a href="offline-replay.html">Offline replay</a>
+    <h2>Roadmap</h2>
+    <a href="plans-v0.3.0.html">v0.3.0 plan</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Development preview</div>
+    <article><h1 id="portable-contextlock">Portable context.lock</h1>
+<p><strong>Development preview from main.</strong> A portable lock pins one context.
+It contains the selected data and evidence needed to check it. Transfer
+the whole directory, including <code>context.lock</code> and <code>objects.pack</code>.</p>
+<h2 id="verify-a-saved-order">Verify a saved order</h2>
+<p>Use the <a href="reproducible.html#build-a-development-checkout">development checkout</a>
+and run these commands from the repository root. The fixture contains
+a unit price of 100 and a saved formula that multiplies it by two.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="nv">BIN</span><span class="o">=</span>target/release/elench
+<span class="nv">ORDER</span><span class="o">=</span>crates/cli/tests/order-v1
+<span class="nv">ID</span><span class="o">=</span>aa6072397604a1f662baaf2a5376a652a7b23806b7de9e0edcfd41b3b3707ce6
+<span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>lock<span class="w"> </span>verify<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ORDER</span><span class="s2">&quot;</span><span class="w"> </span>--expect<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ID</span><span class="s2">&quot;</span>
+<span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>lock<span class="w"> </span>replay<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ORDER</span><span class="s2">&quot;</span><span class="w"> </span>--expect<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ID</span><span class="s2">&quot;</span><span class="w"> </span>&gt;<span class="w"> </span>saved.json
+<span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>lock<span class="w"> </span>rebuild<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ORDER</span><span class="s2">&quot;</span><span class="w"> </span>--expect<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ID</span><span class="s2">&quot;</span><span class="w"> </span>&gt;<span class="w"> </span>rebuilt.json
+cmp<span class="w"> </span>saved.json<span class="w"> </span>rebuilt.json
+</code></pre></div><p>The selected total is 200. The last command exits successfully with
+no output when both files contain the same bytes.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Operation</th>
+<th>What it checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Verify</td>
+<td>The package has the expected identity and its contents agree.</td>
+</tr>
+<tr>
+<td>Replay</td>
+<td>Return the recorded bytes after verification.</td>
+</tr>
+<tr>
+<td>Rebuild</td>
+<td>Execute supported calculations from frozen inputs and compare the resulting evidence and bytes.</td>
+</tr>
+<tr>
+<td>Check current</td>
+<td>Compare a local lock with a specified current store. A valid historical result can be stale today.</td>
+</tr>
+</tbody>
+</table></div><h2 id="export-specific-outputs">Export specific outputs</h2>
+<p>Use the development MCP server to create a strict store with a saved
+formula. Start with a new file and a new export directory. The server
+closes the store at the end of the input. For a Python callback use
+the <a href="reproducible.html#record-a-calculation">Python example</a>.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>target/release/elench-mcp<span class="w"> </span>--local<span class="w"> </span>--strict<span class="w"> </span>--store<span class="w"> </span>orders.redb<span class="w"> </span><span class="s">&lt;&lt;&#39;JSON&#39;</span>
+<span class="s">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;initialize&quot;,&quot;params&quot;:{&quot;protocolVersion&quot;:&quot;2025-03-26&quot;,&quot;capabilities&quot;:{},&quot;clientInfo&quot;:{&quot;name&quot;:&quot;example&quot;,&quot;version&quot;:&quot;1&quot;}}}</span>
+<span class="s">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;method&quot;:&quot;notifications/initialized&quot;}</span>
+<span class="s">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:2,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;elench_ingest_document&quot;,&quot;arguments&quot;:{&quot;document&quot;:&quot;orders&quot;,&quot;records&quot;:[{&quot;id&quot;:&quot;A&quot;,&quot;price&quot;:100,&quot;units&quot;:2,&quot;fee&quot;:5}]}}}</span>
+<span class="s">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:3,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;elench_define&quot;,&quot;arguments&quot;:{&quot;name&quot;:&quot;total&quot;,&quot;formula&quot;:{&quot;op&quot;:&quot;multiply&quot;,&quot;left&quot;:{&quot;op&quot;:&quot;field&quot;,&quot;document&quot;:&quot;orders&quot;,&quot;record&quot;:&quot;A&quot;,&quot;field&quot;:&quot;price&quot;},&quot;right&quot;:{&quot;op&quot;:&quot;field&quot;,&quot;document&quot;:&quot;orders&quot;,&quot;record&quot;:&quot;A&quot;,&quot;field&quot;:&quot;units&quot;}}}}}</span>
+<span class="s">JSON</span>
+</code></pre></div><p>Export only the output named <code>total</code> and check it against the store.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="nv">BIN</span><span class="o">=</span>target/release/elench
+<span class="nv">KEYS</span><span class="o">=</span><span class="s1">&#39;[{&quot;kind&quot;:&quot;output&quot;,&quot;name&quot;:&quot;total&quot;,&quot;arg&quot;:null}]&#39;</span>
+<span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>lock<span class="w"> </span>create<span class="w"> </span>--store<span class="w"> </span>orders.redb<span class="w"> </span>--out<span class="w"> </span>snapshot<span class="w"> </span>--select<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$KEYS</span><span class="s2">&quot;</span>
+<span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>lock<span class="w"> </span>check-current<span class="w"> </span>snapshot<span class="w"> </span>--store<span class="w"> </span>orders.redb
+</code></pre></div><p>Explicit keys preserve the requested order and include their transitive
+inputs. They avoid an all-current solver trace. Use this path to share
+a small selection from a large database.</p>
+<h2 id="repeat-the-solver-decision">Repeat the solver decision</h2>
+<p>A trace keeps the candidate weights, constraints, excluded nodes, token
+budget steps and ordered byte spans. The all-current local solver uses
+uniform weights. Use the same closed formula store as above.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>lock<span class="w"> </span>create<span class="w"> </span>--trace<span class="w"> </span>--store<span class="w"> </span>orders.redb<span class="w"> </span>--out<span class="w"> </span>selection<span class="w"> </span>&gt;<span class="w"> </span>capture.json
+<span class="nv">ID</span><span class="o">=</span><span class="k">$(</span>python3<span class="w"> </span>-c<span class="w"> </span><span class="s1">&#39;import json; print(json.load(open(&quot;capture.json&quot;))[&quot;id&quot;])&#39;</span><span class="k">)</span>
+<span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>lock<span class="w"> </span>inspect<span class="w"> </span>--trace<span class="w"> </span>selection<span class="w"> </span>--expect<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ID</span><span class="s2">&quot;</span>
+<span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>lock<span class="w"> </span>rebuild<span class="w"> </span>--scope<span class="w"> </span>decision<span class="w"> </span>selection<span class="w"> </span>--expect<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ID</span><span class="s2">&quot;</span><span class="w"> </span>&gt;<span class="w"> </span>decision.json
+<span class="s2">&quot;</span><span class="nv">$BIN</span><span class="s2">&quot;</span><span class="w"> </span>lock<span class="w"> </span>rebuild<span class="w"> </span>--scope<span class="w"> </span>full<span class="w"> </span>selection<span class="w"> </span>--expect<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ID</span><span class="s2">&quot;</span><span class="w"> </span>&gt;<span class="w"> </span>full.json
+cmp<span class="w"> </span>decision.json<span class="w"> </span>full.json
+</code></pre></div><p>Decision rebuild starts from the frozen solver inputs. Full rebuild
+also checks the selected local calculations and recreates the candidate
+set. A different tied choice fails the comparison. The token budget
+pass is greedy. It does not guarantee the best possible set under the
+limit.</p>
+<p>Use <code>lock create --trace --scope decision</code> for a smaller package when
+you need only the decision. It cannot run a full rebuild. For many
+versions, <code>lock save --trace</code> shares unchanged data in an archive.
+Use <code>lock export --trace</code> to transfer a standalone copy. See
+<a href="https://github.com/esshka/elench/blob/main/crates/cli/README.md#share-pages-across-selections">archive commands and limits</a>.</p>
+<h2 id="protect-recorded-data">Protect recorded data</h2>
+<p>A full trace includes the entire graph with private fields and historical
+nodes. A decision package can also contain sensitive inputs. Keep both
+private. Obtain the expected ID separately from a trusted source.
+A matching digest alone cannot authenticate the producer or establish
+that an answer is correct. Only run trusted callbacks and formulas.</p>
+<p>To recover the response of a model or a tool, also keep an
+<a href="offline-replay.html">execution receipt</a>.</p>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/context-lock.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="reproducible.html"><small>← Previous</small>Reproducible calculations</a><a class="next" href="offline-replay.html"><small>Next →</small>Offline replay</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#verify-a-saved-order">Verify a saved order</a><a class="h2" href="#export-specific-outputs">Export specific outputs</a><a class="h2" href="#repeat-the-solver-decision">Repeat the solver decision</a><a class="h2" href="#protect-recorded-data">Protect recorded data</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

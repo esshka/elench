@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elench v0.3.0 — Reproducible Derivations and context.lock · Elench</title>
+<meta name="description" content="Elench v0.3.0 — Reproducible Derivations and context.lock **Implementation proposal · 20 December 2026 · Baseline v0.2.0 (bb8d408).**
+The names, APIs, formats, limits and release criteria below a">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+<a class="version" href="https://github.com/esshka/elench/tree/main">main</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html">Upgrade from 0.1.x</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <h2>Development preview</h2>
+    <a href="reproducible.html">Reproducible calculations</a>
+    <a href="context-lock.html">Portable context.lock</a>
+    <a href="offline-replay.html">Offline replay</a>
+    <h2>Roadmap</h2>
+    <a href="plans-v0.3.0.html" aria-current="page">v0.3.0 plan</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Roadmap</div>
+    <article><h1 id="elench-v030--reproducible-derivations-and-contextlock">Elench v0.3.0 — Reproducible Derivations and context.lock</h1>
+<p><strong>Implementation proposal · 20 December 2026 · Baseline v0.2.0 (<code>bb8d408</code>).</strong>
+The names, APIs, formats, limits and release criteria below are proposals.
+The <a href="https://github.com/esshka/elench/blob/main/benchmarks/reproducibility/results-030.md">PR 01 and PR 02 report</a>
+and <a href="https://github.com/esshka/elench/blob/main/benchmarks/reproducibility/results-pr03-pr04.md">PR 03 and PR 04 report</a>
+give the completed experiments and their limits. Use the following
+strict-mode example only with the development build.</p>
+<h3 id="strict-local-development-build">Strict local development build</h3>
+<p>Use a new file for this example. On reopen, register all the callbacks
+before requesting a current result. A matching registry can read the
+saved value through the index. A changed definition requires an explicit
+sync. Refresh all dirty outputs or call a calculation on demand.</p>
+<div class="sample"><div class="caption">python<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">elench</span><span class="w"> </span><span class="kn">import</span> <span class="n">Engine</span>
+
+<span class="k">with</span> <span class="n">Engine</span><span class="o">.</span><span class="n">local</span><span class="p">(</span><span class="s2">&quot;strict-orders.redb&quot;</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">db</span><span class="p">:</span>
+    <span class="nd">@db</span><span class="o">.</span><span class="n">derived</span><span class="p">(</span><span class="n">version</span><span class="o">=</span><span class="s2">&quot;1&quot;</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">total</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">ctx</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">price</span> <span class="o">*</span> <span class="mi">2</span>
+
+    <span class="n">db</span><span class="o">.</span><span class="n">sync_definitions</span><span class="p">()</span>
+    <span class="n">db</span><span class="o">.</span><span class="n">ingest</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="p">[{</span><span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot;price&quot;</span><span class="p">:</span> <span class="mi">100</span><span class="p">}])</span>
+    <span class="n">db</span><span class="o">.</span><span class="n">recompute_dirty</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">total</span><span class="p">(),</span> <span class="n">db</span><span class="o">.</span><span class="n">record_id</span><span class="p">(</span><span class="s2">&quot;total&quot;</span><span class="p">))</span>
+</code></pre></div><p>Registration by itself does not write a generation. Python checks
+code, defaults, plain captured values and statically named Python
+helpers. Pass additional configuration and dependency versions in
+<code>config=</code> and <code>dependencies=</code>. Use deterministic callbacks. A dynamic
+lookup or hidden I/O can still make a declaration incomplete. Opaque
+captures can raise a type error. A record ID identifies the last
+committed calculation, including a result that has since become dirty.</p>
+<p>To migrate, close the 0.2 store and use
+<code>elench.LocalEngine.convert(&quot;old.redb&quot;, &quot;new.redb&quot;)</code>. Keep the source.
+The destination must be new. Open it with <code>strict=True</code>, register the
+definitions, then call <code>sync_definitions()</code> and <code>recompute_dirty()</code>.
+Historical producer identities stay unknown. A Rust application can use
+<code>Store::inspect_strict</code> for offline inspection. For a separate formula
+store use <code>elench-mcp --local --strict --store formulas.redb</code>. The
+default mode continues to use the 0.2 file format.</p>
+<p>The <a href="https://github.com/esshka/elench/blob/main/benchmarks/reproducibility/results-pr04-1.md">PR 04.1 measurements</a>
+cover storage and performance changes. Back up a closed strict development
+store before upgrading. New files use writer version 7. A recorded write
+or large revision in a version 4, 5 or 6 file can raise its writer version.
+Earlier writers refuse the new version. Existing canonical identities
+and cache entries stay valid. Use <code>Store::revision</code> for a full revision
+check. Opening a local engine checks the directory and definitions.
+The reader verifies output pages when it uses them.</p>
+<h3 id="pr-05-local-lock">PR 05 local lock</h3>
+<p>The <a href="https://github.com/esshka/elench/blob/main/crates/cli/README.md">development CLI and Python examples</a>
+use the <a href="https://github.com/esshka/elench/blob/main/crates/cli/tests/order-v1/context.lock">portable order fixture</a>.
+Capture, verify and replay a strict local selection. Rebuild formulas or
+registered callbacks from frozen inputs. Compare two bundles or check a
+selection against the current store. The <a href="https://github.com/esshka/elench/blob/main/benchmarks/reproducibility/results-pr05.md">PR 05 results</a>
+compare all four stages with PR 04.1. The
+<a href="https://github.com/esshka/elench/blob/main/benchmarks/reproducibility/results-pr05-5.md">PR 05.5 report</a>
+covers explicit indexed selection, ELP1 packs and the optional shared
+archive. Transfer a complete standalone directory. The current format preserves
+the recorded selection. The commands in section 7 describe the
+planned wider interface.</p>
+<h3 id="pr-06-selection-and-rendering">PR 06 selection and rendering</h3>
+<p>The <a href="https://github.com/esshka/elench/blob/main/benchmarks/reproducibility/results-pr06.md">selection report</a>
+compares the solver trace, ranking and rendering, and two rebuild scopes.
+See the <a href="https://github.com/esshka/elench/blob/main/crates/cli/README.md#repeat-the-selection">CLI examples</a>
+for the separate <code>elench.selection.v1</code> package. It includes the entire
+frozen graph, with historical nodes and private data. Use a trusted
+destination. The default PR 05 package stays unchanged. Full model
+selection repeats BM25 with recorded routing. See PR 07 for execution receipts. Exports with metadata only remain later work.</p>
+<h3 id="pr-065-scalable-selection-locks">PR 06.5 scalable selection locks</h3>
+<p>The <a href="https://github.com/esshka/elench/blob/main/benchmarks/reproducibility/results-pr06-5.md">comparison</a>
+covers compact local evidence, bounded page storage, streaming,
+decision packages and shared selection archives. The
+<a href="https://github.com/esshka/elench/blob/main/crates/cli/README.md#large-selections-and-decision-packages">development CLI</a>
+uses ELS1 for new local traces. Earlier packages remain readable.
+A full local capture includes the graph and the selected build evidence.
+A decision package can omit unrelated nodes. It cannot rebuild local
+calculations. An archive reuses stored bytes across edits. A changed
+revision still requires a new solver decision.</p>
+<h3 id="pr-07-offline-model-and-tool-replay">PR 07 offline model and tool replay</h3>
+<p>The <a href="https://github.com/esshka/elench/blob/main/crates/runtime/OFFLINE.md">Rust guide</a> describes resolved
+oracle observations, separate task receipts, declared tools and
+read-only rule plans. The <a href="https://github.com/esshka/elench/blob/main/benchmarks/reproducibility/results-pr07.md">PR 07 report</a>
+compares the three stages with PR 06.5 and separates faithful replay
+from correctness on E06, E07 and E08. A custom runner has only the
+observable boundary and its explicitly recorded actions. The interface
+work in PR 08 remains separate.</p>
+<p><a href="#2-baseline-and-failure-cases">Baseline</a> ·
+<a href="#3-define-what-each-check-proves">Verification</a> ·
+<a href="#6-the-portable-contextlock-format">Lock format</a> ·
+<a href="#8-experiments-and-independent-checks">Experiments</a> ·
+<a href="#9-metrics-and-release-gates">Release gates</a> ·
+<a href="#10-implementation-sequence">Implementation sequence</a></p>
+<h2 id="1-release-decision">1. Release decision</h2>
+<p>Make a saved decision inspectable after its inputs, computation, rules or
+model change. The first release must answer four questions independently.</p>
+<ol>
+<li>What exact context did Elench give to the application or runner?</li>
+<li>Which input versions, computations and selection decisions produced it?</li>
+<li>Can a fresh process reproduce it offline? Which steps did it recompute,
+and which answers did it read from a recording?</li>
+<li>Which inputs or definitions have changed since then? Is the result
+still safe to reuse under the current policy?</li>
+</ol>
+<p>Start with a failing case. Store an order with price 100 and an output
+<code>total = price × 2</code>. Restart the process with <code>total = price × 3</code> under
+the same name. A strict current read must refuse the old 200. A rebuild
+must return 300. Replaying the old lock must still return 200 and leave
+the current head at 300. This is the first end-to-end milestone.</p>
+<p><strong>Release scope.</strong> Ship versioned local derivations, context capture for
+both engines, portable offline replay of supported recordings, comparison,
+explanation and explicit failure reports. Keep the current retrieval,
+solver and rule learning policies as the baseline. A new ranking algorithm
+would confound the reproducibility experiments.</p>
+<p><strong>Outside this release.</strong> Automatic discovery of every dependency in
+free text, execution of arbitrary imported code, automatic repetition of
+external actions, new embedding methods, and automatic retraining of rules.
+Do not claim that a reproducible decision is correct, complete or current.</p>
+<h3 id="connection-to-the-original-design">Connection to the original design</h3>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Idea</th>
+<th>Contract in 0.3.0</th>
+<th>Limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://arxiv.org/abs/2612.03740">DUNE</a></td>
+<td>Trace an update from evidence to each affected answer or plan. Show the exact edge and the reason for a cutoff.</td>
+<td>A graph cannot propagate over an absent edge. Measure missing dependencies separately.</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/abs/2612.03366">RACE</a></td>
+<td>Capture which rules were eligible, selected or withheld, their statistics and the evaluation that changed them. Replay a recorded evaluation.</td>
+<td>Rule discovery and revalidation after a policy change remain separate work.</td>
+</tr>
+<tr>
+<td><a href="https://nix.dev/manual/nix/2.36/store/derivation/outputs/input-address">Nix derivations</a></td>
+<td>Give a computation a stable identity. Bind it to explicit inputs and compare the produced value with an independent rebuild.</td>
+<td>External models, caller code and tool services can have hidden state. Record the boundary and the claim that it permits.</td>
+</tr>
+</tbody>
+</table></div><h2 id="2-baseline-and-failure-cases">2. Baseline and failure cases</h2>
+<p>The following checks ran against the published Python package and local
+MCP executable at 0.2.0. Each used a fresh temporary store. These are
+characterization runs, one per case. They establish fixtures for the test
+suite and give no estimate of error rates.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Case</th>
+<th>Actions</th>
+<th>Observed result</th>
+<th>Required regression check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1. Callback change</td>
+<td>Compute 100 × 2. Close the store. Register × 3 with the same name and argument. Count calls.</td>
+<td>Returned 200, zero calls, empty dirty list and the same local context. A new name returned 300.</td>
+<td>A changed definition must invalidate every affected instance, including the first read after reopen.</td>
+</tr>
+<tr>
+<td>B2. Equal result, different input</td>
+<td>Select <code>x</code> or <code>y</code> by field <code>pick</code>. Both values are 7. Switch from <code>x</code> to <code>y</code>.</td>
+<td>The output kept its node ID and changed its manifest. Editing <code>x</code> had no effect. Editing <code>y</code> made the output dirty.</td>
+<td>Preserve the cutoff. A comparison must still report the changed evidence.</td>
+</tr>
+<tr>
+<td>B3. Stored formula</td>
+<td>Ingest one order. Define × 2. Restart MCP. Replace the formula with × 3. Roll back.</td>
+<td>Generation 2 gave 200, generation 3 gave 300 and rollback to 2 restored 200.</td>
+<td>Preserve this behavior. Replay each version in an empty directory, without relying on rollback.</td>
+</tr>
+</tbody>
+</table></div><h3 id="reproduce-b1-with-elench-py-020">Reproduce B1 with elench-py 0.2.0</h3>
+<p>Run this example in a fresh interpreter. It closes the engine and opens
+the same file in the same process. E01 also tests a new process.</p>
+<div class="sample"><div class="caption">python<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">tempfile</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporaryDirectory</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">elench</span><span class="w"> </span><span class="kn">import</span> <span class="n">Engine</span>
+
+<span class="k">with</span> <span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">directory</span><span class="p">:</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span> <span class="o">/</span> <span class="s2">&quot;orders.redb&quot;</span>
+    <span class="k">with</span> <span class="n">Engine</span><span class="o">.</span><span class="n">local</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">db</span><span class="p">:</span>
+        <span class="n">db</span><span class="o">.</span><span class="n">ingest</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="p">[{</span><span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot;price&quot;</span><span class="p">:</span> <span class="mi">100</span><span class="p">}])</span>
+
+        <span class="nd">@db</span><span class="o">.</span><span class="n">derived</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">total</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">ctx</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">price</span> <span class="o">*</span> <span class="mi">2</span>
+
+        <span class="k">assert</span> <span class="n">total</span><span class="p">()</span> <span class="o">==</span> <span class="mi">200</span>
+
+    <span class="k">with</span> <span class="n">Engine</span><span class="o">.</span><span class="n">local</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">db</span><span class="p">:</span>
+        <span class="n">calls</span> <span class="o">=</span> <span class="p">[]</span>
+
+        <span class="nd">@db</span><span class="o">.</span><span class="n">derived</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">total</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span>
+            <span class="n">calls</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">ctx</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="s2">&quot;A&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">price</span> <span class="o">*</span> <span class="mi">3</span>
+
+        <span class="nb">print</span><span class="p">(</span><span class="n">total</span><span class="p">(),</span> <span class="nb">len</span><span class="p">(</span><span class="n">calls</span><span class="p">))</span>  <span class="c1"># 0.2.0 prints 200 0.</span>
+</code></pre></div><h3 id="existing-implementation-to-reuse">Existing implementation to reuse</h3>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Location</th>
+<th>Current behavior</th>
+<th>Required change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/esshka/elench/blob/main/crates/core/src/node.rs">Node identity</a></td>
+<td>A derived node ID includes text and timestamp. The manifest and dirty flag can change independently.</td>
+<td>Keep <code>NodeId</code>. Add separate identities for computation, observed inputs and evidence.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/esshka/elench/blob/main/crates/py-bridge/python/elench/local.py">Python callbacks</a></td>
+<td>Registration uses a name. A clean read can return before the function runs.</td>
+<td>Check the expected definition before any clean hit, including nested reads.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/esshka/elench/blob/main/crates/runtime/src/local/batch.rs">Local batch</a> and <a href="https://github.com/esshka/elench/blob/main/crates/runtime/src/local/formula.rs">formulas</a></td>
+<td>Frames track direct reads. A formula is a private, versioned graph input.</td>
+<td>Reuse the guard mechanism and capture branch, missing-field and membership reads.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/esshka/elench/blob/main/crates/runtime/src/local/lazy.rs">Point reads</a> and <a href="https://github.com/esshka/elench/blob/main/crates/runtime/src/local/sparse.rs">sparse writes</a></td>
+<td>Small operations can avoid full recovery.</td>
+<td>Validate the same revision on indexed, eager and deferred paths.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/esshka/elench/blob/main/crates/core/src/lock.rs">Core lock</a> and <a href="https://github.com/esshka/elench/blob/main/crates/runtime/src/local.rs">local context</a></td>
+<td>The core lock stores generation, selected IDs and dropped conflict pairs. Local selection uses weight 1 and no budget.</td>
+<td>Preserve existing return types. Add an immutable capture beside them.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/esshka/elench/blob/main/crates/runtime/src/engine/context.rs">Model selection</a> and <a href="https://github.com/esshka/elench/blob/main/crates/runtime/src/engine/run.rs">rendering</a></td>
+<td>The engine retrieves and scores candidates, solves, then renders the ordered text.</td>
+<td>Capture the request, selection inputs and actual text at their original boundaries.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/esshka/elench/blob/main/crates/store/src/lib.rs">Store</a> and <a href="https://github.com/esshka/elench/blob/main/crates/runtime/src/cache.rs">oracle cache</a></td>
+<td>A generation can contain an optional core lock. The model engine commits with no lock. The cache keeps the first answer for a key.</td>
+<td>Support several locks per generation. Retain the answers actually consumed, even after cache removal.</td>
+</tr>
+</tbody>
+</table></div><p>A generation can serve many queries. Identical node IDs can have different
+manifests or rule statistics. Therefore neither a generation number nor a
+list of IDs is a complete description of a request.</p>
+<h2 id="3-define-what-each-check-proves">3. Define what each check proves</h2>
+<p>Return one result per operation. A caller specifies the required operation
+and scope. Do not silently replace a requested rebuild with recorded output.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Operation</th>
+<th>Starting material</th>
+<th>Independent work</th>
+<th>Pass condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>verify</code></td>
+<td>Lock and referenced objects</td>
+<td>Decode, check digests, references, graph constraints and recorded decisions</td>
+<td>Every required object is present and all invariants hold. This checks package consistency only.</td>
+</tr>
+<tr>
+<td><code>replay</code></td>
+<td>Verified portable bundle</td>
+<td>Read the exact saved context and, if requested, the saved response</td>
+<td>Exact bytes at the declared boundary. No evaluation, cache, source database, network or tool calls.</td>
+</tr>
+<tr>
+<td><code>rebuild</code></td>
+<td>Frozen source inputs and executable definitions</td>
+<td>Execute supported calculations, solve and render in a new workspace</td>
+<td>The independently computed manifests, values, selection and bytes match. Report any external observations supplied from recordings.</td>
+</tr>
+<tr>
+<td><code>check-current</code></td>
+<td>Valid lock and a specified current store and registry</td>
+<td>Resolve current keys and computation versions. Recheck the selection scope.</td>
+<td>Report value changes, evidence changes and selection changes separately. Unknown dependencies block a claim of freshness.</td>
+</tr>
+<tr>
+<td><code>rerun-live</code></td>
+<td>Explicitly authorized external providers</td>
+<td>Make new requests in a separate experiment</td>
+<td>Report drift. A new answer never replaces the reference or establishes exact replay.</td>
+</tr>
+</tbody>
+</table></div><p>Use <code>pass</code>, <code>mismatch</code>, <code>incomplete</code>, <code>unsupported</code> or <code>invalid</code> for each
+requested check. State the first failing stage, the expected and actual
+IDs, the dependency path and counts of recomputed, recorded and opaque
+steps. A missing blob is incomplete. A wrong blob is invalid. A missing
+runtime is unsupported. A different valid result is a mismatch. A valid
+historical replay can coexist with a stale current result.</p>
+<p>Two scopes matter for selection. A <strong>decision rebuild</strong> starts at a frozen
+candidate set. A <strong>full rebuild</strong> starts before retrieval and needs the
+complete source universe, retrieval inputs and policy. A candidate-only
+capture cannot prove that retrieval omitted nothing. The standard portable
+bundle supports replay and decision rebuild. A full bundle additionally
+contains the data required for full rebuild.</p>
+<h2 id="4-identify-a-computation-independently-of-its-value">4. Identify a computation independently of its value</h2>
+<h3 id="records">Records</h3>
+<p>Introduce these types in <code>elench-core</code>. Keep file access in <code>elench-store</code>
+and orchestration in <code>elench-runtime</code>. Use one canonical encoder in Rust.
+Expose its results through Python and MCP.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Type</th>
+<th>Fields and identity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DerivationSpec</code></td>
+<td>Logical name, kind, interface and output schema versions, implementation reference, declared configuration, relevant environment and runtime version, dependency policy and evaluator version. Its digest is <code>SpecId</code>.</td>
+</tr>
+<tr>
+<td><code>InputRef</code></td>
+<td>Logical key, kind of read, presence marker, value digest, observed node ID or revision, and edge origin. Keep ordered positions where the operation observes order.</td>
+</tr>
+<tr>
+<td><code>BuildKey</code></td>
+<td>Domain, format version, <code>SpecId</code>, output key including argument, canonical invocation arguments and the material inputs observed by the calculation.</td>
+</tr>
+<tr>
+<td><code>ValueId</code></td>
+<td>Digest of the typed output value. It can stay the same across different builds.</td>
+</tr>
+<tr>
+<td><code>BuildRecord</code></td>
+<td>Build key, value ID, direct manifest, exact observed revisions, previous build if reused, cutoff decision and any oracle or tool receipts. Its digest is <code>RecordId</code>.</td>
+</tr>
+<tr>
+<td><code>RevisionId</code></td>
+<td>Immutable parent revision and canonical committed change set, including definition and record changes. A checkpoint can also carry a full state digest. Different histories can reach the same logical state.</td>
+</tr>
+<tr>
+<td><code>LockId</code></td>
+<td>Digest of a canonical context manifest that references its immutable objects. Exclude the ID itself and subsequent execution receipts.</td>
+</tr>
+</tbody>
+</table></div><p>Keep <strong>value identity</strong> separate from <strong>evidence identity</strong>. In B2 the
+child's build key changes because the selected field changes. Its value
+stays 7. A parent that reads only 7 can reuse its output. Preserve the
+original parent record and attach a reuse record with the current child
+evidence and the equality check. Resolve this link on demand when
+exporting a lock. Do not rewrite the whole descendant graph on a cutoff.
+A parent that explicitly reads provenance must include the child record
+ID in its build key and run again.</p>
+<p>Treat a live observation as an external input. Give each attempt its own
+receipt. Include the consumed result digest in the deterministic step
+that follows it. A request key alone cannot identify a live response.</p>
+<p>If a deterministic step gives two outputs for one build key, check for
+hidden inputs and nondeterminism. Keep both observations for diagnosis. Reject
+the new strict commit and do not replace the earlier cached record.</p>
+<h3 id="canonical-bytes">Canonical bytes</h3>
+<p>Use a versioned, length-delimited representation and the existing BLAKE3
+library. Give each object type a separate domain. Freeze byte fixtures
+before using the format for persistent data.</p>
+<ul>
+<li>Sort maps by UTF-8 key bytes. Sort and deduplicate sets by canonical
+item bytes. Preserve array order, prompt order and call positions.</li>
+<li>Preserve string bytes, including line endings and Unicode composition.
+Distinguish an absent field, a JSON null, an empty string and an empty list.</li>
+<li>Encode integers with an explicit range and signedness policy. Preserve
+finite floating-point values by their IEEE bits, including signed zero.
+Reject NaN, infinity, duplicate object keys and out-of-range values
+before a parser can silently collapse or round them.</li>
+<li>Keep raw prompt and response bytes in blobs. Store effective solver
+weights as integers, with the scaling and rounding policy. Preserve
+raw floating-point scores for diagnosis.</li>
+<li>Exclude wall-clock capture duration, host paths, process ID, worker
+completion order and cache hit counters. Include a time if it changes
+recency, a source version, a deadline or the result of a calculation.</li>
+<li>Keep <code>NodeId</code>, the current API cache key and existing stored generation
+bytes unchanged. Version each new encoding separately. Compare semantic
+state and context digests across independent histories. Compare complete
+lock bytes only for identical frozen revision and request inputs.</li>
+</ul>
+<h3 id="registration-policy">Registration policy</h3>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Producer</th>
+<th>Required declaration for an independent rebuild</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCP formula</td>
+<td>Canonical validated expression, output key and evaluator version. Use the existing private formula input.</td>
+</tr>
+<tr>
+<td>Python callback</td>
+<td>Explicit version, immutable implementation or distribution digest, Python runtime and relevant dependency and configuration digests. Include bound parameters and captured data that affect behavior.</td>
+</tr>
+<tr>
+<td>Rust callback</td>
+<td>Stable operation identifier and explicit version, implementing artifact digest and relevant features, target and configuration. Do not use addresses or compiler-generated type names.</td>
+</tr>
+<tr>
+<td>Model or embedding</td>
+<td>Oracle role and method, pinned provider and model, prompt set and renderer, request schema, decoding options, model configuration, precise request and consumed response.</td>
+</tr>
+<tr>
+<td>External tool or runner</td>
+<td>Tool name and version, schema, ordered arguments, result, request position and declared effect. Record a custom runner at its observable boundary.</td>
+</tr>
+</tbody>
+</table></div><p>An explicit version is a promise made by the application. It is insufficient
+to detect a changed implementation that keeps its old version. In strict
+mode require a local resolver that verifies the artifact and the declaration.
+Source inspection is a diagnostic aid only. A callback can read undeclared
+state. Unsupported dependencies must be declared opaque. For the first
+release, guarantee fresh execution for built-in formulas and approved,
+isolated fixtures. Report the limits of other callbacks explicitly.</p>
+<h2 id="5-invalidation-reuse-and-rollback">5. Invalidation, reuse and rollback</h2>
+<ol>
+<li>Open a pinned read view. Resolve the requested registry against that
+view. Stage one explicit registry update for a new definition. Do not
+write a new generation merely because a process imports a module.</li>
+<li>Use a private definition input per function or per formula instance.
+Each derived node depends on it and on its application reads. Preserve
+the rule that at least one real input is necessary. A function-wide
+definition change must reach all argument instances, even unopened ones.</li>
+<li>Before a point read, nested output read, context selection or refresh,
+check that the registry is synchronized. On a mismatch, block reuse
+until the update is committed or a historical registry is explicitly
+selected. Never let a clean indexed value bypass this check.</li>
+<li>Resolve the last manifest against the new state. Compare the spec,
+arguments and material inputs. A build key is complete only after
+observing dynamic reads. A changed branch selector forces execution
+and replacement of the read set. Track absence and collection membership.</li>
+<li>Invalidate affected readers and recompute in dependency order. Record
+planned, executed, reused and blocked outputs separately. Buffers and
+sparse batches must apply the same checks as eager writes.</li>
+<li>On equal local values, refresh the manifest and evidence even if the
+node ID stays unchanged. In model mode, record the proposed text,
+the equivalence score, threshold and retained text. A semantic cutoff
+does not establish byte equality between the two texts.</li>
+<li>Commit graph changes, private guards, build records, revision metadata
+and index layers in one transaction. Reject a stale batch before
+publication. On failure leave the prior head, indexes and records intact.</li>
+<li>Rollback selects a previous graph and registry view. A later write
+branches from that parent. Never resolve old records from the highest
+generation number or the latest global registration.</li>
+</ol>
+<p>A strict application registers a complete set of definitions used for
+current reads. Missing implementations block rebuild. Explicit historical
+reads may still inspect recorded values with their provenance status.
+The first implementation may load the full graph for registry changes.
+Ordinary small patches must retain the indexed path.</p>
+<h2 id="6-the-portable-contextlock-format">6. The portable context.lock format</h2>
+<h3 id="separate-selection-from-execution">Separate selection from execution</h3>
+<p>Keep <code>elench_core::ContextLock</code> as the solver result. Do not append
+fields to its positional <code>postcard</code> encoding. Add a versioned
+<code>ContextManifestV1</code> and an immutable <code>ExecutionReceiptV1</code>. A lock can
+exist before any task runs. Several receipts can refer to the same lock.
+A receipt refers to its lock, never the reverse. This avoids a circular
+digest and distinguishes a prepared context from a delivered one.</p>
+<p>Use a directory with a canonical UTF-8 JSON manifest named <code>context.lock</code>,
+an <code>objects/</code> directory of immutable blobs and an optional <code>receipts/</code>
+directory. The manifest includes a sorted table of blob references with
+type, length, encoding version and digest. Use lowercase hexadecimal
+identifiers. Compute the lock ID over the canonical manifest body, with
+typed numbers represented explicitly. Exclude the outer ID field. A
+presentation copy with indentation is outside the identity.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Manifest section</th>
+<th>Required content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td>Schema version, canonical encoder, digest domains, required features, capture scope, available operations and explicit omissions.</td>
+</tr>
+<tr>
+<td><code>revision</code></td>
+<td>Engine mode, generation, parent and revision IDs, graph format, snapshot or change-set references and registry root. An empty store has an explicit empty revision.</td>
+</tr>
+<tr>
+<td><code>request</code></td>
+<td>Task text and instructions as supplied, query, compact state, logical time, token budget, retrieval and routing options, policy versions and omitted rules. Mark absent fields explicitly.</td>
+</tr>
+<tr>
+<td><code>evidence</code></td>
+<td>Source payloads and versions, trust, timestamps, active and historical IDs, manifests, observed inputs, private guards, actual build records and the complete dependency closure of selected results.</td>
+</tr>
+<tr>
+<td><code>candidates</code></td>
+<td>Ordered retrieval hits and scores, cutoffs, dependency expansion, rule pool and statistics, conflict edges, dirty and superseded exclusions, effective integer weights and token costs.</td>
+</tr>
+<tr>
+<td><code>decision</code></td>
+<td>Solver and backend versions, tie policy, sorted constraints, optimum before pruning, selected and excluded IDs, changes from pruning and budget fitting, final cost and conflict pairs.</td>
+</tr>
+<tr>
+<td><code>render</code></td>
+<td>Renderer version, ordered sections and source spans, exact context bytes, media type and digest. Include the canonical local JSON boundary or the model runner text boundary as appropriate.</td>
+</tr>
+<tr>
+<td><code>observations</code></td>
+<td>Ordered references to model, embedding, tool and evaluation inputs and outputs needed to repeat the computation up to this boundary.</td>
+</tr>
+<tr>
+<td><code>objects</code></td>
+<td>Inventory of all required resources and explicit external references. An unresolved reference disqualifies a bundle from a self-contained replay claim.</td>
+</tr>
+</tbody>
+</table></div><p><strong>Example of the relationships.</strong> This is a sketch with short labels.
+It is not a valid wire fixture. The first implementation must commit a
+complete machine-validated bundle and golden bytes for each format.</p>
+<div class="sample"><div class="caption">text<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>context.lock L4
+  revision G4  &lt;- G3
+  request Q1   query &quot;What is the bill for A?&quot;
+  source P2    orders/A/price = 110
+  source U1    orders/A/units = 2
+  source F1    orders/A/fee = 5
+  build S2     multiply@1(P2, U1) -&gt; subtotal = 220
+  build B2     add@1(S2, F1) -&gt; bill = 225
+  decision D4  selected P2, U1, F1, S2, B2
+  render R4    exact ordered context bytes
+receipt X1 -&gt; L4, runner spec, observed request, response, final status
+</code></pre></div><p>The sketch omits private guards and collection keys for readability.
+The local engine currently has no query parameter. Use the query above
+only as task metadata in a local fixture. It must not change local ranking.</p>
+<h3 id="capture-the-actual-decision">Capture the actual decision</h3>
+<ul>
+<li>Capture a single immutable graph view, registry revision and logical
+time at entry. Pass them through retrieval, solve and render. Avoid a
+second read of the mutable head. For a trial graph during rule evolution,
+record the base generation and a digest of the temporary changes.</li>
+<li>Instrument <a href="https://github.com/esshka/elench/blob/main/crates/runtime/src/engine/context.rs">candidate selection</a>
+and <a href="https://github.com/esshka/elench/blob/main/crates/solver/src/lib.rs">solver stages</a> at the point of use.
+Keep the production solution unchanged. Record the order before and
+after conflict preferences, zero-weight expansion, MaxSAT, removal of
+unused inputs and <a href="https://github.com/esshka/elench/blob/main/crates/solver/src/budget.rs">budget fitting</a>.</li>
+<li>Preserve the current 10,000-step weight scale and actual token estimates.
+The budget pass is greedy. Never label its result globally optimal under
+a token budget. Record the solver build and detect equal optima. If
+re-solving selects a different tied set, report a selection mismatch
+even at equal cost. Version any future deterministic tie policy separately.</li>
+<li>Give each excluded candidate a reason supported by a recorded event,
+such as <code>dirty</code>, <code>superseded</code>, <code>missing_dependency</code>, <code>budget_removed</code>,
+<code>unused</code> or <code>not_selected_by_solver</code>. Record a conflicting pair when
+observed. Do not invent a unique cause for a global optimum. A node
+outside the captured candidate universe is <code>not_evaluated</code>.</li>
+<li>For HTTP, capture the exact bytes produced by <code>context_prompt</code> and
+the task input passed to <code>TaskRunner::run</code>. Capture provider messages
+only if the adapter sees them. For local use, preserve the exact
+canonical selected JSON handed to the caller. A client may later
+change it. An MCP response alone cannot establish what a model saw.</li>
+</ul>
+<h3 id="record-external-observations">Record external observations</h3>
+<p>Record above the existing <code>Cached</code> and <code>CachedRunner</code> wrappers. Save
+the resolved value that the engine consumed on hits, misses and races.
+Capture an additional transport record only when that boundary exists.
+Preserve batch item positions, duplicated items and the winner of a
+concurrent cache insertion. Do not treat a stored cache key as an answer.</p>
+<p>Give every call a stable position within its owning step, parent call,
+role, method, version, argument digest, result digest, status and retry
+history. Use logical step IDs and branch positions to order concurrent
+calls. Keep timing in a diagnostic stream outside canonical inputs.
+Record both the original proposed output and the retained output when
+a semantic comparison stops propagation.</p>
+<p>Implement offline adapters for <code>System1Oracle</code>, <code>System2Oracle</code>,
+<code>EmbeddingOracle</code> and <code>TaskRunner</code>. Resolve by logical position plus
+request identity. Fail on a missing, extra, reordered or mismatched
+required observation. Never fall back to a live client. If a custom
+runner exposes only a final trajectory, mark tool internals opaque.
+Replay a tool result without running the action again.</p>
+<p>For an <a href="https://github.com/esshka/elench/blob/main/crates/runtime/src/engine/evolve.rs">evolution step</a>,
+record task and evaluator versions, branch prefixes, sampled trajectories,
+rule statistics, upper or lower bound, omitted rule IDs, candidate edits,
+scores before, without and after, cost, threshold and gate verdict.
+Save separate lock IDs for trial contexts. Replaying a rejected edit
+must leave the original playbook unchanged. Use fixtures for these
+experiments. No paid model calls are necessary.</p>
+<h2 id="7-persistence-and-interfaces">7. Persistence and interfaces</h2>
+<h3 id="storage-and-compatibility">Storage and compatibility</h3>
+<p>Add separate, versioned tables for immutable definitions, build records,
+per-revision mappings, content blobs, locks and receipts. Key the mapping
+by revision and logical output. Use the actual parent chain, with bounded
+mapping checkpoints, so reads after rollback never follow another branch.
+Cache the verified current mapping for sparse reads. Treat a missing
+authoritative record differently from a damaged disposable index.</p>
+<ul>
+<li>Write build records and revision mappings in the graph transaction.
+A failed write cannot publish a head without provenance. The external
+API cache can already contain paid answers. Preserve them on abort.</li>
+<li>Creating a lock is an explicit operation. It commits references against
+a pinned revision without changing the graph head. Store a separate
+run receipt when execution completes or fails. A crash before a receipt
+leaves a prepared lock with no claim of a completed action.</li>
+<li>Export to a fresh temporary directory on the same filesystem, verify
+every required object and publish the manifest last. Flush durable
+content before the final rename. On interruption the previous bundle
+remains usable. Never overwrite an existing different bundle.</li>
+<li>Keep version 2 checkpoints, version 3 deltas, old locks and paid cache
+entries readable. A legacy import has unknown historical definitions.
+Preserve a reference to the source generation. Require an explicit
+rebuild with registered definitions to create new verified records.
+Never assign today's code to a historical output by inference.</li>
+<li>For a strict store, use a <strong>new, explicitly created file</strong> with a
+versioned outer generation envelope that an old reader rejects.
+Reuse unchanged graph codecs inside it. Test the rejection with the
+released binary before freezing the format. Keep ordinary 0.2 stores
+in compatibility mode until explicit conversion. An old writer must
+never advance a strict graph without its provenance tables.</li>
+<li>Avoid automatic garbage collection in this release. Track references
+and storage growth. Deleting a cache or rebuilding an index must leave
+every saved portable lock usable. Record the format and upgrade path
+in a <code>FORMAT</code> changelog entry when implementation starts.</li>
+</ul>
+<h3 id="trust-and-data-handling">Trust and data handling</h3>
+<p>A digest checks consistency against a known reference. It cannot prove
+who created a bundle or that a statement was true. Verify an expected
+lock ID supplied independently when origin matters. Do not execute code
+from an imported bundle. Resolve executable definitions only through a
+trusted local registry. Run verification with explicit size, nesting and
+object-count limits. Reject duplicate IDs, cycles and paths outside the
+bundle, including symlink escapes.</p>
+<p>Do not capture credentials, authorization headers or raw environment
+variables. Store necessary private payloads only with an explicit policy.
+Provide a metadata-only export for sharing. Redaction that removes
+required data must downgrade the replay claim and produce a new export
+ID. Never describe a redacted context as the original bytes. Use only
+synthetic data in checked-in fixtures and CI artifacts.</p>
+<h3 id="proposed-api-surface">Proposed API surface</h3>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Interface</th>
+<th>Additions</th>
+<th>Compatibility rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rust</td>
+<td><code>DerivationSpec</code>, <code>Registry</code>, <code>CaptureOptions</code>, <code>ContextManifestV1</code>, <code>VerificationReport</code>, <code>capture_context</code>, <code>run_with_receipt</code></td>
+<td>Preserve <code>build_context_lock</code>, <code>run_task</code> and existing graph types.</td>
+</tr>
+<tr>
+<td>Python</td>
+<td>Versioned <code>@engine.derived(...)</code>, <code>sync_definitions()</code>, <code>capture_context()</code>, <code>verify()</code>, <code>replay()</code>, <code>rebuild()</code>, <code>diff()</code>, <code>why()</code></td>
+<td>Existing decorators work in compatibility mode. Strict mode rejects undeclared code before reuse.</td>
+</tr>
+<tr>
+<td>MCP</td>
+<td><code>elench_capture_context</code>, <code>elench_verify_lock</code>, <code>elench_diff_locks</code>, <code>elench_why</code>, <code>elench_replay_lock</code></td>
+<td>Return store-scoped IDs and bounded pages. Disallow arbitrary filesystem paths and imported executables. Both servers use one runtime implementation.</td>
+</tr>
+<tr>
+<td>CLI</td>
+<td><code>elench lock</code>, <code>verify</code>, <code>replay</code>, <code>rebuild</code>, <code>diff</code>, <code>why</code>, <code>why-dirty</code></td>
+<td>Add an explicit binary in a package named <code>elench-cli</code>. Keep <code>elench-mcp</code> on stdio. No live provider calls by default.</td>
+</tr>
+</tbody>
+</table></div><p>Illustrative commands for an acceptance test follow. These commands
+are targets for 0.3.0 and are unavailable in 0.2.0.</p>
+<div class="sample"><div class="caption">text<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>elench lock --store orders.redb --generation 4 --scope full --out bundle/
+elench verify bundle/context.lock --expect &lt;lock-id&gt; --json
+elench replay bundle/context.lock --offline --out replay/
+elench rebuild bundle/context.lock --offline --scope full --registry approved/
+elench diff before/context.lock after/context.lock --json
+elench why bill A --lock bundle/context.lock
+elench why-dirty bill A --store orders.redb
+</code></pre></div><p>Use stable machine-readable errors and nonzero exit status for a failed
+required check. A comparison groups changes by source, spec, direct
+reads, historical evidence, rule state, selection, rendering and external
+observation. Show the first changed ancestor and a path to the requested
+output. Describe a recorded justification separately from a causal claim.</p>
+<h2 id="8-experiments-and-independent-checks">8. Experiments and independent checks</h2>
+<h3 id="protocol">Protocol</h3>
+<p>Freeze the fixture generator, seeds, expected decisions and thresholds
+before optimizing. Keep a development set and a held-out suite with
+different graph shapes and change sequences. Assign each fixture an ID.
+Report failed, unsupported and incomplete cases in the original denominator.
+A rejection is correct only when the fixture requires one.</p>
+<p>Use four controls with the same operation log.</p>
+<ol>
+<li><strong>Released 0.2.0.</strong> Run the old binaries in a separate process. Measure
+present behavior and cost, including the known B1 discrepancy.</li>
+<li><strong>Clean reference.</strong> For each revision, materialize source data from
+an independent log. Run small reference functions in dependency order
+without Elench, memoization, saved outputs or indexes. Hand-label the
+expected reads for small branching cases.</li>
+<li><strong>New full rebuild.</strong> Start an empty database. Import only source
+versions, specs and permitted external observations. Never load any
+expected derived value as an input. Compare with the independent
+reference before comparing with incremental execution.</li>
+<li><strong>New incremental build.</strong> Run eager and sparse paths, immediate
+and deferred refresh, then repeat after close, reopen and rollback.
+Compare equivalent points after refresh. Check dirty state separately
+before refresh.</li>
+</ol>
+<p>For solver fixtures with at most 12 candidates, enumerate feasible
+subsets independently. Compare the unbudgeted objective and hard clauses.
+Check budget fitting against a small independent implementation of the
+documented greedy policy. For larger cases, validate all constraints and
+compare with a fresh solve. Keep a separate equality check for exact
+selected IDs. An equally good alternative solution fails the exact match.</p>
+<h3 id="e01-code-updates-and-hidden-inputs">E01. Code updates and hidden inputs</h3>
+<p>Run B1 with 1, 100 and 1,000 arguments. Change only the implementation,
+only the declared version, a captured constant, an imported helper,
+a configuration value and a runtime dependency. Change the implementation
+without changing its label. Exercise direct reads, nested calls, context
+selection and lazy reopen before explicit refresh.</p>
+<p><strong>Oracle.</strong> An observed artifact or configuration change blocks every
+affected hit. An unrelated definition remains reusable. A changed
+implementation under an unchanged label is a mismatch. A deliberately
+untracked clock or environment read is a negative control. If the
+runtime cannot constrain it, record the step as unverified. Never promise
+automatic detection of all undeclared reads.</p>
+<h3 id="e02-branches-absence-and-equal-values">E02. Branches, absence and equal values</h3>
+<p>Repeat B2 and B3. Add a missing field, then null, then a value. Delete a
+row, insert a row and reorder records. Use identical values from different
+sources. Change a definition without changing its value. Include a
+value-only parent and a parent that observes provenance.</p>
+<p><strong>Oracle.</strong> Check the exact manifest, effective value, new evidence,
+dirty set, execution count and reason for every skipped callback. An
+edit to an abandoned branch must stop invalidating the result. A change
+to a read default or to tracked membership must reach the correct reader.</p>
+<h3 id="e03-history-and-differential-testing">E03. History and differential testing</h3>
+<p>Use chains, diamonds, high fan-out, disconnected components and dynamic
+branches. Start with 20 fixed seeds per shape and 100 operations per
+seed. Include checkpoint boundaries 30, 31, 32 and 33, rollbacks followed
+by writes, concurrent stale batches and retries. Compare after each
+operation. Minimize a failure to the shortest reproducing log.</p>
+<p><strong>Oracle.</strong> Zero stale outputs served, zero unexplained manifest or
+value differences, zero missing invalidations and zero writes to an
+unrelated branch. Compare logical state across stores. Compare revision
+IDs only for matching histories.</p>
+<h3 id="e04-canonical-bytes-across-processes-and-platforms">E04. Canonical bytes across processes and platforms</h3>
+<p>Freeze at least 50 small vectors. Cover Unicode, line endings, escaping,
+integer limits, signed zero, nested maps, repeated reads, timestamps and
+duplicate keys. Permute map insertion and scheduling order. Preserve
+meaningful array order. Repeat a fixed build 30 times in fresh processes
+with different working directories, time zones and Python hash seeds.</p>
+<p>Run the same fixtures on Linux x86-64 and ARM64, macOS ARM64 and Windows
+x86-64. Exchange bundles across the four runners. Compare every ordered
+producer and consumer pair. Include both MCP servers, Rust and Python.</p>
+<p><strong>Oracle.</strong> Compare bytes with checked-in golden values. Verify all 16
+platform pairs for portable replay. Compare exact re-execution only on
+the declared compatible runtimes. Record which layer first differs.</p>
+<h3 id="e05-selection-ties-and-rendering">E05. Selection, ties and rendering</h3>
+<p>Build 100 small hand-checked contexts with conflicting facts, ties,
+zero-weight dependencies, stale conclusions, omitted rules and budgets
+at the exact boundary and one token below it. Vary query, compact state,
+recency time, rule bound and renderer one at a time. Capture two queries
+on one revision. Simulate a head change between solve and render.</p>
+<p><strong>Oracle.</strong> No selected contradiction, superseded node, dirty node or
+unsatisfied dependency. Check the solver controls above. Verify section
+order and exact bytes. An interleaved write must either preserve the
+original pinned view or abort capture. Two requests must never overwrite
+each other's locks. The local control retains uniform weights.</p>
+<h3 id="e06-offline-model-and-tool-replay">E06. Offline model and tool replay</h3>
+<p>Create deterministic fixtures for every oracle method, embeddings, batch
+calls with duplicates, a custom runner and a side-effecting fake tool.
+Capture one cold run, one warm run and competing calls for one key.
+Remove the source store and cache from the replay environment. Deny
+network access and replace all live clients and actions with fail-fast
+spies. Remove, reorder and modify observations in separate trials.</p>
+<p><strong>Oracle.</strong> Exact runner inputs and recorded responses. Zero network,
+model and tool invocations. Zero source writes. A missing or mismatched
+observation must fail at its owning step. A runner with unobserved
+internals supports boundary replay only. Repeated replay must never
+send a second payment, message or other external action.</p>
+<h3 id="e07-dune-and-the-missing-edge-control">E07. DUNE and the missing-edge control</h3>
+<p>Reuse the <a href="https://github.com/esshka/elench/blob/main/benchmarks/NOTEBOOK.md#generated-suite-for-derived-memories-2026-12-20">generated suite</a>.
+Keep all 168 scenarios, including 108 update cases. Use the full
+manifest, an agent-supplied manifest and a deliberately incomplete
+manifest. Freeze the observations or use synthetic adapters. Keep
+paid caches private. Compare the declared graph with independently
+labeled evidence and the expected answer after each update.</p>
+<p><strong>Oracle.</strong> Report two independent scores. Exact replay of an incorrect
+graph can pass. Provenance recall and answer correctness must expose
+the missing edge. In the earlier single run, the full manifest gave
+108 correct final answers and the missing-edge condition gave 52.
+Those counts motivate the control. They are not future release targets.
+Count stale results relative to known edges and to external ground truth
+separately.</p>
+<h3 id="e08-race-and-rule-history">E08. RACE and rule history</h3>
+<p>Create fixtures for accepted edits, rejected edits, a shorter equal-score
+playbook, changed UCB statistics and a rule with unchanged text but a
+different selection probability. Include served, leave-out and trial
+contexts. Repeat with a different evaluator version. Compare rule IDs,
+statistics, decisions, trajectory receipts and playbook state.</p>
+<p><strong>Oracle.</strong> Reproduce every recorded gate verdict and score with the
+frozen evaluator. A different evaluator changes the evaluation identity.
+A rejected trial stays inspectable and cannot modify the served context.
+Do not infer a gain in agent quality from replay agreement.</p>
+<h3 id="e09-damage-privacy-and-interruptions">E09. Damage, privacy and interruptions</h3>
+<p>For each mandatory section, drop one object, change one byte, exchange
+a reference with another generation and supply an unsupported version.
+Include a valid package from a different expected lock ID. Test excessive
+depth, duplicate entries, unsafe paths and synthetic credential markers.
+Interrupt a writer before and after each transaction boundary, including
+the export rename. Reopen with an empty index cache.</p>
+<p><strong>Oracle.</strong> All negative fixtures return their preassigned error class.
+No secrets in exported data or error messages. Every recovered store has
+either the previous complete state or the new complete state. No mixed
+head, partial successful lock or silent downgrade.</p>
+<h3 id="e10-migration-and-interoperability">E10. Migration and interoperability</h3>
+<p>Build fixtures with the published 0.2.0 packages. Include a v2 checkpoint,
+a 31-delta chain, a branch, saved formulas, Python callbacks, model
+records and a separate cache. Import into a fresh strict store. Repeat
+conversion. Try opening a disposable strict copy with the old reader.</p>
+<p><strong>Oracle.</strong> The old file and cache remain unchanged. Every supported
+generation has the same values, links and dirty flags. Unknown producer
+versions remain unknown. Repeated imports produce equivalent logical
+records. The old reader rejects the strict file before any mutation.</p>
+<h3 id="e11-cost-at-10k-100k-and-1m-nodes">E11. Cost at 10K, 100K and 1M nodes</h3>
+<p>Reuse the <a href="https://github.com/esshka/elench/blob/main/crates/runtime/examples/local_scale.rs">scale worker</a>
+and <a href="https://github.com/esshka/elench/blob/main/benchmarks/README.md#local-engine-scale">the existing protocol</a>.
+Keep document shapes, expected values, edit order and history length.
+Add four builds or feature settings on the same machine.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Arm</th>
+<th>Added work</th>
+<th>Comparison</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>Released 0.2.0, no capture</td>
+<td>Baseline for existing operations</td>
+</tr>
+<tr>
+<td>B</td>
+<td>New engine, compatibility mode, capture off</td>
+<td>Cost of integrating new code</td>
+</tr>
+<tr>
+<td>C</td>
+<td>Strict definition checks and build records</td>
+<td>Cost of tracking provenance</td>
+</tr>
+<tr>
+<td>D</td>
+<td>C plus explicit lock capture, export, verify, replay and rebuild</td>
+<td>Cost of each requested operation</td>
+</tr>
+</tbody>
+</table></div><p>Run five paired trials per size and arm, alternating order. Include
+a warm store and a fresh process. Separate startup, first read, first
+patch, 1% of prices, shared fee, 20 small writes and reopen. Measure
+a fixed request at increasing database sizes and increasing captured
+closures at fixed database size. For the local all-current context,
+report the actual selected count. Never imply it was a bounded query.</p>
+<p>Measure median, range, peak RSS, allocated bytes, blob reuse, graph
+loads, nodes touched and callback counts. Use at least 100 independent
+samples before reporting p95. Report the cost of the first export and
+the next 100 locks on one generation. Separate full snapshots from
+small incremental commits. Time out expensive full solves at a declared
+limit and report the timeout and peak memory. Do not omit failures.</p>
+<p><strong>Proposed engineering budgets.</strong> In B, investigate a median regression
+above 10% and 2 ms on small operations. In C, target at most 25% extra
+time and 20% extra peak RSS for the first small patch against A. Require
+zero full graph loads for the existing eligible sparse fixture. In D,
+100 identical captures must store one copy of the context payload.
+A decision replay must read only the referenced objects. A full export
+may scan the entire source graph. Confirm budgets with paired runs
+before release. Record a decision for each missed budget. Do not relax
+correctness criteria to reach a performance target.</p>
+<h3 id="e12-optional-live-drift-study">E12. Optional live drift study</h3>
+<p>Keep this study outside CI and the release gate. Require an explicit
+provider, pinned model, call budget and approval before spending money
+or sending data. Use public or synthetic prompts. Start with 20 tasks
+and three independent calls per task. Disable response reuse for these
+calls only. Keep the original recordings immutable.</p>
+<p>Report exact response agreement, structured answer agreement under a
+fixed evaluator, changed citations, cost and latency. Compare with
+offline replay of the same 20 reference runs. This separates provider
+variation from errors in the recording system.</p>
+<h2 id="9-metrics-and-release-gates">9. Metrics and release gates</h2>
+<p>Store one machine-readable result per fixture, revision, operation,
+platform and repetition. Include the source commit, environment,
+versions, seed, input size, candidate count, mode, expected status,
+observed status, first divergence and measured costs. Publish aggregates
+and sanitized minimal failures. Never put raw private prompts in CI logs.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Measure</th>
+<th>Definition</th>
+<th>Release gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Replay coverage</td>
+<td>Complete portable replays divided by all required positive fixtures</td>
+<td>100% for the declared supported matrix</td>
+</tr>
+<tr>
+<td>Byte agreement</td>
+<td>Exact context and requested response bytes divided by all required replays</td>
+<td>100%, including cross-platform transfer</td>
+</tr>
+<tr>
+<td>Independent rebuild</td>
+<td>Exact values, manifests, selected IDs and bytes divided by all supported rebuilds</td>
+<td>100% for deterministic fixtures in the pinned environment</td>
+</tr>
+<tr>
+<td>Stale reuse</td>
+<td>Current reads that served an obsolete result after a known change</td>
+<td>Zero</td>
+</tr>
+<tr>
+<td>Invalidation recall</td>
+<td>Required invalidations observed divided by independently expected invalidations</td>
+<td>100% for declared, observable dependencies</td>
+</tr>
+<tr>
+<td>Unnecessary work</td>
+<td>Executed callbacks outside the reference affected set</td>
+<td>Zero in explicit cutoff and disconnected-component fixtures</td>
+</tr>
+<tr>
+<td>Negative controls</td>
+<td>Correct rejections divided by expected rejections</td>
+<td>100%, including wrong scope and missing producer versions</td>
+</tr>
+<tr>
+<td>Isolation</td>
+<td>Live calls, tool executions and source-state writes during offline replay</td>
+<td>Zero</td>
+</tr>
+<tr>
+<td>Atomicity</td>
+<td>Torn generations, links or receipts after failure injection</td>
+<td>Zero</td>
+</tr>
+</tbody>
+</table></div><p>A zero denominator is untested. Do not round a failure to 100%.
+Report coverage by operation. A recorded model response never counts
+as independently generated. Compare normalized JSON separately from
+wire bytes. Preserve an exact byte test for each declared boundary.</p>
+<h2 id="10-implementation-sequence">10. Implementation sequence</h2>
+<p>Use small pull requests. Keep the new writers opt-in until the format,
+recovery tests and migration guide are ready. Each row gives the minimum
+evidence required for the next step.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>PR</th>
+<th>Depends on</th>
+<th>Deliverable</th>
+<th>Exit check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01. Baseline</td>
+<td>0.2.0 binaries</td>
+<td>Add a separate test driver under <code>benchmarks/reproducibility/</code>. Freeze B1–B3, source logs, expected reads, engine versions and the clean reference.</td>
+<td>Detect the stale 200 in B1. Reject a deliberately faulty reference using a hand-computed fixture. Preserve B2 and B3.</td>
+</tr>
+<tr>
+<td>02. Identity</td>
+<td>01</td>
+<td>Add pure record types and canonical encoding in <code>crates/core</code>. Write an independent reader for the portable test vectors.</td>
+<td>E04 vectors agree across readers. Reject malformed inputs. Existing IDs and stored bytes stay stable.</td>
+</tr>
+<tr>
+<td>03. Strict store</td>
+<td>02</td>
+<td>Add the strict envelope, revision mappings, immutable objects and atomic write path in <code>crates/store</code>. Include read-only inspection and explicit conversion to a new file.</td>
+<td>E09 and E10 pass for the first store fixture, including rollback, aborted writes and refusal by 0.2.0.</td>
+</tr>
+<tr>
+<td>04. Local derivations</td>
+<td>03</td>
+<td>Connect the registry, guards, dynamic reads and records in <code>runtime/src/local</code> and <code>py-bridge</code>. Cover eager reads first. Apply the same checks to batch, lazy and sparse reads before enabling strict mode.</td>
+<td>E01–E03 pass. Direct, nested and indexed reads block an obsolete callback. A changed branch keeps the correct evidence.</td>
+</tr>
+<tr>
+<td>05. Local lock</td>
+<td>04</td>
+<td>Add a local capture path in <code>elench-runtime</code>, immutable export in <code>elench-store</code> and the first CLI commands. Rebuild a formula from inputs in a new store.</td>
+<td>Complete the 200 → 300 → historical 200 scenario. Remove the original database from the replay environment. Verify the old and new locks independently.</td>
+</tr>
+<tr>
+<td>06. Selection and rendering</td>
+<td>05</td>
+<td>Add an optional trace to <code>elench-solver</code>. Capture candidates, budget decisions and renderer bytes in both engines. Add the decision and full rebuild paths.</td>
+<td>E05 passes. Compare trace on and off. Default selected IDs, order, scores and rendered bytes must agree.</td>
+</tr>
+<tr>
+<td>07. Receipts and rules</td>
+<td>06</td>
+<td>Add observation adapters and receipt storage. Instrument <code>runtime/src/engine/run.rs</code> and <code>evolve.rs</code>. Implement recorded execution for all supported oracles.</td>
+<td>E06–E08 pass offline. Show one accurate replay of an incorrect decision and one rejected rule edit.</td>
+</tr>
+<tr>
+<td>08. Interfaces and inspection</td>
+<td>05–07</td>
+<td>Finish CLI, Python and both MCP interfaces. Implement diff, explanation, current checks, redaction, errors and scope negotiation through the same Rust APIs.</td>
+<td>Re-run E04, E09 and E10 across interfaces. Verify equal reports and explicit rejection of unsupported requests.</td>
+</tr>
+<tr>
+<td>09. Release candidate</td>
+<td>08</td>
+<td>Run the held-out matrix and E11. Publish a compatibility table, performance report, worked examples, migration and rollback guide.</td>
+<td>Meet section 9. Record budget decisions. Rehearse an upgrade and recovery using packaged binaries and wheels.</td>
+</tr>
+</tbody>
+</table></div><h3 id="first-end-to-end-review-after-pr-05">First end-to-end review after PR 05</h3>
+<p>Use one order, one unrelated calculation and two versions of the total.
+Start with a formula that can be rebuilt without Python. Repeat the read
+guard test with a versioned Python callback. Keep both artifacts available
+in a trusted registry for the callback rebuild.</p>
+<ol>
+<li>Save a full lock A at 200. Verify it against its expected ID.</li>
+<li>For the callback, open the store with the changed definition. Check
+that the first point read and context request both fail before
+synchronization. For the formula, replace the stored definition in
+one transaction. No reader may see the new formula with a clean 200.</li>
+<li>Synchronize the callback registry once in its test. In both tests,
+refresh and save B at 300. Check that the unrelated
+calculation did not run. Compare A and B. The first change is the
+definition. The source price did not change.</li>
+<li>Copy only A to a clean directory. Replay 200. Rebuild with the old
+evaluator or approved artifact and obtain 200 independently. Remove
+the old callback artifact and require an unsupported callback rebuild.
+Replay must still succeed.</li>
+<li>Check A against the current store. Require a definition mismatch.
+Check B against the same store. Require a match. Confirm the head
+stayed at B throughout the checks.</li>
+<li>Delete one required output blob from a copy of A. Verify and replay
+must fail. No attempt may read the original database as a fallback.</li>
+</ol>
+<p>Stop before model integration if this review fails. Keep the fixture
+as a release test for all later changes.</p>
+<h2 id="11-continuous-verification-and-release-report">11. Continuous verification and release report</h2>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Schedule</th>
+<th>Checks</th>
+<th>Artifacts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Each pull request</td>
+<td>Workspace gate, affected Python and benchmark suites, B1–B3, fixed E01–E06 and E09–E10 cases, one seed per E03 shape</td>
+<td>Test counts, golden differences and smallest failing log</td>
+</tr>
+<tr>
+<td>Nightly</td>
+<td>All fixed seeds, E04 platform exchanges, E05 solver enumeration, offline E06–E10 and 10K cost checks</td>
+<td>Producer and consumer matrix, divergence reports and time series</td>
+</tr>
+<tr>
+<td>Release candidate</td>
+<td>Pinned packages, all mandatory cases including held-out inputs, E11 at all sizes, migration and interruption rehearsal</td>
+<td>Versioned results, checksums, hardware details, coverage and explicit exclusions</td>
+</tr>
+<tr>
+<td>Separate authorized study</td>
+<td>E12 only</td>
+<td>Aggregate drift and cost. Keep private recordings out of published artifacts.</td>
+</tr>
+</tbody>
+</table></div><p>Pin the generator, reference implementation and fixture manifest in the
+repository. Build packages once per target and record their digests.
+Run producers and consumers in separate jobs. Transfer only the bundle,
+expected lock ID and test metadata. Give a rebuild job its own approved
+registry. Deny network access in replay jobs. Make the original store,
+API cache, credentials and producer working directory inaccessible.
+For a full rebuild, prevent the evaluator from reading expected outputs.
+Give only the comparison process access to them.</p>
+<p>The proposed driver accepts an explicit fixture, mode and seed. Save the
+exact invocation with the results. The following commands describe the
+future interface.</p>
+<div class="sample"><div class="caption">text<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>python -m benchmarks.reproducibility run --case B1 --mode baseline --out runs/baseline
+python -m benchmarks.reproducibility run --case E03 --seed 17 --mode all --out runs/history
+python -m benchmarks.reproducibility compare --run runs/history --reference clean
+python -m benchmarks.reproducibility minimize --run runs/history --failure first
+</code></pre></div><p>Each run writes a configuration file, a JSON Lines file of individual
+results and a summary by operation. Save a minimized input log for a
+failure. Repeat the minimized case twice in fresh processes. Keep a
+failure that disappears on retry in the original results. Record the
+observed frequency and schedule it for investigation.</p>
+<h3 id="release-decision">Release decision</h3>
+<p>Block release on any stale verified read, silent fallback, incorrect
+success status, unexplained byte difference in the supported matrix,
+unintended external action or loss of historical data. Mark a missing
+required platform as untested. A smaller support matrix requires an
+explicit scope decision and a new run against that matrix.</p>
+<p>The release report must state which producers support only inspection,
+which support exact playback and which support an independent rebuild.
+Include a successful historical replay with a failed current check, a
+missing-edge counterexample and cost per retained lock. These examples
+define what users can safely infer from a successful command.</p>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/plans/v0.3.0.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="offline-replay.html"><small>← Previous</small>Offline replay</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h3" href="#strict-local-development-build">Strict local development build</a><a class="h3" href="#pr-05-local-lock">PR 05 local lock</a><a class="h3" href="#pr-06-selection-and-rendering">PR 06 selection and rendering</a><a class="h3" href="#pr-065-scalable-selection-locks">PR 06.5 scalable selection locks</a><a class="h3" href="#pr-07-offline-model-and-tool-replay">PR 07 offline model and tool replay</a><a class="h2" href="#1-release-decision">1. Release decision</a><a class="h3" href="#connection-to-the-original-design">Connection to the original design</a><a class="h2" href="#2-baseline-and-failure-cases">2. Baseline and failure cases</a><a class="h3" href="#reproduce-b1-with-elench-py-020">Reproduce B1 with elench-py 0.2.0</a><a class="h3" href="#existing-implementation-to-reuse">Existing implementation to reuse</a><a class="h2" href="#3-define-what-each-check-proves">3. Define what each check proves</a><a class="h2" href="#4-identify-a-computation-independently-of-its-value">4. Identify a computation independently of its value</a><a class="h3" href="#records">Records</a><a class="h3" href="#canonical-bytes">Canonical bytes</a><a class="h3" href="#registration-policy">Registration policy</a><a class="h2" href="#5-invalidation-reuse-and-rollback">5. Invalidation, reuse and rollback</a><a class="h2" href="#6-the-portable-contextlock-format">6. The portable context.lock format</a><a class="h3" href="#separate-selection-from-execution">Separate selection from execution</a><a class="h3" href="#capture-the-actual-decision">Capture the actual decision</a><a class="h3" href="#record-external-observations">Record external observations</a><a class="h2" href="#7-persistence-and-interfaces">7. Persistence and interfaces</a><a class="h3" href="#storage-and-compatibility">Storage and compatibility</a><a class="h3" href="#trust-and-data-handling">Trust and data handling</a><a class="h3" href="#proposed-api-surface">Proposed API surface</a><a class="h2" href="#8-experiments-and-independent-checks">8. Experiments and independent checks</a><a class="h3" href="#protocol">Protocol</a><a class="h3" href="#e01-code-updates-and-hidden-inputs">E01. Code updates and hidden inputs</a><a class="h3" href="#e02-branches-absence-and-equal-values">E02. Branches, absence and equal values</a><a class="h3" href="#e03-history-and-differential-testing">E03. History and differential testing</a><a class="h3" href="#e04-canonical-bytes-across-processes-and-platforms">E04. Canonical bytes across processes and platforms</a><a class="h3" href="#e05-selection-ties-and-rendering">E05. Selection, ties and rendering</a><a class="h3" href="#e06-offline-model-and-tool-replay">E06. Offline model and tool replay</a><a class="h3" href="#e07-dune-and-the-missing-edge-control">E07. DUNE and the missing-edge control</a><a class="h3" href="#e08-race-and-rule-history">E08. RACE and rule history</a><a class="h3" href="#e09-damage-privacy-and-interruptions">E09. Damage, privacy and interruptions</a><a class="h3" href="#e10-migration-and-interoperability">E10. Migration and interoperability</a><a class="h3" href="#e11-cost-at-10k-100k-and-1m-nodes">E11. Cost at 10K, 100K and 1M nodes</a><a class="h3" href="#e12-optional-live-drift-study">E12. Optional live drift study</a><a class="h2" href="#9-metrics-and-release-gates">9. Metrics and release gates</a><a class="h2" href="#10-implementation-sequence">10. Implementation sequence</a><a class="h3" href="#first-end-to-end-review-after-pr-05">First end-to-end review after PR 05</a><a class="h2" href="#11-continuous-verification-and-release-report">11. Continuous verification and release report</a><a class="h3" href="#release-decision">Release decision</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

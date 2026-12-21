@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Build from source · Elench</title>
 <meta name="description" content="Build from source Use Rust 1.90 or later, a C++ compiler and libclang for the SAT solver.
-For a published package, see [Getting started](getting-started.md).">
+For a published package, see [Getting started](getting-started.md). For development features on main, sta">
 <meta name="color-scheme" content="light dark">
 <script>
 try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
@@ -20,8 +20,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-  <a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>
-  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.2.0">v0.2.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -48,6 +47,12 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <a href="performance.html">Performance</a>
     <a href="limitations.html">Troubleshooting</a>
     <a href="development.html" aria-current="page">Development</a>
+    <h2>Development preview</h2>
+    <a href="reproducible.html">Reproducible calculations</a>
+    <a href="context-lock.html">Portable context.lock</a>
+    <a href="offline-replay.html">Offline replay</a>
+    <h2>Roadmap</h2>
+    <a href="plans-v0.3.0.html">v0.3.0 plan</a>
     <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
   </nav>
   <main id="content">
@@ -55,6 +60,9 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <article><h1 id="build-from-source">Build from source</h1>
 <p>Use Rust 1.90 or later, a C++ compiler and libclang for the SAT solver.
 For a published package, see <a href="getting-started.html">Getting started</a>.</p>
+<p>For development features on <code>main</code>, start with
+<a href="reproducible.html">reproducible calculations</a> and
+<a href="offline-replay.html">offline replay</a>.</p>
 <h2 id="workspace">Workspace</h2>
 <div class="sample"><div class="caption">text<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>elench/
 ├── Cargo.toml        # workspace root
@@ -63,6 +71,7 @@ For a published package, see <a href="getting-started.html">Getting started</a>.
     ├── solver/       # elench-solver   context.lock from Weighted MaxSAT
     ├── store/        # elench-store    generations and API cache
     ├── runtime/      # elench-runtime  async orchestration, oracle clients
+    ├── cli/          # elench-cli      portable local locks
     ├── py-bridge/    # elench-py       PyO3 binding for eval scripts
     └── mcp/          # elench-mcp      MCP server for agents
 </code></pre></div><div class="table" tabindex="0"><table><thead>
@@ -87,6 +96,10 @@ For a published package, see <a href="getting-started.html">Getting started</a>.
 <tr>
 <td><code>elench-runtime</code></td>
 <td><code>tokio</code>, <code>reqwest</code>, <code>governor</code>, <code>futures</code></td>
+</tr>
+<tr>
+<td><code>elench-cli</code></td>
+<td><code>elench-runtime</code>, <code>elench-store</code>, <code>serde_json</code></td>
 </tr>
 <tr>
 <td><code>elench-py</code></td>
@@ -139,7 +152,7 @@ Changes are recorded in <a href="https://github.com/esshka/elench/blob/main/CHAN
 </article>
     <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/development.md">View Markdown ↗</a></div>
     <nav class="pager" aria-label="Page navigation">
-<a href="limitations.html"><small>← Previous</small>Troubleshooting</a>    </nav>
+<a href="limitations.html"><small>← Previous</small>Troubleshooting</a><a class="next" href="reproducible.html"><small>Next →</small>Reproducible calculations</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
 <a class="h2" href="#workspace">Workspace</a><a class="h2" href="#python-development">Python development</a><a class="h2" href="#documentation">Documentation</a><a class="h2" href="#contributing">Contributing</a><a class="h2" href="#license">License</a>  </nav></aside>

@@ -52,13 +52,24 @@ impl Sender {
     /// The text of the response body, or an error for a status that is not 2xx.
     pub(crate) async fn post_json(&self, url: &str, body: &Value) -> Result<String, OracleError> {
         let _permit = self.permits.acquire().await.map_err(http_error)?;
+        let trace = crate::replay::http_request(url, body);
         let mut attempt = 0;
         let mut timeouts = 0;
         loop {
             self.limiter.until_ready().await;
             let failure = match self.try_post(url, body).await {
-                Ok(text) => return Ok(text),
-                Err(failure) => failure,
+                Ok(text) => {
+                    if let Some(log) = &trace {
+                        log(attempt, Ok(text.clone()));
+                    }
+                    return Ok(text);
+                }
+                Err(failure) => {
+                    if let Some(log) = &trace {
+                        log(attempt, Err(failure.clone().into()));
+                    }
+                    failure
+                }
             };
             let again = match &failure {
                 Failure::Status { status, .. } => RETRY_STATUS.contains(status),
@@ -105,6 +116,7 @@ impl Sender {
 }
 
 /// Why one try of a request gave no body.
+#[derive(Clone)]
 enum Failure {
     Status {
         status: u16,
@@ -303,9 +315,22 @@ mod tests {
         let sender =
             Sender::new("key".into(), NonZeroU32::MAX, 1, 1, Duration::from_secs(2)).unwrap();
         let started = std::time::Instant::now();
-        let result = sender
-            .post_json("http://127.0.0.1:9/x", &serde_json::json!({}))
+        let trace = crate::replay::Recorder::new("retry");
+        let result = trace
+            .call(
+                crate::replay::Role::System1,
+                "post",
+                "test-1",
+                vec![],
+                sender.post_json("http://127.0.0.1:9/x", &serde_json::json!({})),
+            )
             .await;
+        let tape = trace.finish().unwrap();
+        let attempts = &tape.events()[0].attempts;
+        assert_eq!(attempts.len(), 2);
+        assert_eq!((attempts[0].retry, attempts[1].retry), (0, 1));
+        assert_eq!(attempts[0].request_index, attempts[1].request_index);
+        assert!(attempts.iter().all(|a| a.response.is_err()));
         assert!(matches!(result, Err(OracleError::Http(_))));
         // One retry: one wait of 0.5 s or more.
         assert!(started.elapsed() >= Duration::from_millis(500));

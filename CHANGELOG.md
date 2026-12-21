@@ -9,6 +9,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **FORMAT** **runtime**: Record resolved model, embedding, runner and tool calls in private observation packages and replay them offline. Existing locks, caches and stores stay valid.
 - **FORMAT** **runtime**: Use `SelectionArchive` or `lock save --trace` to share unchanged pages between strict selections and export standalone packages. Use the current reader for archived traces. Existing locks stay valid.
 - **store**: Write immutable selection pages and their manifest in one archive transaction.
 - **FORMAT** **runtime**: Use `capture_decision`, `save_decision` or `lock create --trace --scope decision` for a smaller package without build records. Use the new reader. Full packages stay valid.

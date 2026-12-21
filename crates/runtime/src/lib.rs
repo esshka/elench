@@ -9,6 +9,7 @@ mod llm;
 pub mod local;
 pub mod mock;
 mod oracle;
+pub mod replay;
 pub mod report;
 mod retrieval;
 mod runner;

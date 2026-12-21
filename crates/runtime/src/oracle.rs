@@ -4,7 +4,7 @@ use elench_core::NodeId;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-#[derive(Debug, Error)]
+#[derive(Clone, Debug, Error, PartialEq, Eq, Serialize, Deserialize)]
 pub enum OracleError {
     #[error("model `{0}` is an alias that can move: use a versioned model id")]
     UnpinnedModel(String),

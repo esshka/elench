@@ -403,15 +403,6 @@ impl LocalEngine {
             return Err(LocalError::Invalid("strict mode required"));
         }
         let trace = self.trace_context()?;
-        if trace
-            .render
-            .bytes
-            .len()
-            .saturating_add(trace.graph.nodes.len().saturating_mul(64))
-            > bundle::MAX_BYTES
-        {
-            return Err(LIMIT);
-        }
         let proof = compact::Compact::capture(self, &trace)?;
         crate::selection::save_local(path.as_ref(), &trace, &proof)
     }

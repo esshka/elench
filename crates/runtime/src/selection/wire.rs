@@ -12,6 +12,7 @@ use elench_store::bundle;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
+mod pack;
 const COMPACT: &str = "elench.selection.compact.v1";
 const FORMAT: &str = "elench.selection.v1";
 const LIMIT: LocalError = LocalError::Invalid("selection exceeds portable limits");
@@ -59,8 +60,7 @@ fn describe(selection: &Selection, raw: &[u8]) -> Body {
 }
 
 pub(crate) fn save_local(path: &Path, selection: &Selection, proof: &Compact) -> Result<String> {
-    let raw = postcard::to_stdvec(&(selection, proof)).map_err(|_| INVALID)?;
-    publish(path, selection, &raw, COMPACT)
+    pack::save(path, selection, proof)
 }
 
 fn publish(path: &Path, selection: &Selection, raw: &[u8], format: &str) -> Result<String> {
@@ -152,15 +152,25 @@ impl Bundle {
 /// Check the inventory, canonical bytes, graph constraints, choice
 /// transitions and render. No executable from the package is loaded.
 pub fn open(path: impl AsRef<Path>, expected: Option<&str>) -> Result<Bundle> {
-    let (mut reader, bytes) = bundle::Reader::open(path.as_ref())?;
+    let path = path.as_ref();
+    let bytes = pack::manifest(path)?;
     let manifest: Manifest = serde_json::from_slice(&bytes)?;
     let body = &manifest.body;
     if serde_json::to_vec(&manifest)? != bytes
-        || !matches!(body.format.as_str(), FORMAT | COMPACT)
+        || !matches!(body.format.as_str(), FORMAT | COMPACT | pack::FORMAT)
         || body.identity()? != manifest.id
         || expected.is_some_and(|s| s != manifest.id)
-        || body.chunks.len() > bundle::MAX_BYTES / CHUNK
     {
+        return Err(INVALID);
+    }
+    if body.format == pack::FORMAT {
+        return pack::open(path, manifest);
+    }
+    if body.chunks.len() > bundle::MAX_BYTES / CHUNK {
+        return Err(LIMIT);
+    }
+    let (mut reader, second) = bundle::Reader::open(path)?;
+    if bytes != second {
         return Err(INVALID);
     }
     let inventory: BTreeMap<_, _> = body.chunks.iter().cloned().collect();

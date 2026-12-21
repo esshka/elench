@@ -10,6 +10,7 @@ description = "The Elench memory engine: ingest, lazy recompute, context lock, r
 
 [dependencies]
 blake3.workspace = true
+lz4_flex.workspace = true
 elench-core.workspace = true
 elench-solver.workspace = true
 elench-store.workspace = true

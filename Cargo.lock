@@ -357,6 +357,7 @@ dependencies = [
  "elench-store",
  "futures",
  "governor",
+ "lz4_flex",
  "postcard",
  "reqwest",
  "serde",

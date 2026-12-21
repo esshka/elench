@@ -374,3 +374,47 @@ outside the timed region. Use `--resume` with the same binaries and
 unchanged fixtures after an interrupted selection series. Completed
 trials are checked before the next trial. A timeout or a failed check
 blocks the report.
+
+## PR 07 offline model and tool replay
+
+See the [report](results-pr07.md) and the [Rust guide](../../crates/runtime/OFFLINE.md).
+Use the same release builds and strict cases as for PR 06.5.
+Use the four revisions in the report with the worker names
+`base`, `observe`, `task` and `rules`. Put the binaries under
+`target/p7`. The output for each strict suite goes in
+`benchmarks/runs/p7-cases-STAGE/{code,closure}`. For the three builds
+after the baseline, also copy the current `replay_scale.rs` into
+the checkout's runtime examples. Build that example in release mode
+and save the binary as `target/p7/STAGE-calls`. Build each revision
+with a separate target or force a full rebuild of changed sources.
+
+Use the two release builds of `replay_dune` from the task and rules
+stages. Pass `benchmarks/reproducibility/agent-edges.json` as the
+first argument. Supply `benchmarks/drm_gen.jsonl` on standard input.
+Save the two outputs in `target/p7/dune.jsonl` and
+`target/p7/dune-final.jsonl`, respectively. The edge fixture contains
+only the scenario IDs and ordered input labels from the
+`elench-agent-manifest` rows of the prior generated run.
+No provider key or paid cache is needed.
+
+Run the following commands in order. Use the same strict scale files
+as in PR 06.5 or leave the three files absent for a new setup.
+Do not run compilations in parallel with timing measurements.
+
+```bash
+cargo test -p elench-runtime e08_ -- --nocapture >target/p7/e08.log
+cargo test --release -p elench-runtime -- e06_ e07_ e08_ engine::tests::selection --nocapture >target/p7/release.log
+python3 -m benchmarks.reproducibility.portable target/p7 benchmarks/runs/p7-portable --receipts
+python3 -m benchmarks.reproducibility.portable_control target/p7 benchmarks/runs/p7-control --receipts
+python3 -m benchmarks.reproducibility.scalable target/p7 benchmarks/runs/p7-selection --receipts
+python3 -m benchmarks.reproducibility.receipts target/p7 benchmarks/runs/p7-calls
+python3 -m benchmarks.reproducibility.receipts target/p7 benchmarks/runs/p7-calls --paired
+python3 -m benchmarks.reproducibility.receipts target/p7 benchmarks/runs/p7-calls --memory
+python3 -m benchmarks.reproducibility.receipt_report benchmarks/runs target/p7 target/p7/results.json
+```
+
+To test offline isolation on macOS, run the compiled runtime test
+executable under `sandbox-exec -p '(version 1)(allow default)(deny network*)'`
+with the filters `e06_ e07_ e08_`. Use the same restriction for the
+DUNE worker and for the two processes in the Rust guide. The workspace
+tests that operate a local HTTP server run separately.

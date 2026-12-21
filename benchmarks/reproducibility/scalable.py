@@ -10,7 +10,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from .portable import SCALABLE, SIZES, local_scale
+from .portable import RECEIPTS, SCALABLE, SIZES, local_scale
 from .selection import LIMIT, MODES, measure
 
 
@@ -94,7 +94,7 @@ def check(sample, n, stage):
                 raise ValueError("offline mismatch")
 
 
-def repeat_controls(root, out):
+def repeat_controls(root, out, last="archive"):
     path = out / "paired.json"
     if path.exists():
         raise FileExistsError(path)
@@ -121,14 +121,16 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--paired", action="store_true")
+    parser.add_argument("--receipts", action="store_true")
     args = parser.parse_args()
     root = args.workers.resolve(strict=True)
-    workers = {s: root / (s + "-select") for s in SCALABLE}
+    stages = RECEIPTS if args.receipts else SCALABLE
+    workers = {s: root / (s + "-select") for s in stages}
     hashes = {s: hashlib.sha256(p.read_bytes()).hexdigest() for s, p in workers.items()}
     os.environ["ELENCH_SCALE_STRICT"] = "1"
     local_scale.PROBE = root / "base"
     if args.paired:
-        repeat_controls(root, args.out)
+        repeat_controls(root, args.out, stages[-1])
         return
     args.out.mkdir(parents=True, exist_ok=args.resume)
     path = args.out / "scalable.json"
@@ -141,16 +143,17 @@ def main():
         source = root / f"{n}.redb"
         if not source.exists():
             local_scale.worker(source, n, "setup", "--atomic")
-        group = data["series"].setdefault(str(n), {s: [] for s in SCALABLE})
+        group = data["series"].setdefault(str(n), {s: [] for s in stages})
         for i in range(5):
-            for stage in SCALABLE[i:] + SCALABLE[:i]:
+            for stage in stages[i:] + stages[:i]:
+                workload = "archive" if args.receipts else stage
                 trials = group[stage]
                 if len(trials) > i:
-                    check(trials[i], n, stage)
+                    check(trials[i], n, workload)
                     continue
                 worker = workers[stage]
                 sample = {}
-                for mode in (*MODES, *modes(n, stage)):
+                for mode in (*MODES, *modes(n, workload)):
                     print(n, i + 1, stage, mode, flush=True)
                     if mode in MODES:
                         sample[mode] = measure(worker, source, n, mode)
@@ -160,7 +163,7 @@ def main():
                 pending = path.with_suffix(".tmp")
                 pending.write_text(json.dumps(data, sort_keys=True) + "\n")
                 pending.replace(path)
-                check(sample, n, stage)
+                check(sample, n, workload)
 
 
 if __name__ == "__main__":

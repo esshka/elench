@@ -7,7 +7,7 @@ import re
 from statistics import median
 
 from .performance_report import METRICS, SIZES, collect
-from .portable import SCALABLE
+from .portable import RECEIPTS, SCALABLE
 from .portable_report import EXTRA, PORTABLE, row, validate_performance
 from .scalable import LIMIT, MODES, check
 from .selection_report import labeled
@@ -23,28 +23,28 @@ def profile(path):
     }
 
 
-def validate(data):
+def validate(data, stages=SCALABLE):
     if set(data["series"]) != set(SIZES) or data["limit_s"] != LIMIT:
         raise ValueError("wrong sizes or time limit")
     hashes = data["sha256"]
-    if set(hashes) != set(SCALABLE) or len(set(hashes.values())) != len(SCALABLE):
+    if set(hashes) != set(stages) or len(set(hashes.values())) != len(stages):
         raise ValueError("missing or duplicate binary")
     for n, group in data["series"].items():
-        if set(group) != set(SCALABLE):
+        if set(group) != set(stages):
             raise ValueError("incomplete stage matrix")
         outputs = {}
         for stage, trials in group.items():
             if len(trials) != 5:
                 raise ValueError("incomplete trials")
             for trial in trials:
-                check(trial, int(n), stage)
+                check(trial, int(n), "archive" if stages == RECEIPTS else stage)
                 outputs.setdefault("normal", set()).add(
                     (trial["off"]["bytes"], trial["off"]["digest"])
                 )
                 for mode in ("export", "thin", "archive"):
                     if mode in trial:
                         sample = trial[mode]
-                        key = stage if stage in ("base", "compact") else mode
+                        key = stage if stages == SCALABLE and stage in ("base", "compact") else mode
                         values = (sample["save"]["id"], sample["bytes"])
                         outputs.setdefault(key, set()).add(values)
         if any(len(items) != 1 for items in outputs.values()):
@@ -74,9 +74,10 @@ def report(runs, logs):
     return data
 
 
-def heading(label):
-    print(f"| {label} | PR 06 | A | B | C | D | E |")
-    print("| --- |" + " ---: |" * 6)
+def heading(label, stages):
+    base = "PR 06.5" if stages == RECEIPTS else "PR 06"
+    print("| " + label + " | " + base + " | " + " | ".join("ABCDE"[: len(stages) - 1]) + " |")
+    print("| --- |" + " ---: |" * len(stages))
 
 
 def samples(trial):
@@ -120,28 +121,28 @@ def samples(trial):
         yield "Edited full rebuild, ms", archive["full"]["rebuild_ms"]
 
 
-def tables(data):
+def tables(data, stages=SCALABLE):
     for n, label in zip(SIZES, ("10K", "100K", "1M"), strict=True):
         print(f"### {label} application nodes\n")
-        heading("All current nodes")
+        heading("All current nodes", stages)
         summary = {}
-        for s in SCALABLE:
+        for s in stages:
             for trial in data["scalable"]["series"][n][s]:
                 for key, value in samples(trial):
                     summary.setdefault(key, {}).setdefault(s, []).append(value)
         for key, group in summary.items():
-            row(key, [median(group[s]) if s in group else None for s in SCALABLE])
+            row(key, [median(group[s]) if s in group else None for s in stages])
         print()
-        heading("Strict store")
+        heading("Strict store", stages)
         for group, metrics in METRICS.items():
             for metric, desc in metrics.items():
-                values = [median(data["series"][s][group][n][metric]) for s in SCALABLE]
+                values = [median(data["series"][s][group][n][metric]) for s in stages]
                 row(desc + (", ms" if metric.endswith("_ms") else ", MiB"), values)
         print()
-        heading("Explicit selection of 10 bills")
+        heading("Explicit selection of 10 bills", stages)
         series = data["portable"]["series"][n]
         for metric, desc in {**PORTABLE, **EXTRA}.items():
-            row(desc, [median(t[metric] for t in series[s]) for s in SCALABLE])
+            row(desc, [median(t[metric] for t in series[s]) for s in stages])
         print()
 
 

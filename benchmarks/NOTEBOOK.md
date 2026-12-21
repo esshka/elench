@@ -4672,3 +4672,57 @@ made before the run, as a check of the keys.
 Cost: 292 LLM calls made ($0.019), 19 more in the check of the keys ($0.001),
 and 3992 engine calls. The benchmark does not give the cost of the Jev and
 System 2 calls of the engine.
+
+### The full run with real models (2026-12-21)
+
+```bash
+$PY -I benchmarks/drm_gen_run.py --provider alibaba --workers 12 --run read-log-full --agent-max-tokens 8192 \
+  --modes elench,elench-missing-edge,elench-read-all,elench-read-log,elench-read-log-missing-edge
+```
+
+All 168 scenarios, 17 minutes with 12 workers.
+
+| Mode | Last conclusion, 108 scenarios with a changed answer | Stale conclusion in context | Sources of a conclusion | Rebuild calls | Of these, with no use | `control` correct |
+| --- | --- | --- | --- | --- | --- | --- |
+| `elench` | 108 of 108 | 0 | 2.0 | 312 | 24 | 36 of 36 |
+| `elench-missing-edge` | 28 of 108 | 108 | 1.4 | 0 | 0 | - |
+| `elench-read-all` (2 error rows) | 105 of 106 | 0 | 45.8 | 414 | 132 | 36 of 36 |
+| `elench-read-log` | 106 of 108 | 6 | 15.9 | 401 | 127 | 35 of 36 |
+| `elench-read-log-missing-edge` | 106 of 108 | 6 | 15.6 | 274 | 0 | - |
+
+**The rules that were written before the run:**
+
+1. True. `elench-read-log-missing-edge` minus `elench-missing-edge`: 78
+   higher, 0 lower, mean 0.722, 95 % interval 0.637 to 0.807.
+2. True, with a small margin. `elench-read-log` minus `elench`: 0 higher, 2
+   lower, mean -0.018. The lower end of the interval is -0.044, and the limit
+   is -0.05.
+3. True. 401 rebuild calls against 312: 1.29 times.
+
+The rules did not include the `control` scenarios. There, the log made one
+correct conclusion wrong (see below). The pilot did not show this.
+
+**The search did not find the source in 6 scenarios** (`gen-023`, `032`,
+`085`, `109`, `139`, `144`). All six kept a stale conclusion of the chain in
+the context, and two gave a wrong answer. In each one, the best place of the
+fact in the queries is 11 or 12, and the limit is 10. The queries do not name
+the user ("bus tickets", "kitchen repair"). Thus the facts and conclusions
+about three other persons with the same subject come first. A limit of 15 finds
+all six. This number comes from the failures, so it needs a test on other data.
+
+**A rebuild made a correct conclusion wrong** (`gen-092`, `control`). The
+conclusion is about the gym contract of the user. The task also read the price
+of a yoga class. That price changed, and System 2 added the yoga class to the
+sum: 1404 euros, not 900. The engine knew that the old conclusion did not cite
+the yoga class, but it did not tell System 2. This is 1 of the 35 `control`
+scenarios with a rebuild.
+
+**A correct rebuild left the context** (`gen-101`, `elench-read-all`). System 2
+wrote the conclusion with its full calculation. The longer text had a lower
+place in the search, and the context has five places.
+
+- The 2 error rows of `elench-read-all` (`gen-081`, `gen-144`): the answer of
+  the agent did not stop before the limit of 8192 tokens.
+
+Cost: 2214 LLM calls made ($0.16) and 16,010 engine calls. The benchmark does
+not give the cost of the Jev and System 2 calls of the engine.

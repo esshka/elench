@@ -9,6 +9,7 @@ readme.workspace = true
 description = "Selects the context.lock of the Elench memory engine with Weighted MaxSAT"
 
 [dependencies]
+serde.workspace = true
 elench-core.workspace = true
 rustsat.workspace = true
 rustsat-cadical.workspace = true

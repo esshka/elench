@@ -3,6 +3,8 @@
 
 mod budget;
 mod search;
+mod trace;
+pub use trace::{DecisionTrace, Disposition, StageEvent, WeightedCandidate, solve_traced};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Display;
@@ -61,6 +63,33 @@ pub fn solve(
     weights: &BTreeMap<NodeId, f64>,
     budget: Option<TokenBudget<'_>>,
 ) -> Result<ContextLock, SolveError> {
+    solve_inner(graph, generation, weights, budget, None)
+}
+
+fn incident(
+    graph: &EvidenceGraph,
+    candidates: &BTreeMap<NodeId, Candidate>,
+) -> Result<BTreeSet<(NodeId, NodeId, EdgeKind)>, SolveError> {
+    // Only the edges of the candidates: the cost of a solve must not grow with the graph.
+    let mut edges = BTreeSet::new();
+    for &id in candidates.keys() {
+        edges.extend(
+            graph
+                .edges_of(id)
+                .map_err(|_| SolveError::UnknownNode(id))?,
+        );
+    }
+
+    Ok(edges)
+}
+
+fn solve_inner(
+    graph: &EvidenceGraph,
+    generation: u64,
+    weights: &BTreeMap<NodeId, f64>,
+    budget: Option<TokenBudget<'_>>,
+    mut trace: Option<&mut DecisionTrace>,
+) -> Result<ContextLock, SolveError> {
     let candidates = candidates(graph, weights)?;
     if let Some(budget) = budget
         && let Some(&id) = candidates.keys().find(|id| !budget.costs.contains_key(id))
@@ -75,16 +104,7 @@ pub fn solve(
         });
     }
     let lits: BTreeMap<NodeId, Lit> = candidates.keys().copied().zip(0..).map(lit).collect();
-    // Only the edges of the candidates: the cost of a solve must not grow with the graph.
-    let mut edges = BTreeSet::new();
-    for &id in candidates.keys() {
-        edges.extend(
-            graph
-                .edges_of(id)
-                .map_err(|_| SolveError::UnknownNode(id))?,
-        );
-    }
-
+    let edges = incident(graph, &candidates)?;
     let mut solver = CaDiCaL::default();
     // A candidate that is in no clause must have a value in the solution too.
     backend(solver.reserve(Var::new(count - 1)))?;
@@ -111,7 +131,7 @@ pub fn solve(
         .map(|(id, candidate)| (lits[id], candidate.weight))
         .collect();
     let mut vars = BasicVarManager::from_next_free(Var::new(count));
-    search::maximize(&mut solver, &mut vars, soft)?;
+    let assumptions = search::maximize(&mut solver, &mut vars, soft)?;
 
     let mut active = BTreeSet::new();
     for (&id, &lit) in &lits {
@@ -124,9 +144,29 @@ pub fn solve(
         .filter(|(from, _, kind)| *kind == EdgeKind::DependsOn && lits.contains_key(from))
         .map(|&(from, to, _)| (from, to))
         .collect();
+    if let Some(t) = trace.as_deref_mut() {
+        t.optimum = active.iter().copied().collect();
+        t.optimum_weight = active.iter().map(|id| candidates[id].weight as u64).sum();
+        t.tied = trace::has_alternative(&mut solver, &lits, &active, &candidates, &assumptions)?;
+    }
     prune_unused(&mut active, &candidates, &depends_on);
+    if let Some(t) = trace.as_deref_mut() {
+        t.events.extend(
+            t.optimum
+                .iter()
+                .filter(|id| !active.contains(id))
+                .copied()
+                .map(StageEvent::Unused),
+        );
+    }
     if let Some(budget) = budget {
-        budget::fit(&mut active, &candidates, &depends_on, budget);
+        budget::fit(
+            &mut active,
+            &candidates,
+            &depends_on,
+            budget,
+            trace.as_deref_mut().map(|t| &mut t.events),
+        );
     }
 
     let dropped_conflicts = edges
@@ -142,6 +182,9 @@ pub fn solve(
         )
         .collect();
 
+    if let Some(t) = trace {
+        t.finish(graph, weights, budget, &active, edges);
+    }
     Ok(ContextLock {
         generation,
         active_nodes: active,

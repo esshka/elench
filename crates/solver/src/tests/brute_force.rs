@@ -171,3 +171,117 @@ fn the_lock_with_a_budget_obeys_all_hard_rules_and_the_limit() {
     }
     println!("the greedy budget gave the maximum weight in {exact} of 150 instances");
 }
+
+// Recompute the set of required nodes from each surviving root.
+// This reference has no solver variables and does not call budget::fit.
+fn reference_fit(i: &Instance, roots: &BTreeSet<NodeId>, limit: usize) -> BTreeSet<NodeId> {
+    let closure = |roots: &BTreeSet<NodeId>| {
+        let mut selected = roots.clone();
+        loop {
+            let old = selected.len();
+            for &(from, to, kind) in &i.edges {
+                if kind == EdgeKind::DependsOn && selected.contains(&from) {
+                    selected.insert(to);
+                }
+            }
+            if old == selected.len() {
+                break selected;
+            }
+        }
+    };
+    let mut keep = closure(roots);
+    let mut removed = vec![];
+    while cost(i, &keep) > limit {
+        let mut leaves: Vec<_> = keep
+            .iter()
+            .copied()
+            .filter(|id| {
+                !i.edges
+                    .iter()
+                    .any(|(a, b, k)| *k == EdgeKind::DependsOn && b == id && keep.contains(a))
+            })
+            .collect();
+        leaves.sort_by(|a, b| {
+            let (x, y) = (i.costs[a], i.costs[b]);
+            let (u, v) = (quantize(i.weights[a]), quantize(i.weights[b]));
+            (x == 0)
+                .cmp(&(y == 0))
+                .then((u * y).cmp(&(v * x)))
+                .then(u.cmp(&v))
+                .then(a.cmp(b))
+        });
+        keep.remove(&leaves[0]);
+        removed.push(leaves[0]);
+    }
+    keep.retain(|id| i.weights[id] > 0.);
+    keep = closure(&keep);
+    removed.sort_by_key(|id| (std::cmp::Reverse(quantize(i.weights[id])), *id));
+    for id in removed {
+        if i.weights[&id] == 0. {
+            continue;
+        }
+        let mut trial = keep.clone();
+        trial.insert(id);
+        let trial = closure(&trial);
+        if cost(i, &trial) <= limit {
+            keep = trial;
+        }
+    }
+    keep
+}
+
+#[test]
+fn e05_enumerate_optima_and_reproduce_budget_boundaries() {
+    let mut tied = 0;
+    for seed in 0..100 {
+        let i = instance(seed);
+        let ids: Vec<_> = i.weights.keys().copied().collect();
+        let mut solutions = BTreeSet::new();
+        let mut best = 0;
+        for mask in 0..1usize << ids.len() {
+            let mut subset = ids
+                .iter()
+                .enumerate()
+                .filter(|(j, _)| mask & (1 << j) != 0)
+                .map(|(_, id)| *id)
+                .collect();
+            if !obeys_hard_rules(&i, &subset) {
+                continue;
+            }
+            let score = weight(&i, &subset);
+            if score > best {
+                best = score;
+                solutions.clear();
+            }
+            if score == best {
+                subset.retain(|id| i.weights[id] > 0.);
+                solutions.insert(subset);
+            }
+        }
+        let t = solve_traced(&i.graph, 7, &i.weights, None).unwrap();
+        assert_eq!(t.lock, solve(&i.graph, 7, &i.weights, None).unwrap());
+        assert_eq!(t.optimum_weight, best as u64);
+        assert_eq!(t.tied, solutions.len() > 1, "seed {seed}");
+        tied += usize::from(t.tied);
+        let roots = t.lock.active_nodes.clone();
+        let total = cost(&i, &roots);
+        for limit in [total, total.saturating_sub(1), total / 2, 0] {
+            let budget = Some(TokenBudget {
+                max_tokens: limit,
+                costs: &i.costs,
+            });
+            let trace = solve_traced(&i.graph, 7, &i.weights, budget).unwrap();
+            assert_eq!(trace.lock, solve(&i.graph, 7, &i.weights, budget).unwrap());
+            assert_eq!(
+                trace.lock.active_nodes,
+                reference_fit(&i, &roots, limit),
+                "seed {seed}"
+            );
+            assert_eq!(trace, trace.resolve(&i.graph).unwrap());
+            assert!(obeys_hard_rules(&i, &trace.lock.active_nodes));
+            assert_eq!(trace.final_cost, Some(cost(&i, &trace.lock.active_nodes)));
+        }
+    }
+    assert!(tied > 0);
+    println!("100 instances, {tied} ties, 400 budget checks");
+}

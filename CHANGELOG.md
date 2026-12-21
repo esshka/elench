@@ -9,6 +9,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **runtime**: Call `build_context_traced` to inspect local solver decisions for the same all-current JSON selection.
+- **solver**: Use `solve_traced` to inspect weights, constraints, equal optima, pruning and greedy budget changes. The normal solve does not request a trace.
 - **py**: Call `save_context` with a `LockArchive` to reuse objects. Call `export` to transfer one lock.
 - **FORMAT** **store**: Use a separate local lock archive to share immutable objects between captures. Export a standalone pack for transfer. Existing graphs and bundles stay valid.
 - **runtime**: Save strict selections in a shared archive and open them by lock ID through Rust, Python or the CLI.
@@ -35,6 +37,9 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **FORMAT** **store**: Strict stores use compressed blocks, paged output indexes and segmented revision bodies (v7). Back up a v4, v5 or v6 file before a write with output mappings or a large revision. Older writers cannot reopen the upgraded file. Existing records and cache entries stay valid.
 - **FORMAT** **store**: Use a separate file for strict revisions. Open older files in compatibility mode or copy them with `Store::convert`. Original generations and cache entries stay valid.
 - **BREAKING** **mcp**: Handle `Oracles::StrictLocal` in exhaustive matches. Use `--local --strict` with a separate store.
+
+### Fixed
+- **solver**: Fit large token costs without overflowing the sum of candidate costs.
 
 ## [0.2.0] - 2026-12-20
 

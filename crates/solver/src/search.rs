@@ -15,11 +15,11 @@ pub(crate) fn maximize(
     solver: &mut CaDiCaL<'_, '_>,
     vars: &mut BasicVarManager,
     mut soft: BTreeMap<Lit, usize>,
-) -> Result<(), SolveError> {
+) -> Result<Vec<Lit>, SolveError> {
     loop {
         let assumptions: Vec<Lit> = soft.keys().copied().collect();
         match backend(solver.solve_assumps(&assumptions))? {
-            SolverResult::Sat => return Ok(()),
+            SolverResult::Sat => return Ok(assumptions),
             SolverResult::Unsat => {}
             SolverResult::Interrupted => return Err(SolveError::Backend("interrupted".into())),
         }

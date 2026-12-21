@@ -598,8 +598,27 @@ impl LocalEngine {
             &weights,
             None,
         )?;
+        self.render_local(&lock)
+    }
+
+    /// Record the same uniform, all-current selection including private guards.
+    pub fn build_context_traced(
+        &self,
+    ) -> Result<(LocalContext, elench_solver::DecisionTrace), LocalError> {
+        self.check_registry()?;
+        let weights = self.state.current.values().map(|&id| (id, 1.0)).collect();
+        let trace = elench_solver::solve_traced(
+            &self.state.graph,
+            self.head.unwrap_or_default(),
+            &weights,
+            None,
+        )?;
+        Ok((self.render_local(&trace.lock)?, trace))
+    }
+
+    fn render_local(&self, lock: &elench_core::ContextLock) -> Result<LocalContext, LocalError> {
         let mut active_nodes = vec![];
-        for id in lock.active_nodes {
+        for &id in &lock.active_nodes {
             let Payload { key, data } = self.state.payload(id)?;
             if let Data::Value(value) = data
                 && formula::visible(&key)

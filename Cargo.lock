@@ -373,6 +373,7 @@ dependencies = [
  "elench-core",
  "rustsat",
  "rustsat-cadical",
+ "serde",
  "thiserror",
 ]
 

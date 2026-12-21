@@ -1,8 +1,9 @@
 # PR 08 and PR 09. Interface agreement and release checks
 
-**Decision. Hold the stable release.** The local candidate targets macOS
-ARM64. A local success cannot certify the full producer and consumer
-matrix. See [compatibility and migration](../../docs/release-candidate.md)
+**Decision. The 0.3.0-rc.1 order exchange passed all 16 pairs.** Keep
+strict mode opt-in. The compatibility claim covers the synthetic order
+and supported operations below. Publication of a stable version is a
+separate decision. See [compatibility and migration](../../docs/release-candidate.md)
 and [reproduction instructions](README.md#candidate-checks).
 
 ## Test boundaries
@@ -79,13 +80,40 @@ restriction does not apply to ordinary local HTTP test servers.
 
 ## Cross-platform status
 
-One of 16 required platform pairs has local evidence (macOS ARM64 to
-macOS ARM64). The remaining 15 pairs are untested. The manual
-[workflow](../../.github/workflows/identity.yml) includes Linux x86-64,
-Linux ARM64, macOS ARM64 and Windows x86-64. Each consumer downloads
-its own package and the two exported order bundles from one producer.
-The runner never receives a producer database, cache or callback.
-The held-out results and local package checks cannot replace this matrix.
+The [first run](https://github.com/esshka/elench/actions/runs/50840849060)
+completed the identity vectors on all four platforms. Its separate
+macOS build did not acquire a hosted ARM64 runner. The
+[second run](https://github.com/esshka/elench/actions/runs/50844711948)
+at `0b4631d` passed all 21 jobs. It used the local macOS ARM64 build
+for the fourth platform. The workflow changes after `f372535` affected
+only CI, test code and instructions. The Rust and Python products
+were unchanged. See the [job IDs and artifact digests](../results/rc1-exchange.json).
+
+Rows identify the producer. Columns identify the consumer. Both MCP
+programs created the order on each producer. Each consumer used the
+local CLI and wheel to verify, replay and rebuild both packages.
+
+| Producer | Linux x86-64 | Linux ARM64 | macOS ARM64 | Windows x86-64 |
+| --- | --- | --- | --- | --- |
+| Linux x86-64 | [Pass](https://github.com/esshka/elench/actions/runs/50844711948/job/156928853154) | [Pass](https://github.com/esshka/elench/actions/runs/50844711948/job/156928853144) | Pass locally | [Pass](https://github.com/esshka/elench/actions/runs/50844711948/job/156928853212) |
+| Linux ARM64 | [Pass](https://github.com/esshka/elench/actions/runs/50844711948/job/156928853247) | [Pass](https://github.com/esshka/elench/actions/runs/50844711948/job/156928853158) | Pass locally | [Pass](https://github.com/esshka/elench/actions/runs/50844711948/job/156928853131) |
+| macOS ARM64 | [Pass](https://github.com/esshka/elench/actions/runs/50844711948/job/156928853318) | [Pass](https://github.com/esshka/elench/actions/runs/50844711948/job/156928853124) | Pass locally | [Pass](https://github.com/esshka/elench/actions/runs/50844711948/job/156928853229) |
+| Windows x86-64 | [Pass](https://github.com/esshka/elench/actions/runs/50844711948/job/156928853355) | [Pass](https://github.com/esshka/elench/actions/runs/50844711948/job/156928853256) | Pass locally | [Pass](https://github.com/esshka/elench/actions/runs/50844711948/job/156928853172) |
+
+The twelve hosted consumers and four local consumers ran with network
+restrictions. The macOS consumer downloaded only the three synthetic
+order artifacts before entering the offline profile. All eight packages
+had identical manifests and packed objects. All 32 replays matched the
+golden bytes. Each rebuild produced 200. The exchange covers a portable
+local formula lock. The platform matrix does not certify arbitrary Python
+callbacks, live model output, every trace format or every receipt.
+
+The six Rust source packages passed `cargo package --workspace --locked
+--exclude elench-py` with access to the registry index. In offline mode,
+Cargo 1.94.0 and 1.91.0 failed to resolve a hash in their temporary
+registry. A separate offline build from the six extracted archives
+passed both CLI integration tests. The local macOS archive passed an
+offline wheel installation and the worked example in a new directory.
 
 ## E11. Five paired trials per size and arm
 

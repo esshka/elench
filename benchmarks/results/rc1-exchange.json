@@ -1,0 +1,152 @@
+{
+  "run": 50844711948,
+  "head": "0b4631d6c1e5a043110a03e54a77ff5a6e22e646",
+  "archives": {
+    "order-ubuntu-24.04-arm": {
+      "id": 17458010538,
+      "digest": "sha256:40e3ec02888f4c15e33511e7395014bffb86447f5b00bfbbf7225114ca320cf0",
+      "bytes": 4210
+    },
+    "identity-ubuntu-24.04-arm": {
+      "id": 17457595462,
+      "digest": "sha256:210e59e019f5ade5ebb7bd87d18db97ce7bde5ab76d3c367e1a734809b498373",
+      "bytes": 601
+    },
+    "identity-windows-latest": {
+      "id": 17457570528,
+      "digest": "sha256:4c338d5271e3d2cb19ac7e4af426e495ec5ba692581db3f3b9d71afd1354a8cd",
+      "bytes": 594
+    },
+    "package-ubuntu-latest": {
+      "id": 17457522186,
+      "digest": "sha256:8729de62eb23b80bbf92cb44c7059cfe27333d4c61c57e16836457a7ed00b215",
+      "bytes": 15283247
+    },
+    "identity-ubuntu-latest": {
+      "id": 17457295735,
+      "digest": "sha256:41d68cad0b8dbcf30f6b0bcfb2df9c0940b2dedd8d4e4eb8f2ee7c000f410150",
+      "bytes": 602
+    },
+    "package-ubuntu-24.04-arm": {
+      "id": 17457001344,
+      "digest": "sha256:1da95a6dbaebe1373c0169ea77a355ec349fe4215bcfdf413ae36318bd8742a0",
+      "bytes": 14832491
+    },
+    "order-windows-latest": {
+      "id": 17456274724,
+      "digest": "sha256:b7d9be51bddf3556148d3f0a0409345b32874d04cae485ec181a55be4c12eb0f",
+      "bytes": 4210
+    },
+    "package-windows-latest": {
+      "id": 17454989843,
+      "digest": "sha256:f1ebaaa9f4c912ad2c2c6681e4475abdf8dd579aa8db5a68e9735e3f765fb1df",
+      "bytes": 23912216
+    },
+    "order-ubuntu-latest": {
+      "id": 17454969963,
+      "digest": "sha256:b19b2e576929eeade993e825e32f03abc628d797c77a586ba8691c252b076907",
+      "bytes": 4210
+    }
+  },
+  "hosted": [
+    {
+      "producer": "macos-local",
+      "consumer": "ubuntu-24.04-arm",
+      "job": 156928853124,
+      "status": "success"
+    },
+    {
+      "producer": "ubuntu-24.04-arm",
+      "consumer": "windows-latest",
+      "job": 156928853131,
+      "status": "success"
+    },
+    {
+      "producer": "ubuntu-latest",
+      "consumer": "ubuntu-24.04-arm",
+      "job": 156928853144,
+      "status": "success"
+    },
+    {
+      "producer": "ubuntu-latest",
+      "consumer": "ubuntu-latest",
+      "job": 156928853154,
+      "status": "success"
+    },
+    {
+      "producer": "ubuntu-24.04-arm",
+      "consumer": "ubuntu-24.04-arm",
+      "job": 156928853158,
+      "status": "success"
+    },
+    {
+      "producer": "windows-latest",
+      "consumer": "windows-latest",
+      "job": 156928853172,
+      "status": "success"
+    },
+    {
+      "producer": "ubuntu-latest",
+      "consumer": "windows-latest",
+      "job": 156928853212,
+      "status": "success"
+    },
+    {
+      "producer": "macos-local",
+      "consumer": "windows-latest",
+      "job": 156928853229,
+      "status": "success"
+    },
+    {
+      "producer": "ubuntu-24.04-arm",
+      "consumer": "ubuntu-latest",
+      "job": 156928853247,
+      "status": "success"
+    },
+    {
+      "producer": "windows-latest",
+      "consumer": "ubuntu-24.04-arm",
+      "job": 156928853256,
+      "status": "success"
+    },
+    {
+      "producer": "macos-local",
+      "consumer": "ubuntu-latest",
+      "job": 156928853318,
+      "status": "success"
+    },
+    {
+      "producer": "windows-latest",
+      "consumer": "ubuntu-latest",
+      "job": 156928853355,
+      "status": "success"
+    }
+  ],
+  "local": [
+    {
+      "producer": "macos-local",
+      "consumer": "macos-local",
+      "status": "success",
+      "network": "denied"
+    },
+    {
+      "producer": "ubuntu-24.04-arm",
+      "consumer": "macos-local",
+      "status": "success",
+      "network": "denied"
+    },
+    {
+      "producer": "ubuntu-latest",
+      "consumer": "macos-local",
+      "status": "success",
+      "network": "denied"
+    },
+    {
+      "producer": "windows-latest",
+      "consumer": "macos-local",
+      "status": "success",
+      "network": "denied"
+    }
+  ],
+  "local_archive_sha256": "400820127712e2a965bcba196f93c2974d38ee3786fd301ff9d7648b58e31e02"
+}

@@ -13,10 +13,14 @@ In HTTP and mock modes, follow these steps.
 - Before a plan with more than one step, call `elench_build_context_lock`. Use
   only the items in `active_nodes`. An item in a `replaces` list is history, not
   a current fact.
-- Record a conclusion, a plan or a summary with `elench_add_derived`. Give the
-  ids of the items that it uses in `manifest_ids`. The server refuses a
-  conclusion with no manifest. A change to one of these items makes the
-  conclusion stale.
+- At the start of a task, call `elench_begin_task` with a name. Give this name
+  as `task` in each later call that has this field. The server then records
+  which items you read. For one question, call `elench_search`.
+- Record a conclusion, a plan or a summary with `elench_add_derived`. Give
+  `task`, and in `cited_ids` the ids of the items that the text uses. A change
+  to an item that the task read makes the conclusion stale.
+- If you use a fact from the conversation or from a file, record it first with
+  the same `task`.
 - Record the facts of a session with one `elench_ingest_batch` call. One call
   writes one version, so the store stays small.
 - After a fact changes, call `elench_recompute_dirty`. Do not use a derived

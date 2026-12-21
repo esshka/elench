@@ -350,6 +350,43 @@ impl PyEngine {
         })
     }
 
+    /// Adds a conclusion that the caller made after it read the items in `read_ids`. A
+    /// change of one of them makes the conclusion dirty. A context takes only the items
+    /// in `cited_ids` with it: with an empty list, it takes all of them. The result also
+    /// has `dirty`, `manifest_ids` and `cited_ids`.
+    fn add_conclusion(
+        &self,
+        py: Python<'_>,
+        text: String,
+        read_ids: Vec<String>,
+        cited_ids: Vec<String>,
+        event_time: i64,
+        gen_time: i64,
+    ) -> PyResult<Py<PyAny>> {
+        self.call(py, move |engine, _| {
+            let parse = |ids: &[String]| {
+                ids.iter()
+                    .map(|id| node_id(id))
+                    .collect::<Result<Vec<NodeId>, _>>()
+            };
+            let (read, cited) = (parse(&read_ids)?, parse(&cited_ids)?);
+            let (id, generation) =
+                engine.add_conclusion(&text, &read, &cited, event_time, gen_time)?;
+            Ok(report::conclusion(engine.graph(), id, generation))
+        })
+    }
+
+    /// The items that are most relevant to `query`, best first: `items` with `id`, `kind`,
+    /// `text` and `timestamp`, and `dirty_ids`, the stale conclusions that it found. It
+    /// changes nothing.
+    #[pyo3(signature = (query, limit=10))]
+    fn search(&self, py: Python<'_>, query: String, limit: usize) -> PyResult<Py<PyAny>> {
+        self.call(py, move |engine, runtime| {
+            let found = runtime.block_on(engine.search(&query, limit))?;
+            Ok(report::search(&found, engine.graph()))
+        })
+    }
+
     fn add_rule(
         &self,
         py: Python<'_>,

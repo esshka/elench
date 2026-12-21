@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use elench_core::{
@@ -213,6 +214,52 @@ where
         let mut next = self.graph.clone();
         let id = next.insert_derived(text, timestamp, manifest)?;
         Ok((id, self.commit(next, now)?))
+    }
+
+    /// Adds a derived memory that the agent made after it read the nodes in `read`. Its
+    /// text uses the nodes in `cited`: with none, it uses all of them. A cited node that
+    /// is not in `read` counts as read.
+    ///
+    /// The agent can read a node, and then the node that replaced it. Then the old node is
+    /// not a dependency. If the agent did not read the replacement, the old node stays,
+    /// and the new memory is dirty from the start.
+    pub fn add_conclusion(
+        &mut self,
+        text: &str,
+        read: &[NodeId],
+        cited: &[NodeId],
+        timestamp: i64,
+        now: i64,
+    ) -> Result<(NodeId, u64), EngineError> {
+        let mut next = self.graph.clone();
+        let read: BTreeSet<NodeId> = read.iter().chain(cited).copied().collect();
+        // The node, or the nodes that replaced it if the agent read all of them.
+        let current = |ids: &mut dyn Iterator<Item = NodeId>| {
+            let mut current = BTreeSet::new();
+            for id in ids {
+                let latest = next.latest(id)?;
+                if latest.iter().all(|newer| read.contains(newer)) {
+                    current.extend(latest);
+                } else {
+                    current.insert(id);
+                }
+            }
+            Ok::<Vec<NodeId>, GraphError>(current.into_iter().collect())
+        };
+        let manifest = current(&mut read.iter().copied())?;
+        let citations = current(&mut cited.iter().copied())?;
+        let id = next.insert_derived(text, timestamp, &manifest)?;
+        if !citations.is_empty() {
+            next.cite(id, &citations)?;
+        }
+        Ok((id, self.commit(next, now)?))
+    }
+
+    /// The facts and the derived memories that are most relevant to `query`, best first,
+    /// `limit` at most. It changes nothing. A dirty derived memory can be in the result.
+    pub async fn search(&self, query: &str, limit: usize) -> Result<Vec<NodeId>, EngineError> {
+        let found = self.retriever.top_k(&self.graph, query, limit).await?;
+        Ok(found.into_iter().map(|scored| scored.id).collect())
     }
 
     pub fn add_rule(

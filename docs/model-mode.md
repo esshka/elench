@@ -129,6 +129,8 @@ hybrid retriever with these vectors.
 | `ingest_fact(text, source, event_time, gen_time, trust=1.0, relate=True)` | `id`, `generation`, `edges`, `dirtied` |
 | `ingest_batch(facts, gen_time)` | `generation`, and `facts`: one `id`, `edges`, `dirtied` for each fact. Each fact is a dict with `text`, `source`, `event_time` and, if necessary, `trust` and `relate` |
 | `add_derived(text, manifest_ids, event_time, gen_time)` | `id`, `generation` |
+| `add_conclusion(text, read_ids, cited_ids, event_time, gen_time)` | `id`, `generation`, `dirty`, `manifest_ids`, `cited_ids` |
+| `search(query, limit=10)` | `items`, `dirty_ids` |
 | `add_rule(text, token_cost, gen_time)` | `id`, `generation` |
 | `recompute_dirty(gen_time)` | `generation`, `unchanged`, `kept`, `replaced` |
 | `build_context_lock(compact_state, query, max_tokens=None, now=None, history_depth=1)` | `generation`, `active_nodes` (id, kind, text, `replaces`: the nodes that the node superseded), `dropped_conflicts` |
@@ -183,9 +185,11 @@ the server keeps its HTTP default.
 | Tool | Does |
 | --- | --- |
 | `elench_ingest_fact`, `elench_ingest_batch` | Add facts. A batch writes one generation. |
-| `elench_add_derived` | Adds a conclusion with the ids of the items that it uses |
+| `elench_begin_task` | Opens a list of the items that one task reads |
+| `elench_add_derived` | Adds a conclusion. Its sources are the items that the task read, or the ids that the call gives. |
 | `elench_recompute_dirty` | Builds the stale conclusions again |
 | `elench_build_context_lock` | Selects the context for one task. It changes nothing. |
+| `elench_search` | Finds the items for one question. It changes nothing. |
 | `elench_add_rule`, `elench_rules`, `elench_prune_rules` | The playbook of rules |
 | `elench_rollback` | Moves the head to a stored generation |
 | `elench_graph_stats`, `elench_cache_stats` | Counts |
@@ -219,6 +223,31 @@ the server keeps its HTTP default.
   60) set the two values of the hybrid retriever.
 - One process can have a store file open at a time. A second server on the
   same file stops with an error that says so.
+
+### Sources of a conclusion
+
+An agent can forget a source. Then a change of this source does not make the
+conclusion stale. With a task, the server records the sources itself:
+
+1. `elench_begin_task` opens a task with a name.
+2. Each call with this name in `task` adds the facts and the conclusions of its
+   result to the list of the task. These calls are `elench_search`,
+   `elench_build_context_lock`, `elench_get_node`, `elench_list_nodes`,
+   `elench_ingest_fact` and `elench_ingest_batch`.
+3. `elench_add_derived` with this `task` uses the full list as the manifest.
+   `manifest_ids` can only add an item to it. `cited_ids` tells which items the
+   text uses, and a context takes only these with the conclusion.
+
+- A rule and an item in a `replaces` list are not sources.
+- If a source was replaced after the agent read it, the conclusion is dirty from
+  the start. If the agent read the replacement too, the conclusion gets the
+  replacement as its source.
+- The list is in the memory of the server. After a restart or a rollback, a
+  call with the old task gives an error. Open the task and read its items again.
+- The server records only what its tools show. It does not know what the agent
+  read in the conversation or in a file. Record such a fact with `task` first.
+- A new fact that replaces no source does not make the conclusion stale, also
+  when it is an answer to a query of the task.
 
 `crates/py-bridge/tools/elench_mcp.py` is the same server on the Python
 module, with the standard library only. A test runs one session against the

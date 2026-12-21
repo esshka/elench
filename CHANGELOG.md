@@ -11,8 +11,13 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ### Added
 - **core**: Call `EvidenceGraph::dependents` to get all derived memories that depend on a node, directly or not.
 - **BREAKING** **FORMAT** **core**: A conclusion can cite a part of its manifest with the new edge kind `EdgeKind::Cites`. Call `cite` to set the citations and `citations` to read them. Add an arm for `EdgeKind::Cites` to each full `match` on `EdgeKind`, and for `GraphError::NotInManifest` to each full `match` on `GraphError`. Existing stores, caches and locks stay valid. Version 0.3.0 cannot read a generation, a selection trace or a recompute receipt with such an edge: keep these files away from it.
+- **runtime**: Call `Engine::add_conclusion` to add a conclusion with the items that the agent read and the items that its text cites. Call `Engine::search` to find the items for one question.
+- **py**: Call `add_conclusion` and `search` for the same operations from Python.
+- **mcp**: Open a task with `elench_begin_task` and give its name in `task`. The server records the items that the task reads, and `elench_add_derived` uses them as the sources of a conclusion. Give `cited_ids` for the items that the text uses. The list is in memory only.
+- **mcp**: Call `elench_search` to find the items for one question.
 
 ### Changed
+- **mcp**: `manifest_ids` of `elench_add_derived` is optional if the call gives a `task`. The instructions tell the agent to open a task first.
 - **solver**: A context takes only the sources that a conclusion cites. A conclusion with no `Cites` edge still takes its full manifest.
 
 ### Fixed

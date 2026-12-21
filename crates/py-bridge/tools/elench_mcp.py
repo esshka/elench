@@ -82,8 +82,20 @@ Thresholds of the engine (default: the value of the engine):
 # the two.
 DEFINITION = json.loads("""
 {
-  "instructions": "Elench is a memory with versions. It keeps facts, conclusions made from facts (derived memories) and rules. Use it for state that continues after this turn. Examples are a plan that must stay correct when its facts change, facts for a later session, and rules for many turns. Do not use it for a note that only this turn uses. Do the steps in this order: 1. Record the facts of a session with one `elench_ingest_batch` call. 2. Record each conclusion or plan with `elench_add_derived`. Give the ids of the items that it uses. 3. When a fact changes, record the new fact. Then call `elench_recompute_dirty`. 4. Before a plan, call `elench_build_context_lock`. Use only the items in `active_nodes`. To examine the memory, call `elench_list_dirty`, `elench_list_nodes` and `elench_get_node`. These three tools change nothing.",
+  "instructions": "Elench is a memory with versions. It keeps facts, conclusions made from facts (derived memories) and rules. Use it for state that continues after this turn. Examples are a plan that must stay correct when its facts change, facts for a later session, and rules for many turns. Do not use it for a note that only this turn uses. Do the steps in this order: 1. Call `elench_begin_task` with a name for the task. Give this name as `task` in each later call that has this field. The server then records which items you read. 2. Record the facts of a session with one `elench_ingest_batch` call. 3. Before a plan, call `elench_build_context_lock`. Use only the items in `active_nodes`. For one question, call `elench_search`. 4. Record each conclusion or plan with `elench_add_derived`. Give `task`, and in `cited_ids` the ids of the items that the text uses. 5. When a fact changes, record the new fact. Then call `elench_recompute_dirty`. To examine the memory, call `elench_list_dirty`, `elench_list_nodes` and `elench_get_node`. These three tools change nothing.",
   "tools": [
+    {
+      "name": "elench_begin_task",
+      "description": "This tool opens a task with the name that you give. When a later call has this name in `task`, the server records the facts and the derived memories that the call shows you. `elench_add_derived` then uses this list as the sources of a conclusion, so that you cannot forget one. Rules and items in a `replaces` list are not in the list. Use a new name for each task. The list is in memory: after a restart of the server or a call of `elench_rollback`, open the task and read its items again. The result has `task`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "task": { "type": "string", "description": "A name that no open task has, for example `plan-paris-trip`." }
+        },
+        "required": ["task"],
+        "additionalProperties": false
+      }
+    },
     {
       "name": "elench_ingest_fact",
       "description": "This tool adds one source fact and writes a generation. The engine compares the fact with a small number of older items on the same subject. A fact that it replaces stays in the history, and each derived memory that depends on the replaced fact becomes dirty. A fact with an earlier event time than a fact that it contradicts is the old value, not the update. The result has `id`, `generation`, `edges` and `dirtied`. For many facts, use `elench_ingest_batch`.",
@@ -95,7 +107,8 @@ DEFINITION = json.loads("""
           "event_time": { "type": "integer", "description": "Unix seconds of the time when the fact became true. Default: the time of the call. A fact replaces a different fact only if its event time is later." },
           "trust": { "type": "number", "description": "Trust in the source, 0 to 1. Default: 1." },
           "relate": { "type": "boolean", "description": "`false` adds the fact with no comparison with older items. Default: true." },
-          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." }
+          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." },
+          "task": { "type": "string", "description": "The name of an open task. The server records each item of the result as read by this task." }
         },
         "required": ["text", "source"],
         "additionalProperties": false
@@ -122,7 +135,8 @@ DEFINITION = json.loads("""
               "additionalProperties": false
             }
           },
-          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." }
+          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." },
+          "task": { "type": "string", "description": "The name of an open task. The server records each item of the result as read by this task." }
         },
         "required": ["facts"],
         "additionalProperties": false
@@ -130,7 +144,7 @@ DEFINITION = json.loads("""
     },
     {
       "name": "elench_add_derived",
-      "description": "This tool adds a derived memory: a conclusion, a plan or a summary that you made from other items. `manifest_ids` are the ids of the items that it uses. When a newer item replaces one of them, the derived memory becomes dirty. A dirty derived memory stays out of each context until you call `elench_recompute_dirty`. The result has `id` and `generation`.",
+      "description": "This tool adds a derived memory: a conclusion, a plan or a summary that you made from other items. With `task`, its sources are all items that the task read, and the ids in `manifest_ids` are added to them. With no `task`, its sources are the items in `manifest_ids`. When a newer item replaces a source, the derived memory becomes dirty. A dirty derived memory stays out of each context until you call `elench_recompute_dirty`. The result has `id` and `generation`. With `task` or `cited_ids`, it also has `dirty`, `manifest_ids` (the recorded sources) and `cited_ids`. `dirty` is true if a source was replaced and you did not read the replacement.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -138,12 +152,18 @@ DEFINITION = json.loads("""
           "manifest_ids": {
             "type": "array",
             "items": { "type": "string" },
-            "description": "The hexadecimal ids of the facts and derived memories that the conclusion uses. One id or more."
+            "description": "The hexadecimal ids of facts and derived memories that are sources of the conclusion. Necessary if you give no `task`: then give one id or more. With `task`, give only the items that the task did not read. They cannot make the list of the task shorter."
+          },
+          "cited_ids": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The ids of the sources that the text uses. A context takes only these items with the conclusion. Default: all sources."
           },
           "event_time": { "type": "integer", "description": "Unix seconds of the conclusion. Default: the time of the call." },
-          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." }
+          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." },
+          "task": { "type": "string", "description": "The name of an open task. All items that it read are sources of the conclusion." }
         },
-        "required": ["text", "manifest_ids"],
+        "required": ["text"],
         "additionalProperties": false
       }
     },
@@ -168,9 +188,24 @@ DEFINITION = json.loads("""
           "query": { "type": "string", "description": "The question or the task. It selects the facts and the derived memories." },
           "max_tokens": { "type": "integer", "minimum": 0, "description": "The token budget of the context. Default: no budget." },
           "now": { "type": "integer", "description": "Unix seconds for the age of an item. Default: the time of the call." },
-          "history_depth": { "type": "integer", "minimum": 0, "description": "The number of levels in each `replaces` list. Default: 1." }
+          "history_depth": { "type": "integer", "minimum": 0, "description": "The number of levels in each `replaces` list. Default: 1." },
+          "task": { "type": "string", "description": "The name of an open task. The server records each item of the result as read by this task." }
         },
         "required": ["compact_state", "query"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_search",
+      "description": "This tool finds the facts and the derived memories that are most relevant to a question. The best item is first in `items`, and each item has `id`, `kind`, `text` and `timestamp`. No item is replaced or dirty. `dirty_ids` has the derived memories that the search found and that wait for a rebuild: call `elench_recompute_dirty`, then search again. Two items can contradict each other. For a context with no contradiction, use `elench_build_context_lock`. The tool changes nothing in the memory.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "description": "One question or subject. A narrow question gives the conclusion fewer sources." },
+          "limit": { "type": "integer", "minimum": 0, "description": "The highest number of items. Default: 10." },
+          "task": { "type": "string", "description": "The name of an open task. The server records each item of the result as read by this task." }
+        },
+        "required": ["query"],
         "additionalProperties": false
       }
     },
@@ -241,7 +276,8 @@ DEFINITION = json.loads("""
         "type": "object",
         "properties": {
           "node_id": { "type": "string", "description": "The hexadecimal id of the item." },
-          "history_depth": { "type": "integer", "minimum": 0, "description": "The number of levels in the `replaces` list. Default: 1." }
+          "history_depth": { "type": "integer", "minimum": 0, "description": "The number of levels in the `replaces` list. Default: 1." },
+          "task": { "type": "string", "description": "The name of an open task. The server records each item of the result as read by this task." }
         },
         "required": ["node_id"],
         "additionalProperties": false
@@ -255,7 +291,8 @@ DEFINITION = json.loads("""
         "properties": {
           "kind": { "type": "string", "description": "`fact`, `derived` or `rule`. Default: all kinds." },
           "include_superseded": { "type": "boolean", "description": "`true` adds the items that a newer item replaced. Default: false." },
-          "limit": { "type": "integer", "minimum": 0, "description": "The highest number of items. Default: 50." }
+          "limit": { "type": "integer", "minimum": 0, "description": "The highest number of items. Default: 50." },
+          "task": { "type": "string", "description": "The name of an open task. The server records each item of the result as read by this task." }
         },
         "additionalProperties": false
       }
@@ -806,6 +843,21 @@ def given(arguments, key, default):
     return default if value is None else value
 
 
+def shown(name, result):
+    """The ids of the items that a result shows to the agent. A rule tells how to work, not
+    what is true, so it is not a source. An item that a newer item replaced before the
+    call is history: the result says so."""
+    if name in ("elench_ingest_fact", "elench_get_node"):
+        items = [result]
+    else:
+        lists = {"elench_ingest_batch": "facts", "elench_build_context_lock": "active_nodes", "elench_search": "items", "elench_list_nodes": "nodes"}
+        items = result[lists[name]] if name in lists else []
+    # Only the ingest tools: a new fact can be the old value of a fact in the graph.
+    ingest = name.startswith("elench_ingest")
+    replaced = {edge["to"] for item in items if ingest for edge in item["edges"] if edge["kind"] == "supersedes"}
+    return {item["id"] for item in items if item.get("kind") != "rule" and not item.get("superseded") and item["id"] not in replaced}
+
+
 class Server:
     """`engine` is an `elench.Engine`. `clock` gives the Unix seconds for a call that
     gives no time."""
@@ -817,6 +869,9 @@ class Server:
             self.definition = dict(LOCAL_DEFINITION, tools=LOCAL_DEFINITION["tools"] + engine.lock_tools())
         self.resources = ({"elench://local/status": "elench_status", "elench://graph/dirty": "elench_list_dirty", "elench://graph/stats": "elench_graph_stats"} if local else RESOURCES)
         self.engine, self.clock = engine, clock
+        # The items that each open task read. They are in memory only: after a restart, a
+        # call with an old task gives an error, and not a conclusion with lost sources.
+        self.tasks = {}
 
     def handle_line(self, line):
         """The answer to one line, or `None` for a notification."""
@@ -890,9 +945,40 @@ class Server:
             if self.local:
                 return self.engine.run_command(name.removeprefix("elench_"), arguments)
             check(tool["inputSchema"], arguments)
-            return self.run(name, arguments)
+            return self.run_in_task(name, arguments)
         except Exception as error:  # noqa: BLE001 - an error of the engine must not stop the server
             raise ToolError(str(error)) from error
+
+    def run_in_task(self, name, arguments):
+        task = arguments.get("task")
+        if name == "elench_begin_task":
+            if task in self.tasks:
+                raise ToolError(f"the task `{task}` is already open")
+            self.tasks[task] = set()
+            return {"task": task}
+        # Before the call: a call that writes must not write and then give an error.
+        if task is not None and task not in self.tasks:
+            raise ToolError(f"the task `{task}` is not open: call `elench_begin_task`, then read its items again")
+        result = self.run(name, arguments)
+        if task is not None:
+            self.tasks[task] |= shown(name, result)
+        if name == "elench_rollback":
+            # An item that a task read can be out of the graph now.
+            self.tasks.clear()
+        return result
+
+    def add_derived(self, arguments, event_time, gen_time):
+        text, task = arguments["text"], arguments.get("task")
+        if task is None and arguments.get("manifest_ids") is None:
+            raise ToolError("`manifest_ids` is necessary if you give no `task`")
+        manifest, cited = given(arguments, "manifest_ids", []), given(arguments, "cited_ids", [])
+        if task is None and not cited:
+            return self.engine.add_derived(text, manifest, event_time, gen_time)
+        journal = self.tasks.get(task, set())
+        result = self.engine.add_conclusion(text, [*manifest, *sorted(journal)], cited, event_time, gen_time)
+        # The next conclusion of the task knows these items too.
+        journal.update(manifest, cited)
+        return result
 
     def run(self, name, arguments):
         engine = self.engine
@@ -908,7 +994,7 @@ class Server:
             facts = [{key: value for key, value in fact.items() if value is not None} for fact in arguments["facts"]]
             return engine.ingest_batch([{"event_time": now, **fact} for fact in facts], gen_time)
         if name == "elench_add_derived":
-            return engine.add_derived(text, arguments["manifest_ids"], given(arguments, "event_time", now), gen_time)
+            return self.add_derived(arguments, given(arguments, "event_time", now), gen_time)
         if name == "elench_recompute_dirty":
             return engine.recompute_dirty(gen_time)
         if name == "elench_build_context_lock":
@@ -919,6 +1005,8 @@ class Server:
                 given(arguments, "now", now),
                 given(arguments, "history_depth", 1),
             )
+        if name == "elench_search":
+            return engine.search(arguments["query"], given(arguments, "limit", 10))
         if name == "elench_add_rule":
             # The estimate of the engine: four characters for each token.
             return engine.add_rule(text, given(arguments, "token_cost", -(-len(text) // 4)), gen_time)

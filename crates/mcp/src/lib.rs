@@ -8,10 +8,12 @@ pub use local::LocalServer;
 mod schema;
 mod tools;
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, BufRead, Write};
 use std::path::Path;
 use std::sync::Arc;
 
+use elench_core::NodeId;
 use elench_runtime::{CandidateRetriever, Engine, System1Oracle, System2Oracle};
 use elench_store::Store;
 use serde_json::{Value, json};
@@ -41,6 +43,9 @@ pub struct McpServer<S1, S2, R> {
     runtime: Runtime,
     clock: Box<dyn Fn() -> i64>,
     definition: Value,
+    /// The items that each open task read. They are in memory only: after a restart, a
+    /// call with an old task gives an error, and not a conclusion with lost sources.
+    tasks: BTreeMap<String, BTreeSet<NodeId>>,
 }
 
 impl<S1, S2, R> McpServer<S1, S2, R>
@@ -67,6 +72,7 @@ where
             runtime,
             clock: Box::new(clock),
             definition: serde_json::from_str(DEFINITION).map_err(io::Error::other)?,
+            tasks: BTreeMap::new(),
         })
     }
 

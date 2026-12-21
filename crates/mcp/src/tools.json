@@ -1,6 +1,18 @@
 {
-  "instructions": "Elench is a memory with versions. It keeps facts, conclusions made from facts (derived memories) and rules. Use it for state that continues after this turn. Examples are a plan that must stay correct when its facts change, facts for a later session, and rules for many turns. Do not use it for a note that only this turn uses. Do the steps in this order: 1. Record the facts of a session with one `elench_ingest_batch` call. 2. Record each conclusion or plan with `elench_add_derived`. Give the ids of the items that it uses. 3. When a fact changes, record the new fact. Then call `elench_recompute_dirty`. 4. Before a plan, call `elench_build_context_lock`. Use only the items in `active_nodes`. To examine the memory, call `elench_list_dirty`, `elench_list_nodes` and `elench_get_node`. These three tools change nothing.",
+  "instructions": "Elench is a memory with versions. It keeps facts, conclusions made from facts (derived memories) and rules. Use it for state that continues after this turn. Examples are a plan that must stay correct when its facts change, facts for a later session, and rules for many turns. Do not use it for a note that only this turn uses. Do the steps in this order: 1. Call `elench_begin_task` with a name for the task. Give this name as `task` in each later call that has this field. The server then records which items you read. 2. Record the facts of a session with one `elench_ingest_batch` call. 3. Before a plan, call `elench_build_context_lock`. Use only the items in `active_nodes`. For one question, call `elench_search`. 4. Record each conclusion or plan with `elench_add_derived`. Give `task`, and in `cited_ids` the ids of the items that the text uses. 5. When a fact changes, record the new fact. Then call `elench_recompute_dirty`. To examine the memory, call `elench_list_dirty`, `elench_list_nodes` and `elench_get_node`. These three tools change nothing.",
   "tools": [
+    {
+      "name": "elench_begin_task",
+      "description": "This tool opens a task with the name that you give. When a later call has this name in `task`, the server records the facts and the derived memories that the call shows you. `elench_add_derived` then uses this list as the sources of a conclusion, so that you cannot forget one. Rules and items in a `replaces` list are not in the list. Use a new name for each task. The list is in memory: after a restart of the server or a call of `elench_rollback`, open the task and read its items again. The result has `task`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "task": { "type": "string", "description": "A name that no open task has, for example `plan-paris-trip`." }
+        },
+        "required": ["task"],
+        "additionalProperties": false
+      }
+    },
     {
       "name": "elench_ingest_fact",
       "description": "This tool adds one source fact and writes a generation. The engine compares the fact with a small number of older items on the same subject. A fact that it replaces stays in the history, and each derived memory that depends on the replaced fact becomes dirty. A fact with an earlier event time than a fact that it contradicts is the old value, not the update. The result has `id`, `generation`, `edges` and `dirtied`. For many facts, use `elench_ingest_batch`.",
@@ -12,7 +24,8 @@
           "event_time": { "type": "integer", "description": "Unix seconds of the time when the fact became true. Default: the time of the call. A fact replaces a different fact only if its event time is later." },
           "trust": { "type": "number", "description": "Trust in the source, 0 to 1. Default: 1." },
           "relate": { "type": "boolean", "description": "`false` adds the fact with no comparison with older items. Default: true." },
-          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." }
+          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." },
+          "task": { "type": "string", "description": "The name of an open task. The server records each item of the result as read by this task." }
         },
         "required": ["text", "source"],
         "additionalProperties": false
@@ -39,7 +52,8 @@
               "additionalProperties": false
             }
           },
-          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." }
+          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." },
+          "task": { "type": "string", "description": "The name of an open task. The server records each item of the result as read by this task." }
         },
         "required": ["facts"],
         "additionalProperties": false
@@ -47,7 +61,7 @@
     },
     {
       "name": "elench_add_derived",
-      "description": "This tool adds a derived memory: a conclusion, a plan or a summary that you made from other items. `manifest_ids` are the ids of the items that it uses. When a newer item replaces one of them, the derived memory becomes dirty. A dirty derived memory stays out of each context until you call `elench_recompute_dirty`. The result has `id` and `generation`.",
+      "description": "This tool adds a derived memory: a conclusion, a plan or a summary that you made from other items. With `task`, its sources are all items that the task read, and the ids in `manifest_ids` are added to them. With no `task`, its sources are the items in `manifest_ids`. When a newer item replaces a source, the derived memory becomes dirty. A dirty derived memory stays out of each context until you call `elench_recompute_dirty`. The result has `id` and `generation`. With `task` or `cited_ids`, it also has `dirty`, `manifest_ids` (the recorded sources) and `cited_ids`. `dirty` is true if a source was replaced and you did not read the replacement.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -55,12 +69,18 @@
           "manifest_ids": {
             "type": "array",
             "items": { "type": "string" },
-            "description": "The hexadecimal ids of the facts and derived memories that the conclusion uses. One id or more."
+            "description": "The hexadecimal ids of facts and derived memories that are sources of the conclusion. Necessary if you give no `task`: then give one id or more. With `task`, give only the items that the task did not read. They cannot make the list of the task shorter."
+          },
+          "cited_ids": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The ids of the sources that the text uses. A context takes only these items with the conclusion. Default: all sources."
           },
           "event_time": { "type": "integer", "description": "Unix seconds of the conclusion. Default: the time of the call." },
-          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." }
+          "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." },
+          "task": { "type": "string", "description": "The name of an open task. All items that it read are sources of the conclusion." }
         },
-        "required": ["text", "manifest_ids"],
+        "required": ["text"],
         "additionalProperties": false
       }
     },
@@ -85,9 +105,24 @@
           "query": { "type": "string", "description": "The question or the task. It selects the facts and the derived memories." },
           "max_tokens": { "type": "integer", "minimum": 0, "description": "The token budget of the context. Default: no budget." },
           "now": { "type": "integer", "description": "Unix seconds for the age of an item. Default: the time of the call." },
-          "history_depth": { "type": "integer", "minimum": 0, "description": "The number of levels in each `replaces` list. Default: 1." }
+          "history_depth": { "type": "integer", "minimum": 0, "description": "The number of levels in each `replaces` list. Default: 1." },
+          "task": { "type": "string", "description": "The name of an open task. The server records each item of the result as read by this task." }
         },
         "required": ["compact_state", "query"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_search",
+      "description": "This tool finds the facts and the derived memories that are most relevant to a question. The best item is first in `items`, and each item has `id`, `kind`, `text` and `timestamp`. No item is replaced or dirty. `dirty_ids` has the derived memories that the search found and that wait for a rebuild: call `elench_recompute_dirty`, then search again. Two items can contradict each other. For a context with no contradiction, use `elench_build_context_lock`. The tool changes nothing in the memory.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "description": "One question or subject. A narrow question gives the conclusion fewer sources." },
+          "limit": { "type": "integer", "minimum": 0, "description": "The highest number of items. Default: 10." },
+          "task": { "type": "string", "description": "The name of an open task. The server records each item of the result as read by this task." }
+        },
+        "required": ["query"],
         "additionalProperties": false
       }
     },
@@ -158,7 +193,8 @@
         "type": "object",
         "properties": {
           "node_id": { "type": "string", "description": "The hexadecimal id of the item." },
-          "history_depth": { "type": "integer", "minimum": 0, "description": "The number of levels in the `replaces` list. Default: 1." }
+          "history_depth": { "type": "integer", "minimum": 0, "description": "The number of levels in the `replaces` list. Default: 1." },
+          "task": { "type": "string", "description": "The name of an open task. The server records each item of the result as read by this task." }
         },
         "required": ["node_id"],
         "additionalProperties": false
@@ -172,7 +208,8 @@
         "properties": {
           "kind": { "type": "string", "description": "`fact`, `derived` or `rule`. Default: all kinds." },
           "include_superseded": { "type": "boolean", "description": "`true` adds the items that a newer item replaced. Default: false." },
-          "limit": { "type": "integer", "minimum": 0, "description": "The highest number of items. Default: 50." }
+          "limit": { "type": "integer", "minimum": 0, "description": "The highest number of items. Default: 50." },
+          "task": { "type": "string", "description": "The name of an open task. The server records each item of the result as read by this task." }
         },
         "additionalProperties": false
       }

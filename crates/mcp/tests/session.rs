@@ -46,11 +46,13 @@ fn the_handshake_lists_the_tools_and_the_resources() {
     assert_eq!(
         names(&tools["tools"], "name"),
         [
+            "elench_begin_task",
             "elench_ingest_fact",
             "elench_ingest_batch",
             "elench_add_derived",
             "elench_recompute_dirty",
             "elench_build_context_lock",
+            "elench_search",
             "elench_add_rule",
             "elench_rules",
             "elench_prune_rules",
@@ -467,4 +469,161 @@ fn a_store_that_is_open_gives_an_error_that_says_what_to_do() {
         below_a_file.starts_with("cannot open the store"),
         "{below_a_file}"
     );
+}
+
+const TEAM: &str = "The office team has six persons.";
+
+fn id(value: &Value) -> String {
+    value["id"].as_str().unwrap().to_string()
+}
+
+fn sorted(ids: &[&str]) -> Value {
+    let mut ids = ids.to_vec();
+    ids.sort_unstable();
+    json!(ids)
+}
+
+fn add_fact(session: &mut Session, text: &str, time: i64, task: Option<&str>) -> Value {
+    session.tool(
+        "elench_ingest_fact",
+        json!({ "text": text, "source": "user", "event_time": time, "task": task }),
+    )
+}
+
+/// Paris and the team are in the memory, and the task has read the two.
+fn read_two_facts(session: &mut Session) -> (String, String) {
+    let paris = id(&add_fact(session, PARIS, 1, None));
+    let team = id(&add_fact(session, TEAM, 1, None));
+    session.tool("elench_begin_task", json!({ "task": "trip" }));
+    let found = session.tool(
+        "elench_search",
+        json!({ "query": "office", "task": "trip" }),
+    );
+    let mut ids = names(&found["items"], "id");
+    ids.sort_unstable();
+    assert_eq!(json!(ids), sorted(&[&paris, &team]));
+    assert_eq!(found["dirty_ids"], json!([]));
+    (paris, team)
+}
+
+#[test]
+fn a_task_records_a_source_that_the_agent_does_not_name() {
+    let mut session = Session::office();
+    let (paris, team) = read_two_facts(&mut session);
+
+    let plan = session.tool(
+        "elench_add_derived",
+        json!({ "text": PLAN, "task": "trip", "cited_ids": [team], "event_time": 2 }),
+    );
+    assert_eq!(plan["manifest_ids"], sorted(&[&paris, &team]));
+    assert_eq!(plan["cited_ids"], json!([team]));
+    assert_eq!(plan["dirty"], false);
+
+    // The agent did not name Paris, and the change of Paris makes the plan dirty.
+    let berlin = add_fact(&mut session, BERLIN, 3, None);
+    assert_eq!(berlin["dirtied"], json!([plan["id"]]));
+    let found = session.tool("elench_search", json!({ "query": "Paris train team" }));
+    assert_eq!(found["dirty_ids"], json!([plan["id"]]));
+    assert!(!names(&found["items"], "text").contains(&PLAN.to_string()));
+}
+
+#[test]
+fn a_fact_that_was_replaced_after_the_read_makes_the_conclusion_dirty() {
+    let mut session = Session::office();
+    let (paris, team) = read_two_facts(&mut session);
+    // Not in the task: the agent did not see the new fact.
+    let berlin = id(&add_fact(&mut session, BERLIN, 2, None));
+
+    let plan = session.tool(
+        "elench_add_derived",
+        json!({ "text": PLAN, "task": "trip", "event_time": 3 }),
+    );
+    assert_eq!(plan["dirty"], true);
+    assert_eq!(plan["manifest_ids"], sorted(&[&paris, &team]));
+
+    // Now the agent reads the new fact too.
+    session.tool(
+        "elench_get_node",
+        json!({ "node_id": berlin, "task": "trip" }),
+    );
+    let plan = session.tool(
+        "elench_add_derived",
+        json!({ "text": PLAN_NEW, "task": "trip", "cited_ids": [paris], "event_time": 3 }),
+    );
+    assert_eq!(plan["dirty"], false);
+    assert_eq!(plan["manifest_ids"], sorted(&[&berlin, &team]));
+    assert_eq!(plan["cited_ids"], json!([berlin]));
+}
+
+#[test]
+fn a_fact_that_the_task_records_is_a_source() {
+    let mut session = Session::office();
+    let (_, team) = read_two_facts(&mut session);
+    let berlin = id(&add_fact(&mut session, BERLIN, 2, Some("trip")));
+    let given = id(&add_fact(&mut session, "Trains are slow.", 2, None));
+
+    // `manifest_ids` adds a source. It does not remove one.
+    let plan = session.tool(
+        "elench_add_derived",
+        json!({ "text": PLAN_NEW, "task": "trip", "manifest_ids": [given], "event_time": 3 }),
+    );
+    assert_eq!(plan["dirty"], false);
+    assert_eq!(plan["manifest_ids"], sorted(&[&berlin, &team, &given]));
+}
+
+#[test]
+fn an_old_value_and_a_rule_are_not_sources() {
+    let mut session = Session::office();
+    let (_, team) = read_two_facts(&mut session);
+    session.tool("elench_begin_task", json!({ "task": "other" }));
+    let rule = session.tool("elench_add_rule", json!({ "text": "Cite the source." }));
+    let berlin = id(&add_fact(&mut session, BERLIN, 5, None));
+    let paris = names(
+        &session.tool("elench_get_node", json!({ "node_id": berlin }))["replaces"],
+        "id",
+    );
+    for node in [&id(&rule), &paris[0]] {
+        session.tool(
+            "elench_get_node",
+            json!({ "node_id": node, "task": "other" }),
+        );
+    }
+    session.tool(
+        "elench_list_nodes",
+        json!({ "include_superseded": true, "task": "other" }),
+    );
+
+    let plan = session.tool(
+        "elench_add_derived",
+        json!({ "text": PLAN_NEW, "task": "other", "event_time": 6 }),
+    );
+    assert_eq!(plan["manifest_ids"], sorted(&[&berlin, &team]));
+}
+
+#[test]
+fn a_call_with_a_task_that_is_not_open_changes_nothing() {
+    let mut session = Session::office();
+    let arguments = json!({ "text": PARIS, "source": "user", "task": "trip" });
+    let error = session.tool_error("elench_ingest_fact", arguments);
+    assert!(error.contains("`trip` is not open"), "{error}");
+    let stats = session.tool("elench_graph_stats", json!({}));
+    assert_eq!(stats["nodes"], 0);
+
+    session.tool("elench_begin_task", json!({ "task": "trip" }));
+    let error = session.tool_error("elench_begin_task", json!({ "task": "trip" }));
+    assert_eq!(error, "the task `trip` is already open");
+    // The task read nothing.
+    session.tool_error(
+        "elench_add_derived",
+        json!({ "text": PLAN, "task": "trip" }),
+    );
+    let error = session.tool_error("elench_add_derived", json!({ "text": PLAN }));
+    assert_eq!(error, "`manifest_ids` is necessary if you give no `task`");
+
+    // After a rollback, an item that the task read can be out of the graph.
+    add_fact(&mut session, PARIS, 1, Some("trip"));
+    add_fact(&mut session, TEAM, 1, Some("trip"));
+    session.tool("elench_rollback", json!({ "target_gen": 1 }));
+    let error = session.tool_error("elench_search", json!({ "query": "x", "task": "trip" }));
+    assert!(error.contains("`trip` is not open"), "{error}");
 }

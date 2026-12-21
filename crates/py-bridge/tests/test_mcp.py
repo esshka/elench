@@ -27,11 +27,13 @@ QUESTION = "Where is the office?"
 TABLES = {"edges": [[BERLIN, PARIS, "supersedes"]], "rewrites": [[PLAN, PLAN_NEW]]}
 CLOCK = 1000
 TOOLS = [
+    "elench_begin_task",
     "elench_ingest_fact",
     "elench_ingest_batch",
     "elench_add_derived",
     "elench_recompute_dirty",
     "elench_build_context_lock",
+    "elench_search",
     "elench_add_rule",
     "elench_rules",
     "elench_prune_rules",
@@ -176,6 +178,20 @@ def test_an_update_makes_the_plan_dirty_and_a_rebuild_replaces_it(session):
     # No generation is erased: a rollback to a later generation is possible.
     session.tool("elench_rollback", {"target_gen": 4})
     assert texts(session.lock("train for the team")) == [PLAN_NEW, BERLIN]
+
+
+def test_a_task_keeps_a_source_that_the_agent_does_not_name(session):
+    paris = session.tool("elench_ingest_fact", {"text": PARIS, "source": "user", "event_time": 1})["id"]
+    train = session.tool("elench_ingest_fact", {"text": "The office team likes trains.", "source": "user", "event_time": 1})["id"]
+    session.tool("elench_begin_task", {"task": "trip"})
+    found = session.tool("elench_search", {"query": "office", "task": "trip"})
+    assert {item["id"] for item in found["items"]} == {paris, train}
+
+    plan = session.tool("elench_add_derived", {"text": PLAN, "task": "trip", "cited_ids": [train], "event_time": 2})
+    assert plan["manifest_ids"] == sorted([paris, train])
+    assert (plan["cited_ids"], plan["dirty"]) == ([train], False)
+    berlin = session.tool("elench_ingest_fact", {"text": BERLIN, "source": "user", "event_time": 3})
+    assert berlin["dirtied"] == [plan["id"]]
 
 
 def test_a_rebuild_with_the_same_meaning_keeps_the_id(tmp_path):
@@ -556,6 +572,25 @@ def parity_session():
         call(49, "elench_list_nodes", {"kind": "plan"}),
         call(50, "elench_list_nodes", {"limit": -1}),
         call(51, "elench_list_nodes", {"include_superseded": "yes"}),
+        # The list of the items that a task read, and the conclusions made from it.
+        call(52, "elench_search", {"query": "office train", "task": "trip"}),
+        call(53, "elench_ingest_fact", {"text": "x", "source": "user", "task": "trip"}),
+        call(54, "elench_add_derived", {"text": "Go.", "event_time": 5, "gen_time": 11}),
+        call(55, "elench_begin_task", {"task": "trip"}),
+        call(56, "elench_begin_task", {"task": "trip"}),
+        call(57, "elench_add_derived", {"text": "Go.", "task": "trip", "event_time": 5, "gen_time": 11}),
+        call(58, "elench_search", {"query": "office train", "task": "trip", "limit": 2}),
+        call(59, "elench_ingest_fact", {"text": "The team has six persons.", "source": "user", "event_time": 5, "gen_time": 11, "task": "trip"}),
+        call(60, "elench_add_derived", {"text": "Go.", "task": "trip", "cited_ids": [PARIS_ID], "event_time": 5, "gen_time": 12}),
+        call(61, "elench_get_node", {"node_id": RULE_ID, "task": "trip"}),
+        call(62, "elench_get_node", {"node_id": PLAN_ID, "task": "trip"}),
+        call(63, "elench_build_context_lock", dict(lock, task="trip")),
+        call(64, "elench_list_nodes", {"task": "trip"}),
+        call(65, "elench_add_derived", {"text": "Go now.", "task": "trip", "manifest_ids": None, "event_time": 6, "gen_time": 13}),
+        call(66, "elench_add_derived", {"text": "Wait.", "manifest_ids": [PARIS_ID, PLAN_ID], "cited_ids": [PLAN_ID], "event_time": 7, "gen_time": 14}),
+        call(67, "elench_rollback", {"target_gen": 1}),
+        call(68, "elench_search", {"query": "office", "task": "trip"}),
+        call(69, "elench_search", {"query": "office"}),
     ]
     return lines
 
@@ -572,7 +607,7 @@ def test_the_python_server_and_the_rust_server_give_the_same_answers(tmp_path):
     assert (python.returncode, rust.returncode) == (0, 0), (python.stderr, rust.stderr)
     python_answers = [json.loads(line) for line in python.stdout.splitlines()]
     rust_answers = [json.loads(line) for line in rust.stdout.splitlines()]
-    assert len(python_answers) == 55
+    assert len(python_answers) == 73
     for python_answer, rust_answer in zip(python_answers, rust_answers, strict=True):
         assert python_answer == rust_answer
     # The two write the same bytes, not only the same values.
@@ -584,16 +619,23 @@ def test_the_python_server_and_the_rust_server_give_the_same_answers(tmp_path):
     assert by_id[6]["result"]["isError"] is True
     assert len(by_id[11]["result"]["structuredContent"]["rules"]) == 2
     assert by_id[16]["result"]["structuredContent"]["head_generation"] == 1
-    assert all(by_id[id]["result"]["isError"] is True for id in [*range(20, 31), *range(46, 52)])
+    assert all(by_id[id]["result"]["isError"] is True for id in [*range(20, 31), *range(46, 55), 56, 57, 68])
     listed = [node["id"] for node in by_id[40]["result"]["structuredContent"]["nodes"]]
     assert (len(listed), listed[1], listed[3], listed[4]) == (5, PLAN_ID, PARIS_ID, RULE_ID)
     assert by_id[42]["result"]["structuredContent"]["edges"] == [{"from": PLAN_ID, "to": PARIS_ID, "kind": "depends_on"}]
     assert by_id[44]["result"]["structuredContent"]["token_cost"] == 4
+    assert all(by_id[id]["result"]["isError"] is False for id in [55, *range(58, 68), 69])
+    go, go_now, wait = (by_id[id]["result"]["structuredContent"] for id in (60, 65, 66))
+    # Two items of the search and the new fact, but the text uses one of them.
+    assert (len(go["manifest_ids"]), go["cited_ids"]) == (3, [PARIS_ID])
+    assert set(go["manifest_ids"]) < set(go_now["manifest_ids"]) == set(go_now["cited_ids"])
+    assert PLAN_ID in go_now["manifest_ids"] and RULE_ID not in go_now["manifest_ids"]
+    assert (sorted(wait["manifest_ids"]), wait["cited_ids"]) == (sorted([PARIS_ID, PLAN_ID]), [PLAN_ID])
 
     # The same session with the hybrid retriever of the mock mode: the mock embedder makes no call.
     commands = (python_server(tmp_path / "python-hybrid.redb", "--mock"), [str(binary), "--store", str(tmp_path / "rust-hybrid.redb"), "--mock"])
     hybrid = [run(command, lines, ELENCH_EMBED_MODEL="embed-2026-01-01") for command in commands]
-    assert hybrid[0].stdout == hybrid[1].stdout and len(hybrid[0].stdout.splitlines()) == 55
+    assert hybrid[0].stdout == hybrid[1].stdout and len(hybrid[0].stdout.splitlines()) == 73
     assert all("embeddings" in server.stderr and "mock-embed" in server.stderr for server in hybrid)
 
 

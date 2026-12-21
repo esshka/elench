@@ -37,6 +37,38 @@ pub fn added(id: NodeId, generation: u64) -> Value {
     json!({ "id": id.to_string(), "generation": generation })
 }
 
+/// The new derived memory with the sources that the engine recorded for it.
+#[must_use]
+pub fn conclusion(graph: &EvidenceGraph, id: NodeId, generation: u64) -> Value {
+    let mut value = added(id, generation);
+    value["dirty"] = json!(is_dirty(graph, id));
+    value["manifest_ids"] = json!(ids(&graph.manifest(id).unwrap_or_default()));
+    value["cited_ids"] = json!(ids(&graph.citations(id).unwrap_or_default()));
+    value
+}
+
+/// The items that a search found. A dirty derived memory has an old text, so the result
+/// gives only its id.
+#[must_use]
+pub fn search(found: &[NodeId], graph: &EvidenceGraph) -> Value {
+    let (dirty, current): (Vec<NodeId>, Vec<NodeId>) =
+        found.iter().partition(|&&id| is_dirty(graph, id));
+    let items: Vec<Value> = current
+        .into_iter()
+        .filter_map(|id| {
+            let mut item = brief(graph, id)?;
+            item["timestamp"] = json!(timestamp(&graph.get(id)?.kind));
+            Some(item)
+        })
+        .collect();
+    json!({ "items": items, "dirty_ids": ids(&dirty) })
+}
+
+fn is_dirty(graph: &EvidenceGraph, id: NodeId) -> bool {
+    let kind = graph.get(id).map(|node| &node.kind);
+    matches!(kind, Some(NodeKind::DerivedMemory { dirty: true, .. }))
+}
+
 fn edges(edges: &[(NodeId, NodeId, EdgeKind)]) -> Vec<Value> {
     edges
         .iter()
@@ -231,10 +263,6 @@ pub fn dirty(graph: &EvidenceGraph) -> Value {
     // The same set as the count `dirty` of `stats`.
     let mut waiting = graph.recompute_order();
     waiting.sort_unstable();
-    let is_dirty = |id: &NodeId| {
-        let kind = graph.get(*id).map(|node| &node.kind);
-        matches!(kind, Some(NodeKind::DerivedMemory { dirty: true, .. }))
-    };
     waiting
         .into_iter()
         .filter_map(|id| {
@@ -245,7 +273,11 @@ pub fn dirty(graph: &EvidenceGraph) -> Value {
                 .copied()
                 .filter(|&dependency| graph.is_superseded(dependency).unwrap_or(false))
                 .collect();
-            let stale: Vec<NodeId> = manifest.iter().copied().filter(is_dirty).collect();
+            let stale: Vec<NodeId> = manifest
+                .iter()
+                .copied()
+                .filter(|&id| is_dirty(graph, id))
+                .collect();
             Some(json!({
                 "id": id.to_string(),
                 "text": node.text,

@@ -4633,3 +4633,42 @@ A memory of about 211 items (`--distractors 210`):
    above -0.05. If not, the log makes the answers worse.
 3. The rebuild calls of `elench-read-log` are at most 1.5 times those of
    `elench`. If not, the check before the rebuild comes before a release.
+
+### The pilot with real models (2026-12-21)
+
+```bash
+$PY -I benchmarks/drm_gen_run.py --provider alibaba --limit 20 --workers 12 --run read-log-pilot \
+  --modes elench,elench-missing-edge,elench-read-all,elench-read-log,elench-read-log-missing-edge
+```
+
+The first 20 scenarios: 9 `update`, 4 `multi-update`, 3 `cosmetic` and 4
+`control`. Ryzen 9 9950X with WSL2, 163 s with 12 workers. One scenario was
+made before the run, as a check of the keys.
+
+| Mode | Last conclusion, 13 scenarios with a changed answer | Stale conclusion in context | Sources of a conclusion | Rebuild calls | Of these, with no use |
+| --- | --- | --- | --- | --- | --- |
+| `elench` | 13 of 13 | 0 of 13 | 2.0 | 36 | 3 |
+| `elench-missing-edge` | 2 of 13 | 13 of 13 | 1.4 | 0 | 0 |
+| `elench-read-all` | 13 of 13 | 0 of 13 | 45.7 | 46 | 13 |
+| `elench-read-log` | 13 of 13 | 0 of 13 | 16.5 | 43 | 10 |
+| `elench-read-log-missing-edge` | 13 of 13 | 0 of 13 | 16.9 | 33 | 0 |
+
+- The log repairs the missing source in each of the 11 scenarios where
+  `elench-missing-edge` is wrong. The search found the fact that changes in
+  13 of 13.
+- Each mode is correct on the `cosmetic` and `control` scenarios. A rebuild
+  with no use did not damage a conclusion.
+- The model makes more queries than the mock agent, so a conclusion has 16.5
+  sources, and not 11.6. The context did not become larger: 205 tokens
+  against 207 in `elench`, because it takes only the cited sources.
+- One error row: `gen-003` in `elench-read-log`, a `control` scenario. An
+  answer of the agent did not stop before the limit of 4096 tokens. The
+  numbers of this mode are for 19 scenarios. With 3 more calls for this
+  scenario, the highest number, the rebuild calls are 1.28 times those of
+  `elench`. For the full run, use `--agent-max-tokens 8192`.
+- The three rules above are for the 108 scenarios of the full run. The pilot
+  agrees with them, but 13 scenarios are not a proof.
+
+Cost: 292 LLM calls made ($0.019), 19 more in the check of the keys ($0.001),
+and 3992 engine calls. The benchmark does not give the cost of the Jev and
+System 2 calls of the engine.

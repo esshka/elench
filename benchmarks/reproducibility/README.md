@@ -477,3 +477,28 @@ python3 -m benchmarks.reproducibility.rc_report "$D/cost" "$D/after.json"
 python3 -m benchmarks.reproducibility.rc_pairs target/rc/released/release/examples/local_scale target/release "$D/pairs.json" --original
 python3 -m benchmarks.reproducibility.rc_pairs target/rc/released/release/examples/local_scale target/release "$D/rewritten.json"
 ```
+
+### Local macOS participant
+
+When no macOS ARM64 runner is available, run the same candidate checks
+on a macOS ARM64 host. The following input accepts only the two packed
+synthetic orders that match the checked-in fixture byte for byte. It
+cannot transfer a source store or an arbitrary package.
+
+```bash
+"$P" -m benchmarks.reproducibility.exchange send "$D/order" > "$D/input.json"
+gh workflow run identity.yml --ref reproducible-derivations --json < "$D/input.json"
+```
+
+The manual run then covers twelve ordered pairs on the three hosted
+consumers. Download only the three `order-*` artifacts to a new directory.
+Use the same macOS build to test all four sources with networking disabled.
+Record the local results separately. A green workflow in this mode covers
+only the twelve hosted pairs.
+
+```bash
+gh run download "$RUN" --pattern 'order-*' --dir "$D/incoming"
+for source in "$D/order" "$D"/incoming/order-*; do
+    sandbox-exec -p '(version 1)(allow default)(deny network*)' "$PWD/$P" -m benchmarks.reproducibility.interfaces "$D/dist" consume "$source" || exit 1
+done
+```

@@ -2,6 +2,11 @@ name: Derivation identities
 
 on:
   workflow_dispatch:
+    inputs:
+      macos_order:
+        description: Optional golden order from both local macOS ARM64 servers. Run macOS consumers separately.
+        required: false
+        type: string
   pull_request:
     paths:
       - ".github/workflows/identity.yml"
@@ -21,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        runner: ${{ fromJSON(inputs.macos_order && '["ubuntu-latest","ubuntu-24.04-arm","windows-latest"]' || '["ubuntu-latest","ubuntu-24.04-arm","macos-latest","windows-latest"]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
@@ -42,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+        runner: ${{ fromJSON(inputs.macos_order && '["ubuntu-latest","ubuntu-24.04-arm"]' || '["ubuntu-latest","ubuntu-24.04-arm","macos-latest"]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
@@ -93,7 +98,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        runner: ${{ fromJSON(inputs.macos_order && '["ubuntu-latest","ubuntu-24.04-arm","windows-latest"]' || '["ubuntu-latest","ubuntu-24.04-arm","macos-latest","windows-latest"]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
@@ -121,8 +126,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        source: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
-        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        source: ${{ fromJSON(inputs.macos_order && '["ubuntu-latest","ubuntu-24.04-arm","macos-local","windows-latest"]' || '["ubuntu-latest","ubuntu-24.04-arm","macos-latest","windows-latest"]') }}
+        runner: ${{ fromJSON(inputs.macos_order && '["ubuntu-latest","ubuntu-24.04-arm","windows-latest"]' || '["ubuntu-latest","ubuntu-24.04-arm","macos-latest","windows-latest"]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
@@ -136,9 +141,14 @@ jobs:
           name: package-${{ matrix.runner }}
           path: dist
       - uses: actions/download-artifact@v8
+        if: matrix.source != 'macos-local'
         with:
           name: order-${{ matrix.source }}
           path: exchange
+      - if: matrix.source == 'macos-local'
+        env:
+          MACOS_ORDER: ${{ inputs.macos_order }}
+        run: python -m benchmarks.reproducibility.exchange receive exchange
       - if: runner.os != 'Windows'
         run: chmod +x dist/elench dist/elench-mcp
       - run: python -m pip install --no-index --find-links dist --pre elench-py

@@ -163,6 +163,15 @@ async fn system_2_calls_are_cached() {
         oracle.curate_rules("evidence", &[], &[]).await.unwrap();
     }
     assert_eq!(oracle.inner().total_calls(), 2);
+
+    // The place of a dependency in the two lists is a part of the key.
+    for (used, only_read) in [(&deps[..], &[][..]), (&[][..], &deps[..])] {
+        for _ in 0..2 {
+            let rebuilt = oracle.recompute_from_reads("context", "old", used, only_read);
+            assert_eq!(rebuilt.await.unwrap().text, "new");
+        }
+    }
+    assert_eq!(oracle.inner().reads().len(), 2);
 }
 
 #[tokio::test]

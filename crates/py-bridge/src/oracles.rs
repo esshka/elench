@@ -81,6 +81,27 @@ impl System2Oracle for AnySystem2 {
         }
     }
 
+    async fn recompute_from_reads(
+        &self,
+        context: &str,
+        old_derived: &str,
+        used: &[Dependency],
+        only_read: &[Dependency],
+    ) -> Result<RecomputedDerived, OracleError> {
+        match self {
+            Self::Http(oracle) => {
+                oracle
+                    .recompute_from_reads(context, old_derived, used, only_read)
+                    .await
+            }
+            Self::Mock(oracle) => {
+                oracle
+                    .recompute_from_reads(context, old_derived, used, only_read)
+                    .await
+            }
+        }
+    }
+
     async fn recompute_derived(
         &self,
         context: &str,

@@ -34,6 +34,17 @@ const RECOMPUTE: &str = "You keep a memory of conclusions. A conclusion was made
 and some of that evidence changed. Write the conclusion again so that it is true for the \
 current evidence. If the meaning does not change, keep the old words. In `cited`, give the \
 index of each evidence item that the new conclusion uses.";
+const RECOMPUTE_FROM_READS: &str = "You keep a memory of conclusions. A conclusion was \
+made from evidence, and some items changed. `used` is the evidence that the old conclusion \
+uses. `only_read` has other items that its author read before. Most of them are about a \
+different subject or a different person. Write the conclusion again so that it is true for \
+the current items. It must be about the same subject and have the same parts as the old \
+conclusion. Do not add a part, a cost or a person from `only_read`. The author can also \
+forget to name a source: use an item of `only_read` only if the old conclusion cannot come \
+from `used` alone, or if the item gives the current value of something that the old \
+conclusion says. If no item changes the meaning, give the old words again. Give only the \
+conclusion, in the style of the old one, with no calculation and no explanation. In \
+`cited`, give the index of each item that the new conclusion uses.";
 const TASK: &str = "Do the task. Use the rules and the facts in `context`. Give your work \
 as short steps in `steps`, then the result in `answer`.";
 const CURATE: &str = "You keep a playbook of rules for an agent. `evidence` shows runs of one \
@@ -201,6 +212,18 @@ impl System2Oracle for OpenAiCompatClient {
         recomputed(&answer, updated_deps)
     }
 
+    async fn recompute_from_reads(
+        &self,
+        context: &str,
+        old_derived: &str,
+        used: &[Dependency],
+        only_read: &[Dependency],
+    ) -> Result<RecomputedDerived, OracleError> {
+        let request = from_reads(context, old_derived, used, only_read);
+        let answer = self.chat(&request).await?;
+        recomputed(&answer, &[used, only_read].concat())
+    }
+
     async fn execute_task(
         &self,
         context_prompt: &str,
@@ -356,6 +379,37 @@ fn content(response: &str) -> Result<Value, OracleError> {
         .as_str()
         .ok_or_else(|| invalid("the response has no message text"))?;
     serde_json::from_str(text).map_err(invalid)
+}
+
+/// The indexes go through the two lists, so that a citation has one meaning.
+fn from_reads(
+    context: &str,
+    old_derived: &str,
+    used: &[Dependency],
+    only_read: &[Dependency],
+) -> Chat<'static> {
+    let items = |deps: &[Dependency], start: usize| -> Vec<Value> {
+        deps.iter()
+            .zip(start..)
+            .map(|(dep, index)| json!({ "index": index, "text": dep.text }))
+            .collect()
+    };
+    Chat {
+        system: RECOMPUTE_FROM_READS,
+        user: json!({
+            "changes": context,
+            "old_conclusion": old_derived,
+            "used": items(used, 0),
+            "only_read": items(only_read, used.len()),
+        }),
+        schema_name: "conclusion",
+        schema: object(&[
+            ("text", string()),
+            ("cited", array(&json!({ "type": "integer" }))),
+        ]),
+        temperature: 0.0,
+        seed: 0,
+    }
 }
 
 fn recomputed(answer: &Value, deps: &[Dependency]) -> Result<RecomputedDerived, OracleError> {

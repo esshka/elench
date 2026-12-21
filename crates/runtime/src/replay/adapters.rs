@@ -31,6 +31,7 @@ adapters!(System1Oracle,System1,
 );
 adapters!(System2Oracle,System2,
     recompute_derived(context:&str,old:&str,deps:&[Dependency])->RecomputedDerived;
+    recompute_from_reads(context:&str,old:&str,used:&[Dependency],only_read:&[Dependency])->RecomputedDerived;
     execute_task(prompt:&str,query:&str,decoding:Decoding)->TaskResult;
     curate_rules(evidence:&str,rules:&[RuleView],rejected:&[RejectedEdits])->Vec<RuleEdit>;
 );

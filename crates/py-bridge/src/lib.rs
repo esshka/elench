@@ -379,7 +379,7 @@ impl PyEngine {
     /// The items that are most relevant to `query`, best first: `items` with `id`, `kind`,
     /// `text` and `timestamp`, and `dirty_ids`, the stale conclusions that it found. It
     /// changes nothing.
-    #[pyo3(signature = (query, limit=10))]
+    #[pyo3(signature = (query, limit=15))]
     fn search(&self, py: Python<'_>, query: String, limit: usize) -> PyResult<Py<PyAny>> {
         self.call(py, move |engine, runtime| {
             let found = runtime.block_on(engine.search(&query, limit))?;

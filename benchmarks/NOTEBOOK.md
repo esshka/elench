@@ -4726,3 +4726,38 @@ place in the search, and the context has five places.
 
 Cost: 2214 LLM calls made ($0.16) and 16,010 engine calls. The benchmark does
 not give the cost of the Jev and System 2 calls of the engine.
+
+## Two corrections after the read log run (2026-12-21)
+
+1. A rebuild tells System 2 which sources the old conclusion cites and which
+   ones its author only read (`recompute_from_reads`). Before, `gen-092` got a
+   yoga class in the price of a gym contract.
+2. The default limit of `elench_search` is 15, not 10. The text of the tool and
+   the prompt of the benchmark ask for the name of the person or the thing in
+   each query.
+
+The two come from the failures of the files in git. Thus the tests use new
+scenarios (`--seed`). With mock models, `elench-read-log`, 168 scenarios each:
+
+| Seed | Search limit | Stale conclusion in context (108) | Sources of a conclusion | Rebuild calls |
+| --- | --- | --- | --- | --- |
+| 1 | 10 | 0.01 | 11.6 | 403 |
+| 1 | 15 | 0.00 | 17.0 | 417 |
+| 1 | 20 | 0.00 | 22.7 | 420 |
+| 2 | 10 | 0.01 | 11.7 | 396 |
+| 2 | 15 | 0.00 | 17.0 | 420 |
+| 2 | 20 | 0.00 | 22.6 | 420 |
+
+The mock models cannot test the first correction: it is about the text of a
+real model.
+
+**Rules for the run with real models on `--seed 1`, written before it.** Modes
+`elench`, `elench-read-log` and `elench-read-log-missing-edge`:
+
+1. `elench-read-log` is wrong in no `control` and no `cosmetic` scenario where
+   `elench` is correct.
+2. `elench-read-log` and `elench-read-log-missing-edge`, each minus `elench`:
+   the lower end of the 95 % interval is above -0.05. The second pair has a
+   risk of its own: the new prompt must not stop System 2 from the use of a
+   source that the author did not name.
+3. A stale conclusion is in the context in at most 2 of the 108 scenarios.

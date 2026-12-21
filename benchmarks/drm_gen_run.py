@@ -58,7 +58,8 @@ QUESTIONS = (("source", "source_question"), ("derived", "derived_question"))
 GAP_KINDS = ("update", "multi-update")
 # The pairs of modes that a result file compares.
 PAIRS = (("elench", "rag"), ("elench-agent-manifest", "rag"), ("elench", "elench-agent-manifest"),
-         ("elench-read-log", "elench"), ("elench-read-log", "elench-read-all"), ("elench-read-log-missing-edge", "elench-missing-edge"))
+         ("elench-read-log", "elench"), ("elench-read-log", "elench-read-all"), ("elench-read-log-missing-edge", "elench-missing-edge"),
+         ("elench-read-log-missing-edge", "elench"))
 # The numbers of one update that a row adds for all updates of its scenario.
 COUNTS = ("supersedes_to_distractor", "supersedes_to_other_fact", "dirtied", "replaced", "kept", "unchanged", "rebuilds_distractors")
 # The question about the conclusion of the first distractor group: a different person
@@ -90,7 +91,8 @@ QUERY = (
     "You keep the memory of an assistant. You want to record a conclusion. Before you "
     "record it, you must read the items of the memory that it is made from. Write the "
     "search queries that find these items: one short query for each item, 4 at most. A "
-    "query is about the subject of an item."
+    "query is about the subject of an item. Name the person or the thing in each query, for "
+    "example `kitchen repair of Anna` and not `kitchen repair`."
 )
 QUERY_SCHEMA = {
     "type": "object",
@@ -300,7 +302,7 @@ def ask(engine, scenario, groups, built, asked, reader, judge):
     }
 
 
-def run_scenario(scenario, groups, modes, llms, open_store, search_limit=10):
+def run_scenario(scenario, groups, modes, llms, open_store, search_limit=15):
     """One row for each mode. `open_store(scenario, mode)` gives the engine of the mode
     and the path of the file that keeps the result of its build."""
     reader, judge, agent = llms
@@ -490,11 +492,9 @@ def estimate(scenarios, modes, distractors):
     } | ({"query and selection calls": reads} if reads else {})
 
 
-def mock_run(scenarios, modes, args):
+def mock_run(scenarios, pool, modes, args):
     """The rows of a run with the ideal models of `drm_mock.py`, in a temporary folder."""
     import elench
-
-    pool = drm_gen.load(common.ROOT / "drm_gen_distractors.jsonl")
 
     def one(folder, scenario):
         groups = drm_gen.distractors(scenario, args.distractors, pool)
@@ -535,6 +535,7 @@ def open_store(args, folder, cache, scenario, mode):
 def main():
     parser = argparse.ArgumentParser(description="The generated suite for derived memories.")
     parser.add_argument("--file", default=str(common.ROOT / "drm_gen.jsonl"))
+    parser.add_argument("--seed", type=int, default=0, help="make new scenarios and distractors with this seed, 0: the files in git")
     parser.add_argument("--kinds", default="", help="update, multi-update, cosmetic, control. Default: all")
     parser.add_argument("--limit", type=int, default=0, help="only the first scenarios of the file, 0: all")
     parser.add_argument("--modes", default=",".join(MODES))
@@ -544,7 +545,7 @@ def main():
     parser.add_argument("--distractors", type=int, default=42, help="extra facts and conclusions for each scenario")
     parser.add_argument("--top-k", type=int, default=5, help="facts and conclusions in one context, 0: the engine default")
     parser.add_argument("--thresholds", type=json.loads, default={}, help="JSON dict of engine thresholds")
-    parser.add_argument("--search-limit", type=int, default=10, help="items of one search of the agent, in the modes with `read-log`")
+    parser.add_argument("--search-limit", type=int, default=15, help="items of one search of the agent, in the modes with `read-log`")
     parser.add_argument("--mock", action="store_true", help="ideal mock models, no network call and no result file")
     parser.add_argument("--jev-rate", type=int, default=12, help="Jev requests in one second, for all workers together")
     parser.add_argument("--run", default="gen-pilot", help="the name of the folder in benchmarks/runs")
@@ -558,7 +559,12 @@ def main():
     unknown = set(modes) - set(MODES + READ_MODES)
     if unknown:
         parser.error(f"unknown modes: {sorted(unknown)}")
-    scenarios = drm_gen.load(args.file, [kind for kind in args.kinds.split(",") if kind])
+    kinds = [kind for kind in args.kinds.split(",") if kind]
+    if args.seed:
+        scenarios = [one for one in drm_gen.scenarios(args.seed) if not kinds or one["kind"] in kinds]
+        pool = drm_gen.pool(args.seed)
+    else:
+        scenarios, pool = drm_gen.load(args.file, kinds), drm_gen.load(common.ROOT / "drm_gen_distractors.jsonl")
     scenarios = scenarios[: args.limit] if args.limit else scenarios
     print(f"{len(scenarios)} scenarios, modes {modes}, model {args.model}, provider {args.provider or 'any'}")
     if args.estimate:
@@ -567,7 +573,7 @@ def main():
         return 0
 
     if args.mock:
-        rows = mock_run(scenarios, modes, args)
+        rows = mock_run(scenarios, pool, modes, args)
         print("\n" + common.table(summary(rows, modes), list(MOCK_COLUMNS)))
         for row in rows:
             if "error" in row:
@@ -580,7 +586,6 @@ def main():
     # `--max-tokens` is a part of each System 2 request of the engine, and thus of the key of
     # each stored rebuild. A limit for the manifest model only keeps those answers.
     agent = llm(args.model, max_tokens=args.agent_max_tokens or args.max_tokens)
-    pool = drm_gen.load(common.ROOT / "drm_gen_distractors.jsonl")
     # A store is used again only for the same scenarios, models and thresholds.
     config = [args.model, args.provider, args.thresholds, common.DEFAULT_THRESHOLDS, scenarios, common.engine_build()]
     folder = run / "drm_stores" / common.digest(config + [args.distractors, args.top_k, args.search_limit, pool])[:12]

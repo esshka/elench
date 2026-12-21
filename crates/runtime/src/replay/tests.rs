@@ -57,6 +57,7 @@ async fn calls(
         encode(&s1.route_rules("q", &batch).await?)?,
         encode(&s1.score_steps("goal", &batch).await?)?,
         encode(&s2.recompute_derived("ctx", "old", &deps).await?)?,
+        encode(&s2.recompute_from_reads("ctx", "old", &deps, &deps).await?)?,
         encode(&s2.execute_task("ctx", "q", Decoding::Repeat(3)).await?)?,
         encode(&s2.curate_rules("e", &[], &[]).await?)?,
         encode(
@@ -92,7 +93,7 @@ async fn e06_cold_warm_and_deleted_source() {
             .await
             .unwrap();
             let tape = rec.finish().unwrap();
-            assert_eq!(tape.events().len(), 9);
+            assert_eq!(tape.events().len(), 10);
             let path = dest.path().join(pass);
             let id = tape.save(&path).unwrap();
             assert!(tape.save(&path).is_err());

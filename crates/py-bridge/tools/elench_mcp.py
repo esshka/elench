@@ -201,8 +201,8 @@ DEFINITION = json.loads("""
       "inputSchema": {
         "type": "object",
         "properties": {
-          "query": { "type": "string", "description": "One question or subject. A narrow question gives the conclusion fewer sources." },
-          "limit": { "type": "integer", "minimum": 0, "description": "The highest number of items. Default: 10." },
+          "query": { "type": "string", "description": "One question or subject. Name the person or the thing that it is about, for example `kitchen repair of Anna` and not `kitchen repair`. A narrow question gives the conclusion fewer sources." },
+          "limit": { "type": "integer", "minimum": 0, "description": "The highest number of items. Default: 15." },
           "task": { "type": "string", "description": "The name of an open task. The server records each item of the result as read by this task." }
         },
         "required": ["query"],
@@ -1006,7 +1006,7 @@ class Server:
                 given(arguments, "history_depth", 1),
             )
         if name == "elench_search":
-            return engine.search(arguments["query"], given(arguments, "limit", 10))
+            return engine.search(arguments["query"], given(arguments, "limit", 15))
         if name == "elench_add_rule":
             # The estimate of the engine: four characters for each token.
             return engine.add_rule(text, given(arguments, "token_cost", -(-len(text) // 4)), gen_time)

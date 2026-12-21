@@ -254,6 +254,9 @@ impl EmbeddingOracle for MockEmbedder {
 /// `(context_prompt, query, decoding)` to the result of a task run.
 pub type TaskFn = Box<dyn Fn(&str, &str, Decoding) -> TaskResult + Send + Sync>;
 
+/// The used and the only read dependencies of one `recompute_from_reads` call.
+pub type Reads = (Vec<NodeId>, Vec<NodeId>);
+
 /// System 2 from tables and one function for the task runs.
 pub struct MockSystem2 {
     pub version: String,
@@ -270,6 +273,7 @@ pub struct MockSystem2 {
     pub retries: Vec<Vec<RuleEdit>>,
     calls: Calls,
     curated: Mutex<Vec<Vec<NodeId>>>,
+    reads: Mutex<Vec<Reads>>,
 }
 
 impl Default for MockSystem2 {
@@ -286,6 +290,7 @@ impl Default for MockSystem2 {
             retries: Vec::new(),
             calls: Calls::default(),
             curated: Mutex::new(Vec::new()),
+            reads: Mutex::new(Vec::new()),
         }
     }
 }
@@ -334,6 +339,11 @@ impl MockSystem2 {
     }
 
     /// The rule ids that each `curate_rules` call got.
+    pub fn reads(&self) -> Vec<Reads> {
+        self.reads.lock().unwrap().clone()
+    }
+
+    #[must_use]
     pub fn curated(&self) -> Vec<Vec<NodeId>> {
         self.curated.lock().unwrap().clone()
     }
@@ -366,6 +376,19 @@ impl System2Oracle for MockSystem2 {
             .clone()
             .unwrap_or_else(|| updated_deps.iter().map(|dep| dep.id).collect());
         Ok(RecomputedDerived { text, cited_ids })
+    }
+
+    async fn recompute_from_reads(
+        &self,
+        context: &str,
+        old_derived: &str,
+        used: &[Dependency],
+        only_read: &[Dependency],
+    ) -> Result<RecomputedDerived, OracleError> {
+        let ids = |deps: &[Dependency]| deps.iter().map(|dep| dep.id).collect();
+        self.reads.lock().unwrap().push((ids(used), ids(only_read)));
+        let all = [used, only_read].concat();
+        self.recompute_derived(context, old_derived, &all).await
     }
 
     async fn execute_task(

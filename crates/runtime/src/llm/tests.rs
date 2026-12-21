@@ -399,3 +399,21 @@ fn a_new_rule_with_no_text_is_an_error() {
     let retire = json!({ "edits": [{ "op": "retire", "rule": 0, "text": "" }] });
     assert!(rule_edits(&retire, &rules()).is_ok());
 }
+
+#[test]
+fn a_rebuild_from_reads_has_one_index_for_the_two_lists() {
+    let all = deps();
+    let request = from_reads("changes", "old", &all[..1], &all[1..]);
+
+    assert_eq!(
+        request.user,
+        json!({
+            "changes": "changes",
+            "old_conclusion": "old",
+            "used": [{ "index": 0, "text": "evidence 1" }],
+            "only_read": [{ "index": 1, "text": "evidence 2" }],
+        })
+    );
+    let rebuilt = recomputed(&json!({ "text": "new", "cited": [1] }), &all).unwrap();
+    assert_eq!(rebuilt.cited_ids, vec![all[1].id]);
+}

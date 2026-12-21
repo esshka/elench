@@ -264,6 +264,26 @@ impl<O: System2Oracle> System2Oracle for Cached<O> {
         cached(&self.store, self.version(), &payload, call).await
     }
 
+    async fn recompute_from_reads(
+        &self,
+        context: &str,
+        old_derived: &str,
+        used: &[Dependency],
+        only_read: &[Dependency],
+    ) -> Result<RecomputedDerived, OracleError> {
+        let payload = (
+            "recompute_from_reads",
+            context,
+            old_derived,
+            used,
+            only_read,
+        );
+        let call = self
+            .inner
+            .recompute_from_reads(context, old_derived, used, only_read);
+        cached(&self.store, self.version(), &payload, call).await
+    }
+
     async fn execute_task(
         &self,
         context_prompt: &str,

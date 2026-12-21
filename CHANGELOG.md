@@ -15,8 +15,10 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **py**: Call `add_conclusion` and `search` for the same operations from Python.
 - **mcp**: Open a task with `elench_begin_task` and give its name in `task`. The server records the items that the task reads, and `elench_add_derived` uses them as the sources of a conclusion. Give `cited_ids` for the items that the text uses. The list is in memory only.
 - **mcp**: Call `elench_search` to find the items for one question.
+- **runtime**: `System2Oracle` has the new method `recompute_from_reads`. Its default calls `recompute_derived` with all dependencies. Implement it to know which dependencies the old text uses.
 
 ### Changed
+- **runtime**: For a conclusion that cites a part of its sources, the rebuild uses a new prompt. The prompt tells System 2 which sources the old text uses. Other rebuilds keep their prompt and their cached answers.
 - **mcp**: `manifest_ids` of `elench_add_derived` is optional if the call gives a `task`. The instructions tell the agent to open a task first.
 - **solver**: A context takes only the sources that a conclusion cites. A conclusion with no `Cites` edge still takes its full manifest.
 

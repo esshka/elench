@@ -121,7 +121,9 @@ Lazy recompute (`recompute`):
 2. If no dependency of a node changed, the node becomes clean with no oracle
    call. This stops the cascade.
 3. If a dependency changed, System 2 rebuilds the node from the latest versions
-   of its dependencies. It cites the dependencies that the new text uses. The
+   of its dependencies. If the node has `Cites` edges, System 2 gets the cited
+   dependencies and the others in two lists, so that it does not add a
+   different subject. It cites the dependencies that the new text uses. The
    new manifest has all the dependencies that System 2 read, not only the cited
    ones: a citation can be missing, and a lost dependency hides a later change.
    The citations become `Cites` edges.

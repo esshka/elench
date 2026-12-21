@@ -216,6 +216,8 @@ template of the scenario. No update changes that conclusion.
 - `--top-k 5` (the default) gives the context five places.
 - All facts of one session have one event time. Thus a distractor cannot
   supersede a fact of the scenario in session 1.
+- `--seed 1` makes new scenarios and distractors with this seed. Use it to test
+  a change that came from the failures of the files in git.
 - `--limit 20` uses the first 20 scenarios of the file. The file has a mixed
   order, so they are a sample of all kinds.
 - `--estimate` prints an estimate of the calls of a run with empty caches,
@@ -236,7 +238,7 @@ The three `elench-read-` modes use the real MCP server
 chain. Before each conclusion it reads, and then it records the conclusion with
 the items that it selects as `cited_ids`. The manifest is the list of the
 server, not the selection. These modes are not in the default list. Give them
-with `--modes`. `--search-limit 10` (the default) is the number of items that
+with `--modes`. `--search-limit 15` (the default) is the number of items that
 one query gives.
 
 `--mock` runs the engine modes with no network call and no key. The mock

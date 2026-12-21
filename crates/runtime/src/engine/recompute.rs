@@ -68,17 +68,28 @@ async fn plan(
         }
 
         let old_text = text_of(&next, id);
-        let dependencies: Vec<Dependency> = updated
+        // The current versions of the dependencies that the old text uses.
+        let mut used = BTreeSet::new();
+        for dependency in next.citations(id)? {
+            used.extend(next.latest(dependency)?);
+        }
+        let (used, only_read): (Vec<Dependency>, Vec<Dependency>) = updated
             .iter()
             .map(|&id| Dependency {
                 id,
                 text: text_of(&next, id),
             })
-            .collect();
+            .partition(|dependency| used.contains(&dependency.id));
         let context = change_context(&next, &manifest)?;
-        let rebuilt = system2
-            .recompute_derived(&context, &old_text, &dependencies)
-            .await?;
+        let rebuilt = if only_read.is_empty() {
+            system2
+                .recompute_derived(&context, &old_text, &used)
+                .await?
+        } else {
+            system2
+                .recompute_from_reads(&context, &old_text, &used, &only_read)
+                .await?
+        };
 
         let cited: BTreeSet<NodeId> = rebuilt.cited_ids.iter().copied().collect();
         if let Some(&cited) = cited.iter().find(|cited| !updated.contains(cited)) {

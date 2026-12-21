@@ -431,3 +431,39 @@ async fn a_replacement_that_the_node_read_gets_the_other_dependencies() {
     );
     assert!(engine.graph().dirty().iter().all(|&id| id != new));
 }
+
+#[tokio::test]
+async fn system_2_knows_which_dependencies_the_old_text_uses() {
+    let system1 = MockSystem1::default()
+        .edge(BERLIN, PARIS, EdgeClass::Supersedes)
+        .edge(BUDGET_NEW, BUDGET, EdgeClass::Supersedes);
+    let system2 = MockSystem2::default().rewrite(PLAN, PLAN);
+    let (_dir, mut engine) = engine(system1, system2);
+    let mut ids = Vec::new();
+    for (time, text) in [(1, PARIS), (2, BUDGET)] {
+        let fact = engine.ingest_fact(text, "user", time, 1.0, time).await;
+        ids.push(fact.unwrap().id);
+    }
+    engine.add_conclusion(PLAN, &ids, &ids[..1], 3, 3).unwrap();
+    let berlin = engine.ingest_fact(BERLIN, "user", 4, 1.0, 4).await;
+    let berlin = berlin.unwrap().id;
+    engine.system2.cited = Some(vec![berlin]);
+    engine.recompute(5).await.unwrap();
+    // The current version of the cited fact is a used one.
+    assert_eq!(engine.system2.reads(), [(vec![berlin], vec![ids[1]])]);
+
+    // A fact with no citation changes, and the old text stays.
+    let budget = engine.ingest_fact(BUDGET_NEW, "user", 6, 1.0, 6).await;
+    let budget = budget.unwrap().id;
+    let report = engine.recompute(7).await.unwrap();
+    assert_eq!(report.kept.len(), 1);
+    assert_eq!(engine.system2.reads()[1], (vec![berlin], vec![budget]));
+}
+
+#[tokio::test]
+async fn a_node_that_cites_its_full_manifest_gets_the_normal_rebuild() {
+    let mut chain = stale_chain(MockSystem1::default(), MockSystem2::default()).await;
+    chain.engine.recompute(5).await.unwrap();
+    assert_eq!(chain.engine.system2.calls("recompute_derived"), 2);
+    assert!(chain.engine.system2.reads().is_empty());
+}

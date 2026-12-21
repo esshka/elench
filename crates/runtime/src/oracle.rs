@@ -191,6 +191,24 @@ pub trait System2Oracle: Send + Sync {
         updated_deps: &[Dependency],
     ) -> impl Future<Output = Result<RecomputedDerived, OracleError>> + Send;
 
+    /// As `recompute_derived`, for a memory that cites only a part of what its author
+    /// read. `used` has the dependencies that the old text uses. `only_read` has the
+    /// others: they can have a source that the author did not name, but most of them are
+    /// about a different subject. A client that does not know the difference gets all of
+    /// them in one list.
+    fn recompute_from_reads(
+        &self,
+        context: &str,
+        old_derived: &str,
+        used: &[Dependency],
+        only_read: &[Dependency],
+    ) -> impl Future<Output = Result<RecomputedDerived, OracleError>> + Send {
+        async move {
+            let all = [used, only_read].concat();
+            self.recompute_derived(context, old_derived, &all).await
+        }
+    }
+
     /// One run of the task with the context.
     fn execute_task(
         &self,

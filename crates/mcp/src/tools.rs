@@ -186,7 +186,7 @@ where
                 report::lock(&lock.map_err(text)?, engine.graph(), depth)
             }
             "elench_search" => {
-                let limit = count(arguments, "limit").unwrap_or(10);
+                let limit = count(arguments, "limit").unwrap_or(15);
                 let query = string(arguments, "query");
                 let found = self.runtime.block_on(engine.search(&query, limit));
                 report::search(&found.map_err(text)?, engine.graph())

@@ -130,7 +130,7 @@ hybrid retriever with these vectors.
 | `ingest_batch(facts, gen_time)` | `generation`, and `facts`: one `id`, `edges`, `dirtied` for each fact. Each fact is a dict with `text`, `source`, `event_time` and, if necessary, `trust` and `relate` |
 | `add_derived(text, manifest_ids, event_time, gen_time)` | `id`, `generation` |
 | `add_conclusion(text, read_ids, cited_ids, event_time, gen_time)` | `id`, `generation`, `dirty`, `manifest_ids`, `cited_ids` |
-| `search(query, limit=10)` | `items`, `dirty_ids` |
+| `search(query, limit=15)` | `items`, `dirty_ids` |
 | `add_rule(text, token_cost, gen_time)` | `id`, `generation` |
 | `recompute_dirty(gen_time)` | `generation`, `unchanged`, `kept`, `replaced` |
 | `build_context_lock(compact_state, query, max_tokens=None, now=None, history_depth=1)` | `generation`, `active_nodes` (id, kind, text, `replaces`: the nodes that the node superseded), `dropped_conflicts` |

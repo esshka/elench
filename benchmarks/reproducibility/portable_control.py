@@ -9,7 +9,7 @@ import platform
 import subprocess
 
 from .performance import local_scale, trial
-from .portable import SIZES, STAGES, PERFORMANCE
+from .portable import PERFORMANCE, SELECTION, SIZES, STAGES
 
 
 def order(index, stages=("base", *STAGES)):
@@ -20,9 +20,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workers", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--performance", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--performance", action="store_true")
+    group.add_argument("--selection", action="store_true")
     args = parser.parse_args()
     stages = PERFORMANCE if args.performance else order(0)
+    if args.selection:
+        stages = SELECTION
     args.out.mkdir(parents=True, exist_ok=False)
     os.environ["ELENCH_SCALE_STRICT"] = "1"
     folders = {s: args.out / s for s in stages}

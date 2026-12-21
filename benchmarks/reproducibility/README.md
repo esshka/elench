@@ -271,3 +271,57 @@ with `FOLDER N capture` and the old worker with
 `/usr/bin/sample PID 35 1 -file PROFILE` after starting each process.
 Keep the original worker output. The profiler can miss the start or
 all of a short operation. Use unsampled runs for the timing tables.
+
+## PR 06 selection and rendering
+
+Use the four revisions in the [report](results-pr06.md). Follow the
+PR 05.5 build and strict case procedure with directory `target/p6`,
+prefix `p6-` and worker names `base`, `solver`, `render`, `rebuild`.
+Use the MCP and Python release builds from each revision for the 30
+repeats per case. Keep these outputs in `p6-cases-STAGE/code` and
+`p6-cases-STAGE/closure`. The second command uses only
+`--case B1 --b1-change closure`. Keep the source for `local_scale.rs`
+identical at every stage. It supplies the implementation ID.
+
+In each checkout, also build the `selection_scale` release example.
+Copy it to `target/p6/STAGE-select` in the measurement checkout. For
+the baseline only, put the following worker in the baseline checkout
+before compiling. Run this command from its root. The worker uses
+the original API and supports only `off`.
+
+```bash
+git show eea1903:crates/runtime/examples/selection_scale.rs |
+  awk '/let \(context, trace\) = match/ {skip=1; print "    let context = engine.build_context_lock().unwrap();"}
+       /let count = context/ {skip=0}
+       /if let Some\(t\) = trace/ {skip=1}
+       /assert_eq!\(count,/ {skip=0}
+       !skip' > crates/runtime/examples/selection_scale.rs
+```
+
+Run the following commands from the measurement checkout. Use a clean
+worker directory with no old databases. Build the final CLI and copy
+it to `target/p6/elench`. The additional example modes in the report
+commit run only after the four-stage comparison.
+
+```bash
+cargo test -p elench-solver e05_enumerate -- --nocapture
+cargo test -p elench-runtime engine::tests::selection -- --nocapture >target/p6/ctest.log
+cargo test --release -p elench-runtime engine::tests::selection -- --nocapture >target/p6/release-e05.log
+python3 -m benchmarks.reproducibility.portable target/p6 benchmarks/runs/p6-portable --selection
+python3 -m benchmarks.reproducibility.portable_control target/p6 benchmarks/runs/p6-control --selection
+python3 -m benchmarks.reproducibility.selection target/p6 benchmarks/runs/p6-selection
+cargo build --locked --release -p elench-runtime --example selection_scale
+cp target/release/examples/selection_scale target/p6/repeat-select
+python3 -m benchmarks.reproducibility.selection target/p6 benchmarks/runs/p6-selection --snapshots
+python3 -m benchmarks.reproducibility.selection_report benchmarks/runs target/p6 target/p6/results.json
+```
+
+Run one command at a time. The selection worker keeps three strict
+fixtures in `target/p6`. Each process opens one file and registers
+the two callback definitions. Timings use the Rust clock inside the
+process. The driver reads peak RSS from `wait4`. A 120 s limit applies
+to the entire process. A timeout stays in the raw data and blocks
+the comparison report. The report checks solver-independent byte
+digests, the two offline scopes, the portable inventories and the
+debug and release results. The full snapshot repeat excludes execution
+of local callbacks. The separate 10K transfer includes those callbacks.

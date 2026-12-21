@@ -160,3 +160,62 @@ inventory to 65,536 objects and required bytes to 256 MiB, including
 repeated references during validation. The EL1 nesting limit is 64.
 A new bundle is independent. An unchanged blob keeps its address.
 Separate export directories each store a copy of the bytes.
+
+## Repeat the selection
+
+Use the following commands with a closed strict store that contains
+local formulas. The trace includes the **entire graph** at the source
+revision. This includes private inputs, earlier nodes, and nodes that
+the solver did not select. The same package supports both scopes. Keep
+the directory and the output from `inspect` private. Use a new directory
+for each capture. Save the returned ID in a trusted location.
+
+```sh
+"$BIN" lock create --trace --store orders.redb --out selection
+# Set ID to the ID from the preceding command.
+"$BIN" lock verify --trace selection --expect "$ID"
+"$BIN" lock inspect --trace selection --expect "$ID" > trace.json
+"$BIN" lock replay --trace selection --expect "$ID" > recorded.json
+"$BIN" lock rebuild --scope decision selection --expect "$ID" > decision.json
+"$BIN" lock rebuild --scope full selection --expect "$ID" > full.json
+cmp recorded.json decision.json
+cmp recorded.json full.json
+```
+
+Use `--trace` for the local all-current solver. It cannot be combined
+with `--select`. Use the PR 05 commands for explicit keys, archives,
+diffs or current checks. Existing locks have no solver trace.
+
+| Operation | Evidence checked or reproduced |
+| --- | --- |
+| Verify | Check the ID, pack, graph, recorded candidates, feasibility, pruning, budget steps and byte ranges. For local input also verify the selected build records. |
+| Inspect | Show the verified request, ranking if present, constraints, solver events, renderer and ordered spans. |
+| Replay | Return the verified bytes. Verification does not establish optimality. |
+| Decision | Run MaxSAT again on the frozen candidates and costs. Require the same solver trace, selected IDs, spans and bytes. |
+| Full | For local packages, rebuild selected calculations from their recorded inputs. Recreate the candidate set from the graph and repeat selection and rendering. |
+
+A tie means another set of positive-weight nodes had the same score
+before the greedy token budget pass. A different set fails the rebuild
+even at equal score. The budget pass has no global optimality guarantee.
+Each span uses UTF-8 byte offsets with an exclusive end. A local span
+covers one public JSON node. A model span covers the node text. The
+solver can also select private guards that have no public span.
+
+In Rust, use `LocalEngine::capture_selection` with a strict store or
+`Engine::trace_context(request).await` and `Selection::save_model`.
+Open either package with `elench_runtime::selection::open`. Use
+`Bundle::rebuild_with` for callbacks. The caller must supply trusted
+evaluators for the exact saved definitions. The CLI cannot supply them.
+Use `Selection::reselect` for the solver and renderer alone in memory.
+
+A full model selection runs BM25, applies the recorded routing scores
+and repeats ranking. Custom or hybrid retrieval supports decision
+rebuild only. No offline command calls a model or a tool. The package
+shows the context prepared for an application. It cannot prove that
+the application received it or reproduce an answer from a model.
+
+The `elench.selection.v1` manifest describes ordered chunks of up to
+8 MiB in an ELP1 pack. The total payload limit is 256 MiB. Embedded
+local evidence also has the PR 05 limits above. For large graphs, use
+the in-memory API or export selected keys with the original PR 05
+commands. A key export cannot reproduce the solver decision.

@@ -80,6 +80,32 @@ fn offline(path: &Path, mode: &str) {
     );
 }
 
+// Repeat the decision from the snapshot without a database handle.
+// This path does not run local derivations.
+fn repeat_selection(engine: LocalEngine, reverse: bool) {
+    let selection = engine.trace_context().unwrap();
+    drop(engine);
+    let mut scopes = [Scope::Decision, Scope::Full];
+    if reverse {
+        scopes.reverse();
+    }
+    let mut report = json!({
+        "digest": blake3::hash(&selection.render.bytes).to_string(),
+        "selected": selection.render.spans.len()
+    });
+    for scope in scopes {
+        let start = Instant::now();
+        let render = selection.reselect(scope).unwrap();
+        let ms = start.elapsed().as_secs_f64() * 1000.;
+        assert_eq!(render, selection.render);
+        report[match scope {
+            Scope::Decision => "decision_ms",
+            Scope::Full => "full_ms",
+        }] = json!(ms);
+    }
+    println!("{report}");
+}
+
 fn main() {
     let args: Vec<_> = env::args().collect();
     if matches!(args[3].as_str(), "decision" | "full") {
@@ -93,6 +119,27 @@ fn main() {
     }
     let open_ms = start.elapsed().as_secs_f64() * 1000.;
     let start = Instant::now();
+    if matches!(args[3].as_str(), "repeat" | "reverse") {
+        repeat_selection(engine, args[3] == "reverse");
+        return;
+    }
+    if args[3] == "limit" {
+        let path = Path::new(&args[1]).with_extension("limit");
+        assert!(!path.exists());
+        let error = engine.capture_selection(&path).unwrap_err();
+        assert!(
+            matches!(
+                error,
+                LocalError::Invalid(
+                    "portable lock limit exceeded" | "selection exceeds portable limits"
+                )
+            ),
+            "{error}"
+        );
+        assert!(!path.exists());
+        println!("{}", json!({"refused":error.to_string()}));
+        return;
+    }
     if args[3] == "export" {
         let id = engine
             .capture_selection(Path::new(&args[1]).with_extension("bundle"))

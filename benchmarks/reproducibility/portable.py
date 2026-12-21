@@ -16,6 +16,7 @@ else:
 
 STAGES = ("capture", "verify", "rebuild", "cli")
 PERFORMANCE = ("base", "indexed", "packed", "shared", "incremental", "edits")
+SELECTION = ("base", "solver", "render", "rebuild")
 SIZES = (10_000, 100_000, 1_000_000)
 
 
@@ -131,9 +132,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workers", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--performance", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--performance", action="store_true")
+    group.add_argument("--selection", action="store_true")
     args = parser.parse_args()
     stages = PERFORMANCE if args.performance else STAGES
+    if args.selection:
+        stages = SELECTION
     workers = args.workers.resolve(strict=True)
     os.environ["ELENCH_SCALE_STRICT"] = "1"
     report = {"series": {}, "sha256": {}}
@@ -149,7 +154,8 @@ def main():
             results = report["series"][n] = {s: [] for s in stages}
             for i in range(5):
                 for stage in stages[i % len(stages) :] + stages[: i % len(stages)]:
-                    sample = trial(workers / (stage + "-new"), stage, graph, n)
+                    workload = "edits" if args.selection else stage
+                    sample = trial(workers / (stage + "-new"), workload, graph, n)
                     pair = sample["a"], sample["b"]
                     if expected is None:
                         expected = pair

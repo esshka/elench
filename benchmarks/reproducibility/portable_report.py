@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import median
 
 from .performance_report import METRICS, SIZES, collect
-from .portable import PERFORMANCE, STAGES
+from .portable import PERFORMANCE, SELECTION, STAGES
 from .stages import cases
 
 ALL = ("base", *STAGES)
@@ -36,11 +36,11 @@ ARCHIVE = {
 EXTRA = {"open_create_ms": "Open plus capture A, ms", **ARCHIVE}
 
 
-def validate_performance(series):
+def validate_performance(series, stages=PERFORMANCE):
     if set(series) != set(SIZES):
         raise ValueError("missing graph size")
     for group in series.values():
-        if set(group) != set(PERFORMANCE):
+        if set(group) != set(stages):
             raise ValueError("missing stage")
         ids = set()
         for name, samples in group.items():
@@ -52,7 +52,8 @@ def validate_performance(series):
                     raise ValueError("missing edit or damage check")
                 if any(sample[k] < 0 for k in (*PORTABLE, "open_create_ms")):
                     raise ValueError("invalid measurement")
-                if sample["files"] != (87 if name in ("base", "indexed") else 2):
+                loose = stages == PERFORMANCE and name in ("base", "indexed")
+                if sample["files"] != (87 if loose else 2):
                     raise ValueError("unexpected object layout")
                 if (
                     sample["objects"],
@@ -62,7 +63,7 @@ def validate_performance(series):
                     sample["new_bytes"],
                 ) != (86, 78, 25383, 28214, 5011):
                     raise ValueError("unexpected selection")
-                enabled = name in PERFORMANCE[3:]
+                enabled = stages == SELECTION or name in PERFORMANCE[3:]
                 if any((k in sample) != enabled for k in ARCHIVE):
                     raise ValueError("incorrect archive scope")
                 if enabled and (

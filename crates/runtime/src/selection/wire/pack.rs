@@ -102,25 +102,130 @@ fn page(file: &mut File, body: &mut Body, bytes: &[u8]) -> io::Result<()> {
     file.write_all(&data)
 }
 
+// Entire pages can span serializer writes. Keep only one incomplete page.
+struct Sink<'a> {
+    file: &'a mut File,
+    body: &'a mut Body,
+    bytes: Vec<u8>,
+    left: usize,
+}
+impl Write for Sink<'_> {
+    fn write(&mut self, mut data: &[u8]) -> io::Result<usize> {
+        let n = data.len();
+        self.left = self.left.checked_sub(n).ok_or_else(invalid)?;
+        while !data.is_empty() {
+            let take = (MAX - self.bytes.len()).min(data.len());
+            self.bytes.extend_from_slice(&data[..take]);
+            data = &data[take..];
+            if self.bytes.len() == MAX {
+                let mut rest = self.bytes.as_slice();
+                while let Some(len) = boundary(rest) {
+                    page(self.file, self.body, &rest[..len])?;
+                    rest = &rest[len..];
+                }
+                let remaining = rest.len();
+                self.bytes.copy_within(MAX - remaining.., 0);
+                self.bytes.truncate(remaining);
+            }
+        }
+        Ok(n)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.file.flush()
+    }
+}
+
+fn encode<T: serde::Serialize>(value: &T, writer: impl Write) -> Result<()> {
+    let mut buffer = io::BufWriter::with_capacity(MIN, writer);
+    postcard::to_io(value, &mut buffer).map_err(|_| INVALID)?;
+    buffer.flush().map_err(StoreError::from)?;
+    Ok(())
+}
+
 pub(super) fn save(path: &Path, selection: &Selection, proof: &Compact) -> Result<String> {
-    let raw = postcard::to_stdvec(&(selection, proof)).map_err(|_| INVALID)?;
-    if raw.len() > TOTAL {
+    if selection
+        .graph
+        .nodes
+        .iter()
+        .any(|n| n.text.len() > bundle::MAX_OBJECT)
+    {
         return Err(LIMIT);
     }
     publish(path, |file| {
         let mut body = describe(selection, &[]);
         body.format = FORMAT.into();
-        let mut bytes = raw.as_slice();
-        while !bytes.is_empty() {
-            let (part, rest) = bytes.split_at(boundary(bytes).unwrap_or(bytes.len()));
-            page(file, &mut body, part).map_err(StoreError::from)?;
-            bytes = rest;
+        let mut writer = Sink {
+            file,
+            body: &mut body,
+            bytes: Vec::with_capacity(MAX),
+            left: TOTAL,
+        };
+        encode(&(selection, proof), &mut writer)?;
+        let mut rest = writer.bytes.as_slice();
+        while !rest.is_empty() {
+            let len = boundary(rest).unwrap_or(rest.len());
+            page(writer.file, writer.body, &rest[..len]).map_err(StoreError::from)?;
+            rest = &rest[len..];
         }
         Ok(Manifest {
             id: body.identity()?,
             body,
         })
     })
+}
+
+struct Pages<'a> {
+    file: File,
+    chunks: std::slice::Iter<'a, (String, usize)>,
+    left: usize,
+    page: io::Cursor<Vec<u8>>,
+    digest: blake3::Hasher,
+}
+
+impl Read for Pages<'_> {
+    fn read(&mut self, dest: &mut [u8]) -> io::Result<usize> {
+        if dest.is_empty() {
+            return Ok(0);
+        }
+        let n = self.page.read(dest)?;
+        if n != 0 {
+            return Ok(n);
+        }
+        let Some((id, len)) = self.chunks.next() else {
+            return Ok(0);
+        };
+        let bytes = unpack(
+            &mut self.file,
+            id,
+            *len,
+            &mut self.left,
+            self.chunks.len() == 0,
+        )?;
+        self.digest.update(&bytes);
+        self.page = io::Cursor::new(bytes);
+        self.page.read(dest)
+    }
+}
+
+fn read<T: serde::de::DeserializeOwned + serde::Serialize>(path: &Path, body: &Body) -> Result<T> {
+    let mut reader = Pages {
+        file: input(path, body).map_err(StoreError::from)?,
+        chunks: body.chunks.iter(),
+        left: TOTAL,
+        page: io::Cursor::default(),
+        digest: blake3::Hasher::new(),
+    };
+    let mut scratch = vec![0; bundle::MAX_OBJECT];
+    let (value, _): (T, _) = postcard::from_io((&mut reader, &mut scratch)).map_err(|_| INVALID)?;
+    if reader.read(&mut [0]).map_err(StoreError::from)? != 0 {
+        return Err(INVALID);
+    }
+    let mut canonical = blake3::Hasher::new();
+    encode(&value, &mut canonical)?;
+    if canonical.finalize() != reader.digest.finalize() {
+        return Err(INVALID);
+    }
+    Ok(value)
 }
 
 pub(super) fn input(path: &Path, body: &Body) -> io::Result<File> {
@@ -177,20 +282,7 @@ fn unpack(
 
 pub(super) fn open(path: &Path, manifest: Manifest) -> Result<Bundle> {
     let body = &manifest.body;
-    let mut file = input(path, body).map_err(StoreError::from)?;
-    let mut raw = Vec::new();
-    let mut left = TOTAL;
-    for (i, (id, len)) in body.chunks.iter().enumerate() {
-        let part = unpack(&mut file, id, *len, &mut left, i + 1 == body.chunks.len())
-            .map_err(StoreError::from)?;
-        raw.extend_from_slice(&part);
-    }
-    let (selection, proof): (Selection, Compact) =
-        postcard::from_bytes(&raw).map_err(|_| INVALID)?;
-    if postcard::to_stdvec(&(&selection, &proof)).map_err(|_| INVALID)? != raw {
-        return Err(INVALID);
-    }
-    drop(raw);
+    let (selection, proof): (Selection, Compact) = read(path, body)?;
     let mut expected = describe(&selection, &[]);
     expected.format = FORMAT.into();
     expected.chunks.clone_from(&body.chunks);

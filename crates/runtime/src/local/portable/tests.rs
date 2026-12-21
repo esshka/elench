@@ -346,3 +346,26 @@ fn compact_proof_tracks_formula_replacement_and_keeps_old_lock() {
         }
     }
 }
+
+#[test]
+fn streamed_selection_rejects_incomplete_or_extra_pages() {
+    let dir = tempdir().unwrap();
+    let db = order(dir.path());
+    let path = dir.path().join("trace");
+    let id = db.capture_selection(&path).unwrap();
+    let pack = path.join("objects.pack");
+    let mut bytes = fs::read(&pack).unwrap();
+    for delta in [-1, 1] {
+        let mut altered = bytes.clone();
+        if delta < 0 {
+            altered.pop();
+        } else {
+            altered.push(1);
+        }
+        fs::write(&pack, altered).unwrap();
+        assert!(crate::selection::open(&path, Some(&id)).is_err());
+    }
+    bytes[5] ^= 1;
+    fs::write(&pack, bytes).unwrap();
+    assert!(crate::selection::open(&path, None).is_err());
+}

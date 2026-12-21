@@ -106,6 +106,45 @@ fn repeat_selection(engine: LocalEngine, reverse: bool) {
     println!("{report}");
 }
 
+fn archive(mut engine: LocalEngine, path: &Path) {
+    use elench_runtime::selection::SelectionArchive;
+    let store = path.with_extension("archive");
+    let mut archive = SelectionArchive::open(&store).unwrap();
+    let start = Instant::now();
+    let (a, initial) = archive.save(&engine).unwrap();
+    let save_ms = start.elapsed().as_secs_f64() * 1000.;
+    engine
+        .patch_and_recompute(
+            "orders",
+            "R000000",
+            std::collections::BTreeMap::from([("price".into(), json!(101))]),
+            calculate,
+        )
+        .unwrap();
+    let start = Instant::now();
+    let (b, added) = archive.save(&engine).unwrap();
+    let update_ms = start.elapsed().as_secs_f64() * 1000.;
+    assert_ne!(a, b);
+    let start = Instant::now();
+    let (again, repeat) = archive.save(&engine).unwrap();
+    let repeat_ms = start.elapsed().as_secs_f64() * 1000.;
+    assert_eq!(again, b);
+    assert_eq!(repeat.objects, 0);
+    drop(archive);
+    let digest = blake3::hash(&serde_json::to_vec(&engine.build_context_lock().unwrap()).unwrap());
+    drop(engine);
+    let start = Instant::now();
+    SelectionArchive::open(store)
+        .unwrap()
+        .export(&b, path.with_extension("bundle"))
+        .unwrap();
+    let export_ms = start.elapsed().as_secs_f64() * 1000.;
+    println!(
+        "{}",
+        json!({"a":a,"id":b,"initial":initial,"added":added,"repeat":repeat,"digest":digest.to_string(),"save_ms":save_ms,"update_ms":update_ms,"repeat_ms":repeat_ms,"export_ms":export_ms})
+    );
+}
+
 fn main() {
     let args: Vec<_> = env::args().collect();
     if matches!(args[3].as_str(), "decision" | "full") {
@@ -121,6 +160,10 @@ fn main() {
     let start = Instant::now();
     if matches!(args[3].as_str(), "repeat" | "reverse") {
         repeat_selection(engine, args[3] == "reverse");
+        return;
+    }
+    if args[3] == "archive" {
+        archive(engine, Path::new(&args[1]));
         return;
     }
     if args[3] == "limit" {

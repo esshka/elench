@@ -17,6 +17,8 @@ const HELP: &str = "elench lock create --store STORE --out NEW_DIR [--select JSO
 elench lock create --trace [--scope decision|full] --store STORE --out NEW_DIR
 elench lock verify|replay|inspect --trace BUNDLE [--expect ID]
 elench lock rebuild --scope decision|full BUNDLE [--expect ID]
+elench lock save --trace --store STORE --archive FILE
+elench lock export --trace --archive FILE --expect ID --out NEW_DIR
 elench lock save --store STORE --archive FILE [--select JSON_KEYS]
 elench lock export --archive FILE --expect ID --out NEW_DIR
 elench lock verify BUNDLE [--expect ID]
@@ -97,11 +99,33 @@ enum Response {
     Stale(Value),
 }
 
+fn trace_archive(command: &str, args: &Args, path: &Path) -> Result<Response> {
+    if args.keys.is_some() || !args.paths.is_empty() || args.scope.is_some() {
+        return Err(USAGE);
+    }
+    let (id, added) = match command {
+        "save" if args.out.is_none() && args.expected.is_none() => {
+            let mut db = args.open()?;
+            let db = db.load()?;
+            selection::SelectionArchive::open(path)?.save(db)?
+        }
+        "export" if path.is_file() && args.store.is_none() => {
+            let id = args.expected.as_ref().ok_or(USAGE)?;
+            selection::SelectionArchive::open(path)?.export(id, args.out.as_ref().ok_or(USAGE)?)?;
+            return Ok(Response::Json(json!({"status":"pass","id":id})));
+        }
+        _ => return Err(USAGE),
+    };
+    Ok(Response::Json(
+        json!({"status":"pass","id":id,"added":added}),
+    ))
+}
+
 fn traced(command: &str, args: &Args) -> Result<Response> {
-    if args.keys.is_some()
-        || args.archive.is_some()
-        || (args.scope.is_some() && !matches!(command, "rebuild" | "create"))
-    {
+    if let Some(path) = &args.archive {
+        return trace_archive(command, args, path);
+    }
+    if args.keys.is_some() || (args.scope.is_some() && !matches!(command, "rebuild" | "create")) {
         return Err(USAGE);
     }
     if command == "create" && args.paths.is_empty() && args.expected.is_none() {

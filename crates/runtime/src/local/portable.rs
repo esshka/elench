@@ -396,6 +396,14 @@ impl Proof {
 }
 
 impl LocalEngine {
+    pub(crate) fn selection_revision(&self) -> Result<Vec<u8>> {
+        if self.registry.is_none() {
+            return Err(LocalError::Invalid("strict mode required"));
+        }
+        self.check_registry()?;
+        Ok(serde_json::to_vec(&self.lock_revision()?)?)
+    }
+
     /// Export the whole graph, including private and historical data,
     /// with the current solver decision and selected build evidence.
     pub fn capture_selection(&self, path: impl AsRef<Path>) -> Result<String> {

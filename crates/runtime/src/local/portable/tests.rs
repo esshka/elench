@@ -369,3 +369,41 @@ fn streamed_selection_rejects_incomplete_or_extra_pages() {
     fs::write(&pack, bytes).unwrap();
     assert!(crate::selection::open(&path, None).is_err());
 }
+
+#[test]
+fn selection_archive_reuses_pages_and_exports_both_generations() {
+    use crate::selection::{Scope, SelectionArchive, open};
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    let mut db = order(root);
+    let path = root.join("history");
+    let mut archive = SelectionArchive::open(&path).unwrap();
+    let mut ids = vec![];
+    for n in [2, 3] {
+        if n == 3 {
+            define(&mut db, 3);
+        }
+        let (id, added) = archive.save(&db).unwrap();
+        assert!(added.bytes > 0);
+        assert_eq!(archive.save(&db).unwrap().1.bytes, 0);
+        let direct = root.join(n.to_string());
+        assert_eq!(db.capture_selection(&direct).unwrap(), id);
+        ids.push((direct, id));
+    }
+    drop(archive);
+    drop(db);
+    fs::remove_file(root.join("db")).unwrap();
+    let archive = SelectionArchive::open(path).unwrap();
+    for (direct, id) in ids {
+        let out = root.join(&id);
+        archive.export(&id, &out).unwrap();
+        for name in ["context.lock", "objects.pack"] {
+            assert_eq!(
+                fs::read(direct.join(name)).unwrap(),
+                fs::read(out.join(name)).unwrap()
+            );
+        }
+        let lock = open(out, Some(&id)).unwrap();
+        assert_eq!(lock.replay(), lock.rebuild(Scope::Full).unwrap());
+    }
+}

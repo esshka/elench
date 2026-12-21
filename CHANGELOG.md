@@ -9,6 +9,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **FORMAT** **runtime**: Use `SelectionArchive` or `lock save --trace` to share unchanged pages between strict selections and export standalone packages. Use the current reader for archived traces. Existing locks stay valid.
+- **store**: Write immutable selection pages and their manifest in one archive transaction.
 - **FORMAT** **runtime**: Use `capture_decision`, `save_decision` or `lock create --trace --scope decision` for a smaller package without build records. Use the new reader. Full packages stay valid.
 - **FORMAT** **runtime**: Local selection locks now use bounded compressed pages for up to 2 GiB of evidence. Use the new reader. Existing stores, archives and locks remain readable.
 - **FORMAT** **runtime**: New strict local traces use compact build evidence. Use the current reader. Earlier selection packages and source stores stay valid.

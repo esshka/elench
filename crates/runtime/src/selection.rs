@@ -96,7 +96,7 @@ use std::collections::BTreeMap;
 
 mod wire;
 pub(crate) use wire::save_local;
-pub use wire::{Bundle, open};
+pub use wire::{Bundle, SelectionArchive, open};
 
 type Result<T> = std::result::Result<T, LocalError>;
 const INVALID: LocalError = LocalError::Invalid("invalid selection package");

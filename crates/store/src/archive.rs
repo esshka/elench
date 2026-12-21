@@ -112,6 +112,69 @@ impl LockArchive {
     }
 }
 
+/// A bounded selection transaction. Drop it to discard all new pages.
+pub struct SelectionWriter {
+    tx: redb::WriteTransaction,
+    added: Added,
+    remaining: usize,
+    pages: usize,
+}
+
+impl LockArchive {
+    /// Start a separate transaction for an ELS1 manifest and its ordered pages.
+    pub fn selection_writer(&self) -> Result<SelectionWriter> {
+        Ok(SelectionWriter {
+            tx: lift(self.0.begin_write())?,
+            added: Added::default(),
+            remaining: 3 << 30,
+            pages: 0,
+        })
+    }
+}
+
+impl SelectionWriter {
+    /// Check the page address before lookup. Existing pages are immutable.
+    pub fn page(&mut self, id: &str, data: &[u8]) -> Result<()> {
+        if data.len() > 2 << 20 || self.pages >= 131_072 || digest(data) != id {
+            return Err(StoreError::Integrity);
+        }
+        self.remaining = self
+            .remaining
+            .checked_sub(data.len())
+            .ok_or(StoreError::Integrity)?;
+        self.pages += 1;
+        let mut table = lift(self.tx.open_table(OBJECTS))?;
+        if let Some(row) = lift(table.get(id))? {
+            if row.value() != data {
+                return Err(StoreError::Integrity);
+            }
+            return Ok(());
+        }
+        lift(table.insert(id, data))?;
+        self.added.objects += 1;
+        self.added.bytes += data.len();
+        Ok(())
+    }
+
+    pub fn commit(self, id: &str, manifest: &[u8]) -> Result<Added> {
+        if id.len() != 64 || manifest.len() > MAX_MANIFEST || self.pages == 0 {
+            return Err(StoreError::Integrity);
+        }
+        {
+            let mut table = lift(self.tx.open_table(LOCKS))?;
+            if let Some(row) = lift(table.get(id))? {
+                if row.value() != manifest || self.added.objects != 0 {
+                    return Err(StoreError::Integrity);
+                }
+                return Ok(self.added);
+            }
+            lift(table.insert(id, manifest))?;
+        }
+        lift(self.tx.commit())?;
+        Ok(self.added)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

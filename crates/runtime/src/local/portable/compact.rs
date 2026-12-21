@@ -35,7 +35,7 @@ impl Checked {
 }
 
 impl Compact {
-    pub(super) fn capture(db: &LocalEngine, selection: &Selection) -> Result<Self> {
+    pub(crate) fn capture(db: &LocalEngine, selection: &Selection) -> Result<Self> {
         let mut proof = Self {
             revision: db.lock_revision()?,
             specs: BTreeMap::new(),

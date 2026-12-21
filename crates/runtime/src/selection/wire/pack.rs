@@ -93,18 +93,28 @@ fn boundary(bytes: &[u8]) -> Option<usize> {
     (bytes.len() >= MAX).then_some(MAX)
 }
 
-fn page(file: &mut File, body: &mut Body, bytes: &[u8]) -> io::Result<()> {
+pub(super) trait Target {
+    fn send(&mut self, id: &str, data: &[u8]) -> io::Result<()>;
+}
+impl Target for File {
+    fn send(&mut self, _: &str, data: &[u8]) -> io::Result<()> {
+        self.write_all(data)
+    }
+}
+fn page(file: &mut dyn Target, body: &mut Body, bytes: &[u8]) -> io::Result<()> {
     if body.chunks.len() >= COUNT {
         return Err(invalid());
     }
     let data = lz4_flex::block::compress_prepend_size(bytes);
-    body.chunks.push((bundle::digest(&data), data.len()));
-    file.write_all(&data)
+    let id = bundle::digest(&data);
+    file.send(&id, &data)?;
+    body.chunks.push((id, data.len()));
+    Ok(())
 }
 
 // Entire pages can span serializer writes. Keep only one incomplete page.
 struct Sink<'a> {
-    file: &'a mut File,
+    file: &'a mut dyn Target,
     body: &'a mut Body,
     bytes: Vec<u8>,
     left: usize,
@@ -131,7 +141,7 @@ impl Write for Sink<'_> {
         Ok(n)
     }
     fn flush(&mut self) -> io::Result<()> {
-        self.file.flush()
+        Ok(())
     }
 }
 
@@ -150,10 +160,19 @@ pub(super) fn save(path: &Path, selection: &Selection, proof: &Compact) -> Resul
 
 pub(super) fn save_payload(
     path: &Path,
-    mut body: Body,
+    body: Body,
     selection: &Selection,
     payload: &impl serde::Serialize,
 ) -> Result<String> {
+    publish(path, |file| write_payload(file, body, selection, payload))
+}
+
+pub(super) fn write_payload(
+    file: &mut dyn Target,
+    mut body: Body,
+    selection: &Selection,
+    payload: &impl serde::Serialize,
+) -> Result<Manifest> {
     if selection
         .graph
         .nodes
@@ -162,24 +181,22 @@ pub(super) fn save_payload(
     {
         return Err(LIMIT);
     }
-    publish(path, |file| {
-        let mut writer = Sink {
-            file,
-            body: &mut body,
-            bytes: Vec::with_capacity(MAX),
-            left: TOTAL,
-        };
-        encode(payload, &mut writer)?;
-        let mut rest = writer.bytes.as_slice();
-        while !rest.is_empty() {
-            let len = boundary(rest).unwrap_or(rest.len());
-            page(writer.file, writer.body, &rest[..len]).map_err(StoreError::from)?;
-            rest = &rest[len..];
-        }
-        Ok(Manifest {
-            id: body.identity()?,
-            body,
-        })
+    let mut writer = Sink {
+        file,
+        body: &mut body,
+        bytes: Vec::with_capacity(MAX),
+        left: TOTAL,
+    };
+    encode(payload, &mut writer)?;
+    let mut rest = writer.bytes.as_slice();
+    while !rest.is_empty() {
+        let len = boundary(rest).unwrap_or(rest.len());
+        page(writer.file, writer.body, &rest[..len]).map_err(StoreError::from)?;
+        rest = &rest[len..];
+    }
+    Ok(Manifest {
+        id: body.identity()?,
+        body,
     })
 }
 

@@ -12,6 +12,8 @@ use elench_store::bundle;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
+mod archive;
+pub use archive::SelectionArchive;
 mod decision;
 mod pack;
 const COMPACT: &str = "elench.selection.compact.v1";

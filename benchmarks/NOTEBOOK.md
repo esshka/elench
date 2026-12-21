@@ -4856,3 +4856,42 @@ $PY -I benchmarks/rebuild_probe.py --provider alibaba --workers 24
 - More cases after a look at this result need new rules and new seeds.
 
 Cost: 791 LLM calls made ($0.093), 120 s with 24 workers.
+
+## Speed after the change of the graph and the solver (2026-12-22)
+
+Version 0.3.0 (`aec7c9e`) against `5acc33c`, release builds, on a new computer:
+Ryzen 9 9950X, WSL2, 32 threads. Do not compare these times with the older
+ones in this file, which are from an Apple M1 Max.
+
+**Local engine.** `local_scale.py --atomic`, with and without `--history`, 14
+rounds. The two versions ran one after the other, and the first one changed
+in each round. The ratio is the median of the 14 pairs, and the range has the
+middle half of them.
+
+| Operation | Nodes | 0.3.0, ms | New, ms | Ratio | Middle half |
+| --- | --- | --- | --- | --- | --- |
+| Initial build (`derive`) | 100,000 | 275.0 | 284.1 | 1.01 | 0.96 to 1.08 |
+| One price | 100,000 | 1.74 | 1.87 | 1.05 | 0.89 to 1.58 |
+| Bulk edit | 100,000 | 12.05 | 12.47 | 1.06 | 0.98 to 1.33 |
+| Shared fee | 100,000 | 186.9 | 189.8 | 1.03 | 0.95 to 1.09 |
+| Load of the full graph | 100,000 | 219.5 | 220.7 | 1.01 | 0.94 to 1.03 |
+| Shared fee | 10,000 | 16.8 | 16.9 | 0.99 | 0.92 to 1.13 |
+
+The peak memory is the same (144.5 MiB for the edits at 100,000 nodes).
+
+**Solver and context.** The two `measure` tests, 3 rounds, medians:
+
+| Operation | 0.3.0 | New |
+| --- | --- | --- |
+| Solve, 2000 candidates, no budget | 14.8 ms | 14.9 ms |
+| Solve, 2000 candidates, with a budget | 313 ms | 328 ms |
+| Solve, 200 candidates, no budget | 0.48 ms | 0.50 ms |
+| Context lock on 900 facts with 7164 edges | 0.98 ms | 1.00 ms |
+
+Each solve selected the same number of nodes in the two versions.
+
+- No operation shows a clear loss. Most ratios are a little above 1, so a loss
+  of 1 to 5 % is possible. This test cannot separate it from the noise: a
+  change of the code layout can have the same size.
+- No conclusion in these data has a `Cites` edge. The test is about the cost
+  for a user who does not use the new function.

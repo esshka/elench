@@ -9,12 +9,14 @@ use std::{
 };
 
 mod adapters;
-mod storage;
+pub(crate) mod storage;
+pub(crate) mod task;
+pub use task::{Execution, Receipt, invoke_tool};
 #[cfg(test)]
 mod tests;
 
 type Result<T> = std::result::Result<T, OracleError>;
-fn invalid(reason: impl Into<String>) -> OracleError {
+pub(crate) fn invalid(reason: impl Into<String>) -> OracleError {
     OracleError::InvalidAnswer(reason.into())
 }
 pub(crate) fn encode(value: &impl Serialize) -> Result<Vec<u8>> {

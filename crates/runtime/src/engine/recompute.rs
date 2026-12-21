@@ -6,7 +6,7 @@ use super::{Engine, EngineError};
 use crate::oracle::{Dependency, System1Oracle, System2Oracle};
 use crate::retrieval::CandidateRetriever;
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct RecomputeReport {
     /// `None` if no node was dirty: then nothing is written.
     pub generation: Option<u64>,
@@ -28,86 +28,102 @@ where
     ///
     /// ponytail: one node at a time. The nodes of one level can run at the same time.
     pub async fn recompute(&mut self, now: i64) -> Result<RecomputeReport, EngineError> {
-        let mut next = self.graph.clone();
-        let mut report = RecomputeReport::default();
-
-        for id in next.recompute_order() {
-            let manifest: BTreeSet<NodeId> = next.manifest(id)?.into_iter().collect();
-            let mut updated = BTreeSet::new();
-            for &dependency in &manifest {
-                updated.extend(next.latest(dependency)?);
-            }
-            // A dependency that was rebuilt with the same meaning kept its id. If this is
-            // true for all dependencies, the cascade stops here.
-            if updated == manifest {
-                next.clear_dirty(id)?;
-                report.unchanged.push(id);
-                continue;
-            }
-
-            let old_text = text_of(&next, id);
-            let dependencies: Vec<Dependency> = updated
-                .iter()
-                .map(|&id| Dependency {
-                    id,
-                    text: text_of(&next, id),
-                })
-                .collect();
-            let context = change_context(&next, &manifest)?;
-            let rebuilt = self
-                .system2
-                .recompute_derived(&context, &old_text, &dependencies)
-                .await?;
-
-            let cited: BTreeSet<NodeId> = rebuilt.cited_ids.iter().copied().collect();
-            if let Some(&cited) = cited.iter().find(|cited| !updated.contains(cited)) {
-                return Err(EngineError::UnknownCitation { node: id, cited });
-            }
-            if cited.is_empty() {
-                return Err(EngineError::NoCitation(id));
-            }
-            let cited: Vec<NodeId> = cited.into_iter().collect();
-
-            let same_meaning = rebuilt.text == old_text
-                || self
-                    .system1
-                    .semantic_equivalent(&old_text, &rebuilt.text)
-                    .await?
-                    >= self.config.early_cutoff_threshold;
-            if same_meaning {
-                next.replace_manifest(id, &cited)?;
-                next.clear_dirty(id)?;
-                report.kept.push(id);
-            } else {
-                let new = match next.insert_derived(rebuilt.text, now, &cited) {
-                    Ok(new) => new,
-                    // The id of a derived memory is its text and its time, so a node
-                    // with the new text can be in the graph already.
-                    Err(GraphError::DuplicateNode(existing)) => {
-                        // An old version of the node: an edge from it makes a cycle,
-                        // or gives the node a replacement that is out of date.
-                        if next.is_superseded(existing)? {
-                            return Err(EngineError::SupersededReplacement { node: id, existing });
-                        }
-                        // A second dirty node got the same new text in this pass. The
-                        // one replacement depends on the dependencies of the two.
-                        let mut manifest = next.manifest(existing)?;
-                        manifest.extend(&cited);
-                        next.replace_manifest(existing, &manifest)?;
-                        existing
-                    }
-                    Err(error) => return Err(error.into()),
-                };
-                next.add_edge(new, id, EdgeKind::Supersedes)?;
-                report.replaced.push((id, new));
-            }
-        }
-
+        let (next, mut report) = plan(
+            &self.graph,
+            &self.system1,
+            &self.system2,
+            self.config.early_cutoff_threshold,
+            now,
+        )
+        .await?;
         if report != RecomputeReport::default() {
             report.generation = Some(self.commit(next, now)?);
         }
         Ok(report)
     }
+}
+
+async fn plan(
+    graph: &EvidenceGraph,
+    system1: &impl System1Oracle,
+    system2: &impl System2Oracle,
+    threshold: f64,
+    now: i64,
+) -> Result<(EvidenceGraph, RecomputeReport), EngineError> {
+    let mut next = graph.clone();
+    let mut report = RecomputeReport::default();
+
+    for id in next.recompute_order() {
+        let manifest: BTreeSet<NodeId> = next.manifest(id)?.into_iter().collect();
+        let mut updated = BTreeSet::new();
+        for &dependency in &manifest {
+            updated.extend(next.latest(dependency)?);
+        }
+        // A dependency that was rebuilt with the same meaning kept its id. If this is
+        // true for all dependencies, the cascade stops here.
+        if updated == manifest {
+            next.clear_dirty(id)?;
+            report.unchanged.push(id);
+            continue;
+        }
+
+        let old_text = text_of(&next, id);
+        let dependencies: Vec<Dependency> = updated
+            .iter()
+            .map(|&id| Dependency {
+                id,
+                text: text_of(&next, id),
+            })
+            .collect();
+        let context = change_context(&next, &manifest)?;
+        let rebuilt = system2
+            .recompute_derived(&context, &old_text, &dependencies)
+            .await?;
+
+        let cited: BTreeSet<NodeId> = rebuilt.cited_ids.iter().copied().collect();
+        if let Some(&cited) = cited.iter().find(|cited| !updated.contains(cited)) {
+            return Err(EngineError::UnknownCitation { node: id, cited });
+        }
+        if cited.is_empty() {
+            return Err(EngineError::NoCitation(id));
+        }
+        let cited: Vec<NodeId> = cited.into_iter().collect();
+
+        let same_meaning = rebuilt.text == old_text
+            || system1
+                .semantic_equivalent(&old_text, &rebuilt.text)
+                .await?
+                >= threshold;
+        if same_meaning {
+            next.replace_manifest(id, &cited)?;
+            next.clear_dirty(id)?;
+            report.kept.push(id);
+        } else {
+            let new = match next.insert_derived(rebuilt.text, now, &cited) {
+                Ok(new) => new,
+                // The id of a derived memory is its text and its time, so a node
+                // with the new text can be in the graph already.
+                Err(GraphError::DuplicateNode(existing)) => {
+                    // An old version of the node: an edge from it makes a cycle,
+                    // or gives the node a replacement that is out of date.
+                    if next.is_superseded(existing)? {
+                        return Err(EngineError::SupersededReplacement { node: id, existing });
+                    }
+                    // A second dirty node got the same new text in this pass. The
+                    // one replacement depends on the dependencies of the two.
+                    let mut manifest = next.manifest(existing)?;
+                    manifest.extend(&cited);
+                    next.replace_manifest(existing, &manifest)?;
+                    existing
+                }
+                Err(error) => return Err(error.into()),
+            };
+            next.add_edge(new, id, EdgeKind::Supersedes)?;
+            report.replaced.push((id, new));
+        }
+    }
+
+    Ok((next, report))
 }
 
 fn text_of(graph: &EvidenceGraph, id: NodeId) -> String {
@@ -131,4 +147,82 @@ fn change_context(
         }
     }
     Ok(lines.join("\n"))
+}
+
+use crate::replay::{Recorder, Transcript, invalid, storage};
+use elench_core::GraphSnapshot;
+use std::path::Path;
+
+/// A read-only recompute plan. Proposed text is in the System 2 calls.
+/// The result graph records the retained value, including early cutoff.
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct RecomputeReceipt {
+    before: GraphSnapshot,
+    after: GraphSnapshot,
+    report: RecomputeReport,
+    now: i64,
+    threshold: f64,
+    s1: String,
+    s2: String,
+    calls: Transcript,
+}
+
+impl RecomputeReceipt {
+    pub async fn capture(
+        graph: &EvidenceGraph,
+        s1: &impl System1Oracle,
+        s2: &impl System2Oracle,
+        threshold: f64,
+        now: i64,
+    ) -> Result<Self, EngineError> {
+        if !(0.0..=1.0).contains(&threshold) {
+            return Err(invalid("invalid cutoff threshold").into());
+        }
+        let rec = Recorder::new("recompute");
+        let (next, report) = plan(graph, &rec.wrap(s1), &rec.wrap(s2), threshold, now).await?;
+        Ok(Self {
+            before: graph.snapshot(),
+            after: next.snapshot(),
+            report,
+            now,
+            threshold,
+            s1: s1.version().into(),
+            s2: s2.version().into(),
+            calls: rec.finish()?,
+        })
+    }
+
+    #[must_use]
+    pub fn report(&self) -> &RecomputeReport {
+        &self.report
+    }
+    #[must_use]
+    pub fn observations(&self) -> &Transcript {
+        &self.calls
+    }
+
+    pub fn save(&self, path: impl AsRef<Path>) -> Result<String, EngineError> {
+        Ok(storage::save(path.as_ref(), "recompute-v1", self)?)
+    }
+    pub fn open(path: impl AsRef<Path>, expected: &str) -> Result<Self, EngineError> {
+        Ok(storage::open(path.as_ref(), "recompute-v1", expected)?)
+    }
+
+    pub async fn replay(&self) -> Result<EvidenceGraph, EngineError> {
+        let graph = EvidenceGraph::restore(&self.before)?;
+        let replay = self.calls.replay()?;
+        let (next, report) = plan(
+            &graph,
+            &replay.adapter(&self.s1),
+            &replay.adapter(&self.s2),
+            self.threshold,
+            self.now,
+        )
+        .await?;
+        replay.finish()?;
+        if report != self.report || next.snapshot() != self.after {
+            return Err(invalid("recompute decision mismatch").into());
+        }
+        Ok(next)
+    }
 }

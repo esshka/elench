@@ -17,7 +17,7 @@ use crate::retrieval::CandidateRetriever;
 use crate::runner::{SingleCall, TaskRunner, Trajectory};
 
 /// One task that the playbook is measured on.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct EvalTask {
     /// Routes the rules, retrieves the facts, and is the task of each run.
     pub query: String,
@@ -30,7 +30,7 @@ pub struct EvalTask {
 
 impl EvalTask {
     /// The task as a run gets it.
-    pub(super) fn text(&self) -> String {
+    pub(crate) fn text(&self) -> String {
         if self.instructions.is_empty() {
             return self.query.clone();
         }

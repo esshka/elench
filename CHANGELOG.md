@@ -9,6 +9,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **runtime**: Record a recompute plan and replay its citations, proposed text and retained graph without a source store.
+- **FORMAT** **runtime**: Save a task lock before execution and a separate receipt for the observed answer or failure. Replay requires the receipt ID. Earlier locks remain valid.
 - **FORMAT** **runtime**: Record resolved model, embedding, runner and tool calls in private observation packages and replay them offline. Existing locks, caches and stores stay valid.
 - **FORMAT** **runtime**: Use `SelectionArchive` or `lock save --trace` to share unchanged pages between strict selections and export standalone packages. Use the current reader for archived traces. Existing locks stay valid.
 - **store**: Write immutable selection pages and their manifest in one archive transaction.

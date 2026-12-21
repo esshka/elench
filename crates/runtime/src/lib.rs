@@ -18,8 +18,8 @@ pub mod selection;
 pub use cache::{Cached, CachedRunner};
 pub use engine::{
     EditOutcome, Engine, EngineConfig, EngineError, EvalTask, Evaluator, EvolveReport,
-    IngestBatchReport, IngestReport, IngestedFact, NewFact, Probe, PruneReport, RecomputeReport,
-    TaskRun,
+    IngestBatchReport, IngestReport, IngestedFact, NewFact, Probe, PruneReport, RecomputeReceipt,
+    RecomputeReport, TaskRun,
 };
 pub use jev::{JevConfig, TypeSafeJevClient};
 pub use llm::{LlmConfig, LlmUsage, OpenAiCompatClient, OpenAiSystem1Client};

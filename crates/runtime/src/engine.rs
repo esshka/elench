@@ -21,7 +21,7 @@ pub(crate) use run::render as render_model;
 pub use evolve::{EditOutcome, EvalTask, Evaluator, EvolveReport, Probe};
 pub use ingest::{IngestBatchReport, IngestReport, IngestedFact, NewFact};
 pub use prune::PruneReport;
-pub use recompute::RecomputeReport;
+pub use recompute::{RecomputeReceipt, RecomputeReport};
 pub use run::TaskRun;
 
 /// The thresholds are not calibrated yet. See the open points in the README.

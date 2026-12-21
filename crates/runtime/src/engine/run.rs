@@ -125,3 +125,122 @@ fn prompt(
     }
     text
 }
+
+use crate::replay::{
+    Execution, Receipt, Recorded, Recorder, invalid,
+    task::{Boundary, TOOLS},
+};
+use std::path::Path;
+
+impl<S1: System1Oracle, S2: System2Oracle, R: CandidateRetriever> Engine<S1, S2, R> {
+    pub(super) fn observed(
+        &self,
+        rec: &Recorder,
+    ) -> Engine<Recorded<'_, S1>, Recorded<'_, S2>, Recorded<'_, R>> {
+        Engine {
+            graph: self.graph.clone(),
+            head: self.head,
+            store: self.store.clone(),
+            config: self.config.clone(),
+            system1: rec.wrap(&self.system1),
+            system2: rec.wrap(&self.system2),
+            retriever: rec.wrap(&self.retriever),
+        }
+    }
+
+    /// Create a new private directory. A lock without a receipt indicates
+    /// incomplete execution. Never retry an external action automatically.
+    pub async fn run_with_receipt(
+        &self,
+        task: &EvalTask,
+        max_tokens: Option<usize>,
+        now: i64,
+        path: impl AsRef<Path>,
+    ) -> Result<Execution, EngineError> {
+        self.capture_run(
+            task,
+            max_tokens,
+            now,
+            path.as_ref(),
+            None::<&SingleCall<'_, S2>>,
+        )
+        .await
+    }
+
+    /// Record the caller's trajectory and explicitly declared tool calls.
+    pub async fn run_with_runner_receipt(
+        &self,
+        task: &EvalTask,
+        max_tokens: Option<usize>,
+        now: i64,
+        path: impl AsRef<Path>,
+        runner: &impl TaskRunner,
+    ) -> Result<Execution, EngineError> {
+        self.capture_run(task, max_tokens, now, path.as_ref(), Some(runner))
+            .await
+    }
+
+    async fn capture_run(
+        &self,
+        task: &EvalTask,
+        max_tokens: Option<usize>,
+        now: i64,
+        path: &Path,
+        runner: Option<&impl TaskRunner>,
+    ) -> Result<Execution, EngineError> {
+        let rec = Recorder::new("task");
+        let observed = self.observed(&rec);
+        let selection = observed
+            .trace_context(crate::selection::Request {
+                compact_state: task.query.clone(),
+                query: task.query.clone(),
+                now,
+                max_tokens,
+                bound: crate::selection::RuleBound::Lower,
+                without: vec![],
+            })
+            .await?;
+        std::fs::create_dir(path).map_err(elench_store::StoreError::from)?;
+        let lock_id = selection
+            .save_model(path.join("lock"))
+            .map_err(|e| invalid(e.to_string()))?;
+        let context =
+            std::str::from_utf8(&selection.render.bytes).map_err(|_| invalid("invalid context"))?;
+        let text = task.text();
+        let tools = Recorder::new("task/runner");
+        let (boundary, outcome) = if let Some(runner) = runner {
+            let version = runner.version().to_owned();
+            let run = TOOLS
+                .scope(
+                    tools.clone(),
+                    rec.wrap(runner)
+                        .run(context, &text, Decoding::Deterministic, &[]),
+                )
+                .await;
+            (Boundary::Runner(version), run.map(|v| v.result()))
+        } else {
+            let version = self.system2.version().to_owned();
+            (
+                Boundary::Model(version),
+                observed
+                    .system2
+                    .execute_task(context, &text, Decoding::Deterministic)
+                    .await,
+            )
+        };
+        let receipt = Receipt {
+            lock_id,
+            task: task.clone(),
+            boundary,
+            calls: rec.finish()?,
+            tools: tools.finish()?,
+        };
+        let id = receipt.save(path)?;
+        Ok(Execution {
+            id,
+            lock: selection.decision.lock,
+            receipt,
+            outcome,
+        })
+    }
+}

@@ -226,3 +226,130 @@ async fn e06_concurrent_misses_record_the_winner() {
     }
     replay.finish().unwrap();
 }
+
+struct WithAction(AtomicUsize);
+impl TaskRunner for WithAction {
+    fn version(&self) -> &str {
+        "payment-1"
+    }
+    async fn run(
+        &self,
+        context: &str,
+        task: &str,
+        _: Decoding,
+        _: &[RunStep],
+    ) -> Result<Trajectory> {
+        assert!(context.contains("price"));
+        assert_eq!(task, "price\nEUR");
+        let output = invoke_tool(&action(), b"15", || async {
+            assert_eq!(self.0.fetch_add(1, Ordering::SeqCst), 0);
+            Ok(b"paid".to_vec())
+        })
+        .await?;
+        Ok(Trajectory {
+            steps: vec![RunStep {
+                text: "paid".into(),
+                state: "token".into(),
+            }],
+            answer: String::from_utf8(output).unwrap(),
+        })
+    }
+}
+
+#[tokio::test]
+async fn e06_task_receipts_bind_context_and_failure_without_running_actions() {
+    use crate::{Bm25Retriever, Engine, EngineConfig, EvalTask};
+    let out = tempfile::tempdir().unwrap();
+    let root = out.path();
+    let runner = WithAction(AtomicUsize::new(0));
+    let saved = {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Arc::new(elench_store::Store::open(dir.path().join("cache")).unwrap());
+        let s2 = Cached::new(MockSystem2::default(), store.clone());
+        let mut engine = Engine::open(
+            store.clone(),
+            Cached::new(MockSystem1::default(), store),
+            s2,
+            Bm25Retriever::default(),
+            EngineConfig::default(),
+        )
+        .unwrap();
+        engine
+            .ingest_fact("price 15", "orders", 1, 1., 1)
+            .await
+            .unwrap();
+        let mut task = EvalTask {
+            query: "price".into(),
+            instructions: "EUR".into(),
+            goal: "15".into(),
+        };
+        let original = engine.run_task(&task, None, 2).await.unwrap();
+        let a = engine
+            .run_with_receipt(&task, None, 2, root.join("a"))
+            .await
+            .unwrap();
+        assert_eq!(original.lock, a.lock);
+        assert_eq!(original.result, *a.outcome.as_ref().unwrap());
+        let b = engine
+            .run_with_runner_receipt(&task, None, 2, root.join("b"), &runner)
+            .await
+            .unwrap();
+        assert_eq!(a.receipt.lock_id(), b.receipt.lock_id());
+        assert_ne!(a.id, b.id);
+        assert!(b.receipt.opaque_runner());
+        assert!(
+            engine
+                .run_with_runner_receipt(&task, None, 2, root.join("b"), &runner)
+                .await
+                .is_err()
+        );
+        task.instructions = "USD".into();
+        engine.system2().inner().fail_after(0);
+        let c = engine
+            .run_with_receipt(&task, None, 2, root.join("c"))
+            .await
+            .unwrap();
+        assert!(c.outcome.is_err());
+        [a, b, c]
+    };
+    for _ in 0..30 {
+        for (name, execution) in ["a", "b", "c"].iter().zip(&saved) {
+            let replayed = Receipt::replay(root.join(name), &execution.id)
+                .await
+                .unwrap();
+            assert_eq!(&replayed, execution);
+        }
+        let tools = saved[1].receipt.tools().replay().unwrap();
+        assert_eq!(tools.tool(&action(), b"15").unwrap(), b"paid");
+        tools.finish().unwrap();
+    }
+    assert_eq!(runner.0.load(Ordering::SeqCst), 1);
+    assert!(Receipt::replay(root.join("b"), &saved[0].id).await.is_err());
+    std::fs::remove_file(root.join("b/lock/objects.pack")).unwrap();
+    assert!(Receipt::replay(root.join("b"), &saved[1].id).await.is_err());
+}
+
+#[tokio::test]
+async fn e07_retain_old_text_and_replay_the_incorrect_cutoff() {
+    use elench_core::{EdgeKind, EvidenceGraph};
+    let mut graph = EvidenceGraph::new();
+    let old = graph.insert_fact("price 2", "order", 1, 1.).unwrap();
+    let node = graph.insert_derived("total 4", 1, &[old]).unwrap();
+    let new = graph.insert_fact("price 3", "order", 2, 1.).unwrap();
+    graph.add_edge(new, old, EdgeKind::Supersedes).unwrap();
+    let s1 = MockSystem1::default().equivalent("total 4", "total 6", 0.95);
+    let s2 = MockSystem2::default().rewrite("total 4", "total 6");
+    let trace = crate::RecomputeReceipt::capture(&graph, &s1, &s2, 0.85, 3)
+        .await
+        .unwrap();
+    assert_eq!(trace.report().kept, [node]);
+    let proposed: crate::RecomputedDerived =
+        decode(trace.observations().events()[0].outcome.as_ref().unwrap()).unwrap();
+    assert_eq!(proposed.text, "total 6");
+    drop(graph);
+    s1.fail_after(0);
+    s2.fail_after(0);
+    let result = trace.replay().await.unwrap();
+    assert_eq!(result.get(node).unwrap().text, "total 4");
+    assert_eq!(result.manifest(node).unwrap(), vec![new]);
+}

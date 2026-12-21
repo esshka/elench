@@ -40,3 +40,38 @@ adapters!(EmbeddingOracle,Embedding,
 adapters!(TaskRunner,Runner,
     run(context:&str,task:&str,decoding:Decoding,prefix:&[RunStep])->Trajectory;
 );
+
+use crate::{Bm25Retriever, CandidateRetriever, Scored};
+use elench_core::EvidenceGraph;
+
+fn lookup(graph: &EvidenceGraph, query: &str, k: usize) -> Result<Vec<u8>> {
+    let id = elench_store::bundle::digest(&encode(&graph.snapshot())?);
+    encode(&(id, query, k))
+}
+
+impl<R: CandidateRetriever> CandidateRetriever for Recorded<'_, R> {
+    fn bm25_policy(&self) -> Option<Bm25Retriever> {
+        self.inner.bm25_policy()
+    }
+    async fn top_k(&self, graph: &EvidenceGraph, query: &str, k: usize) -> Result<Vec<Scored>> {
+        self.recorder
+            .call(
+                Role::Retrieval,
+                "top_k",
+                "ranked-hits-v1",
+                lookup(graph, query, k)?,
+                async { self.inner.top_k(graph, query, k).await },
+            )
+            .await
+    }
+}
+impl CandidateRetriever for Offline<'_> {
+    async fn top_k(&self, graph: &EvidenceGraph, query: &str, k: usize) -> Result<Vec<Scored>> {
+        self.replay.get(
+            Role::Retrieval,
+            "top_k",
+            "ranked-hits-v1",
+            &lookup(graph, query, k)?,
+        )
+    }
+}

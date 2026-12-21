@@ -627,3 +627,19 @@ fn a_call_with_a_task_that_is_not_open_changes_nothing() {
     let error = session.tool_error("elench_search", json!({ "query": "x", "task": "trip" }));
     assert!(error.contains("`trip` is not open"), "{error}");
 }
+
+#[test]
+fn a_failed_rebuild_is_in_the_result() {
+    let mut system2 = MockSystem2::default();
+    system2.broken.insert(PLAN.into());
+    let system1 = MockSystem1::default().edge(BERLIN, PARIS, EdgeClass::Supersedes);
+    let mut session = Session::new(system1, system2);
+    let (_, plan, _) = session.stale_plan();
+
+    let result = session.tool("elench_recompute_dirty", json!({}));
+
+    assert_eq!(result["generation"], Value::Null);
+    assert_eq!(result["failed"][0]["id"], json!(plan));
+    assert!(result["failed"][0]["error"].is_string());
+    assert_eq!(result["blocked"], json!([]));
+}

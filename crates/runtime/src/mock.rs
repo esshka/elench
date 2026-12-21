@@ -1,7 +1,7 @@
 //! Deterministic oracles that answer from tables. They serve the tests and offline runs:
 //! they make no network call.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
 use elench_core::NodeId;
@@ -264,6 +264,8 @@ pub struct MockSystem2 {
     pub rewrites: BTreeMap<String, String>,
     /// If set, each rebuild cites these ids. Default: all given dependencies.
     pub cited: Option<Vec<NodeId>>,
+    /// Old texts with a rebuild that gives no usable answer.
+    pub broken: BTreeSet<String>,
     /// Default: one step, and an answer that names the decoding of the run.
     pub task: TaskFn,
     /// The edits that the first try of the curator gives for a task.
@@ -282,6 +284,7 @@ impl Default for MockSystem2 {
             version: "mock-s2".into(),
             rewrites: BTreeMap::new(),
             cited: None,
+            broken: BTreeSet::new(),
             task: Box::new(|_, query, decoding| TaskResult {
                 steps: vec![format!("step for {query}")],
                 answer: format!("answer {decoding:?}"),
@@ -366,6 +369,9 @@ impl System2Oracle for MockSystem2 {
         updated_deps: &[Dependency],
     ) -> Result<RecomputedDerived, OracleError> {
         self.calls.record("recompute_derived")?;
+        if self.broken.contains(old_derived) {
+            return Err(OracleError::InvalidAnswer("mock answer with no end".into()));
+        }
         let text = self
             .rewrites
             .get(old_derived)

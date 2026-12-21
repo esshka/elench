@@ -113,11 +113,18 @@ pub fn recompute(report: &RecomputeReport) -> Value {
         .iter()
         .map(|(old, new)| json!({ "old": old.to_string(), "new": new.to_string() }))
         .collect();
+    let failed: Vec<Value> = report
+        .failed
+        .iter()
+        .map(|(id, error)| json!({ "id": id.to_string(), "error": error }))
+        .collect();
     json!({
         "generation": report.generation,
         "unchanged": ids(&report.unchanged),
         "kept": ids(&report.kept),
         "replaced": replaced,
+        "failed": failed,
+        "blocked": ids(&report.blocked),
     })
 }
 

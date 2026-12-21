@@ -251,7 +251,7 @@ async fn one_replacement_for_two_nodes_depends_on_the_facts_of_the_two() {
 }
 
 #[tokio::test]
-async fn a_rebuild_that_gives_the_text_of_a_superseded_node_is_an_error() {
+async fn a_rebuild_that_gives_the_text_of_a_superseded_node_fails() {
     const ROME: &str = "The office moved to Rome.";
     const BACK: &str = "Book a train to Rome for the team.";
     let system1 = MockSystem1::default()
@@ -274,45 +274,48 @@ async fn a_rebuild_that_gives_the_text_of_a_superseded_node_is_an_error() {
     let before = engine.graph().snapshot();
     let generation = head(&engine);
 
-    let result = engine.recompute(9).await;
+    let report = engine.recompute(9).await.unwrap();
 
-    assert!(matches!(
-        result,
-        Err(EngineError::SupersededReplacement { node, existing }) if node == back && existing == plan
-    ));
+    let error = EngineError::SupersededReplacement {
+        node: back,
+        existing: plan,
+    };
+    assert_eq!(report.failed, [(back, error.to_string())]);
+    assert_eq!(report.generation, None);
     assert_eq!(engine.graph().snapshot(), before);
     assert_eq!(head(&engine), generation);
 }
 
 #[tokio::test]
-async fn a_citation_of_an_unknown_node_is_an_error_and_changes_nothing() {
+async fn a_citation_of_an_unknown_node_fails_and_changes_nothing() {
     let unknown = NodeId::from_bytes([9; 32]);
     let system2 = MockSystem2::default().cite(&[unknown]);
     let mut chain = stale_chain(MockSystem1::default(), system2).await;
     let before = chain.engine.graph().snapshot();
     let generation = head(&chain.engine);
 
-    let result = chain.engine.recompute(5).await;
+    let report = chain.engine.recompute(5).await.unwrap();
 
-    assert!(matches!(
-        result,
-        Err(EngineError::UnknownCitation { node, cited }) if node == chain.plan && cited == unknown
-    ));
+    let error = EngineError::UnknownCitation {
+        node: chain.plan,
+        cited: unknown,
+    };
+    assert_eq!(report.failed, [(chain.plan, error.to_string())]);
+    assert_eq!(report.blocked, [chain.seats]);
+    assert_eq!(report.generation, None);
     assert_eq!(chain.engine.graph().snapshot(), before);
     assert_eq!(head(&chain.engine), generation);
 }
 
 #[tokio::test]
-async fn a_rebuild_with_no_citation_is_an_error() {
+async fn a_rebuild_with_no_citation_fails() {
     let system2 = MockSystem2::default().cite(&[]);
     let mut chain = stale_chain(MockSystem1::default(), system2).await;
 
-    let result = chain.engine.recompute(5).await;
+    let report = chain.engine.recompute(5).await.unwrap();
 
-    assert!(matches!(
-        result,
-        Err(EngineError::NoCitation(node)) if node == chain.plan
-    ));
+    let error = EngineError::NoCitation(chain.plan).to_string();
+    assert_eq!(report.failed, [(chain.plan, error)]);
 }
 
 #[tokio::test]
@@ -466,4 +469,72 @@ async fn a_node_that_cites_its_full_manifest_gets_the_normal_rebuild() {
     chain.engine.recompute(5).await.unwrap();
     assert_eq!(chain.engine.system2.calls("recompute_derived"), 2);
     assert!(chain.engine.system2.reads().is_empty());
+}
+
+/// `plan` and `hotel` depend on Paris, and `seats` depends on the two.
+async fn one_broken_rebuild() -> (TempDir, TestEngine, [NodeId; 3]) {
+    const HOTEL: &str = "Reserve a hotel in Paris.";
+    let system1 = MockSystem1::default().edge(BERLIN, PARIS, EdgeClass::Supersedes);
+    let mut system2 = MockSystem2::default().rewrite(HOTEL, "Reserve a hotel in Berlin.");
+    system2.broken.insert(PLAN.into());
+    let (dir, mut engine) = engine(system1, system2);
+    let paris = engine.ingest_fact(PARIS, "user", 1, 1.0, 1).await;
+    let paris = paris.unwrap().id;
+    let (plan, _) = engine.add_derived(PLAN, &[paris], 2, 2).unwrap();
+    let (hotel, _) = engine.add_derived(HOTEL, &[paris], 3, 3).unwrap();
+    let (seats, _) = engine.add_derived(SEATS, &[plan, hotel], 4, 4).unwrap();
+    engine.ingest_fact(BERLIN, "user", 5, 1.0, 5).await.unwrap();
+    (dir, engine, [plan, hotel, seats])
+}
+
+#[tokio::test]
+async fn a_failed_rebuild_does_not_stop_the_other_nodes() {
+    let (_dir, mut engine, [plan, hotel, seats]) = one_broken_rebuild().await;
+
+    let report = engine.recompute(6).await.unwrap();
+
+    assert_eq!(report.replaced.len(), 1);
+    assert_eq!(report.replaced[0].0, hotel);
+    assert_eq!(report.failed.len(), 1);
+    assert_eq!(report.failed[0].0, plan);
+    assert!(report.failed[0].1.contains("no end"), "{report:?}");
+    assert_eq!(report.blocked, [seats]);
+    assert_eq!(engine.graph().recompute_order(), [plan, seats]);
+    assert_graph_is_the_head(&engine);
+    // The two rebuilds, and no call for the blocked node.
+    assert_eq!(engine.system2.calls("recompute_derived"), 2);
+
+    // The next pass tries only the nodes that are still dirty. It writes nothing if they
+    // fail again.
+    let generation = head(&engine);
+    let again = engine.recompute(7).await.unwrap();
+    assert_eq!((again.generation, again.failed.len()), (None, 1));
+    assert_eq!(head(&engine), generation);
+    engine.system2.broken.clear();
+    let report = engine.recompute(8).await.unwrap();
+    assert_eq!(report.replaced.len(), 2);
+    assert!(engine.graph().recompute_order().is_empty());
+}
+
+#[tokio::test]
+async fn a_receipt_keeps_the_failed_nodes() {
+    use crate::engine::RecomputeReceipt;
+    let (dir, engine, [plan, _, seats]) = one_broken_rebuild().await;
+    let receipt =
+        RecomputeReceipt::capture(engine.graph(), &engine.system1, &engine.system2, 0.85, 6)
+            .await
+            .unwrap();
+    let path = dir.path().join("receipt");
+    let id = receipt.save(&path).unwrap();
+
+    let opened = RecomputeReceipt::open(&path, &id).unwrap();
+    assert_eq!(opened.report(), receipt.report());
+    assert_eq!(opened.report().failed[0].0, plan);
+    let graph = opened.replay().await.unwrap();
+    assert_eq!(graph.recompute_order(), [plan, seats]);
+    let manifest = std::fs::read_dir(&path).unwrap().any(|file| {
+        let bytes = std::fs::read(file.unwrap().path()).unwrap();
+        bytes.windows(12).any(|part| part == b"recompute-v2")
+    });
+    assert!(manifest);
 }

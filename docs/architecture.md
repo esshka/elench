@@ -131,6 +131,10 @@ Lazy recompute (`recompute`):
    (0.85, not calibrated), the node keeps its id and gets the new manifest.
 5. Below the threshold, the new text is a new node that supersedes the old
    node. The dependents are then rebuilt from the new node.
+6. If an answer of System 2 is not usable, the node stays dirty. The nodes that
+   depend on it stay dirty too, with no call. The report has them in `failed`
+   and `blocked`, and the other nodes are rebuilt. An error of the service (no
+   connection, a bad key, a rate limit) stops the pass and changes nothing.
 
 ## Retrieval
 

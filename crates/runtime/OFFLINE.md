@@ -95,7 +95,8 @@ custom runner internals remain opaque. Use a separate recorder around
 an embedding client to capture individual embedding calls. Task
 capture records the retrieval boundary and its observed hits.
 
-The `observations-v1`, `elench.execution.v1`, `recompute-v1` and
+A recompute with a failed node is a `recompute-v2` package.
+The `observations-v1`, `elench.execution.v1`, `recompute-v1`, `recompute-v2` and
 `elench.rules.v1` packages each have one canonical postcard object in
 an ELP1 pack. Each object is limited to 32 MiB. Its manifest binds the
 format, length and object digest. Use the digest of the exact manifest

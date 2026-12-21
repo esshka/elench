@@ -61,7 +61,7 @@ PAIRS = (("elench", "rag"), ("elench-agent-manifest", "rag"), ("elench", "elench
          ("elench-read-log", "elench"), ("elench-read-log", "elench-read-all"), ("elench-read-log-missing-edge", "elench-missing-edge"),
          ("elench-read-log-missing-edge", "elench"))
 # The numbers of one update that a row adds for all updates of its scenario.
-COUNTS = ("supersedes_to_distractor", "supersedes_to_other_fact", "dirtied", "replaced", "kept", "unchanged", "rebuilds_distractors")
+COUNTS = ("supersedes_to_distractor", "supersedes_to_other_fact", "dirtied", "replaced", "kept", "unchanged", "rebuilds_distractors", "failed")
 # The question about the conclusion of the first distractor group: a different person
 # with the template of the scenario.
 OTHER = "other"
@@ -261,6 +261,8 @@ def build(engine, scenario, groups, manifests, add=None):
                 "replaced": sum(node in chain for node in replaced),
                 "kept": sum(node in chain for node in rebuilt["kept"]),
                 "unchanged": sum(node in chain for node in rebuilt["unchanged"]),
+                # The rebuilds with no usable answer. The conclusion stays out of the context.
+                "failed": len(rebuilt["failed"]),
                 "rebuilds_distractors": sum(node not in chain for node in [*replaced, *rebuilt["kept"]]),
             }
         )
@@ -384,6 +386,7 @@ def summary(rows, modes):
                 # each of these calls has no use.
                 "rebuild calls, control": sum(row.get("replaced", 0) + row.get("kept", 0) for row in control),
                 "rebuild calls, all": sum(row.get("replaced", 0) + row.get("kept", 0) for row in done),
+                "failed rebuilds": sum(row.get("failed", 0) for row in done),
                 "sources of a conclusion": of(done, "sources"),
                 "rebuild calls, distractors": sum(row.get("rebuilds_distractors", 0) for row in done),
                 # The question about a different person, with and without a wrong edge

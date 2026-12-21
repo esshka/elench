@@ -1,3 +1,4 @@
+pub(super) mod history;
 use std::collections::{BTreeMap, BTreeSet};
 
 use elench_core::{
@@ -45,7 +46,7 @@ pub trait Evaluator: Send + Sync {
 }
 
 /// The leave-out probe of a group of rules.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Probe {
     /// The rules that the run did not have, sorted. Each one gets the reward.
     pub rules: Vec<NodeId>,
@@ -54,7 +55,7 @@ pub struct Probe {
     pub reward: f64,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum EditOutcome {
     /// The curator gave no edit.
     NoEdit,
@@ -72,7 +73,7 @@ pub enum EditOutcome {
     Ungated,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct EvolveReport {
     /// The score of the full playbook: the mean of its `eval_runs` deterministic runs.
     pub v_pre: f64,
@@ -217,6 +218,12 @@ where
             let (judged, accepted) = self
                 .judge_edits(&next, &edits, &lock, task, evaluator, runner, v_pre, now)
                 .await?;
+            if let Some(log) = &self.history {
+                log.lock()
+                    .expect("rule history")
+                    .judgments
+                    .push((edits.clone(), judged.clone()));
+            }
             outcome = judged;
             let reason = match (&outcome, accepted) {
                 (_, Some(graph)) => {
@@ -348,6 +355,30 @@ where
         without: &[NodeId],
         now: i64,
     ) -> Result<(ContextLock, String), EngineError> {
+        if let Some(log) = &self.history {
+            let mut selection = self
+                .trace_on(
+                    graph,
+                    crate::selection::Request {
+                        compact_state: task.query.clone(),
+                        query: task.query.clone(),
+                        now,
+                        max_tokens: None,
+                        bound: RuleBound::Upper,
+                        without: without.to_vec(),
+                    },
+                )
+                .await?;
+            let mut history = log.lock().expect("rule history");
+            if let crate::selection::Source::Model(model) = &mut selection.source {
+                model.bm25 = history.bm25;
+            }
+            let lock = selection.decision.lock.clone();
+            let text = String::from_utf8(selection.render.bytes.clone())
+                .map_err(|_| crate::replay::invalid("invalid rule context"))?;
+            history.add(selection, rule_tokens(graph))?;
+            return Ok((lock, text));
+        }
         let request = LockRequest {
             graph,
             compact_state: &task.query,

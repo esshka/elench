@@ -145,6 +145,7 @@ impl<S1: System1Oracle, S2: System2Oracle, R: CandidateRetriever> Engine<S1, S2,
             system1: rec.wrap(&self.system1),
             system2: rec.wrap(&self.system2),
             retriever: rec.wrap(&self.retriever),
+            history: None,
         }
     }
 

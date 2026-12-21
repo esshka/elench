@@ -18,6 +18,7 @@ mod recompute;
 mod run;
 pub(crate) use run::render as render_model;
 
+pub use evolve::history::{EvolutionReceipt, RuleVersions, Trial};
 pub use evolve::{EditOutcome, EvalTask, Evaluator, EvolveReport, Probe};
 pub use ingest::{IngestBatchReport, IngestReport, IngestedFact, NewFact};
 pub use prune::PruneReport;
@@ -25,7 +26,7 @@ pub use recompute::{RecomputeReceipt, RecomputeReport};
 pub use run::TaskRun;
 
 /// The thresholds are not calibrated yet. See the open points in the README.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct EngineConfig {
     /// How many nodes a new fact is compared with.
     pub ingest_top_k: usize,
@@ -142,6 +143,7 @@ pub struct Engine<S1, S2, R> {
     system1: S1,
     system2: S2,
     retriever: R,
+    history: Option<Box<std::sync::Mutex<evolve::history::History>>>,
     config: EngineConfig,
 }
 
@@ -177,6 +179,7 @@ where
             system1,
             system2,
             retriever,
+            history: None,
             config,
         })
     }

@@ -250,3 +250,75 @@ async fn a_cached_runner_reads_an_equal_run_from_the_store() {
     }
     assert_eq!(calls.lock().unwrap().len(), 4);
 }
+
+#[tokio::test]
+async fn e08_tools_stay_with_their_branch_when_completion_order_changes() {
+    use crate::replay::{Effect, Tool, invoke_tool};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    struct Branches(AtomicUsize);
+    impl TaskRunner for Branches {
+        fn version(&self) -> &str {
+            "branches-1"
+        }
+        async fn run(
+            &self,
+            _: &str,
+            _: &str,
+            decoding: Decoding,
+            prefix: &[RunStep],
+        ) -> Result<Trajectory, OracleError> {
+            let label = format!("{decoding:?}");
+            if decoding == Decoding::Sample(0) {
+                tokio::task::yield_now().await;
+            }
+            let tool = Tool {
+                name: "send".into(),
+                version: "v1".into(),
+                schema: "bytes".into(),
+                effect: Effect::Write,
+            };
+            invoke_tool(&tool, label.as_bytes(), || async {
+                self.0.fetch_add(1, Ordering::SeqCst);
+                Ok(label.as_bytes().to_vec())
+            })
+            .await?;
+            let mut steps = prefix.to_vec();
+            steps.push(RunStep {
+                text: "step".into(),
+                state: label,
+            });
+            Ok(Trajectory {
+                steps,
+                answer: "incorrect".into(),
+            })
+        }
+    }
+    let (_dir, engine) = engine(MockSystem1::default(), MockSystem2::default());
+    let runner = Branches(AtomicUsize::new(0));
+    let receipt = engine
+        .record_rule_step_with(
+            &task(),
+            RuleVersions {
+                task: "q-1".into(),
+                evaluator: "gold-1".into(),
+            },
+            &GoldAnswer,
+            &runner,
+            3,
+        )
+        .await
+        .unwrap();
+    let labels: Vec<Vec<u8>> = receipt
+        .tools()
+        .iter()
+        .map(|t| postcard::from_bytes(t.events()[0].outcome.as_ref().unwrap()).unwrap())
+        .collect();
+    assert_eq!(
+        labels,
+        ["Deterministic", "Sample(0)", "Sample(1)", "Sample(2)"].map(|s| s.as_bytes())
+    );
+    for _ in 0..3 {
+        receipt.replay().await.unwrap();
+    }
+    assert_eq!(runner.0.load(Ordering::SeqCst), 4);
+}

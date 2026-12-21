@@ -114,8 +114,20 @@ where
 
     /// Freeze both inputs and the exact text that the runner receives.
     pub async fn trace_context(&self, query: Request) -> Result<Selection, EngineError> {
+        let selection = self.trace_on(&self.graph, query).await?;
+        if self.store.head_generation()? != self.head {
+            return Err(elench_store::StoreError::StaleRevision.into());
+        }
+        Ok(selection)
+    }
+
+    pub(super) async fn trace_on(
+        &self,
+        graph: &EvidenceGraph,
+        query: Request,
+    ) -> Result<Selection, EngineError> {
         let mut ranking = Ranking::default();
-        let request = query.borrow(&self.graph);
+        let request = query.borrow(graph);
         let (weights, costs) = self.prepare(&request, Some(&mut ranking)).await?;
         if ranking.routes.len() != ranking.rules.len()
             || ranking.routes.iter().any(|p| !(0.0..=1.0).contains(p))
@@ -125,20 +137,13 @@ where
             )
             .into());
         }
-        if self.store.head_generation()? != self.head {
-            return Err(elench_store::StoreError::StaleRevision.into());
-        }
         let budget = query.max_tokens.map(|max_tokens| TokenBudget {
             max_tokens,
             costs: &costs,
         });
-        let decision = elench_solver::solve_traced(
-            &self.graph,
-            self.head.unwrap_or_default(),
-            &weights,
-            budget,
-        )?;
-        let render = super::run::render(&self.graph, &decision.lock);
+        let decision =
+            elench_solver::solve_traced(graph, self.head.unwrap_or_default(), &weights, budget)?;
+        let render = super::run::render(graph, &decision.lock);
         Ok(Selection {
             source: Source::Model(Box::new(ModelSelection {
                 request: query,
@@ -147,7 +152,7 @@ where
                 bm25: self.retriever.bm25_policy(),
                 ranking,
             })),
-            graph: self.graph.snapshot(),
+            graph: graph.snapshot(),
             decision,
             render,
         })

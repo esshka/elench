@@ -87,6 +87,14 @@ fn publish(path: &Path, selection: &Selection, raw: &[u8], format: &str) -> Resu
 }
 
 impl Selection {
+    pub(crate) fn model_lock_id(&self) -> Result<String> {
+        let raw = postcard::to_stdvec(&(self, None::<&Proof>)).map_err(|_| INVALID)?;
+        if raw.len() > bundle::MAX_BYTES {
+            return Err(LIMIT);
+        }
+        describe(self, &raw).identity()
+    }
+
     /// Save a complete model graph with private inputs. For local
     /// derivations use the engine method to include build evidence.
     pub fn save_model(&self, path: impl AsRef<Path>) -> Result<String> {

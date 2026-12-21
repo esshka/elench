@@ -512,3 +512,164 @@ async fn a_rule_that_is_not_in_the_context_is_not_probed() {
     assert_eq!(report.probe.unwrap().rules, [cite]);
     assert_eq!(engine.graph().rule_stats()[&metric], RuleStats::default());
 }
+
+#[tokio::test]
+async fn e08_replay_gate_without_mutating_the_served_graph() {
+    let out = tempfile::tempdir().unwrap();
+    let versions = RuleVersions {
+        task: "capital-1".into(),
+        evaluator: "gold-1".into(),
+    };
+    let mut chances = vec![];
+    let mut identities = vec![];
+    for fixture in ["accepted", "rejected", "shorter", "ucb", "low", "high"] {
+        let mut writer = playbook_decides();
+        if fixture == "accepted" {
+            writer = writer.edit(RuleEdit::Add { text: CITE.into() });
+        }
+        if fixture == "rejected" {
+            writer = writer.edit(RuleEdit::Add { text: GUESS.into() });
+        }
+        if fixture == "shorter" {
+            writer = writer.edit(RuleEdit::Retire {
+                rule: rule_id(METRIC),
+            });
+        }
+        let route = if fixture == "low" { 0.3 } else { 1. };
+        let (store, mut engine) = engine_with(
+            MockSystem1::default().route(CITE, route),
+            writer,
+            EngineConfig {
+                eval_runs: 2,
+                ..EngineConfig::default()
+            },
+        );
+        if fixture != "accepted" {
+            engine.add_rule(CITE, 4, 1).unwrap();
+        }
+        if fixture == "shorter" {
+            engine.add_rule(METRIC, 6, 2).unwrap();
+        }
+        if fixture == "ucb" {
+            let mut graph = engine.graph().clone();
+            graph
+                .record_reward(
+                    rule_id(CITE),
+                    0.75,
+                    elench_core::RewardEstimator::SampleMean,
+                )
+                .unwrap();
+            engine.commit(graph, 2).unwrap();
+        }
+        let original = engine.graph().snapshot();
+        let record = engine
+            .record_rule_step(&task(), versions.clone(), &GoldAnswer, 3)
+            .await
+            .unwrap();
+        assert_eq!(original, engine.graph().snapshot());
+        if fixture == "accepted" {
+            assert_eq!(head(&engine), None);
+        } else {
+            assert_graph_is_the_head(&engine);
+        }
+        let trials = record.trials();
+        let served = &trials[0];
+        match fixture {
+            "accepted" => assert!(matches!(
+                record.report().outcome,
+                EditOutcome::Accepted { .. }
+            )),
+            "rejected" => {
+                assert!(matches!(
+                    record.report().outcome,
+                    EditOutcome::NotBetter { .. }
+                ));
+                assert_eq!(trials.len(), 3);
+                assert_ne!(served.lock_id, trials[2].lock_id);
+                assert!(!record.after().nodes.iter().any(|n| n.text == GUESS));
+                assert!(
+                    trials[2]
+                        .selection
+                        .graph
+                        .nodes
+                        .iter()
+                        .any(|n| n.text == GUESS)
+                );
+            }
+            "shorter" => {
+                assert_eq!(
+                    record.report().outcome,
+                    EditOutcome::Accepted { v_post: 1. }
+                );
+                assert!(trials.last().unwrap().token_cost < served.token_cost);
+            }
+            "ucb" => {
+                assert!(record.report().probe.is_some());
+                assert_ne!(&original, record.after());
+                let crate::selection::Source::Model(m) = &trials[1].selection.source else {
+                    panic!()
+                };
+                assert_eq!(m.request.without, vec![rule_id(CITE)]);
+            }
+            _ => {
+                chances.push(
+                    served
+                        .selection
+                        .decision
+                        .lock
+                        .active_nodes
+                        .contains(&rule_id(CITE)),
+                );
+                identities.push(served.lock_id.clone());
+            }
+        }
+        let path = out.path().join(fixture);
+        let id = record.save(&path).unwrap();
+        if fixture == "accepted" {
+            let mut different = versions.clone();
+            different.evaluator = "gold-2".into();
+            let second = engine
+                .record_rule_step(&task(), different, &GoldAnswer, 3)
+                .await
+                .unwrap();
+            assert_ne!(id, second.save(out.path().join("gold-v2")).unwrap());
+        }
+        for (i, trial) in trials.iter().enumerate() {
+            let standalone = out.path().join(format!("{fixture}-{i}"));
+            assert_eq!(
+                trial.lock_id,
+                trial.selection.save_model(&standalone).unwrap()
+            );
+        }
+        assert_eq!(
+            id,
+            record
+                .save(out.path().join(format!("{fixture}-again")))
+                .unwrap()
+        );
+        let mut live = engine
+            .evolve_rules_step(&task(), &GoldAnswer, 3)
+            .await
+            .unwrap();
+        live.generation = None;
+        assert_eq!(record.report(), &live);
+        assert_eq!(record.after(), &engine.graph().snapshot());
+        drop(engine);
+        drop(store);
+        let saved = EvolutionReceipt::open(&path, &id).unwrap();
+        assert_eq!(saved.replay().await.unwrap(), live);
+        assert_eq!(
+            saved.replay_with(&versions, &GoldAnswer).await.unwrap(),
+            live
+        );
+        let mut other = versions.clone();
+        other.evaluator = "gold-2".into();
+        assert!(saved.replay_with(&other, &GoldAnswer).await.is_err());
+        println!(
+            "E08 {}",
+            serde_json::json!({"case":fixture,"id":id,"locks":trials.len(),"verdict":live.outcome,"calls":record.observations().events().len()})
+        );
+    }
+    assert_eq!(chances, [false, true]);
+    assert_ne!(identities[0], identities[1]);
+}

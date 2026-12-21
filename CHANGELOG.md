@@ -9,6 +9,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **FORMAT** **runtime**: Inspect a rule evolution plan and replay its trial locks, trajectories, evaluator scores and gate decisions without changing the playbook. Prior stores and receipts remain valid.
 - **runtime**: Record a recompute plan and replay its citations, proposed text and retained graph without a source store.
 - **FORMAT** **runtime**: Save a task lock before execution and a separate receipt for the observed answer or failure. Replay requires the receipt ID. Earlier locks remain valid.
 - **FORMAT** **runtime**: Record resolved model, embedding, runner and tool calls in private observation packages and replay them offline. Existing locks, caches and stores stay valid.

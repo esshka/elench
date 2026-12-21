@@ -4569,3 +4569,67 @@ At 1M the initial build fell from 23.35 s to 10.75 s and the shared
 refresh from 20.98 s to 6.28 s. All six builds gave identical revision
 and record IDs on the 10K comparison. See the
 [step results and trade-offs](reproducibility/results-pr04-1.md).
+
+## Read log of a task, with mock models (2026-12-21)
+
+**Question.** The mode `elench-missing-edge` shows the damage when an agent
+does not name a source. Does a list of the items that the agent read repair
+this, and how many rebuild calls does it add?
+
+**Method.** `drm_gen_run.py --mock` on all 168 scenarios. No model call and no
+cost. The mock models are ideal: each update edge is correct, each rebuild
+gives the text of the generator, and the agent makes one query, the text of
+the conclusion. The graph, the BM25 search and the MCP server are the real
+ones. Thus the numbers are about the graph and the search only.
+
+A memory of 46 items (`--distractors 42`):
+
+| Mode | Search limit | Stale conclusion in context (108) | Sources of a conclusion | Rebuild calls | Of these, with no use |
+| --- | --- | --- | --- | --- | --- |
+| `elench` | - | 0.00 | 2.0 | 312 | 24 |
+| `elench-missing-edge` | - | 1.00 | 1.4 | 0 | 0 |
+| `elench-read-all` | - | 0.00 | 45.8 | 420 | 132 |
+| `elench-read-log` | 3 | 0.88 | 4.2 | 55 | 14 |
+| `elench-read-log` | 5 | 0.57 | 6.3 | 189 | 39 |
+| `elench-read-log` | 10 | 0.01 | 11.6 | 403 | 117 |
+| `elench-read-log` | 20 | 0.00 | 22.5 | 420 | 132 |
+
+`elench-read-log-missing-edge` has the same stale rate as `elench-read-log` at
+each limit: 0.88, 0.57, 0.01 and 0.00.
+
+A memory of about 211 items (`--distractors 210`):
+
+| Mode | Search limit | Stale conclusion in context (108) | Sources of a conclusion | Rebuild calls | Of these, with no use |
+| --- | --- | --- | --- | --- | --- |
+| `elench-read-log` | 5 | 0.61 | 6.2 | 173 | 33 |
+| `elench-read-log` | 10 | 0.01 | 11.6 | 392 | 106 |
+| `elench-read-log` | 20 | 0.00 | 24.0 | 420 | 132 |
+| `elench-read-log` | 40 | 0.00 | 48.9 | 420 | 132 |
+
+- The read log repairs the missing source if the search found it. The agent
+  does not have to name it.
+- **The search is now the weak point.** With five items for one query, more
+  than one half of the changed conclusions stay stale. A source that the
+  search does not find is not in the log.
+- A rebuild with no use is the price. At limit 10, 117 of 403 calls have no
+  use. A check before the rebuild (does this change concern the conclusion?)
+  can save these calls at most: 29 %.
+- In a session, only one or two items change. An agent that reads the full
+  memory gets a rebuild after a change of each item of the memory. With the
+  log at limit 10, this is true for about 12 items. The suite does not show
+  this difference, because the item that changes is always near to the
+  subject of the conclusion.
+- The query of the mock agent is the conclusion, which has the words of its
+  sources. A real agent can make worse queries, or more of them. The limits
+  above are not a calibration for real text.
+
+**Rules for the run with real models, written before it.** All with
+`--search-limit 10` and the 108 scenarios of `update` and `multi-update`:
+
+1. `elench-read-log-missing-edge` minus `elench-missing-edge`: a net
+   difference of 11 or more, and a 95 % interval with no 0 in it. If not, the
+   log does not repair a missing source.
+2. `elench-read-log` minus `elench`: the lower end of the 95 % interval is
+   above -0.05. If not, the log makes the answers worse.
+3. The rebuild calls of `elench-read-log` are at most 1.5 times those of
+   `elench`. If not, the check before the rebuild comes before a release.

@@ -22,6 +22,7 @@ The records of the benchmark runs, with all results, are in
 | `drm_gen.py`, `drm_templates.py` | The generator of a larger suite for derived memories, and its 12 templates. It is our own data |
 | `drm_gen.jsonl`, `drm_gen_distractors.jsonl` | The 168 scenarios of the generated suite, and its 72 distractor groups |
 | `drm_gen_run.py` | The run of the generated suite |
+| `drm_mock.py` | The ideal mock models of the generated suite |
 | `common.py` | The OpenRouter client with a file cache, the reader, the judge, the table |
 | `supersedes_rules.py`, `contradicts_rules.py` | Score candidate rules for a `Supersedes` edge and for a `Contradicts` edge on stored Jev answers |
 | `wording_probe.py`, `noul_probe.py` | Compare wordings of the Jev edge classes, and of two Noul questions, on labelled pairs. They call Jev |
@@ -72,6 +73,9 @@ Each mode gives a memory text to the same reader prompt and the same judge.
 | `rag-facts-only` | Only in `drm_mini.py`: as `rag`, but no conclusion is stored. The memory has the facts only |
 | `elench-missing-edge` | Only in `drm_mini.py` and `drm_gen_run.py`: as `elench`, but no conclusion declares the fact that changes |
 | `elench-agent-manifest` | Only in `drm_gen_run.py`: as `elench`, but the System 2 model selects the sources of each conclusion |
+| `elench-read-all` | Only in `drm_gen_run.py`: the agent reads the full memory in a task of the MCP server, and the server records it |
+| `elench-read-log` | Only in `drm_gen_run.py`: the agent makes search queries in a task, and the server records the results |
+| `elench-read-log-missing-edge` | Only in `drm_gen_run.py`: as `elench-read-log`, but the agent does not name the fact that changes |
 
 `rag` and `elench` use the same facts, the same retriever and the same
 `context_top_k`. Only the edges are different.
@@ -227,6 +231,24 @@ that the conclusion uses. That selection is the manifest. An empty selection
 is an error row. The distractor conclusions keep the manifest of the
 generator.
 
+The three `elench-read-` modes use the real MCP server
+(`crates/py-bridge/tools/elench_mcp.py`). The agent opens one task for the
+chain. Before each conclusion it reads, and then it records the conclusion with
+the items that it selects as `cited_ids`. The manifest is the list of the
+server, not the selection. These modes are not in the default list. Give them
+with `--modes`. `--search-limit 10` (the default) is the number of items that
+one query gives.
+
+`--mock` runs the engine modes with no network call and no key. The mock
+models are ideal, but the graph, the BM25 search and the MCP server are the
+real ones. Thus it measures which conclusions become stale and how many
+rebuild calls occur. It does not measure the answers of a model. The mock
+agent makes one query, the text of the conclusion:
+
+```bash
+$PY -I benchmarks/drm_gen_run.py --mock --modes elench,elench-missing-edge,elench-read-log
+```
+
 The first table has one line for each mode:
 
 - `derived, update`: the correct answers about the last conclusion, for
@@ -239,6 +261,10 @@ The first table has one line for each mode:
   chain became dirty.
 - `rebuild calls, cosmetic` and `calls saved, cosmetic`: as in the small
   suite, for the conclusions of the chain only.
+- `rebuild calls, control`: the same for the `control` scenarios. No conclusion
+  of a `cosmetic` or `control` scenario changes its meaning, so these calls
+  have no use.
+- `sources of a conclusion`: the mean size of the manifest in session 1.
 - `wrong supersedes`: `Supersedes` edges from a new value to a distractor, or
   to a different fact of the scenario.
 - `other person`: the correct answers to the question `other`.

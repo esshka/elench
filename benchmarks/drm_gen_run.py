@@ -17,31 +17,48 @@ The modes `full`, `rag`, `elench` and `elench-missing-edge` are the modes of
 conclusion of the chain from all items of session 1. The distractor conclusions keep the
 sources of the generator.
 
+The read modes use the MCP server (`elench_mcp.py`) with a task, so that the server
+records what the agent reads. They are not in the default modes:
+
+    elench-read-all               the agent reads the full memory before each conclusion
+    elench-read-log               the agent makes search queries for each conclusion
+    elench-read-log-missing-edge  the same queries, but the agent does not name the fact
+                                  that changes, as in `elench-missing-edge`
+
+`--mock` runs the engine modes with ideal mock models and makes no network call. It
+measures the graph and the search, not the quality of a model.
+
 `--estimate` prints an estimate of the calls of a run with empty caches, and makes no call.
 """
 
 import argparse
 import concurrent.futures
 import functools
+import importlib.util
 import itertools
 import json
 import pathlib
 import random
 import sys
+import tempfile
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import common  # noqa: E402
 import drm_gen  # noqa: E402
+import drm_mock  # noqa: E402
 import gdv_arms  # noqa: E402
 import results  # noqa: E402
 
 MODES = ("full", "rag", "elench", "elench-missing-edge", "elench-agent-manifest")
+# The agent reads the memory with the tools of the MCP server, in a task.
+READ_MODES = ("elench-read-all", "elench-read-log", "elench-read-log-missing-edge")
 QUESTIONS = (("source", "source_question"), ("derived", "derived_question"))
 # The kinds where the new value changes the answer about the last conclusion.
 GAP_KINDS = ("update", "multi-update")
 # The pairs of modes that a result file compares.
-PAIRS = (("elench", "rag"), ("elench-agent-manifest", "rag"), ("elench", "elench-agent-manifest"))
+PAIRS = (("elench", "rag"), ("elench-agent-manifest", "rag"), ("elench", "elench-agent-manifest"),
+         ("elench-read-log", "elench"), ("elench-read-log", "elench-read-all"), ("elench-read-log-missing-edge", "elench-missing-edge"))
 # The numbers of one update that a row adds for all updates of its scenario.
 COUNTS = ("supersedes_to_distractor", "supersedes_to_other_fact", "dirtied", "replaced", "kept", "unchanged", "rebuilds_distractors")
 # The question about the conclusion of the first distractor group: a different person
@@ -67,6 +84,29 @@ SCHEMA = {
     "required": ["depends_on"],
     "additionalProperties": False,
 }
+
+
+QUERY = (
+    "You keep the memory of an assistant. You want to record a conclusion. Before you "
+    "record it, you must read the items of the memory that it is made from. Write the "
+    "search queries that find these items: one short query for each item, 4 at most. A "
+    "query is about the subject of an item."
+)
+QUERY_SCHEMA = {
+    "type": "object",
+    "properties": {"queries": {"type": "array", "items": {"type": "string"}}},
+    "required": ["queries"],
+    "additionalProperties": False,
+}
+MAX_QUERIES = 4
+
+
+def mcp_server(engine):
+    path = common.ROOT.parent / "crates" / "py-bridge" / "tools" / "elench_mcp.py"
+    spec = importlib.util.spec_from_file_location("elench_mcp", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.Server(engine)
 
 
 def missing_edge(scenario):
@@ -95,6 +135,18 @@ def full_context(scenario, groups):
     return "\n".join(lines)
 
 
+def select(llm, items, conclusion, seed):
+    """The names of the items that the model selects as the sources of a conclusion."""
+    items = list(items)
+    random.Random(seed).shuffle(items)
+    listed = "\n".join(f"{number + 1}. {text}" for number, (_, text) in enumerate(items))
+    reply = llm.chat(AGENT, f"Items:\n{listed}\n\nConclusion: {conclusion}", schema=SCHEMA)
+    numbers = list(dict.fromkeys(json.loads(reply["text"])["depends_on"]))
+    if not all(1 <= number <= len(items) for number in numbers):
+        raise ValueError(f"the model selected {numbers} of {len(items)} items")
+    return [items[number - 1][0] for number in numbers]
+
+
 def agent_manifests(llm, scenario, groups):
     """The sources of each conclusion of the chain as the model selects them, as names.
     An empty selection is an error: the engine refuses a conclusion with no source."""
@@ -102,13 +154,10 @@ def agent_manifests(llm, scenario, groups):
     out = []
     for level, derived in enumerate(scenario["derived"]):
         items = facts + conclusions + [(f"d{number}", one["text"]) for number, one in enumerate(scenario["derived"][:level])]
-        random.Random(f"{scenario['id']}/{level}").shuffle(items)
-        listed = "\n".join(f"{number + 1}. {text}" for number, (_, text) in enumerate(items))
-        reply = llm.chat(AGENT, f"Items:\n{listed}\n\nConclusion: {derived['text']}", schema=SCHEMA)
-        numbers = list(dict.fromkeys(json.loads(reply["text"])["depends_on"]))
-        if not numbers or not all(1 <= number <= len(items) for number in numbers):
-            raise ValueError(f"the model selected {numbers} of {len(items)} items for conclusion {level}")
-        out.append([items[number - 1][0] for number in numbers])
+        names = select(llm, items, derived["text"], f"{scenario['id']}/{level}")
+        if not names:
+            raise ValueError(f"the model selected [] of {len(items)} items for conclusion {level}")
+        out.append(names)
     return out
 
 
@@ -131,9 +180,44 @@ def manifest_scores(scenario, chosen):
     }
 
 
-def build(engine, scenario, groups, manifests):
+def reading_agent(engine, scenario, groups, mode, llm, limit):
+    """A function that adds one conclusion of the chain as an agent with the MCP server
+    does: it reads in a task, then it records the conclusion. All conclusions are in one
+    task, so a later conclusion also has the items that an earlier one read."""
+    server, task = mcp_server(engine), scenario["id"]
+    server.call_tool("elench_begin_task", {"task": task})
+    seen = {}
+
+    def add(level, derived, ids, now):
+        names = {node: name for name, node in ids.items()}
+        if mode == "elench-read-all":
+            found = server.call_tool("elench_list_nodes", {"limit": 10**6, "task": task})["nodes"]
+        else:
+            reply = llm.chat(QUERY, f"Conclusion to record: {derived['text']}", schema=QUERY_SCHEMA)
+            queries = [query for query in json.loads(reply["text"])["queries"] if query.strip()][:MAX_QUERIES]
+            found = [item for query in queries for item in server.call_tool("elench_search", {"query": query, "limit": limit, "task": task})["items"]]
+        seen.update((names[item["id"]], item["text"]) for item in found)
+        if mode == "elench-read-log-missing-edge":
+            cited = missing_edge(scenario)["derived"][level]["depends_on"]
+        else:
+            # The agent knows its own conclusions with no search. With all items, the
+            # prompt is that of `elench-agent-manifest`, so its answer can be in the cache.
+            facts, conclusions = session_one(scenario, groups)
+            known = seen | {f"d{number}": one["text"] for number, one in enumerate(scenario["derived"][:level])}
+            order = [name for name, _ in facts + conclusions] + [f"d{number}" for number in range(level)]
+            seed = f"{task}/{level}" + ("" if mode == "elench-read-all" else "/read-log")
+            cited = select(llm, [(name, known[name]) for name in order if name in known], derived["text"], seed)
+        # With no selected item, the conclusion cites all items that the task read.
+        arguments = {"text": derived["text"], "task": task, "cited_ids": [ids[name] for name in cited], "event_time": 1, "gen_time": now}
+        return server.call_tool("elench_add_derived", arguments)["id"]
+
+    return add
+
+
+def build(engine, scenario, groups, manifests, add=None):
     """Session 1, then each update with its rebuild. `manifests` has the sources of each
-    conclusion of the chain, as names. The result says what the engine did."""
+    conclusion of the chain, as names. `add` adds a conclusion in a different way (see
+    `reading_agent`). The result says what the engine did."""
     facts, _ = session_one(scenario, groups)
     clock = itertools.count(1)
     # One event time for a session: a fact supersedes only a fact of a different time.
@@ -144,7 +228,12 @@ def build(engine, scenario, groups, manifests):
         sources = [ids[f"g{number}{name}"] for name in group["conclusion"]["depends_on"]]
         ids[f"g{number}c"] = engine.add_derived(group["conclusion"]["text"], sources, 1, next(clock))["id"]
     for level, derived in enumerate(scenario["derived"]):
-        ids[f"d{level}"] = engine.add_derived(derived["text"], [ids[name] for name in manifests[level]], 1, next(clock))["id"]
+        if add:
+            ids[f"d{level}"] = add(level, derived, ids, next(clock))
+        else:
+            ids[f"d{level}"] = engine.add_derived(derived["text"], [ids[name] for name in manifests[level]], 1, next(clock))["id"]
+    names = {node: name for name, node in ids.items()}
+    sources = [sorted(names[node] for node in engine.get_node(ids[f"d{level}"])["manifest_ids"]) for level in range(len(scenario["derived"]))]
     labels = dict.fromkeys(ids.values(), "session 1")
 
     chain = {ids[f"d{level}"] for level in range(len(scenario["derived"]))}
@@ -176,7 +265,7 @@ def build(engine, scenario, groups, manifests):
         stale |= chain & set(replaced)
         chain = {replaced.get(node, node) for node in chain}
         target = new["id"]
-    return {"labels": labels, "stale": sorted(stale), "steps": steps}
+    return {"labels": labels, "stale": sorted(stale), "steps": steps, "sources": sources}
 
 
 def stale_texts(scenario):
@@ -211,13 +300,13 @@ def ask(engine, scenario, groups, built, asked, reader, judge):
     }
 
 
-def run_scenario(scenario, groups, modes, llms, open_store):
+def run_scenario(scenario, groups, modes, llms, open_store, search_limit=10):
     """One row for each mode. `open_store(scenario, mode)` gives the engine of the mode
     and the path of the file that keeps the result of its build."""
     reader, judge, agent = llms
     rows = []
     for mode in modes:
-        stored = missing_edge(scenario) if mode == "elench-missing-edge" else scenario
+        stored = missing_edge(scenario) if mode.endswith("missing-edge") else scenario
         if stored is None:
             continue
         row = {key: scenario[key] for key in ("id", "kind", "template", "depth")} | {"mode": mode, "updates": len(scenario["updates"])}
@@ -233,10 +322,14 @@ def run_scenario(scenario, groups, modes, llms, open_store):
                     built = json.loads(done.read_text())
                 else:
                     started = time.monotonic()
-                    built = build(engine, scenario, groups, manifests)
+                    add = reading_agent(engine, scenario, groups, mode, agent, search_limit) if mode in READ_MODES else None
+                    built = build(engine, scenario, groups, manifests, add)
                     built["build_seconds"] = time.monotonic() - started
                     done.write_text(json.dumps(built))
                 steps = built["steps"]
+                row["sources"] = common.mean([float(len(names)) for names in built["sources"]])
+                if mode in READ_MODES:
+                    row.update(manifest_scores(scenario, built["sources"]))
                 row.update({name: sum(step[name] for step in steps) for name in COUNTS})
                 row.update(supersedes_found=all(step["supersedes_found"] for step in steps), build_seconds=built["build_seconds"])
             for name, key in QUESTIONS:
@@ -285,6 +378,11 @@ def summary(rows, modes):
                 "false invalidations": sum(row.get("dirtied", 0) > 0 for row in control),
                 "rebuild calls, cosmetic": sum(row.get("replaced", 0) + row.get("kept", 0) for row in cosmetic),
                 "calls saved, cosmetic": sum(row.get("unchanged", 0) for row in cosmetic),
+                # No conclusion of a control or cosmetic scenario changes its meaning, so
+                # each of these calls has no use.
+                "rebuild calls, control": sum(row.get("replaced", 0) + row.get("kept", 0) for row in control),
+                "rebuild calls, all": sum(row.get("replaced", 0) + row.get("kept", 0) for row in done),
+                "sources of a conclusion": of(done, "sources"),
                 "rebuild calls, distractors": sum(row.get("rebuilds_distractors", 0) for row in done),
                 # The question about a different person, with and without a wrong edge
                 # from a new value of the user to a fact of that person.
@@ -371,18 +469,53 @@ def estimate(scenarios, modes, distractors):
     """An estimate of the calls of a run with empty caches. The modes of the engine with
     Jev have the same facts, so they pay for the Jev requests one time. A wrong edge to
     a distractor adds rebuild calls that the estimate does not have."""
-    pairs = sum(mode != "elench-missing-edge" or one["kind"] in GAP_KINDS for one in scenarios for mode in modes)
+    pairs = sum(not mode.endswith("missing-edge") or one["kind"] in GAP_KINDS for one in scenarios for mode in modes)
     rebuilds = sum(one["depth"] * len(one["updates"]) if one["kind"] in GAP_KINDS else one["kind"] == "cosmetic" for one in scenarios)
     rebuilds *= sum(mode in ("elench", "elench-agent-manifest") for mode in modes)
+    # The highest number: each conclusion reads the fact that changes.
+    rebuilds += sum(one["depth"] * len(one["updates"]) for one in scenarios for mode in modes if mode in READ_MODES and (one["kind"] in GAP_KINDS or not mode.endswith("missing-edge")))
+    depth = sum(one["depth"] for one in scenarios)
+    # The two search modes have the same queries. `elench-read-all` selects from the same
+    # items as `elench-agent-manifest`.
+    agent = depth * bool({"elench-agent-manifest", "elench-read-all"} & set(modes))
+    reads = depth * (any(mode.startswith("elench-read-log") for mode in modes) + ("elench-read-log" in modes))
     facts = sum(len(one["facts"]) + 2 * -(-max(distractors, 0) // 3) + len(one["updates"]) for one in scenarios)
     jev = any(mode.startswith("elench") for mode in modes)
     return {
         "reader and judge calls": 2 * (len(QUESTIONS) + (distractors > 0)) * pairs,
-        "agent manifest calls": sum(one["depth"] for one in scenarios) if "elench-agent-manifest" in modes else 0,
+        "agent manifest calls": agent,
         "rebuild calls of System 2": rebuilds,
         # One request for each fact, and one for each rebuild (the early cutoff).
         "Jev requests": facts + rebuilds if jev else 0,
-    }
+    } | ({"query and selection calls": reads} if reads else {})
+
+
+def mock_run(scenarios, modes, args):
+    """The rows of a run with the ideal models of `drm_mock.py`, in a temporary folder."""
+    import elench
+
+    pool = drm_gen.load(common.ROOT / "drm_gen_distractors.jsonl")
+
+    def one(folder, scenario):
+        groups = drm_gen.distractors(scenario, args.distractors, pool)
+        llm, _ = drm_mock.fake_llm(folder / f"{scenario['id']}.sqlite", scenario, groups)
+
+        def opened(stored, mode):
+            thresholds = {"context_top_k": args.top_k or 20} | ({} if mode.startswith("elench") else {"ingest_top_k": 0})
+            store = folder / f"{scenario['id']}-{mode}.redb"
+            return elench.Engine.with_mocks(str(store), drm_mock.tables(stored), thresholds), store.with_suffix(".json")
+
+        return run_scenario(scenario, groups, modes, (llm, llm, llm), opened, args.search_limit)
+
+    with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(args.workers) as workers:
+        return [row for rows in workers.map(functools.partial(one, pathlib.Path(folder)), scenarios) for row in rows]
+
+
+# The numbers of a mock run that have a meaning: they do not come from the text of a model.
+MOCK_COLUMNS = (
+    "mode", "scenarios", "errors", "stale conclusion in context", "chain rebuilt", "reaches the change", "sources of a conclusion",
+    "rebuild calls, all", "rebuild calls, cosmetic", "rebuild calls, control", "false invalidations",
+)  # fmt: skip
 
 
 def open_store(args, folder, cache, scenario, mode):
@@ -411,6 +544,8 @@ def main():
     parser.add_argument("--distractors", type=int, default=42, help="extra facts and conclusions for each scenario")
     parser.add_argument("--top-k", type=int, default=5, help="facts and conclusions in one context, 0: the engine default")
     parser.add_argument("--thresholds", type=json.loads, default={}, help="JSON dict of engine thresholds")
+    parser.add_argument("--search-limit", type=int, default=10, help="items of one search of the agent, in the modes with `read-log`")
+    parser.add_argument("--mock", action="store_true", help="ideal mock models, no network call and no result file")
     parser.add_argument("--jev-rate", type=int, default=12, help="Jev requests in one second, for all workers together")
     parser.add_argument("--run", default="gen-pilot", help="the name of the folder in benchmarks/runs")
     parser.add_argument("--workers", type=int, default=4)
@@ -420,7 +555,7 @@ def main():
     args = parser.parse_args()
     started = time.monotonic()
     modes = [mode for mode in args.modes.split(",") if mode]
-    unknown = set(modes) - set(MODES)
+    unknown = set(modes) - set(MODES + READ_MODES)
     if unknown:
         parser.error(f"unknown modes: {sorted(unknown)}")
     scenarios = drm_gen.load(args.file, [kind for kind in args.kinds.split(",") if kind])
@@ -431,6 +566,14 @@ def main():
             print(f"{name}: {count}")
         return 0
 
+    if args.mock:
+        rows = mock_run(scenarios, modes, args)
+        print("\n" + common.table(summary(rows, modes), list(MOCK_COLUMNS)))
+        for row in rows:
+            if "error" in row:
+                print(f"ERROR {row['id']} {row['mode']}: {row['error']}")
+        return 1 if any("error" in row for row in rows) else 0
+
     run = common.RUNS / args.run
     llm = functools.partial(common.LLM, provider=args.provider, cache_path=args.cache_dir / "llm_cache.sqlite", max_tokens=args.max_tokens)
     reader, judge = llm(args.model), llm(args.judge_model or args.model)
@@ -440,7 +583,7 @@ def main():
     pool = drm_gen.load(common.ROOT / "drm_gen_distractors.jsonl")
     # A store is used again only for the same scenarios, models and thresholds.
     config = [args.model, args.provider, args.thresholds, common.DEFAULT_THRESHOLDS, scenarios, common.engine_build()]
-    folder = run / "drm_stores" / common.digest(config + [args.distractors, args.top_k, pool])[:12]
+    folder = run / "drm_stores" / common.digest(config + [args.distractors, args.top_k, args.search_limit, pool])[:12]
     folder.mkdir(parents=True, exist_ok=True)
     cache = common.api_cache(args.cache_dir)
 
@@ -454,12 +597,13 @@ def main():
                 modes,
                 (reader, judge, agent),
                 functools.partial(open_store, args, folder, cache),
+                args.search_limit,
             )
             for scenario in scenarios
         ]
         for job in concurrent.futures.as_completed(jobs):
             rows += job.result()
-    rows.sort(key=lambda row: (row["id"], MODES.index(row["mode"])))
+    rows.sort(key=lambda row: (row["id"], (MODES + READ_MODES).index(row["mode"])))
     (run / "drm_gen_items.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
 
     total, by_depth = summary(rows, modes), depth_tables(rows, modes)

@@ -13,6 +13,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import common  # noqa: E402
 import drm_gen  # noqa: E402
 import drm_gen_run  # noqa: E402
+import drm_mock  # noqa: E402
 import owner_probe  # noqa: E402
 import results  # noqa: E402
 from drm_templates import TEMPLATES, USER  # noqa: E402
@@ -172,54 +173,17 @@ def test_the_estimate_counts_the_calls_of_each_type():
     assert drm_gen_run.estimate([update], ["full", "rag"], 0) == {"reader and judge calls": 8, "agent manifest calls": 0, "rebuild calls of System 2": 0, "Jev requests": 0}
 
 
-def tables(row):
-    """The answers of the mock oracles: each update supersedes the value before it, and
-    each rebuild gives the text of the generator."""
-    previous, texts = row["facts"][int(row["changes"][1:])], [derived["text"] for derived in row["derived"]]
-    edges, rewrites = [], []
-    for update in row["updates"]:
-        edges.append([update["text"], previous, "supersedes"])
-        rewrites += [[old, new] for old, new in zip(texts, update["derived"])]
-        previous, texts = update["text"], update["derived"]
-    return {"edges": edges, "rewrites": rewrites}
-
-
-def fake_llm(tmp_path, row, groups, empty=False):
-    """The reader gives its memory text back. The judge says yes if the value of the
-    correct answer is in the response. The agent selects the sources of the generator."""
-    bodies = []
-
-    def post(body):
-        bodies.append(body)
-        text = body["messages"][-1]["content"]
-        if text.startswith("Items:"):
-            facts, conclusions = drm_gen_run.session_one(row, groups)
-            names = dict(facts + conclusions) | {f"d{level}": derived["text"] for level, derived in enumerate(row["derived"])}
-            level = [derived["text"] for derived in row["derived"]].index(text.rsplit("Conclusion: ", 1)[1])
-            wanted = {names[name] for name in row["derived"][level]["depends_on"]}
-            lines = [line.split(". ", 1) for line in text.splitlines() if ". " in line]
-            answer = json.dumps({"depends_on": [] if empty else [int(place) for place, item in lines if item in wanted]})
-        elif "Is the model response correct?" in text:
-            gold, response = text.split("Correct Answer: ")[1].split("\n\nModel Response: ")
-            answer = "yes" if gold.split()[0].lower() in response.lower() else "no"
-        else:
-            answer = text.split("\n\nQuestion: ")[0]
-        return {"choices": [{"message": {"content": answer}}], "provider": "Fake", "usage": {"prompt_tokens": 7, "completion_tokens": 3}}
-
-    return common.LLM("model", "", tmp_path / "cache.sqlite", post), bodies
-
-
 def run(tmp_path, row, modes=drm_gen_run.MODES, empty=False, more=None):
     """`more` adds answers to the mock oracles of each engine."""
     import elench
 
     groups = drm_gen.distractors(row, 42, POOL)
-    llm, bodies = fake_llm(tmp_path, row, groups, empty)
+    llm, bodies = drm_mock.fake_llm(tmp_path / "cache.sqlite", row, groups, empty)
 
     def open_store(scenario, mode):
         thresholds = {"context_top_k": 5} | ({} if mode.startswith("elench") else {"ingest_top_k": 0})
         store = tmp_path / f"{scenario['id']}-{mode}.redb"
-        answers = {name: values + (more or {}).get(name, []) for name, values in tables(scenario).items()}
+        answers = {name: values + (more or {}).get(name, []) for name, values in drm_mock.tables(scenario).items()}
         return elench.Engine.with_mocks(str(store), answers, thresholds), store.with_suffix(".json")
 
     rows = drm_gen_run.run_scenario(row, groups, modes, (llm, llm, llm), open_store)
@@ -428,3 +392,59 @@ def test_the_second_round_of_the_owner_probe_selects_each_limit_on_one_half():
     assert (person["engine"], person["engine, person >= 0.50"], person["named, subject >= 0.50"]) == (person["of"], 0, 0)
     found = lines["generated: the value before", "updates found"]
     assert found["owner, person >= 0.50"] == found["of"]
+
+
+def test_a_read_log_keeps_the_fact_that_the_agent_does_not_name(tmp_path):
+    row = first("update")
+    modes = ["elench-missing-edge", *drm_gen_run.READ_MODES]
+    rows, bodies = run(tmp_path, row, modes)
+    assert list(rows) == modes and not any("error" in line for line in rows.values()), rows
+    lost = rows.pop("elench-missing-edge")
+    assert (lost["replaced"], lost["derived"]["stale_in_context"], lost["sources"]) == (0, True, 5 / 3)
+    for line in rows.values():
+        assert line["reaches_change"] and (line["dirtied"], line["replaced"]) == (3, 3)
+        assert row["updates"][0]["derived"][-1] in line["derived"]["context"] and not line["derived"]["stale_in_context"]
+    # The full memory: 46 items, and the earlier conclusions of the chain.
+    assert rows["elench-read-all"]["sources"] == 47.0
+    assert 10 <= rows["elench-read-log"]["sources"] < 30
+
+    # With all items, the agent gets the request of `elench-agent-manifest`.
+    agent = [body["messages"][-1]["content"] for body in bodies if body["messages"][-1]["content"].startswith("Items:")]
+    folder = tmp_path / "agent"
+    folder.mkdir()
+    _, other = run(folder, row, ["elench-agent-manifest"])
+    wanted = [body["messages"][-1]["content"] for body in other if body["messages"][-1]["content"].startswith("Items:")]
+    assert agent[:3] == wanted and len(agent) == 6
+
+
+def test_a_conclusion_that_read_too_much_gets_rebuild_calls_with_no_use(tmp_path):
+    lines = []
+    for kind in ("cosmetic", "control"):
+        folder = tmp_path / kind
+        folder.mkdir()
+        rows, _ = run(folder, first(kind), ["elench", *drm_gen_run.READ_MODES])
+        assert "elench-read-log-missing-edge" not in rows
+        # Early cutoff cannot stop the chain: each conclusion read the fact that changed.
+        assert (rows["elench-read-all"]["kept"], rows["elench-read-all"]["replaced"]) == (3, 0)
+        assert rows["elench-read-all"]["derived"]["correct"]
+        lines += rows.values()
+    total = {line["mode"]: line for line in drm_gen_run.summary(lines, ["elench", "elench-read-all"])}
+    calls = ("rebuild calls, cosmetic", "rebuild calls, control", "rebuild calls, all", "false invalidations")
+    assert [total["elench"][name] for name in calls] == [1, 0, 1, 0]
+    assert [total["elench-read-all"][name] for name in calls] == [3, 3, 6, 1]
+
+
+def test_the_estimate_of_the_read_modes_is_the_highest_number():
+    update, control = first("update"), first("control", 1)
+    counts = drm_gen_run.estimate([update, control], drm_gen_run.READ_MODES, 42)
+    assert counts["reader and judge calls"] == 6 * (3 + 2)
+    assert counts["agent manifest calls"] == 4 and counts["query and selection calls"] == 2 * 4
+    assert counts["rebuild calls of System 2"] == 3 * 3 + 2 * 1
+
+
+def test_the_mock_run_makes_no_network_call(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["drm_gen_run.py", "--mock", "--limit", "3", "--modes", "elench,elench-read-log"])
+    monkeypatch.setattr(results, "write", None)
+    assert drm_gen_run.main() == 0
+    table = capsys.readouterr().out
+    assert "| elench-read-log | 3 | 0 |" in table and "rebuild calls, control" in table

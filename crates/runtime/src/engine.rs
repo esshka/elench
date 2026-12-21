@@ -16,6 +16,7 @@ mod ingest;
 mod prune;
 mod recompute;
 mod run;
+pub(crate) use run::render as render_model;
 
 pub use evolve::{EditOutcome, EvalTask, Evaluator, EvolveReport, Probe};
 pub use ingest::{IngestBatchReport, IngestReport, IngestedFact, NewFact};

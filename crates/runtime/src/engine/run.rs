@@ -62,7 +62,7 @@ pub(super) fn context_prompt(graph: &EvidenceGraph, lock: &ContextLock) -> Strin
     prompt(graph, lock, None)
 }
 
-pub(super) fn render(graph: &EvidenceGraph, lock: &ContextLock) -> crate::selection::Render {
+pub(crate) fn render(graph: &EvidenceGraph, lock: &ContextLock) -> crate::selection::Render {
     let mut spans = Vec::new();
     let bytes = prompt(graph, lock, Some(&mut spans)).into_bytes();
     crate::selection::Render {

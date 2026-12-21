@@ -178,7 +178,9 @@ struct Pool {
 impl Pool {
     fn new(graph: &EvidenceGraph, without: &[NodeId]) -> Self {
         let mut rules = active_rules(graph);
-        let total_trials = rules.iter().map(|rule| rule.stats.trials).sum();
+        let total_trials = rules
+            .iter()
+            .fold(0u32, |n, rule| n.saturating_add(rule.stats.trials));
         rules.retain(|rule| !without.contains(&rule.id));
         Self {
             rules,
@@ -343,4 +345,39 @@ fn trust_of(graph: &EvidenceGraph, id: NodeId) -> Result<f64, GraphError> {
 )]
 fn seconds(value: i64) -> f64 {
     value as f64
+}
+
+impl ModelSelection {
+    /// Replay recorded routing. Only the full request repeats retrieval.
+    pub(crate) fn rerank(
+        &self,
+        graph: &EvidenceGraph,
+        full: bool,
+    ) -> Result<Inputs, crate::local::LocalError> {
+        use crate::local::LocalError::Invalid;
+        let request = self.request.borrow(graph);
+        let hits;
+        let found = if full {
+            let bm25 = self.bm25.ok_or(Invalid("unsupported retrieval rebuild"))?;
+            hits = bm25.rank(graph, &self.request.query, self.policy.context_top_k);
+            &hits
+        } else {
+            &self.ranking.hits
+        };
+        let pool = Pool::new(graph, &self.request.without);
+        if pool.rules.len() != self.ranking.routes.len()
+            || self.ranking.routes.iter().any(|p| !(0.0..=1.0).contains(p))
+            || found.iter().any(|s| !s.score.is_finite() || s.score <= 0.0)
+        {
+            return Err(Invalid("invalid ranking"));
+        }
+        let mut log = Ranking::default();
+        let inputs =
+            self.policy
+                .assemble(&request, pool, &self.ranking.routes, found, Some(&mut log))?;
+        if log != self.ranking {
+            return Err(Invalid("ranking mismatch"));
+        }
+        Ok(inputs)
+    }
 }

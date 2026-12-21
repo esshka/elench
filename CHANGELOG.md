@@ -9,6 +9,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **FORMAT** **runtime**: Opt in to `elench.selection.v1` to export all graph data and decision evidence. Use `--trace` for verification and replay and `--scope decision` or `--scope full` for offline rebuilds. Existing local packages, archives and solver locks stay valid.
 - **runtime**: Call `trace_context` to freeze a local or model selection, its graph, ranking inputs and exact renderer spans. Capture includes private data.
 - **runtime**: Call `build_context_traced` to inspect local solver decisions for the same all-current JSON selection.
 - **solver**: Use `solve_traced` to inspect weights, constraints, equal optima, pruning and greedy budget changes. The normal solve does not request a trace.
@@ -40,6 +41,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **BREAKING** **mcp**: Handle `Oracles::StrictLocal` in exhaustive matches. Use `--local --strict` with a separate store.
 
 ### Fixed
+- **runtime**: Saturate the rule trial sum at the supported maximum if it exceeds the 32-bit counter.
 - **solver**: Fit large token costs without overflowing the sum of candidate costs.
 
 ## [0.2.0] - 2026-12-20

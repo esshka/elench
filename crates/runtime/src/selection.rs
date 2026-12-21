@@ -88,3 +88,103 @@ pub struct Selection {
     pub decision: DecisionTrace,
     pub render: Render,
 }
+
+use crate::local::{LocalError, render_selection};
+use elench_core::EvidenceGraph;
+use elench_solver::{TokenBudget, solve_traced};
+use std::collections::BTreeMap;
+
+mod wire;
+pub(crate) use wire::save;
+pub use wire::{Bundle, open};
+
+type Result<T> = std::result::Result<T, LocalError>;
+const INVALID: LocalError = LocalError::Invalid("invalid selection package");
+const MISMATCH: LocalError = LocalError::Invalid("selection mismatch");
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Scope {
+    Decision,
+    Full,
+}
+
+type Inputs = (BTreeMap<NodeId, f64>, BTreeMap<NodeId, usize>);
+
+impl Selection {
+    fn inputs(&self, graph: &EvidenceGraph, full: bool) -> Result<Inputs> {
+        match &self.source {
+            Source::Model(model) => {
+                if self.decision.max_tokens != model.request.max_tokens {
+                    return Err(INVALID);
+                }
+                model.rerank(graph, full)
+            }
+            Source::Local { generation } => {
+                if self.decision.lock.generation != generation.unwrap_or_default()
+                    || self.decision.max_tokens.is_some()
+                {
+                    return Err(INVALID);
+                }
+                let mut weights = BTreeMap::new();
+                for (id, _) in graph.nodes() {
+                    if graph.current_position(id)?.is_some() {
+                        weights.insert(id, 1.0);
+                    }
+                }
+                Ok((weights, BTreeMap::new()))
+            }
+        }
+    }
+
+    fn show(&self, graph: &EvidenceGraph, lock: &elench_core::ContextLock) -> Result<Render> {
+        match self.source {
+            Source::Local { generation } => render_selection(graph, lock, generation),
+            Source::Model(_) => Ok(crate::engine::render_model(graph, lock)),
+        }
+    }
+
+    fn validate(&self) -> Result<()> {
+        let graph = EvidenceGraph::restore(&self.graph)?;
+        if graph.snapshot() != self.graph || !self.decision.consistent(&graph)? {
+            return Err(INVALID);
+        }
+        let (weights, costs) = self.inputs(&graph, false)?;
+        if weights.len() != self.decision.candidates.len()
+            || self.decision.candidates.iter().any(|c| {
+                weights.get(&c.id).map(|w| w.to_bits()) != Some(c.weight_bits)
+                    || self.decision.max_tokens.is_some() && costs.get(&c.id) != c.cost.as_ref()
+            })
+        {
+            return Err(INVALID);
+        }
+        if self.show(&graph, &self.decision.lock)? != self.render {
+            return Err(LocalError::Invalid("renderer mismatch"));
+        }
+        Ok(())
+    }
+
+    /// Repeat selection from frozen weights or from the whole graph.
+    /// The model path uses recorded routing. No oracle runs here.
+    pub fn reselect(&self, scope: Scope) -> Result<Render> {
+        let graph = EvidenceGraph::restore(&self.graph)?;
+        let fresh = match scope {
+            Scope::Decision => self.decision.resolve(&graph)?,
+            Scope::Full => {
+                let (weights, costs) = self.inputs(&graph, true)?;
+                let budget = self.decision.max_tokens.map(|max_tokens| TokenBudget {
+                    max_tokens,
+                    costs: &costs,
+                });
+                solve_traced(&graph, self.decision.lock.generation, &weights, budget)?
+            }
+        };
+        if fresh != self.decision {
+            return Err(MISMATCH);
+        }
+        let render = self.show(&graph, &fresh.lock)?;
+        if render != self.render {
+            return Err(LocalError::Invalid("renderer mismatch"));
+        }
+        Ok(render)
+    }
+}

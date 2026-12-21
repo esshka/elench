@@ -3,6 +3,7 @@ use elench_runtime::local::{
     Key, LazyLocalEngine, LocalEngine, LocalError,
     portable::{self, VerifiedContext},
 };
+use elench_runtime::selection::{self, Scope, Source};
 use elench_store::StoreError;
 use serde_json::{Value, json};
 use std::{
@@ -13,6 +14,9 @@ use std::{
 };
 
 const HELP: &str = "elench lock create --store STORE --out NEW_DIR [--select JSON_KEYS]
+elench lock create --trace --store STORE --out NEW_DIR
+elench lock verify|replay|inspect --trace BUNDLE [--expect ID]
+elench lock rebuild --scope decision|full BUNDLE [--expect ID]
 elench lock save --store STORE --archive FILE [--select JSON_KEYS]
 elench lock export --archive FILE --expect ID --out NEW_DIR
 elench lock verify BUNDLE [--expect ID]
@@ -27,6 +31,8 @@ type Result<T> = std::result::Result<T, LocalError>;
 #[derive(Default)]
 struct Args {
     paths: Vec<PathBuf>,
+    trace: bool,
+    scope: Option<Scope>,
     store: Option<PathBuf>,
     archive: Option<PathBuf>,
     out: Option<PathBuf>,
@@ -40,6 +46,14 @@ impl Args {
         while let Some(item) = args.next() {
             let mut take = || args.next().ok_or(USAGE);
             match item.as_str() {
+                "--trace" if !options.trace => options.trace = true,
+                "--scope" if options.scope.is_none() => {
+                    options.scope = Some(match take()?.as_str() {
+                        "decision" => Scope::Decision,
+                        "full" => Scope::Full,
+                        _ => return Err(USAGE),
+                    });
+                }
                 "--archive" if options.archive.is_none() => options.archive = Some(take()?.into()),
                 "--store" if options.store.is_none() => options.store = Some(take()?.into()),
                 "--out" | "--output" if options.out.is_none() => options.out = Some(take()?.into()),
@@ -62,14 +76,18 @@ impl Args {
         LocalEngine::open_lazy_with_mode(store, true)
     }
     fn read(&self, path: &Path) -> Result<VerifiedContext> {
-        let dir = if path.file_name().is_some_and(|s| s == "context.lock") && !path.is_dir() {
-            path.parent()
-                .filter(|p| !p.as_os_str().is_empty())
-                .unwrap_or(Path::new("."))
-        } else {
-            path
-        };
+        let dir = directory(path);
         portable::verify(dir, self.expected.as_deref())
+    }
+}
+
+fn directory(path: &Path) -> &Path {
+    if path.file_name().is_some_and(|s| s == "context.lock") && !path.is_dir() {
+        path.parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."))
+    } else {
+        path
     }
 }
 
@@ -79,7 +97,56 @@ enum Response {
     Stale(Value),
 }
 
+fn traced(command: &str, args: &Args) -> Result<Response> {
+    if args.keys.is_some()
+        || args.archive.is_some()
+        || (args.scope.is_some() && command != "rebuild")
+    {
+        return Err(USAGE);
+    }
+    if command == "create" && args.paths.is_empty() && args.expected.is_none() {
+        let out = args.out.as_ref().ok_or(USAGE)?;
+        let id = args.open()?.load()?.capture_selection(out)?;
+        return Ok(Response::Json(json!({"status":"pass","id":id})));
+    }
+    let [path] = args.paths.as_slice() else {
+        return Err(USAGE);
+    };
+    if args.store.is_some() || args.out.is_some() {
+        return Err(USAGE);
+    }
+    let bundle = selection::open(directory(path), args.expected.as_deref())?;
+    let trace = bundle.selection();
+    let decision = &trace.decision;
+    let (mode, recorded_routes, full) = match &trace.source {
+        Source::Local { .. } => ("local", 0, "requires compatible evaluators"),
+        Source::Model(m) => (
+            "model",
+            m.ranking.routes.len(),
+            if m.bm25.is_some() {
+                "BM25 with recorded routing"
+            } else {
+                "unsupported retriever"
+            },
+        ),
+    };
+    match command {
+        "verify" => Ok(Response::Json(
+            json!({"status":"pass","mode":mode,"id":bundle.id(),"candidates":decision.candidates.len(),"selected":decision.lock.active_nodes.len(),"tied":decision.tied,"recorded_routes":recorded_routes,"full":full}),
+        )),
+        "inspect" => Ok(Response::Json(
+            json!({"id":bundle.id(),"source":trace.source,"decision":decision,"renderer":trace.render.renderer,"spans":trace.render.spans}),
+        )),
+        "replay" => Ok(Response::Bytes(bundle.replay().to_vec())),
+        "rebuild" => Ok(Response::Bytes(bundle.rebuild(args.scope.ok_or(USAGE)?)?)),
+        _ => Err(USAGE),
+    }
+}
+
 fn execute(command: &str, args: &Args) -> Result<Response> {
+    if args.trace || args.scope.is_some() {
+        return traced(command, args);
+    }
     if let Some(path) = &args.archive {
         if !args.paths.is_empty() {
             return Err(USAGE);
@@ -156,12 +223,13 @@ fn execute(command: &str, args: &Args) -> Result<Response> {
 fn status(error: &LocalError) -> &'static str {
     match error {
         LocalError::Store(StoreError::Io(e)) if e.kind() == io::ErrorKind::NotFound => "incomplete",
-        LocalError::Invalid("unsupported callback rebuild") | LocalError::Definitions => {
-            "unsupported"
-        }
-        LocalError::Dirty | LocalError::Invalid("rebuild mismatch" | "unknown selection") => {
-            "mismatch"
-        }
+        LocalError::Invalid("unsupported callback rebuild" | "unsupported retrieval rebuild")
+        | LocalError::Definitions => "unsupported",
+        LocalError::Dirty
+        | LocalError::Invalid(
+            "rebuild mismatch" | "unknown selection" | "ranking mismatch" | "selection mismatch"
+            | "renderer mismatch",
+        ) => "mismatch",
         _ => "invalid",
     }
 }

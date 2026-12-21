@@ -356,3 +356,67 @@ impl LocalEngine {
 
 #[cfg(test)]
 mod tests;
+
+#[derive(Serialize, Deserialize)]
+pub(crate) struct Proof {
+    manifest: Vec<u8>,
+    data: BTreeMap<String, Vec<u8>>,
+}
+
+impl Proof {
+    pub(crate) fn check(self, selection: &crate::selection::Selection) -> Result<VerifiedContext> {
+        let manifest = verify::decode(&self.manifest, None)?;
+        if self.data.len() != manifest.objects()
+            || manifest.body.objects.iter().any(|(id, meta)| {
+                self.data
+                    .get(id)
+                    .is_none_or(|bytes| bytes.len() != meta.bytes || bundle::digest(bytes) != *id)
+            })
+        {
+            return Err(INVALID);
+        }
+        let checked = verify::checked(manifest, self.data)?;
+        if checked.rendered() != selection.render.bytes {
+            return Err(INVALID);
+        }
+        let graph = elench_core::EvidenceGraph::restore(&selection.graph)?;
+        for row in &checked.rows {
+            if !selection.decision.lock.active_nodes.contains(&row.id)
+                || graph
+                    .manifest(row.id)?
+                    .into_iter()
+                    .ne(row.inputs.iter().map(|&i| checked.rows[i].id))
+            {
+                return Err(INVALID);
+            }
+        }
+        Ok(checked)
+    }
+}
+
+impl LocalEngine {
+    /// Export the whole graph, including private and historical data,
+    /// with the current solver decision and selected build evidence.
+    pub fn capture_selection(&self, path: impl AsRef<Path>) -> Result<String> {
+        if self.registry.is_none() {
+            return Err(LocalError::Invalid("strict mode required"));
+        }
+        let trace = self.trace_context()?;
+        let keys = trace
+            .render
+            .spans
+            .iter()
+            .map(|span| Ok(self.state.payload(span.id)?.key))
+            .collect::<Result<Vec<_>>>()?;
+        let (manifest, blobs) = self.snapshot(Some(&keys))?;
+        verify::validate(&manifest, &blobs.data)?;
+        if blobs.data.get(&manifest.body.render) != Some(&trace.render.bytes) {
+            return Err(INVALID);
+        }
+        let proof = Proof {
+            manifest: serde_json::to_vec(&manifest)?,
+            data: blobs.data,
+        };
+        crate::selection::save(path.as_ref(), &trace, Some(&proof))
+    }
+}

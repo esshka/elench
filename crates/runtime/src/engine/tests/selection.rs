@@ -112,7 +112,28 @@ async fn e05_labeled_boundaries() {
                 graph.get(span.id).unwrap().text
             );
         }
-        assert_eq!(engine.trace_context(req).await.unwrap(), captured);
+        let repeated = engine.trace_context(req).await.unwrap();
+        assert_eq!(repeated, captured);
+        let path = dir.path().join(format!("case-{i}"));
+        let id = captured.save_model(&path).unwrap();
+        let again = repeated
+            .save_model(dir.path().join(format!("copy-{i}")))
+            .unwrap();
+        assert_eq!(id, again);
+        let routes = engine.system1.calls("route_rule");
+        let lock = crate::selection::open(&path, Some(&id)).unwrap();
+        assert_eq!(lock.replay(), expected.as_bytes());
+        for scope in [
+            crate::selection::Scope::Decision,
+            crate::selection::Scope::Full,
+        ] {
+            assert_eq!(lock.rebuild(scope).unwrap(), expected.as_bytes());
+        }
+        assert_eq!(engine.system1.calls("route_rule"), routes);
+        println!(
+            "E05 {}",
+            serde_json::json!({"case":i,"id":id,"nodes":graph.len(),"candidates":captured.decision.candidates.len(),"selected":plain.active_nodes.len(),"bytes":expected.len(),"generation":generation,"status":"pass"})
+        );
         assert_eq!(
             captured.decision.resolve(&graph).unwrap(),
             captured.decision
@@ -145,6 +166,12 @@ async fn request_changes_and_pinned_view() {
     let d = engine.trace_context(state).await.unwrap();
     assert_ne!(a.source, d.source);
     assert_eq!(a.render, d.render);
+    let ids = [&a, &b, &c, &d]
+        .into_iter()
+        .enumerate()
+        .map(|(i, t)| t.save_model(_dir.path().join(i.to_string())).unwrap())
+        .collect::<BTreeSet<_>>();
+    assert_eq!(ids.len(), 4);
     let Source::Model(model) = a.source else {
         panic!()
     };
@@ -179,4 +206,40 @@ async fn rule_bounds_and_head_change_between_solve_and_render() {
         trace.render
     );
     assert_ne!(decision.lock.generation, first);
+}
+
+#[tokio::test]
+async fn decision_rebuild_rejects_equal_alternative_and_renderer_changes() {
+    use crate::selection::Scope;
+    let (_dir, mut engine) = engine(MockSystem1::default(), MockSystem2::default());
+    let mut graph = EvidenceGraph::new();
+    let a = graph.insert_fact("tie", "one", 1, 1.).unwrap();
+    let b = graph.insert_fact("tie", "two", 1, 1.).unwrap();
+    graph.add_edge(a, b, EdgeKind::Contradicts).unwrap();
+    engine.commit(graph, 1).unwrap();
+    let mut trace = engine.trace_context(query("tie")).await.unwrap();
+    assert!(trace.decision.tied);
+    let saved = trace.decision.lock.clone();
+    let alternative = if saved.active_nodes.contains(&a) {
+        b
+    } else {
+        a
+    };
+    trace.decision.lock.active_nodes = BTreeSet::from([alternative]);
+    assert!(trace.reselect(Scope::Decision).is_err());
+    trace.decision.lock = saved;
+    trace.render.renderer.push('2');
+    assert!(trace.reselect(Scope::Full).is_err());
+    trace.render.renderer.pop();
+    let Source::Model(m) = &mut trace.source else {
+        panic!()
+    };
+    m.bm25 = None;
+    assert!(trace.reselect(Scope::Decision).is_ok());
+    assert!(matches!(
+        trace.reselect(Scope::Full),
+        Err(crate::local::LocalError::Invalid(
+            "unsupported retrieval rebuild"
+        ))
+    ));
 }

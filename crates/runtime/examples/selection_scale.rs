@@ -1,7 +1,13 @@
 //! Time local all-current selection and the canonical JSON boundary.
 use elench_core::derivation::{DerivationSpec, Value as Typed};
-use elench_runtime::LocalEngine;
+use elench_runtime::{
+    LocalEngine,
+    local::{Key, LocalBatch, LocalError},
+    selection::{self, Scope},
+};
+use serde_json::Value;
 use serde_json::json;
+use std::path::Path;
 use std::{env, time::Instant};
 
 fn definition(name: &str) -> DerivationSpec {
@@ -22,8 +28,64 @@ fn definition(name: &str) -> DerivationSpec {
     }
 }
 
+fn calculate(batch: &mut LocalBatch, key: &Key) -> Result<Value, LocalError> {
+    let Key::Output {
+        name,
+        arg: Some(row),
+    } = key
+    else {
+        unreachable!()
+    };
+    let number = |v: Option<Value>| v.unwrap().as_u64().unwrap();
+    Ok(json!(match name.as_str() {
+        "subtotal" =>
+            number(batch.field("orders", row, "price")?)
+                * number(batch.field("orders", row, "units")?),
+        "bill" =>
+            number(batch.output(&Key::output("subtotal", Some(row)))?)
+                + number(batch.field("settings", "main", "fee")?),
+        _ => unreachable!(),
+    }))
+}
+
+fn offline(path: &Path, mode: &str) {
+    let start = Instant::now();
+    let bundle = selection::open(path, None).unwrap();
+    let verify_ms = start.elapsed().as_secs_f64() * 1000.;
+    let start = Instant::now();
+    let raw = match mode {
+        "decision" => bundle.rebuild(Scope::Decision).unwrap(),
+        "full" => {
+            let approved: std::collections::BTreeMap<_, _> = ["bill", "subtotal"]
+                .map(|name| (definition(name).id().unwrap(), name))
+                .into();
+            bundle
+                .rebuild_with(Scope::Full, |spec, mut batch, key| {
+                    let Key::Output { name, .. } = key else {
+                        unreachable!()
+                    };
+                    assert_eq!(approved[&spec], name);
+                    let value = calculate(&mut batch, key)?;
+                    Ok((batch, value))
+                })
+                .unwrap()
+        }
+        _ => unreachable!(),
+    };
+    let rebuild_ms = start.elapsed().as_secs_f64() * 1000.;
+    assert_eq!(raw, bundle.replay());
+    println!(
+        "{}",
+        json!({"digest":blake3::hash(&raw).to_string(),"id":bundle.id(),"verify_ms":verify_ms,"rebuild_ms":rebuild_ms})
+    );
+}
+
 fn main() {
     let args: Vec<_> = env::args().collect();
+    if matches!(args[3].as_str(), "decision" | "full") {
+        offline(Path::new(&args[1]), &args[3]);
+        return;
+    }
     let start = Instant::now();
     let mut engine = LocalEngine::open_strict(&args[1]).unwrap();
     for name in ["subtotal", "bill"] {
@@ -31,6 +93,16 @@ fn main() {
     }
     let open_ms = start.elapsed().as_secs_f64() * 1000.;
     let start = Instant::now();
+    if args[3] == "export" {
+        let id = engine
+            .capture_selection(Path::new(&args[1]).with_extension("bundle"))
+            .unwrap();
+        println!(
+            "{}",
+            json!({"id":id,"save_ms":start.elapsed().as_secs_f64()*1000.})
+        );
+        return;
+    }
     if args[3] == "render" {
         let selection = engine.trace_context().unwrap();
         let elapsed = start.elapsed().as_secs_f64() * 1000.;

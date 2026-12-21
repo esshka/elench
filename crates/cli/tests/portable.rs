@@ -101,7 +101,7 @@ fn change_definition_and_check_head() {
         LocalEngine::open_strict(&store).unwrap().head_generation(),
         Some(3)
     );
-    std::fs::remove_file(store).unwrap();
+    check_selection(dir, &store);
     pass(
         dir,
         &[
@@ -125,5 +125,61 @@ fn change_definition_and_check_head() {
     assert_eq!(
         pass(dir, &["rebuild", "b"])["active_nodes"][0]["value"],
         300
+    );
+}
+
+fn check_selection(dir: &Path, store: &Path) {
+    let trace = pass(
+        dir,
+        &[
+            "lock",
+            "create",
+            "--trace",
+            "--store",
+            "order.redb",
+            "--out",
+            "selection",
+        ],
+    );
+    let id = trace["id"].as_str().unwrap();
+    std::fs::remove_file(store).unwrap();
+    let check = pass(
+        dir,
+        &[
+            "verify",
+            "--trace",
+            "selection/context.lock",
+            "--expect",
+            id,
+        ],
+    );
+    assert_eq!(check["mode"], "local");
+    let replay = pass(dir, &["replay", "--trace", "selection"]);
+    for scope in ["full", "decision"] {
+        assert_eq!(
+            pass(dir, &["rebuild", "--scope", scope, "selection"]),
+            replay
+        );
+    }
+    let report = pass(dir, &["inspect", "--trace", "selection"]);
+    assert_eq!(report["renderer"], "local-json-v1");
+    assert!(
+        !run(dir, &["rebuild", "--scope", "other", "selection"])
+            .status
+            .success()
+    );
+    assert!(
+        !run(dir, &["rebuild", "--scope", "full", "a"])
+            .status
+            .success()
+    );
+    let pack = dir.join("selection/objects.pack");
+    let mut bytes = std::fs::read(&pack).unwrap();
+    bytes[7] ^= 1;
+    std::fs::write(pack, bytes).unwrap();
+    assert!(
+        !run(dir, &["verify", "--trace", "selection"])
+            .status
+            .success()
     );
 }

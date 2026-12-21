@@ -633,13 +633,29 @@ impl LocalEngine {
     }
 
     fn render_local(&self, lock: &elench_core::ContextLock) -> Result<LocalContext, LocalError> {
+        self.state.render_local(lock, self.head)
+    }
+}
+
+impl State {
+    fn render_local(
+        &self,
+        lock: &elench_core::ContextLock,
+        generation: Option<u64>,
+    ) -> Result<LocalContext, LocalError> {
         let mut active_nodes = vec![];
         for &id in &lock.active_nodes {
-            let Payload { key, data } = self.state.payload(id)?;
+            let Payload { key, data } = self.payload(id)?;
             if let Data::Value(value) = data
                 && formula::visible(&key)
             {
-                let manifest = self.manifest(&key)?;
+                let mut manifest = Vec::new();
+                for dep in self.graph.manifest(id)? {
+                    let input = self.payload(dep)?.key;
+                    if formula::visible(&input) {
+                        manifest.push(input);
+                    }
+                }
                 active_nodes.push(LocalNode {
                     id: id.to_string(),
                     key,
@@ -649,7 +665,7 @@ impl LocalEngine {
             }
         }
         Ok(LocalContext {
-            generation: self.head,
+            generation,
             active_nodes,
         })
     }
@@ -685,4 +701,14 @@ impl LocalContext {
             bytes,
         })
     }
+}
+
+pub(crate) fn render_selection(
+    graph: &EvidenceGraph,
+    lock: &elench_core::ContextLock,
+    generation: Option<u64>,
+) -> Result<crate::selection::Render, LocalError> {
+    State::restore(graph.clone())?
+        .render_local(lock, generation)?
+        .render()
 }

@@ -1,0 +1,47 @@
+name: Rust
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# The quality gate of AGENTS.md. No test calls a model or needs a key.
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      # rustsat-cadical makes its bindings with bindgen, which loads libclang.
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libclang-dev
+          rustup component add clippy rustfmt
+      - run: cargo fmt --all -- --check
+      - run: cargo check --workspace --locked
+      - run: cargo clippy --workspace --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libclang-dev
+          python -m pip install "maturin>=1.9.4,<2" "pytest>=8"
+      # Two tests compare the Python MCP server with this build.
+      - run: cargo build --locked -p elench-mcp
+      - run: |
+          maturin build --locked --out dist --manifest-path crates/py-bridge/Cargo.toml
+          python -m pip install --no-index --find-links dist elench-py
+      - run: python -m pytest crates/py-bridge/tests
+      - run: python -m pytest benchmarks

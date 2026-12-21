@@ -6,9 +6,9 @@ rust-version = "1.90"
 publish = false
 
 [dependencies]
-elench-runtime = "=0.2.0"
+elench-runtime = { version = "=0.3.0", path = "../../crates/runtime" }
 serde_json = "1"
 tempfile = "3"
 
-# This example uses the published crate, even in a checkout of Elench.
+# Use the matching runtime from the release checkout.
 [workspace]

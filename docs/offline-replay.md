@@ -1,12 +1,12 @@
 # Offline replay
 
-**Rust development preview from main.** Record what a model or tool
+Record what a model or tool
 returned. Replay the saved result on another machine without an API
 key, the original answer cache or another external action.
 
 ## Run the example
 
-Use the [development checkout](reproducible.md#build-a-development-checkout).
+Use the [release checkout](reproducible.md#build-a-release-checkout).
 This example uses local mocks. Choose a new directory for each capture.
 
 ```bash
@@ -75,7 +75,7 @@ A fresh provider response can differ from a recording.
 Keep captures private. They can contain old records, prompts, tool
 arguments, runner state and provider errors. A receipt object is limited
 to 32 MiB. The larger storage limit for local selection locks does not
-apply to execution receipts. The example is a development binary.
-The published 0.2.0 Python and MCP packages do not expose these receipt APIs.
-See the [candidate guide](release-candidate.md#use-python) for receipt replay in
-the development CLI and Python wheel.
+apply to execution receipts.
+See [Python and CLI replay](release-candidate.md#use-python) to inspect
+a task receipt without the original store. The local MCP lock tools
+operate on local selections only.

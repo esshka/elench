@@ -20,7 +20,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-  {% if group in ("Development preview", "Roadmap") %}<a class="version" href="{{ repo }}/tree/main">main</a>{% else %}<a class="version" href="{{ repo }}/releases/tag/v{{ version }}">v{{ version }}</a>{% endif %}
+  {% if group == "Roadmap" %}<a class="version" href="{{ repo }}/tree/main">main</a>{% else %}<a class="version" href="{{ repo }}/releases/tag/v{{ version }}">v{{ version }}</a>{% endif %}
   <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="{{ repo }}">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>

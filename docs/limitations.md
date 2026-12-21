@@ -1,6 +1,6 @@
 # Limits and troubleshooting
 
-## Development captures
+## Private captures
 
 Full traces and [execution receipts](offline-replay.md) can expose
 private inputs. A matching replay confirms the recorded decision.

@@ -1,12 +1,12 @@
 # Portable context.lock
 
-**Development preview from main.** A portable lock pins one context.
+A portable lock pins one context.
 It contains the selected data and evidence needed to check it. Transfer
 the whole directory, including `context.lock` and `objects.pack`.
 
 ## Verify a saved order
 
-Use the [development checkout](reproducible.md#build-a-development-checkout)
+Use the [release checkout](reproducible.md#build-a-release-checkout)
 and run these commands from the repository root. The fixture contains
 a unit price of 100 and a saved formula that multiplies it by two.
 
@@ -32,7 +32,7 @@ no output when both files contain the same bytes.
 
 ## Export specific outputs
 
-Use the development MCP server to create a strict store with a saved
+Use the local MCP server to create a strict store with a saved
 formula. Start with a new file and a new export directory. The server
 closes the store at the end of the input. For a Python callback use
 the [Python example](reproducible.md#record-a-calculation).

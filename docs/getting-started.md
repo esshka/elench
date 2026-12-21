@@ -11,7 +11,7 @@ wheel for your platform. A source build also needs Rust 1.90 or later,
 a C++ compiler and libclang.
 
 ```bash
-python -m pip install elench-py==0.2.0
+python -m pip install elench-py==0.3.0
 ```
 
 Run the following program. It creates a temporary store. The same order
@@ -38,13 +38,25 @@ with TemporaryDirectory() as folder, elench.Engine.local(Path(folder) / "shop.re
 
 Continue with [Python callbacks](python.md) or [file imports](local.md#ingest-full-snapshots).
 
+## Save and inspect a calculation
+
+Use the [strict Python example](reproducible.md#record-a-calculation)
+to save an order with its calculation and inputs. To inspect the result
+from a terminal, install the CLI and supply the ID returned at capture.
+
+```bash
+cargo install --locked elench-cli --version 0.3.0
+elench verify order-lock --expect "$LOCK_ID"
+elench why total --lock order-lock --expect "$LOCK_ID"
+```
+
 ## MCP client
 
 Install the Rust program with Rust 1.90 or later, a C++ compiler and
 libclang. The executable must be on the client's PATH.
 
 ```bash
-cargo install --locked elench-mcp --version 0.2.0
+cargo install --locked elench-mcp --version 0.3.0
 ```
 
 Add the following entry to the client configuration. Replace the path
@@ -71,7 +83,7 @@ See [plugin setup](../plugin/README.md) for other client configurations.
 In a Cargo project, add the runtime and the JSON library.
 
 ```bash
-cargo add elench-runtime@0.2.0 serde_json@1
+cargo add elench-runtime@0.3.0 serde_json@1
 ```
 
 Copy the [Rust example](rust.md#track-a-calculation) to `src/main.rs`
@@ -82,4 +94,4 @@ and run `cargo run`. It checks both the original and the updated price.
 Use a persistent file path in place of the temporary directory. Only one
 engine can open that path at a time. Close the application before you
 open the file with another process. Use separate files for model and
-local data. See [Migration](migration.md) before upgrading a 0.1.x store.
+local data. See [Migration](migration.md) before upgrading a store.

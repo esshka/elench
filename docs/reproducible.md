@@ -1,8 +1,7 @@
 # Reproducible calculations
 
-**Development preview from main.** The published 0.2.0 packages support
-local updates and rollback. Build the development version to record
-calculation identities, transfer a context or replay a task.
+Use a strict store to track the calculation behind a value, transfer
+a context to another machine or replay a task. This mode is optional.
 
 An order costs 100 per unit. A function multiplies that price by two.
 Later, a developer changes the multiplier to three. The order has not
@@ -19,26 +18,18 @@ until the application synchronizes the new definition.
 | Why did these nodes reach the application? | Candidates, constraints, solver decision and exact bytes | [Selection trace](context-lock.md#repeat-the-solver-decision) |
 | What did the model or tool return? | The saved context and a separate execution receipt | [Offline replay](offline-replay.md) |
 
-## Build a development checkout
+## Build a release checkout
 
-Use Rust 1.90 or later, a C++ compiler and libclang. See
+The Python example needs only the [published wheel](getting-started.md#python).
+The CLI is available as `cargo install --locked elench-cli --version 0.3.0`.
+For the fixture and Rust examples, use the commands below. Install
+Rust 1.90 or later, a C++ compiler and libclang. See
 [Build from source](development.md) for the full setup.
 
 ```bash
-git clone https://github.com/esshka/elench.git
+git clone --branch v0.3.0 --depth 1 https://github.com/esshka/elench.git
 cd elench
 cargo build --locked --release -p elench-cli -p elench-mcp
-```
-
-For the Python example, use the local bridge from the same checkout.
-Start at the repository root with Python 3.10 or later and uv.
-
-```bash
-cd crates/py-bridge
-uv venv .venv
-uv pip install --python .venv/bin/python "maturin>=1.9.4,<2"
-VIRTUAL_ENV="$PWD/.venv" .venv/bin/maturin develop --release --uv
-cd ../..
 ```
 
 ## Record a calculation
@@ -60,15 +51,16 @@ with Engine.local("strict-orders.redb", strict=True) as db:
     keys = [{"kind": "output", "name": "total"}]
     lock_id = db.capture_context("order-lock", keys=keys)
 
+print(lock_id)
 saved = LocalEngine.replay("order-lock", expect=lock_id)
 print(saved["active_nodes"][0]["value"])
 ```
 
 ```bash
-crates/py-bridge/.venv/bin/python strict_order.py
+python strict_order.py
 ```
 
-The example prints `200`. It closes the source store before replay.
+The example prints the lock ID and `200`. Use the first line as `LOCK_ID`. It closes the source store before replay.
 Keep the ID in a trusted location. The package contains the selected
 output and the evidence for its inputs. To execute the callback again,
 register the approved original definition. See the
@@ -89,11 +81,11 @@ file read or network request inside a callback can escape tracking.
 ## Existing stores
 
 Back up a closed 0.2 store. Use
-`LocalEngine.convert("old.redb", "new.redb")` with the development
-Python bridge and a new destination. Register and synchronize the
+`LocalEngine.convert("old.redb", "new.redb")` with the Python
+package and a new destination. Register and synchronize the
 definitions in the converted store. Old records do not acquire
 historical identities retroactively. Keep the original file.
 
-For local MCP formulas, use the development binary with
-`target/release/elench-mcp --local --strict --store formulas.redb`.
-Use the [published quick start](getting-started.md) for version 0.2.0.
+For local MCP formulas, use the installed server with
+`elench-mcp --local --strict --store formulas.redb`.
+See [migration and rollback](release-candidate.md#migrate-and-roll-back).

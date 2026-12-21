@@ -1,8 +1,13 @@
-# Upgrade from 0.1.x
+# Upgrade to 0.3.0
 
-For a 0.2.0 store, see the [strict conversion and rollback guide](release-candidate.md#migrate-and-roll-back).
+A 0.2.0 local store works in compatibility mode. To track calculation
+definitions, [convert a closed copy](release-candidate.md#migrate-and-roll-back).
+Do not point `--strict` at the original database. An old callback has
+no verified identity until registration and recalculation.
 
-Version 0.2.0 reads version 2 checkpoints and the existing API cache.
+## Upgrade from 0.1.x
+
+Compatibility mode reads version 2 checkpoints and the existing API cache.
 New writes can create version 3 deltas. Old readers cannot read these
 deltas. Use a separate file for a new local project.
 
@@ -21,7 +26,7 @@ deltas. Use a separate file for a new local project.
 | --- | --- |
 | HTTP or mock store | Keep the same mode and path. Omit `--local`. |
 | New local records | Select `Engine.local`, `LocalEngine::open` or `elench-mcp --local`. Use a new path. |
-| Exhaustive Rust matches | Handle `EngineError::LocalStore` and `Oracles::Local`. Use `LocalServer` for the latter. |
+| Exhaustive Rust matches | Handle `EngineError::LocalStore`, `Oracles::Local` and `Oracles::StrictLocal`. Use `LocalServer` for local modes. |
 | Earlier local store without indexes | Allow full recovery for the first write. The next open can use saved indexes. |
 
 Local mode requires structured inputs. It does not convert prose or
@@ -30,7 +35,7 @@ and supply callbacks or [formulas](local-mcp.md#formulas).
 
 ## Return to an earlier state
 
-Use `rollback` to select a prior generation in 0.2.0. This preserves
+Use `rollback` to select a prior generation in 0.3.0. This preserves
 all later data and does not convert the file format. To return to an
-older binary, close 0.2.0 and use the backup from before the upgrade.
+older binary, close 0.3.0 and use the backup from before the upgrade.
 See [storage](storage.md) and the [changelog](../CHANGELOG.md).

@@ -1,8 +1,9 @@
 # Elench
 
-**Local-first memory for agents and applications.** Elench records which
-inputs each calculation reads. When a fact changes, it keeps stale results
-out of context and recalculates them on request.
+**Local-first memory for agents and applications.** Elench tracks the
+inputs behind each calculation. When a fact changes, it keeps stale
+results out of context. Save a portable `context.lock` to check what
+an agent saw and replay the recorded result offline.
 
 [![crates.io](https://img.shields.io/crates/v/elench-runtime.svg)](https://crates.io/crates/elench-runtime)
 [![PyPI](https://img.shields.io/pypi/v/elench-py.svg)](https://pypi.org/project/elench-py/)
@@ -40,19 +41,20 @@ edit and the new bill together. If a calculation fails, neither change
 reaches the store. You can also defer the calculation and inspect the
 dirty outputs first.
 
-## Reproduce a result from source
+## Reproduce a decision with 0.3.0
 
-**Development build 0.3.0-rc.1.** See [compatibility, inspection and rollback](docs/release-candidate.md).
-The published packages below are
-version 0.2.0. Build from source to try the new recording and replay APIs.
+An order cost $205 when the agent sent the quote. The current price
+is $225. You can inspect both versions and follow the change back to
+the price field.
 
-- [Strict calculations](docs/reproducible.md) track the definition and the inputs behind a value.
-- [Portable context.lock](docs/context-lock.md) lets another machine verify a selection and rebuild it.
-- [Offline replay](docs/offline-replay.md) restores a recorded response without calling the model or tool again.
+- [Strict mode](https://github.com/esshka/elench/blob/main/docs/reproducible.md) tracks callback definitions and direct inputs. Open a separate store with `strict=True` or `--local --strict`.
+- [Portable context.lock](https://github.com/esshka/elench/blob/main/docs/context-lock.md) keeps a selection and its evidence together. A verified historical total can be stale today.
+- [Offline replay](https://github.com/esshka/elench/blob/main/docs/offline-replay.md) pairs the context with a task receipt. Read the saved response without a new model call or another tool action.
 
-Try the [two-process Rust example](crates/runtime/examples/offline_replay.rs)
-or read the [reproducibility report](benchmarks/reproducibility/results-pr07.md).
-Keep exported data private. A replay can reproduce an incorrect decision.
+Existing 0.2 stores work in compatibility mode. See
+[inspection, conversion and rollback](https://github.com/esshka/elench/blob/main/docs/release-candidate.md).
+Keep captures private. A successful replay does not establish that the
+original decision was correct.
 
 ## Quick start
 
@@ -65,7 +67,7 @@ package registry or a local package cache.
 Use Python 3.10 or later.
 
 ```bash
-python -m pip install elench-py==0.2.0
+python -m pip install elench-py==0.3.0
 ```
 
 ```python
@@ -93,7 +95,7 @@ See the [Python guide](https://github.com/esshka/elench/blob/main/docs/python.md
 Use Rust 1.90 or later, a C++ compiler and libclang.
 
 ```bash
-cargo install --locked elench-mcp --version 0.2.0
+cargo install --locked elench-mcp --version 0.3.0
 elench-mcp --local --store .elench/local.redb
 ```
 
@@ -111,17 +113,33 @@ process, stop the manual server and use an absolute store path.
 }
 ```
 
-The local server has 18 tools and three resources. Use
+The local server has 18 tools and three resources. Strict mode adds nine lock and inspection tools. Use
 `elench_ingest_document` to supply records and `elench_define` to save
 a formula. A saved formula works after a restart. Try the
 [complete session](https://github.com/esshka/elench/blob/main/docs/local-mcp.md#complete-stdio-session).
+
+### CLI
+
+Install the command line tools to check a portable order. The Python
+[recording example](https://github.com/esshka/elench/blob/main/docs/reproducible.md#record-a-calculation)
+creates `order-lock`. Set `LOCK_ID` to the ID returned at capture.
+
+```bash
+cargo install --locked elench-cli --version 0.3.0
+elench verify order-lock --expect "$LOCK_ID"
+elench why total --lock order-lock --expect "$LOCK_ID"
+elench replay order-lock --expect "$LOCK_ID"
+```
+
+Use `elench rebuild` for saved formulas. A Python callback needs its
+approved implementation on the receiving machine for a rebuild.
 
 ### Rust
 
 In a Cargo project, add the runtime and JSON support.
 
 ```bash
-cargo add elench-runtime@0.2.0 serde_json@1
+cargo add elench-runtime@0.3.0 serde_json@1
 ```
 
 The [Rust guide](https://github.com/esshka/elench/blob/main/docs/rust.md)
@@ -145,21 +163,23 @@ judge can take its place. Embeddings are a separate option. Use
 
 ## Performance
 
-Median of five release trials on an Apple M1 Max with 32 GiB of RAM.
-The first two operations include opening a store in a fresh process.
-The OS file cache stayed active.
+Medians from five release candidate trials on macOS ARM64. The strict
+store contains the full graph. The small lock contains ten selected
+bills and their inputs. Replay uses the portable package alone.
 
-| Local operation | 10K nodes | 100K nodes | 1M nodes |
+| Operation | 10K nodes | 100K nodes | 1M nodes |
 | --- | ---: | ---: | ---: |
-| Open and read one manifest | 10.43 ms | 27.05 ms | 126.17 ms |
-| Open, patch and refresh two outputs | 14.58 ms | 20.84 ms | 69.92 ms |
-| Same edit with the graph in memory | 5.03 ms | 4.92 ms | 7.62 ms |
-| Peak RSS for the first patch | 9.22 MiB | 27.77 MiB | 173.14 MiB |
+| Open, patch and refresh two outputs | 15.57 ms | 19.17 ms | 47.73 ms |
+| Peak RSS for the first patch | 10.84 MiB | 25.53 MiB | 141.75 MiB |
+| Open and capture ten bills | 33.33 ms | 63.99 ms | 142.90 ms |
+| Verify and replay ten bills | 0.88 ms | 0.95 ms | 0.91 ms |
+| Rebuild ten bills | 49.19 ms | 54.09 ms | 52.62 ms |
+| Verify and rebuild the full trace | 0.31 s | 3.22 s | 41.78 s |
 
-At one million nodes, the indexes increased disk allocation after mixed
-edits by 66%. A change to a fee with 199,999 readers took 77% longer
-with recompute. See [the setup and results](https://github.com/esshka/elench/blob/main/docs/performance.md)
-before you size a deployment.
+A shared fee change at 1M nodes took 5.88 s in strict mode and 2.71 s
+in compatibility mode. Use explicit keys for a small selection.
+[Measurements and limits](https://github.com/esshka/elench/blob/main/docs/performance.md)
+include peak memory, bulk edits and all-current traces.
 
 ## Examples
 
@@ -198,12 +218,12 @@ cargo run --locked --manifest-path examples/rust/Cargo.toml
 | Providers, retrieval and rules | [Model mode](https://github.com/esshka/elench/blob/main/docs/model-mode.md) |
 | Evidence graph, solver and design origins | [Architecture](https://github.com/esshka/elench/blob/main/docs/architecture.md) |
 | Checkpoints, deltas and recovery | [Storage](https://github.com/esshka/elench/blob/main/docs/storage.md) |
-| Upgrade from 0.1.x | [Migration](https://github.com/esshka/elench/blob/main/docs/migration.md) |
+| Upgrade to 0.3.0 | [Migration](https://github.com/esshka/elench/blob/main/docs/migration.md) |
 | Open points and failure cases | [Limits and troubleshooting](https://github.com/esshka/elench/blob/main/docs/limitations.md) |
 
 Use separate files for local and model data. One process can open a
 store at a time. Back up a closed store before upgrading if you need
-to return to 0.1.x. Older versions cannot read version 3 deltas.
+to return to an earlier version. Older readers cannot open new strict files.
 
 ## Contributing
 

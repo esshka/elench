@@ -14,11 +14,11 @@ Open [the preview](http://127.0.0.1:8000/). You can also open
 are local. Add each new guide to `GROUPS` in `build.py`.
 
 The tests use the published Python package and the installed MCP executable.
-The Rust example has a separate lock file. Use a clean virtual environment.
+The Rust example uses the matching checkout and its own lock file. Use a clean virtual environment.
 
 ```bash
-python -m pip install elench-py==0.2.0
-cargo install --locked elench-mcp --version 0.2.0
+python -m pip install elench-py==0.3.0
+cargo install --locked elench-mcp --version 0.3.0
 python tools/docs/test_docs.py
 ```
 

@@ -4,18 +4,35 @@ The local benchmark models orders with a price, unit count and tag.
 Each order has a subtotal and a bill. Every bill also depends on the
 same fee. A price edit changes two results. The fee can change all bills.
 
-## Development preview
+## Reproducible calculations
 
-On the strict development build, the [offline replay report](../benchmarks/reproducibility/results-pr07.md)
-compares four revisions on 10K, 100K and 1M nodes. At 1M the median
-full export took 14.20 s and rebuild with verification took 44.96 s.
-The median peak memory for selection with full tracing increased by
-about 26% in a follow-up comparison. Use [explicit keys](context-lock.md#export-specific-outputs)
-when only a small set of outputs is required.
+These are medians from five 0.3.0 release candidate trials on macOS
+ARM64 with Rust 1.94.0. Cold operations start in a new process. The
+OS file cache remains active. The first two rows use a strict store.
+The small lock selects ten bills and 43 evidence nodes. The full trace
+records the entire graph and the solver decision.
 
-The following local benchmarks describe version 0.2.0.
+| Operation | 10K nodes | 100K nodes | 1M nodes |
+| --- | ---: | ---: | ---: |
+| Open, patch and refresh two outputs | 15.57 ms | 19.17 ms | 47.73 ms |
+| Peak RSS for the first patch | 10.84 MiB | 25.53 MiB | 141.75 MiB |
+| Open and capture ten bills | 33.33 ms | 63.99 ms | 142.90 ms |
+| Verify and replay ten bills | 0.88 ms | 0.95 ms | 0.91 ms |
+| Rebuild ten bills | 49.19 ms | 54.09 ms | 52.62 ms |
+| Verify and rebuild the full trace | 0.31 s | 3.22 s | 41.78 s |
 
-## First request
+At 1M nodes, replay takes 0.91 ms after export. Creating that small
+package from a closed store takes 142.90 ms. A full rebuild peaks at
+3,939 MiB. A shared fee edit reaches 199,999 bills and takes 5.88 s
+in strict mode and 2.71 s in compatibility mode. The strict store
+records new evidence for the affected calculations.
+
+Use [explicit keys](context-lock.md#export-specific-outputs) for a
+small request. The archive reused all object bytes on 100 repeated
+saves of the same selection. See the [release checks and ranges](../benchmarks/reproducibility/results-pr09.md).
+These measurements exclude model inference and network calls.
+
+## Version 0.2.0 baseline
 
 Each measurement is a median of five trials on an Apple M1 Max with
 32 GiB of RAM, Rust 1.94.0 and a release build. Each worker opened a

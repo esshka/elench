@@ -1,4 +1,4 @@
-# Offline replay in the Rust development build
+# Offline replay in Elench 0.3.0
 
 Use a private directory. Receipts contain exact inputs and responses.
 They can include application data, tool arguments, provider error text,
@@ -124,5 +124,6 @@ whether the original answer was correct.
   `replay_with` with an approved deterministic evaluator and the
   original versions. No evaluator code is loaded from a package.
 
-The original APIs keep their behavior. The development Rust APIs above
-do not add a new Python, CLI or MCP command.
+The original APIs keep their behavior. The CLI and Python can replay
+and compare saved task receipts. Use the Rust APIs for recording and
+for the recompute and evolution workflows.

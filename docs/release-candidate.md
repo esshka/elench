@@ -1,8 +1,8 @@
-# Reproducible derivations in 0.3.0-rc.1
+# Inspection, compatibility and migration
 
-This is a development build. The [published quick start](getting-started.md)
-uses 0.2.0. Rust uses the version `0.3.0-rc.1`. The Python wheel uses
-`0.3.0rc1`. Use the CLI, MCP server and wheel from the same build.
+Use version 0.3.0 of the CLI, MCP server and Python wheel together.
+Start with [installation](getting-started.md). Keep a backup before
+you [convert a 0.2 store](#migrate-and-roll-back).
 
 ## Compatibility
 
@@ -85,7 +85,7 @@ The Python server requires the wheel and the matching script.
 ```bash
 target/release/elench-mcp --local --strict --store orders.redb
 # Or use the Python server with the same arguments.
-crates/py-bridge/.venv/bin/python crates/py-bridge/tools/elench_mcp.py --local --strict --store orders.redb
+python crates/py-bridge/tools/elench_mcp.py --local --strict --store orders.redb
 ```
 
 | Tool | Arguments |

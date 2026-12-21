@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-15]
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
@@ -28,7 +28,7 @@ jobs:
           python-version: "3.13"
       - uses: PyO3/maturin-action@v1
         with:
-          args: --release --out dist --manifest-path crates/py-bridge/Cargo.toml
+          args: --release --locked --out dist --manifest-path crates/py-bridge/Cargo.toml
           manylinux: 2_28
           # rustsat-cadical makes its bindings with bindgen, which loads libclang.
           before-script-linux: dnf install -y clang
@@ -64,7 +64,7 @@ jobs:
           # A Windows computer has no libstdc++ DLL. With no import file for the DLL, the
           # linker puts the static library into the wheel.
           rm "$(x86_64-w64-mingw32-g++-posix -print-file-name=libstdc++.dll.a)"
-      - run: /venv/bin/maturin build --release --target x86_64-pc-windows-gnu --out dist --manifest-path crates/py-bridge/Cargo.toml
+      - run: /venv/bin/maturin build --locked --release --target x86_64-pc-windows-gnu --out dist --manifest-path crates/py-bridge/Cargo.toml
       - uses: actions/upload-artifact@v7
         with:
           name: wheel-windows

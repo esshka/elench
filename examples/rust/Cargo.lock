@@ -301,9 +301,7 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "elench-core"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "16c5264fa308d317015abb155c925945b5c37536a2062d298b54e97acd87430c"
+version = "0.3.0"
 dependencies = [
  "arrayvec",
  "blake3",
@@ -324,46 +322,46 @@ dependencies = [
 
 [[package]]
 name = "elench-runtime"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "58290a59f2c5da0322074059dba6bcc7a09374432eac76c1300372728a8b95fa"
+version = "0.3.0"
 dependencies = [
+ "blake3",
  "elench-core",
  "elench-solver",
  "elench-store",
  "futures",
  "governor",
+ "lz4_flex",
  "postcard",
  "reqwest",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror",
  "tokio",
 ]
 
 [[package]]
 name = "elench-solver"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7e456c98c3b073ec9f33155bd77661c592b1ef56c67ff0f80b250b6869be26db"
+version = "0.3.0"
 dependencies = [
  "elench-core",
  "rustsat",
  "rustsat-cadical",
+ "serde",
  "thiserror",
 ]
 
 [[package]]
 name = "elench-store"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e266429b6ddc076d916f9b12ab504193420cf1a9266e2e6e45f0ceba10f1be00"
+version = "0.3.0"
 dependencies = [
  "blake3",
  "elench-core",
+ "lz4_flex",
  "postcard",
  "redb",
  "serde",
+ "tempfile",
  "thiserror",
 ]
 
@@ -1041,6 +1039,12 @@ name = "lru-slab"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "112b39cec0b298b6c1999fee3e31427f74f676e4cb9879ed1a121b43661a4154"
+
+[[package]]
+name = "lz4_flex"
+version = "0.13.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6a027efd2ad3c4dbb4123b5c018e3efbe7f6236da7c7612f122dad030f5d2de5"
 
 [[package]]
 name = "memchr"

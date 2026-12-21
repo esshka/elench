@@ -6,20 +6,22 @@ outputs from the context. It makes no model calls. It accepts data
 and expressions over standard input. It cannot run client code or
 read a file named in a tool call.
 
-For the development build, see [strict MCP and saved locks](release-candidate.md#use-a-strict-mcp-server).
-The operations below use the published 0.2.0 interface.
+Use `--local --strict` with a separate store for nine additional
+[lock and inspection tools](release-candidate.md#use-a-strict-mcp-server).
+Both servers use the same Rust implementation. The standard local
+operations below work in both modes.
 
 ## Start a server
 
 Install the server with Rust 1.90 or later and a C++ compiler.
 
 ```bash
-cargo install --locked elench-mcp --version 0.2.0
+cargo install --locked elench-mcp --version 0.3.0
 elench-mcp --local --store .elench/local.redb
 ```
 
 Use a separate store for each process. To use the alternative Python
-server, install `elench-py==0.2.0` and run the following command from
+server, install `elench-py==0.3.0` and run the following command from
 the matching repository checkout.
 
 ```bash

@@ -3,7 +3,7 @@
 Use Rust 1.90 or later, a C++ compiler and libclang for the SAT solver.
 For a published package, see [Getting started](getting-started.md).
 
-For development features on `main`, start with
+For strict local stores and recorded tasks, start with
 [reproducible calculations](reproducible.md) and
 [offline replay](offline-replay.md).
 

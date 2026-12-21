@@ -1,10 +1,14 @@
 # Storage and recovery
 
-For the development build, see [strict stores](reproducible.md) and
-[portable contexts](context-lock.md). Keep an archive in a separate
-file. Back up a closed database before conversion.
+A [strict store](reproducible.md) records definitions and inputs.
+New strict files start with an Elench header. They can also contain
+locks saved by MCP. Back up the closed file and any separate archive
+before [migration](release-candidate.md#migrate-and-roll-back).
+A [portable context](context-lock.md) can be read without either file.
 
-The version 0.2 store is one `redb` file with these tables. Local writes use the last two tables.
+## Compatibility mode
+
+The compatibility store is one `redb` file with these tables. Local writes use the last two tables.
 
 | Table | Key | Value |
 | --- | --- | --- |

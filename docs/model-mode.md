@@ -5,9 +5,8 @@ prompt rules. For records and calculations without model calls, use
 [local mode](local.md). A model store and a local store need separate
 paths.
 
-The Rust development build supports [offline replay](offline-replay.md)
-of recorded model, embedding and tool calls. The published package
-examples below use the 0.2.0 interface.
+Rust can record model, embedding and tool calls for [offline replay](offline-replay.md).
+The CLI and Python can replay a saved task receipt. Recording is opt-in.
 
 ## Select the providers
 
@@ -168,7 +167,7 @@ Rules of the binding:
 the answers to stdout.
 
 ```bash
-cargo install --locked elench-mcp --version 0.2.0
+cargo install --locked elench-mcp --version 0.3.0
 elench-mcp --local --store .elench/local.redb  # structured data and saved formulas
 elench-mcp --mock --store /tmp/elench.redb     # no network call, no API key
 elench-mcp --help                              # all flags and variables

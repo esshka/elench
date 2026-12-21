@@ -4,7 +4,7 @@ Use the published runtime in an application. The Rust crate name has
 an underscore in source code and a hyphen in Cargo commands.
 
 ```bash
-cargo add elench-runtime@0.2.0 serde_json@1
+cargo add elench-runtime@0.3.0 serde_json@1
 ```
 
 ## Track a calculation
@@ -99,4 +99,4 @@ cargo run --locked --manifest-path examples/rust/Cargo.toml
 ```
 
 The output is `Subtotal 200 -> 220`. The program checks that the small
-edit did not load the full graph. See [the runtime API](https://docs.rs/elench-runtime/0.2.0/elench_runtime/local/).
+edit did not load the full graph. See [the runtime API](https://docs.rs/elench-runtime/0.3.0/elench_runtime/local/).

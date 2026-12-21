@@ -36,15 +36,13 @@ two results. A fee change updates only the bill.
 - [Document updates](examples/document-updates.md) replaces a CSV snapshot.
 - [Agent memory](examples/agent-memory.md) restarts the MCP server and refreshes a travel plan.
 
-## Development preview
+## Reproducible derivations
 
-The published quick start uses version 0.2.0. See the
-[release candidate guide](release-candidate.md) for 0.3.0-rc.1.
-Build from the candidate checkout for
-the following capabilities.
+Use the [compatibility and migration guide](release-candidate.md) to
+choose a scope and upgrade a 0.2 store.
 
 - [Reproducible calculations](reproducible.md) bind a value to its definition and direct inputs.
 - [Portable context.lock](context-lock.md) transfers a saved selection and its evidence.
 - [Offline replay](offline-replay.md) restores a recorded model or tool response.
 
-The [v0.3.0 plan](plans/v0.3.0.md) lists the experiments and remaining release work.
+The [v0.3.0 plan](plans/v0.3.0.md) describes the design. The [release checks](../benchmarks/reproducibility/results-pr09.md) cover all 16 platform pairs for a saved order.

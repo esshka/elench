@@ -8,6 +8,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
 ### Added
 - **FORMAT** **store**: New strict files have a header that stops 0.2 readers before a write. Earlier strict files still open with their original layout. Keep them away from old readers. Compatibility stores and portable locks stay valid.
 - **FORMAT** **store**: A strict database can hold immutable local locks. Existing stores and separate archives stay valid. Back up the full database to retain embedded locks.

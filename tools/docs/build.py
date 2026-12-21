@@ -19,13 +19,12 @@ from pygments.lexers import get_lexer_by_name
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 REPO = "https://github.com/esshka/elench"
-# The handbook runs examples from the published release during RC tests.
-VERSION = tomllib.loads((ROOT / "examples/rust/Cargo.toml").read_text())["dependencies"]["elench-runtime"].removeprefix("=")
+VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"]["version"]
 GROUPS = {
     "Start here": {
         "README": "Overview",
         "getting-started": "Quick start",
-        "migration": "Upgrade from 0.1.x",
+        "migration": "Upgrade to 0.3.0",
     },
     "Use Elench": {
         "python": "Python",
@@ -47,11 +46,11 @@ GROUPS = {
         "limitations": "Troubleshooting",
         "development": "Development",
     },
-    "Development preview": {
+    "Reproducibility": {
         "reproducible": "Reproducible calculations",
         "context-lock": "Portable context.lock",
         "offline-replay": "Offline replay",
-        "release-candidate": "0.3.0 release candidate",
+        "release-candidate": "Inspection and migration",
     },
     "Roadmap": {"plans/v0.3.0": "v0.3.0 plan"},
 }

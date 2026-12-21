@@ -1,7 +1,8 @@
 # Portable local contexts
 
-These commands need the development build. Version 0.2.0 does not
-include the CLI. Run the example from the repository root.
+Install the CLI with `cargo install --locked elench-cli --version 0.3.0`.
+The binary is `elench`. To build it from source and test a saved order,
+run the example from the repository root at tag `v0.3.0`.
 
 ```sh
 cargo build --release --locked -p elench-cli
@@ -86,7 +87,7 @@ process still uses the shared objects on disk.
 
 ## Python callbacks
 
-Use the Python development package for callbacks. For capture and
+Use `elench-py==0.3.0` for callbacks. For capture and
 current checks, register the current definitions on the source engine.
 For an old rebuild, register the approved historical definitions on a
 separate engine. Check the expected ID before you allow callbacks to run.

@@ -69,6 +69,10 @@ class Handbook(unittest.TestCase):
         self.assertEqual(home.titles, 1)
         self.assertEqual(len(home.ids), len(set(home.ids)))
         self.assertIn("./docs/offline-replay.html", home.links)
+        landing = (root / "index.html").read_text()
+        self.assertIn("releases/tag/v" + VERSION, landing)
+        self.assertIn("elench-py/" + VERSION + "/", landing)
+        self.assertNotIn("DEVELOPMENT PREVIEW", landing)
         for link in home.links:
             url = urlsplit(link)
             if url.scheme:
@@ -123,7 +127,7 @@ class Handbook(unittest.TestCase):
     def test_version_and_configuration(self):
         self.assertEqual(importlib.metadata.version("elench-py"), VERSION)
         manifest = tomllib.loads((RUST / "Cargo.toml").read_text())
-        self.assertEqual(manifest["dependencies"]["elench-runtime"], "=" + VERSION)
+        self.assertEqual(manifest["dependencies"]["elench-runtime"]["version"], "=" + VERSION)
         preset = json.loads((ROOT / "plugin/mcp_config.local.json").read_text())
         for path in [README, DOCS / "getting-started.md"]:
             text = path.read_text()
@@ -137,12 +141,15 @@ class Handbook(unittest.TestCase):
                 compile(block, str(path), "exec")
 
     def test_performance_table(self):
-        data = json.loads((ROOT / "benchmarks/analysis/adjacency.json").read_text())
+        data = json.loads((ROOT / "benchmarks/results/rc1-cost.json").read_text())["sizes"]
         for path in [README, DOCS / "performance.md"]:
-            for metric in ("cold_manifest_ms", "cold_one_ms", "one_ms", "cold_peak_mib"):
-                unit = "MiB" if metric.endswith("mib") else "ms"
+            for arm, metric, unit, scale in [
+                ("C", "cold_one", "ms", 1), ("C", "cold_peak", "MiB", 1),
+                ("D", "cold_capture", "ms", 1), ("D", "replay", "ms", 1),
+                ("D", "rebuild", "ms", 1), ("D", "full", "s", 1000),
+            ]:
                 row = " | ".join(
-                    f"{data['runs']['mutate'][n]['main'][metric][0]:.2f} {unit}"
+                    f"{data[n]['arms'][arm][metric][0] / scale:.2f} {unit}"
                     for n in ("10000", "100000", "1000000")
                 )
                 self.assertIn(row, path.read_text())
@@ -164,6 +171,12 @@ class PublishedExamples(unittest.TestCase):
         self.assertEqual(len(blocks), 2)
         for code in blocks:
             self.python(code)
+
+    def test_strict_calculation(self):
+        output = self.python(snippets(DOCS / "reproducible.md", "python")[0])
+        identity, value = output.splitlines()
+        self.assertRegex(identity, r"^[a-f0-9]{64}$")
+        self.assertEqual(value, "200")
 
     def test_shipping_session(self):
         reopen, ingest, patch, refresh = snippets(DOCS / "local.md", "python")
@@ -223,8 +236,10 @@ class PublishedExamples(unittest.TestCase):
             )
 
         self.assertEqual(cargo(RUST, "elench-orders-example"), "Subtotal 200 -> 220")
-        for filename in ("Cargo.toml", "Cargo.lock"):
-            shutil.copy(RUST / filename, self.cwd)
+        shutil.copy(RUST / "Cargo.lock", self.cwd)
+        runtime = json.dumps(str(ROOT / "crates/runtime"))
+        manifest = (RUST / "Cargo.toml").read_text().replace('"../../crates/runtime"', runtime)
+        (self.cwd / "Cargo.toml").write_text(manifest)
         # Each snippet needs its own binary even when Cargo reuses the target directory.
         programs = self.cwd / "src/bin"
         programs.mkdir(parents=True)

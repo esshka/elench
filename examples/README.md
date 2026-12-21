@@ -1,12 +1,12 @@
 # Local examples
 
-All examples use released Elench 0.2.0 packages. Run the commands from
+Use the 0.3.0 checkout for Rust and the 0.3.0 packages for Python and MCP. Run the commands from
 the repository root. Each example creates a temporary store, checks
 the results and removes its files on exit.
 
 ```bash
-python -m pip install elench-py==0.2.0
-cargo install --locked elench-mcp --version 0.2.0
+python -m pip install elench-py==0.3.0
+cargo install --locked elench-mcp --version 0.3.0
 ```
 
 | Command | What to check |

@@ -40,6 +40,8 @@ pub enum GraphError {
     },
     #[error("node {node} depends on {dependency}, which is dirty or superseded")]
     StaleDependency { node: NodeId, dependency: NodeId },
+    #[error("node {node} cannot cite {cited}, which is not in its manifest")]
+    NotInManifest { node: NodeId, cited: NodeId },
     #[error("trust {0} is not in [0, 1]")]
     InvalidTrust(f64),
     #[error("rule mean {0} is not in [0, 1]")]
@@ -164,7 +166,37 @@ impl EvidenceGraph {
         Ok(self.mark_dirty(stale))
     }
 
-    /// Replaces all `DependsOn` edges of a derived memory. It does not clear the dirty flag.
+    /// Tells which dependencies the text of a derived memory uses. A context must take
+    /// only these with the node. The full manifest still makes the node dirty.
+    ///
+    /// The new citations replace the old ones. If they are the full manifest, the graph
+    /// adds no edge.
+    pub fn cite(&mut self, id: NodeId, cited: &[NodeId]) -> Result<(), GraphError> {
+        let ix = self.ix(id)?;
+        if !self.is_derived(ix) {
+            return Err(GraphError::NotDerived(id));
+        }
+        let cited = self.resolve_manifest(cited)?;
+        let manifest: BTreeSet<NodeIndex> = self.dependencies(ix).collect();
+        if let Some((&cited, _)) = cited.iter().find(|(_, dep)| !manifest.contains(dep)) {
+            return Err(GraphError::NotInManifest { node: id, cited });
+        }
+
+        self.touch(ix);
+        self.graph.remove_manifest(ix);
+        for &dep in &manifest {
+            self.graph.add_edge(ix, dep, EdgeKind::DependsOn);
+        }
+        if cited.len() < manifest.len() {
+            for &dep in cited.values() {
+                self.graph.add_edge(ix, dep, EdgeKind::Cites);
+            }
+        }
+        Ok(())
+    }
+
+    /// Replaces all `DependsOn` edges of a derived memory and removes its citations. It
+    /// does not clear the dirty flag.
     /// Returns the ids that became dirty because a new dependency is stale, sorted.
     pub fn replace_manifest(
         &mut self,
@@ -223,6 +255,12 @@ impl EvidenceGraph {
         if kind == EdgeKind::DependsOn && !self.is_derived(a) {
             return Err(GraphError::NotDerived(from));
         }
+        if kind == EdgeKind::Cites && !self.connects(a, b, EdgeKind::DependsOn) {
+            return Err(GraphError::NotInManifest {
+                node: from,
+                cited: to,
+            });
+        }
         // `a -> b` closes a cycle only if `b` already has a path to `a`.
         let acyclic = matches!(kind, EdgeKind::DependsOn | EdgeKind::Supersedes);
         if acyclic && self.reaching(a, kind).contains(&b) {
@@ -277,6 +315,24 @@ impl EvidenceGraph {
         let mut deps: Vec<NodeId> = self.dependencies(ix).map(|dep| self.id_of(dep)).collect();
         deps.sort_unstable();
         Ok(deps)
+    }
+
+    /// The dependencies that the text of the node uses, sorted. It is the full manifest
+    /// if the node has no `Cites` edge.
+    pub fn citations(&self, id: NodeId) -> Result<Vec<NodeId>, GraphError> {
+        let ix = self.ix(id)?;
+        let mut cited: Vec<NodeId> = self
+            .graph
+            .outgoing(ix)
+            .iter()
+            .filter(|(_, kind)| *kind == EdgeKind::Cites)
+            .map(|&(to, _)| self.id_of(to))
+            .collect();
+        if cited.is_empty() {
+            return self.manifest(id);
+        }
+        cited.sort_unstable();
+        Ok(cited)
     }
 
     /// The ids of the derived memories that depend on the node, directly or not.

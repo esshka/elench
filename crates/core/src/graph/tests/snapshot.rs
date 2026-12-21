@@ -177,3 +177,19 @@ fn restore_rejects_a_rule_mean_that_is_not_in_the_unit_interval() {
         ));
     }
 }
+
+#[test]
+fn restore_and_a_change_set_keep_the_citations() {
+    let mut graph = EvidenceGraph::new();
+    let a = fact(&mut graph, "a");
+    let b = fact(&mut graph, "b");
+    let d = derived(&mut graph, "d", &[a, b]);
+    let base = graph.track_changes();
+    graph.cite(d, &[b]).unwrap();
+
+    let restored = EvidenceGraph::restore(&graph.snapshot()).unwrap();
+    assert_eq!(restored.citations(d), Ok(vec![b]));
+    let changes = graph.changes_since(&base).unwrap();
+    assert_eq!(changes.nodes.len(), 1);
+    assert!(changes.edges.contains(&(d, b, EdgeKind::Cites)));
+}

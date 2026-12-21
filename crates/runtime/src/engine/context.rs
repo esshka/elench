@@ -242,7 +242,7 @@ impl Policy {
             pending.push(scored.id);
         }
         while let Some(id) = pending.pop() {
-            for dependency in graph.manifest(id)? {
+            for dependency in graph.citations(id)? {
                 if let Entry::Vacant(entry) = weights.entry(dependency) {
                     entry.insert(0.0);
                     if let Some(r) = log.as_deref_mut() {
@@ -325,7 +325,8 @@ impl Policy {
 }
 
 /// The lowest trust of the node and of all facts that it depends on, through all levels.
-/// A conclusion from a doubtful source must not have more trust than the source.
+/// A conclusion from a doubtful source must not have more trust than the source. This
+/// includes a source that the conclusion read and did not cite.
 fn trust_of(graph: &EvidenceGraph, id: NodeId) -> Result<f64, GraphError> {
     let mut trust = 1.0_f64;
     let mut seen = BTreeSet::from([id]);

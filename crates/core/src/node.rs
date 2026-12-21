@@ -33,6 +33,10 @@ pub enum EdgeKind {
     Contradicts,
     DependsOn,
     Supersedes,
+    /// A dependency that the text uses. A derived memory has these edges only if it uses
+    /// a part of its manifest: with none of them, it uses the full manifest.
+    /// The stored value is the position in this list, so a new kind goes to the end.
+    Cites,
 }
 
 impl Node {

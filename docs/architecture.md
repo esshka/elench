@@ -53,7 +53,18 @@ option for System 1. See [Model mode](model-mode.md).
 
 ## Evidence graph
 
-The four edge types are `Supports`, `Contradicts`, `DependsOn` and `Supersedes`.
+The five edge types are `Supports`, `Contradicts`, `DependsOn`, `Supersedes`
+and `Cites`.
+
+`DependsOn` and `Cites` answer two different questions about a conclusion:
+
+- `DependsOn`: what did the conclusion read? A change of one of these nodes
+  makes the conclusion dirty.
+- `Cites`: what does the text of the conclusion use? A context must take only
+  these nodes with the conclusion.
+
+A conclusion has `Cites` edges only if it uses a part of its manifest. With no
+`Cites` edge, it uses the full manifest.
 
 Ingest of a new fact (`ingest_fact`):
 
@@ -92,6 +103,7 @@ Rules that the graph enforces:
 
 - A derived memory must have a manifest that is not empty.
 - `DependsOn` starts at a derived memory and never makes a cycle.
+- `Cites` goes only to a node in the manifest.
 - `Supersedes` never makes a cycle. A fact that becomes true again is a new
   node with a new timestamp, and it supersedes the fact between.
 - `Supports` and `Contradicts` can make cycles.
@@ -100,7 +112,7 @@ Rules that the graph enforces:
 - A derived memory and all its dependents are marked dirty when it gets a
   `DependsOn` edge to a superseded or dirty node.
 - `replace_manifest` replaces all `DependsOn` edges of a derived memory in
-  one step.
+  one step and removes its `Cites` edges.
 - `clear_dirty` refuses a node that has a dirty or superseded dependency.
 
 Lazy recompute (`recompute`):
@@ -112,6 +124,7 @@ Lazy recompute (`recompute`):
    of its dependencies. It cites the dependencies that the new text uses. The
    new manifest has all the dependencies that System 2 read, not only the cited
    ones: a citation can be missing, and a lost dependency hides a later change.
+   The citations become `Cites` edges.
 4. Jev compares the old and the new text. At the cutoff threshold or above
    (0.85, not calibrated), the node keeps its id and gets the new manifest.
 5. Below the threshold, the new text is a new node that supersedes the old
@@ -166,7 +179,8 @@ one boolean variable: true means "in the context".
 | --- | --- |
 | `Contradicts(a, b)` | `!a \| !b` |
 | `Supersedes(new, old)` | `!old` |
-| `DependsOn(derived, fact)` | `!derived \| fact` |
+| `DependsOn(derived, fact)`, if `derived` has no `Cites` edge | `!derived \| fact` |
+| `Cites(derived, fact)` | `!derived \| fact` |
 
 Each candidate with a weight above 0 also gets a soft clause. The weight of a
 fact or a derived memory comes from relevance, trust and recency. The weight
@@ -180,7 +194,7 @@ More hard rules:
 - A dirty derived memory is never selected.
 - A retired rule is never selected.
 - A node that is not a candidate is never selected. Thus a derived memory is
-  selected only if all its dependencies are candidates.
+  selected only if the dependencies that it cites are candidates.
 
 The SAT solver is CaDiCaL, through `rustsat`. The search is core-guided MaxSAT
 with the MaxRes rule. Without a token budget, the result has the maximum total

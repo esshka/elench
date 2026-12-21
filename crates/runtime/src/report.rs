@@ -28,6 +28,7 @@ fn edge_name(kind: EdgeKind) -> &'static str {
         EdgeKind::Contradicts => "contradicts",
         EdgeKind::DependsOn => "depends_on",
         EdgeKind::Supersedes => "supersedes",
+        EdgeKind::Cites => "cites",
     }
 }
 

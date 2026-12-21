@@ -86,13 +86,14 @@ impl DecisionTrace {
             BudgetRemoved, Dirty, MissingDependency, NotSelectedBySolver, Retired, Selected,
             Superseded, Unused,
         };
+        let needs = super::Needs::new(&edges);
         let mut reasons = BTreeMap::new();
         for &(a, b, kind) in &edges {
             match kind {
                 EdgeKind::Supersedes => {
                     reasons.insert(b, Superseded);
                 }
-                EdgeKind::DependsOn if !weights.contains_key(&b) => {
+                _ if needs.has(a, kind) && !weights.contains_key(&b) => {
                     reasons.entry(a).or_insert(MissingDependency);
                 }
                 _ => (),
@@ -227,6 +228,7 @@ impl DecisionTrace {
         {
             return Ok(false);
         }
+        let needs = super::Needs::new(&edges);
         let mut deps = vec![];
         for &(a, b, kind) in &edges {
             match kind {
@@ -234,7 +236,7 @@ impl DecisionTrace {
                 EdgeKind::Contradicts if active.contains(&a) && active.contains(&b) => {
                     return Ok(false);
                 }
-                EdgeKind::DependsOn if candidates.contains_key(&a) => {
+                _ if needs.has(a, kind) && candidates.contains_key(&a) => {
                     if active.contains(&a) && !active.contains(&b) {
                         return Ok(false);
                     }

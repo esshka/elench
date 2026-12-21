@@ -562,3 +562,30 @@ fn a_very_large_cost_does_not_overflow() {
     let lock = with_budget(&graph, 10, &candidates).unwrap();
     assert!(lock.active_nodes.is_empty());
 }
+
+#[test]
+fn a_source_with_no_citation_is_not_necessary_in_the_context() {
+    let mut graph = EvidenceGraph::new();
+    let used = fact(&mut graph, "used");
+    let read = fact(&mut graph, "read");
+    let plan = derived(&mut graph, "plan", &[used, read]);
+    let candidates = [(plan, 1.0, 5), (used, 0.0, 5), (read, 0.0, 100)];
+
+    let full = with_budget(&graph, 10, &candidates).unwrap();
+    assert!(full.active_nodes.is_empty());
+
+    graph.cite(plan, &[used]).unwrap();
+    let cited = with_budget(&graph, 10, &candidates).unwrap();
+    assert_eq!(cited.active_nodes, set(&[plan, used]));
+    // The source does not have to be a candidate.
+    assert_eq!(
+        active(&graph, &[(plan, 1.0), (used, 0.0)]),
+        set(&[plan, used])
+    );
+    // The cited source does.
+    assert!(active(&graph, &[(plan, 1.0), (read, 0.0)]).is_empty());
+
+    let weights = BTreeMap::from([(plan, 1.0), (read, 0.0)]);
+    let trace = solve_traced(&graph, GENERATION, &weights, None).unwrap();
+    assert!(trace.consistent(&graph).unwrap());
+}

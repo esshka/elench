@@ -41,7 +41,7 @@ pub enum SolveError {
     Backend(String),
 }
 
-/// A `DependsOn` edge that starts at a candidate: `(derived, dependency)`.
+/// A source that the context must take with a candidate: `(derived, dependency)`.
 type Dependency = (NodeId, NodeId);
 
 struct Candidate {
@@ -53,7 +53,7 @@ struct Candidate {
 /// Selects the candidates (the keys of `weights`) for one context.
 ///
 /// A weight is clamped to `[0, 1]`. A node that is not a candidate is never selected, so
-/// a derived memory is selected only if all its dependencies are candidates too.
+/// a derived memory is selected only if the dependencies that it cites are candidates too.
 ///
 /// Without a budget, the result has the maximum total weight. With a budget, the result
 /// obeys the limit, but its weight is not always the maximum (see `budget.rs`).
@@ -83,6 +83,25 @@ fn incident(
     Ok(edges)
 }
 
+/// The edges of `edges` that bind a selection. A node with `Cites` edges needs only the
+/// dependencies that it cites. Each other node needs its full manifest.
+struct Needs(BTreeSet<NodeId>);
+
+impl Needs {
+    fn new(edges: &BTreeSet<(NodeId, NodeId, EdgeKind)>) -> Self {
+        let citing = edges.iter().filter(|(_, _, kind)| *kind == EdgeKind::Cites);
+        Self(citing.map(|&(from, _, _)| from).collect())
+    }
+
+    fn has(&self, from: NodeId, kind: EdgeKind) -> bool {
+        match kind {
+            EdgeKind::Cites => true,
+            EdgeKind::DependsOn => !self.0.contains(&from),
+            _ => false,
+        }
+    }
+}
+
 fn solve_inner(
     graph: &EvidenceGraph,
     generation: u64,
@@ -105,6 +124,7 @@ fn solve_inner(
     }
     let lits: BTreeMap<NodeId, Lit> = candidates.keys().copied().zip(0..).map(lit).collect();
     let edges = incident(graph, &candidates)?;
+    let needs = Needs::new(&edges);
     let mut solver = CaDiCaL::default();
     // A candidate that is in no clause must have a value in the solution too.
     backend(solver.reserve(Var::new(count - 1)))?;
@@ -117,10 +137,12 @@ fn solve_inner(
         match (kind, lits.get(&from), lits.get(&to)) {
             (EdgeKind::Contradicts, Some(&a), Some(&b)) => backend(solver.add_binary(!a, !b))?,
             (EdgeKind::Supersedes, _, Some(&old)) => backend(solver.add_unit(!old))?,
-            (EdgeKind::DependsOn, Some(&derived), Some(&dep)) => {
+            (_, Some(&derived), Some(&dep)) if needs.has(from, kind) => {
                 backend(solver.add_binary(!derived, dep))?;
             }
-            (EdgeKind::DependsOn, Some(&derived), None) => backend(solver.add_unit(!derived))?,
+            (_, Some(&derived), None) if needs.has(from, kind) => {
+                backend(solver.add_unit(!derived))?;
+            }
             _ => {}
         }
     }
@@ -141,7 +163,7 @@ fn solve_inner(
     }
     let depends_on: Vec<Dependency> = edges
         .iter()
-        .filter(|(from, _, kind)| *kind == EdgeKind::DependsOn && lits.contains_key(from))
+        .filter(|&&(from, _, kind)| needs.has(from, kind) && lits.contains_key(&from))
         .map(|&(from, to, _)| (from, to))
         .collect();
     if let Some(t) = trace.as_deref_mut() {

@@ -117,8 +117,8 @@ pub struct Dependency {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RecomputedDerived {
     pub text: String,
-    /// The dependencies that the new text uses, from the given ones only. They do not
-    /// make the manifest smaller: the node keeps all the dependencies that it was given.
+    /// The dependencies that the new text uses, from the given ones only. The
+    /// node keeps all the dependencies that it was given, and a context takes these.
     pub cited_ids: Vec<NodeId>,
 }
 

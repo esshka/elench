@@ -367,6 +367,8 @@ async fn a_kept_node_keeps_the_dependencies_that_the_rebuild_does_not_cite() {
         engine.graph().manifest(plan),
         Ok(sorted(vec![berlin, budget]))
     );
+    assert_eq!(engine.graph().citations(plan), Ok(vec![berlin]));
+    assert_graph_is_the_head(&engine);
     // A later change of the fact with no citation makes the plan dirty.
     let change = engine.ingest_fact(BUDGET_NEW, "user", 6, 1.0, 6).await;
     assert_eq!(change.unwrap().dirtied, vec![plan]);
@@ -382,6 +384,15 @@ async fn a_replacement_keeps_the_dependencies_that_the_rebuild_does_not_cite() {
         engine.graph().manifest(new),
         Ok(sorted(vec![berlin, budget]))
     );
+    assert_eq!(engine.graph().citations(new), Ok(vec![berlin]));
+
+    // The context has the plan and its cited source, not the budget.
+    let lock = engine
+        .build_context_lock("train", "train", None, 5)
+        .await
+        .unwrap();
+    assert_eq!(lock.active_nodes, [new, berlin].into());
+
     let change = engine.ingest_fact(BUDGET_NEW, "user", 6, 1.0, 6).await;
     assert!(change.unwrap().dirtied.contains(&new));
 }

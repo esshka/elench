@@ -10,9 +10,13 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ### Added
 - **core**: Call `EvidenceGraph::dependents` to get all derived memories that depend on a node, directly or not.
+- **BREAKING** **FORMAT** **core**: A conclusion can cite a part of its manifest with the new edge kind `EdgeKind::Cites`. Call `cite` to set the citations and `citations` to read them. Add an arm for `EdgeKind::Cites` to each full `match` on `EdgeKind`, and for `GraphError::NotInManifest` to each full `match` on `GraphError`. Existing stores, caches and locks stay valid. Version 0.3.0 cannot read a generation, a selection trace or a recompute receipt with such an edge: keep these files away from it.
+
+### Changed
+- **solver**: A context takes only the sources that a conclusion cites. A conclusion with no `Cites` edge still takes its full manifest.
 
 ### Fixed
-- **runtime**: A rebuilt conclusion keeps all the dependencies that System 2 read, not only the ones that it cited. A later change of a source with no citation now makes the conclusion dirty. More rebuilds can occur. A context that selects the conclusion also takes these sources. If a saved recompute receipt has a smaller manifest, replay it with 0.3.0.
+- **runtime**: A rebuilt conclusion keeps all the dependencies that System 2 read, not only the ones that it cited. A later change of a source with no citation now makes the conclusion dirty. More rebuilds can occur. The citations become `Cites` edges, so these sources do not fill the context. If a saved recompute receipt has a smaller manifest, replay it with 0.3.0.
 
 ## [0.3.0] - 2026-12-21
 

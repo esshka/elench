@@ -10,6 +10,11 @@ use super::{EdgeKind, Node, NodeId, NodeIndex, NodeKind};
 pub(super) const PAGE_SIZE: usize = u64::BITS as usize;
 type Link = (NodeIndex, EdgeKind);
 
+/// The manifest and the citations go away together.
+fn is_source(kind: EdgeKind) -> bool {
+    matches!(kind, EdgeKind::DependsOn | EdgeKind::Cites)
+}
+
 // The two directions share four slots. Keep outgoing edges first.
 // Large adjacency lists grow independently and stay shared on a page copy.
 #[derive(Clone, Debug)]
@@ -76,13 +81,13 @@ impl Links {
                 if let Some(user) = user {
                     if let Some(i) = edges[split..]
                         .iter()
-                        .position(|&e| e == (user, EdgeKind::DependsOn))
+                        .position(|&(from, kind)| from == user && is_source(kind))
                     {
                         edges.remove(split + i);
                     }
                 } else {
                     for i in (0..split).rev() {
-                        if edges[i].1 == EdgeKind::DependsOn {
+                        if is_source(edges[i].1) {
                             edges.remove(i);
                             *outgoing -= 1;
                         }
@@ -92,9 +97,11 @@ impl Links {
             Self::Large(lists) => {
                 let lists = Arc::make_mut(lists);
                 if let Some(user) = user {
-                    lists.incoming.retain(|&e| e != (user, EdgeKind::DependsOn));
+                    lists
+                        .incoming
+                        .retain(|&(from, kind)| from != user || !is_source(kind));
                 } else {
-                    lists.outgoing.retain(|e| e.1 != EdgeKind::DependsOn);
+                    lists.outgoing.retain(|e| !is_source(e.1));
                 }
             }
         }
@@ -231,7 +238,7 @@ impl Pages {
         let deps: Vec<_> = self
             .outgoing(from)
             .iter()
-            .filter_map(|&(to, kind)| (kind == EdgeKind::DependsOn).then_some(to))
+            .filter_map(|&(to, kind)| is_source(kind).then_some(to))
             .collect();
         self.vertex_mut(from).links.remove_dependency(None);
         for to in deps {

@@ -89,8 +89,9 @@ async fn plan(
         }
         // The model read each dependency, and its citations can be incomplete. Thus the
         // manifest keeps all of them: a dependency that is lost here never makes the
-        // node dirty again.
+        // node dirty again. The citations only make the context smaller.
         let read: Vec<NodeId> = updated.into_iter().collect();
+        let cited: Vec<NodeId> = cited.into_iter().collect();
 
         let same_meaning = rebuilt.text == old_text
             || system1
@@ -99,11 +100,15 @@ async fn plan(
                 >= threshold;
         if same_meaning {
             next.replace_manifest(id, &read)?;
+            next.cite(id, &cited)?;
             next.clear_dirty(id)?;
             report.kept.push(id);
         } else {
             let new = match next.insert_derived(rebuilt.text, now, &read) {
-                Ok(new) => new,
+                Ok(new) => {
+                    next.cite(new, &cited)?;
+                    new
+                }
                 // The id of a derived memory is its text and its time, so a node
                 // with the new text can be in the graph already.
                 Err(GraphError::DuplicateNode(existing)) => {
@@ -115,8 +120,11 @@ async fn plan(
                     // A second dirty node got the same new text in this pass. The
                     // one replacement depends on the dependencies of the two.
                     let mut manifest = next.manifest(existing)?;
-                    manifest.extend(reads_without(&next, existing, read)?);
+                    manifest.extend(without(&next, existing, read, EvidenceGraph::manifest)?);
+                    let mut citations = next.citations(existing)?;
+                    citations.extend(without(&next, existing, cited, EvidenceGraph::citations)?);
                     next.replace_manifest(existing, &manifest)?;
+                    next.cite(existing, &citations)?;
                     existing
                 }
                 Err(error) => return Err(error.into()),
@@ -129,23 +137,24 @@ async fn plan(
     Ok((next, report))
 }
 
-/// The nodes in `read`, but a node that depends on `target` gives its own dependencies
-/// in its place. Thus `target` can depend on the result, and no fact is lost.
-fn reads_without(
+/// The nodes in `sources`, but a node that depends on `target` gives its own sources in
+/// its place. Thus `target` can depend on the result, and no fact is lost.
+fn without(
     graph: &EvidenceGraph,
     target: NodeId,
-    read: Vec<NodeId>,
+    sources: Vec<NodeId>,
+    sources_of: fn(&EvidenceGraph, NodeId) -> Result<Vec<NodeId>, GraphError>,
 ) -> Result<BTreeSet<NodeId>, GraphError> {
     let above = graph.dependents(target)?;
     let mut result = BTreeSet::new();
     let mut seen = BTreeSet::from([target]);
-    let mut open = read;
+    let mut open = sources;
     while let Some(id) = open.pop() {
         if !seen.insert(id) {
             continue;
         }
         if above.contains(&id) {
-            open.extend(graph.manifest(id)?);
+            open.extend(sources_of(graph, id)?);
         } else {
             result.insert(id);
         }

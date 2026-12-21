@@ -283,3 +283,67 @@ fn replace_manifest_keeps_the_other_edges_of_the_graph() {
     assert!(graph.has_edge(first, second, EdgeKind::Contradicts));
     assert_eq!(graph.edges().len(), 6);
 }
+
+#[test]
+fn citations_are_the_manifest_until_the_node_cites_a_part_of_it() {
+    let mut graph = EvidenceGraph::new();
+    let facts: Vec<NodeId> = (0..6).map(|i| fact(&mut graph, &i.to_string())).collect();
+    // The list of the large node does not fit into its page.
+    for count in [2, 6] {
+        let all = sorted(facts[..count].to_vec());
+        let d = derived(&mut graph, &format!("d{count}"), &all);
+        let before = graph.snapshot();
+        assert_eq!(graph.citations(d), Ok(all.clone()));
+
+        graph.cite(d, &[all[1]]).unwrap();
+        assert_eq!(graph.citations(d), Ok(vec![all[1]]));
+        assert_eq!(graph.manifest(d), Ok(all.clone()));
+        assert!(graph.has_edge(d, all[1], EdgeKind::Cites));
+
+        graph.cite(d, &[all[0]]).unwrap();
+        assert_eq!(graph.citations(d), Ok(vec![all[0]]));
+        assert!(
+            !graph
+                .edges_of(all[1])
+                .unwrap()
+                .iter()
+                .any(|e| e.2 == EdgeKind::Cites)
+        );
+
+        // A graph with no partial citation has the same bytes as before.
+        graph.cite(d, &all).unwrap();
+        assert_eq!(graph.snapshot(), before);
+
+        graph.cite(d, &[all[0]]).unwrap();
+        graph.replace_manifest(d, &all).unwrap();
+        assert_eq!(graph.snapshot(), before);
+    }
+}
+
+#[test]
+fn a_citation_must_be_in_the_manifest() {
+    let mut graph = EvidenceGraph::new();
+    let a = fact(&mut graph, "a");
+    let b = fact(&mut graph, "b");
+    let d = derived(&mut graph, "d", &[a]);
+    let before = graph.snapshot();
+
+    let error = GraphError::NotInManifest { node: d, cited: b };
+    assert_eq!(graph.cite(d, &[a, b]), Err(error));
+    assert_eq!(graph.add_edge(d, b, EdgeKind::Cites), Err(error));
+    assert_eq!(graph.cite(d, &[]), Err(GraphError::EmptyManifest));
+    assert_eq!(graph.cite(a, &[b]), Err(GraphError::NotDerived(a)));
+    assert_eq!(graph.snapshot(), before);
+}
+
+#[test]
+fn a_dependency_with_no_citation_makes_the_node_dirty() {
+    let mut graph = EvidenceGraph::new();
+    let a = fact(&mut graph, "a");
+    let b = fact(&mut graph, "b");
+    let d = derived(&mut graph, "d", &[a, b]);
+    graph.cite(d, &[a]).unwrap();
+    let new = fact(&mut graph, "new b");
+
+    assert_eq!(supersede(&mut graph, new, b), vec![d]);
+}

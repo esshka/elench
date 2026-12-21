@@ -6,6 +6,8 @@ use crate::quantize;
 struct Instance {
     graph: EvidenceGraph,
     edges: BTreeSet<(NodeId, NodeId, EdgeKind)>,
+    /// `(derived, dependency)`: the sources that a context must take.
+    needs: BTreeSet<(NodeId, NodeId)>,
     dirty: BTreeSet<NodeId>,
     weights: BTreeMap<NodeId, f64>,
     costs: BTreeMap<NodeId, usize>,
@@ -24,11 +26,12 @@ fn instance(seed: u64) -> Instance {
     for i in 0..3 + random.below(3) {
         let first = random.pick(&nodes);
         let second = random.pick(&nodes);
-        nodes.push(derived(
-            &mut graph,
-            &format!("derived {i}"),
-            &[first, second],
-        ));
+        let id = derived(&mut graph, &format!("derived {i}"), &[first, second]);
+        // In one instance of two, a derived memory cites one of its two sources.
+        if seed % 2 == 0 {
+            graph.cite(id, &[first]).unwrap();
+        }
+        nodes.push(id);
     }
 
     link(&mut graph, facts[0], facts[1], EdgeKind::Contradicts);
@@ -61,7 +64,18 @@ fn instance(seed: u64) -> Instance {
         weights.insert(id, random.pick(&[0.0, 0.0, 0.25, 0.5, 0.5, 0.5, 0.75, 1.0]));
         costs.insert(id, random.below(10));
     }
+    let needs = nodes
+        .iter()
+        .flat_map(|&id| {
+            graph
+                .citations(id)
+                .unwrap()
+                .into_iter()
+                .map(move |to| (id, to))
+        })
+        .collect();
     Instance {
+        needs,
         edges: graph.edges(),
         dirty: graph.dirty().into_iter().collect(),
         graph,
@@ -84,12 +98,15 @@ fn cost(instance: &Instance, selection: &BTreeSet<NodeId>) -> usize {
 fn obeys_hard_rules(instance: &Instance, selection: &BTreeSet<NodeId>) -> bool {
     let no_dirty_node = selection.is_disjoint(&instance.dirty);
     let edges_hold = instance.edges.iter().all(|(from, to, kind)| match kind {
-        EdgeKind::Supports => true,
+        EdgeKind::Supports | EdgeKind::DependsOn | EdgeKind::Cites => true,
         EdgeKind::Contradicts => !(selection.contains(from) && selection.contains(to)),
         EdgeKind::Supersedes => !selection.contains(to),
-        EdgeKind::DependsOn => !selection.contains(from) || selection.contains(to),
     });
-    no_dirty_node && edges_hold
+    let sources_hold = instance
+        .needs
+        .iter()
+        .all(|(from, to)| !selection.contains(from) || selection.contains(to));
+    no_dirty_node && edges_hold && sources_hold
 }
 
 /// The highest weight of a selection that obeys the hard rules and the token limit.
@@ -136,9 +153,10 @@ fn a_selected_node_of_weight_zero_has_a_selected_dependent() {
         let lock = solve(&instance.graph, GENERATION, &instance.weights, None).unwrap();
 
         for id in &lock.active_nodes {
-            let used = instance.edges.iter().any(|(from, to, kind)| {
-                *kind == EdgeKind::DependsOn && to == id && lock.active_nodes.contains(from)
-            });
+            let used = instance
+                .needs
+                .iter()
+                .any(|(from, to)| to == id && lock.active_nodes.contains(from));
             assert!(instance.weights[id] > 0.0 || used, "seed {seed}");
         }
     }
@@ -179,8 +197,8 @@ fn reference_fit(i: &Instance, roots: &BTreeSet<NodeId>, limit: usize) -> BTreeS
         let mut selected = roots.clone();
         loop {
             let old = selected.len();
-            for &(from, to, kind) in &i.edges {
-                if kind == EdgeKind::DependsOn && selected.contains(&from) {
+            for &(from, to) in &i.needs {
+                if selected.contains(&from) {
                     selected.insert(to);
                 }
             }
@@ -195,11 +213,7 @@ fn reference_fit(i: &Instance, roots: &BTreeSet<NodeId>, limit: usize) -> BTreeS
         let mut leaves: Vec<_> = keep
             .iter()
             .copied()
-            .filter(|id| {
-                !i.edges
-                    .iter()
-                    .any(|(a, b, k)| *k == EdgeKind::DependsOn && b == id && keep.contains(a))
-            })
+            .filter(|id| !i.needs.iter().any(|(a, b)| b == id && keep.contains(a)))
             .collect();
         leaves.sort_by(|a, b| {
             let (x, y) = (i.costs[a], i.costs[b]);

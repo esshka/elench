@@ -1,5 +1,12 @@
 # Limits and troubleshooting
 
+## Development captures
+
+Full traces and [execution receipts](offline-replay.md) can expose
+private inputs. A matching replay confirms the recorded decision.
+It cannot prove that the original evidence was complete. If a receipt
+is missing, check the external outcome before repeating an action.
+
 ## Local mode
 
 | Symptom | Action |

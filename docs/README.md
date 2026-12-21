@@ -36,7 +36,13 @@ two results. A fee change updates only the bill.
 - [Document updates](examples/document-updates.md) replaces a CSV snapshot.
 - [Agent memory](examples/agent-memory.md) restarts the MCP server and refreshes a travel plan.
 
-## Roadmap
+## Development preview
 
-The [v0.3.0 implementation plan](plans/v0.3.0.md) describes the proposed
-derivation records, portable `context.lock` format and reproducibility tests.
+The published quick start uses version 0.2.0. Build from `main` for
+the following capabilities.
+
+- [Reproducible calculations](reproducible.md) bind a value to its definition and direct inputs.
+- [Portable context.lock](context-lock.md) transfers a saved selection and its evidence.
+- [Offline replay](offline-replay.md) restores a recorded model or tool response.
+
+The [v0.3.0 plan](plans/v0.3.0.md) lists the experiments and remaining release work.

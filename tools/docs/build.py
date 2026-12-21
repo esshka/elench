@@ -46,6 +46,11 @@ GROUPS = {
         "limitations": "Troubleshooting",
         "development": "Development",
     },
+    "Development preview": {
+        "reproducible": "Reproducible calculations",
+        "context-lock": "Portable context.lock",
+        "offline-replay": "Offline replay",
+    },
     "Roadmap": {"plans/v0.3.0": "v0.3.0 plan"},
 }
 LABELS = {k: v for items in GROUPS.values() for k, v in items.items()}
@@ -172,7 +177,21 @@ def build(out):
     print(f"{len(pages)} pages, {len(index)} searchable sections in {out}")
 
 
+def build_site(out):
+    """Build the landing page and handbook in a GitHub Pages root."""
+    build(out / "docs")
+    shutil.copyfile(DOCS / "announce.html", out / "index.html")
+    for filename in ("styles.css", "flow.css", "flow.js"):
+        shutil.copyfile(DOCS / filename, out / filename)
+    (out / ".nojekyll").touch()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=ROOT / "target/docs-site")
-    build(parser.parse_args().out)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--site", action="store_true", help="Include the landing page")
+    args = parser.parse_args()
+    if args.site:
+        build_site(args.out or ROOT / "target/public-site")
+    else:
+        build(args.out or ROOT / "target/docs-site")

@@ -5,6 +5,10 @@ prompt rules. For records and calculations without model calls, use
 [local mode](local.md). A model store and a local store need separate
 paths.
 
+The Rust development build supports [offline replay](offline-replay.md)
+of recorded model, embedding and tool calls. The published package
+examples below use the 0.2.0 interface.
+
 ## Select the providers
 
 All model inference is external, through HTTP APIs, behind two traits:

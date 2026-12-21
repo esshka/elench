@@ -3,6 +3,10 @@
 Use Rust 1.90 or later, a C++ compiler and libclang for the SAT solver.
 For a published package, see [Getting started](getting-started.md).
 
+For development features on `main`, start with
+[reproducible calculations](reproducible.md) and
+[offline replay](offline-replay.md).
+
 ## Workspace
 
 ```text
@@ -13,6 +17,7 @@ elench/
     ├── solver/       # elench-solver   context.lock from Weighted MaxSAT
     ├── store/        # elench-store    generations and API cache
     ├── runtime/      # elench-runtime  async orchestration, oracle clients
+    ├── cli/          # elench-cli      portable local locks
     ├── py-bridge/    # elench-py       PyO3 binding for eval scripts
     └── mcp/          # elench-mcp      MCP server for agents
 ```
@@ -23,6 +28,7 @@ elench/
 | `elench-solver` | `rustsat`, `rustsat-cadical` |
 | `elench-store` | `redb`, `postcard` |
 | `elench-runtime` | `tokio`, `reqwest`, `governor`, `futures` |
+| `elench-cli` | `elench-runtime`, `elench-store`, `serde_json` |
 | `elench-py` | `pyo3`, built with `maturin` |
 | `elench-mcp` | `serde_json`, `tokio` |
 

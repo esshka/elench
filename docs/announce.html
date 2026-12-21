@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Elench: stop agents from acting on stale memory</title>
-<meta name="description" content="Memory and context infrastructure for production LLM agents. When a fact changes, Elench rebuilds the conclusions that came from it, and each model call gets a context with no conflict.">
-<meta property="og:title" content="Elench: stop agents from acting on stale memory">
-<meta property="og:description" content="When a fact changes, the plans made from it go stale, and RAG cannot find them. Elench rebuilds them: 100% correct against 16% for RAG in our own test, with 4.3x fewer tokens than the full history.">
+<title>Elench · Local-first memory for agents</title>
+<meta name="description" content="Elench tracks dependencies and keeps stale results out of context. Run locally with Rust, Python or MCP. No model or API key is required for local calculations.">
+<meta property="og:title" content="Elench · Local-first memory for agents">
+<meta property="og:description" content="Elench tracks dependencies and keeps stale results out of context. Run locally with Rust, Python or MCP. No model or API key is required for local calculations.">
 <meta property="og:type" content="website">
 <meta name="color-scheme" content="light dark">
 <script>
@@ -40,6 +40,11 @@
 
   /* Hero */
   .ann-hero { padding-top: clamp(36px, 4vw, 56px); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 24px 24px; }
+  .ann-hero-grid > div { min-width: 0; }
+  .install-local pre { background: var(--surface); border: 1px solid var(--line-strong); padding: 14px 16px; margin: 24px 0 10px; }
+  .install-local code { background: none; border: 0; padding: 0; font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .install-local code span { white-space: nowrap; }
+  .install-local div { display: flex; gap: 8px 17px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); }
   .ann-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
   .ann-hero h1 { font-size: clamp(2.4rem, 5vw, 4.2rem); font-weight: 700; max-width: 12ch; }
   .ann-lead { font-size: clamp(1.05rem, 1.5vw, 1.2rem); color: var(--muted); margin: 26px 0 0; max-width: 50ch; }
@@ -63,6 +68,7 @@
   .sim-switch button { font: 600 0.72rem var(--mono); letter-spacing: 0.04em; padding: 8px 12px; border: 0; background: var(--surface); color: var(--ink); cursor: pointer; }
   .sim-switch button + button { border-left: 1px solid var(--ink); }
   .sim-switch button[aria-pressed="true"][data-mode="rag"] { background: var(--crimson); color: var(--surface); }
+  #replay .sim-switch button[aria-pressed="true"],
   .sim-switch button[aria-pressed="true"][data-mode="elench"] { background: var(--cobalt); color: var(--cobalt-ink); }
   .sim-switch button[aria-pressed="false"][data-mode="elench"] { color: var(--cobalt); box-shadow: inset 0 0 0 2px var(--cobalt); }
   .sim-cue { display: block; margin-top: 6px; font: 600 0.74rem var(--mono); color: var(--cobalt); }
@@ -205,19 +211,19 @@
 
 <header class="bar">
   <div class="frame ann-top-row">
-    <a class="wordmark" href="./index.html"><span class="wm-mark" aria-hidden="true"></span>elench</a>
-    <span class="ann-chip mono">RUST ENGINE · PYTHON MODULE · MCP SERVER</span>
+    <a class="wordmark" href="./"><span class="wm-mark" aria-hidden="true"></span>elench</a>
+    <span class="ann-chip mono">v0.2.0 · RUST · PYTHON · MCP</span>
     <span class="ann-spacer"></span>
     <nav class="ann-links" aria-label="More">
+      <a href="./docs/">Docs</a>
       <a href="#local-graph">How it works</a>
+      <a href="#replay">Offline replay</a>
       <a href="#compare">Compare</a>
-      <a href="./index.html">Full report</a>
-      <a href="./index.html#demo">Debugger</a>
     </nav>
     <button class="icon-btn" type="button" aria-label="Use dark theme" data-theme-toggle>
       <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13"/><path d="M3.5 16.5L16.5 3.5V16.5Z"/></svg>
     </button>
-    <a class="repo mono" data-repo-link href="https://github.com/esshka/elench">GitHub</a>
+    <a class="repo mono" href="https://github.com/esshka/elench/tree/main">GitHub</a>
   </div>
 </header>
 
@@ -227,14 +233,18 @@
   <canvas class="hero-dag" aria-hidden="true" data-hero-dag></canvas>
   <div class="frame ann-hero-grid">
     <div>
-      <p class="ann-kicker">MEMORY AND CONTEXT INFRASTRUCTURE FOR PRODUCTION LLM AGENTS</p>
-      <h1 id="hero-h">Stop agents from acting on stale memory.</h1>
-      <p class="ann-lead">When a fact changes, Elench finds the conclusions that came from it and rebuilds them. Before each model call, it selects a context with no conflict. The solver takes <span data-fill="lock">about 1 ms</span> for 10 candidates on a graph of 900 facts. A change to the prompt rules stays only if it passes a score gate. Each context names its memory version, so the agent can keep a record of what the model saw.</p>
+      <p class="ann-kicker">ELENCH v0.2.0 · LOCAL MODE</p>
+      <h1 id="hero-h">Local-first memory for agents.</h1>
+      <p class="ann-lead">When a fact changes, Elench follows its dependencies and keeps stale results out of context. Save formulas, update records and roll back to a previous version on your own machine. Local mode needs no model or API key.</p>
+      <div class="install-local">
+        <pre><code>cargo install --locked elench-mcp <span>--version 0.2.0</span>
+elench-mcp --local --store ./local.redb</code></pre>
+        <div><a href="./docs/">Docs ↗</a><a href="https://crates.io/crates/elench-mcp/0.2.0">crates.io ↗</a><a href="https://pypi.org/project/elench-py/0.2.0/">PyPI ↗</a><a href="https://github.com/esshka/elench/releases/tag/v0.2.0">Release notes ↗</a></div>
+      </div>
       <div class="ann-cta">
         <a class="btn btn-primary" href="#local-graph">Explore the graph</a>
-        <a class="btn" href="#contact">Request a pilot</a>
-        <a class="btn" href="./index.html#demo">Open the debugger</a>
-        <a class="ann-more" href="./index.html#benchmarks">Read full benchmarks →</a>
+        <a class="btn" href="./docs/getting-started.html">Quick start</a>
+        <a class="ann-more" href="#replay">Preview offline replay →</a>
       </div>
     </div>
 
@@ -332,7 +342,57 @@
       </figcaption>
     </figure>
     <noscript><p>After recompute, the subtotal is $220 and the bill is $225. Enable JavaScript to compare changes.</p></noscript>
-    <p class="flow-foot">This example shows a local update in two steps. Use <code>elench-mcp --local</code> to save the edit and new results together, without a model or API key. In the separate model mode, Jev is an optional judge. <a href="https://github.com/esshka/elench/blob/main/docs/local-mcp.md">Read the MCP guide →</a></p>
+    <p class="flow-foot">This example shows the edit and the refresh separately. Set <code>recompute</code> to true to save both in one step. The local server retains the formulas across restarts. <a href="./docs/local-mcp.html">Read the local MCP guide →</a></p>
+  </div>
+</section>
+
+<section class="ann-band" id="replay" aria-labelledby="replay-h">
+  <div class="frame ann-hero-grid">
+    <div>
+      <p class="ann-kicker">DEVELOPMENT PREVIEW · MAIN</p>
+      <h2 id="replay-h">Replay an order without sending a second email</h2>
+      <p class="ann-sub">A customer asks why an agent quoted €205. A portable <code>context.lock</code> keeps the inputs and the exact context the model saw. A separate execution receipt keeps the model response and the result of the email tool.</p>
+      <p class="ann-sub">Use both packages to inspect the original run offline, even after the price changes. The Rust example uses local mocks.</p>
+      <div class="ann-cta">
+        <a class="btn btn-primary" href="./docs/offline-replay.html">Try offline replay</a>
+        <a class="ann-more" href="./docs/context-lock.html">Explore context.lock →</a>
+      </div>
+    </div>
+    <figure class="sim" aria-labelledby="order-h" data-sim>
+      <div class="sim-head">
+        <span class="sim-title" id="order-h">ORDER A · EXAMPLE</span>
+        <span class="sim-switch" role="group" aria-label="Order example">
+          <button type="button" data-mode="record" aria-pressed="true">RECORD</button>
+          <button type="button" data-mode="replay" aria-pressed="false">REPLAY</button>
+        </span>
+      </div>
+      <div class="sim-sec">
+        <p class="sim-label">CONTEXT.LOCK</p>
+        <ul class="sim-rows">
+          <li><span class="when">01</span><span class="txt">2 items × €100<span class="why">The order fee is €5.</span></span><span class="state state-ok mono">€205</span></li>
+        </ul>
+      </div>
+      <div data-sim-view="record">
+        <div class="sim-sec">
+          <p class="sim-label">WRITE THE EXECUTION RECEIPT</p>
+          <ul class="sim-rows">
+            <li><span class="when">02</span><span class="txt">Ask the model for a quote<span class="why">“Your order total is €205.”</span></span><span class="state mono">1 CALL</span></li>
+            <li><span class="when">03</span><span class="txt">Send the email<span class="why">Save the message ID.</span></span><span class="state mono">1 CALL</span></li>
+          </ul>
+        </div>
+        <p class="sim-alert good"><b>ONE EMAIL SENT</b>Select REPLAY to inspect the quote offline.</p>
+      </div>
+      <div data-sim-view="replay" hidden>
+        <div class="sim-sec">
+          <p class="sim-label">READ THE EXECUTION RECEIPT</p>
+          <ul class="sim-rows">
+            <li><span class="when">02</span><span class="txt">Read the saved quote<span class="why">“Your order total is €205.”</span></span><span class="state state-ok mono">0 CALLS</span></li>
+            <li><span class="when">03</span><span class="txt">Read the tool result<span class="why">Recover the same message ID.</span></span><span class="state state-ok mono">0 CALLS</span></li>
+          </ul>
+        </div>
+        <p class="sim-alert good"><b>NO NEW EMAIL</b>The original quote is still €205.</p>
+      </div>
+    </figure>
   </div>
 </section>
 
@@ -340,7 +400,7 @@
   <div class="frame">
     <p class="ann-kicker">A HARDER CASE</p>
     <h2 id="hard-h">One change, a chain of plans, and a source that says the opposite</h2>
-    <p class="ann-sub">Real agents make plans from plans. Here a procurement agent gets one supplier update. It touches a chain of three plans, and an old web page then says the opposite. Switch between the three designs.</p>
+    <p class="ann-sub">For free text, use model mode with Jev or another compatible judge. Here a procurement agent gets one supplier update. It touches a chain of three plans, and an old web page then says the opposite. Switch between the three designs.</p>
     <figure class="hard-panel" aria-labelledby="hard-cap" data-sim data-active="rag">
       <figcaption class="sim-head">
         <span class="sim-title" id="hard-cap">EXAMPLE · PROCUREMENT AGENT</span>
@@ -475,9 +535,9 @@
     <div class="tracks">
       <div class="track">
         <h3>For engineering teams</h3>
-        <p>Go through a fact update in the debugger, or read the full benchmark report with every result and limit.</p>
-        <a class="btn" href="./index.html#demo">Open the debugger</a>
-        <a class="btn" href="./index.html#benchmarks">Read the report</a>
+        <p>Read the source code of the engine, the Python module and the MCP server. The full benchmark report, with every suite, threshold and limit, is in the repository.</p>
+        <a class="btn" href="https://github.com/esshka/elench/tree/main">View the source code</a>
+        <a class="btn" href="https://github.com/esshka/elench/blob/main/benchmarks/README.md">Read the report</a>
       </div>
       <div class="track">
         <h3>For pilots and design partners</h3>
@@ -655,8 +715,7 @@
   })();
 </script>
 <script>
-  // Theme, the example switch, and fresh numbers from data/results.json.
-  // The numbers in the HTML are the same data, so the page is complete also from file://.
+  // Theme and the example switch.
   (function () {
     var root = document.documentElement;
     var themeButton = document.querySelector("[data-theme-toggle]");
@@ -688,42 +747,6 @@
       });
     });
 
-    function fill(key, html) { var n = document.querySelector('[data-fill="' + key + '"]'); if (n) n.innerHTML = html; }
-    function arm(rows, key) { return rows.filter(function (r) { return r.arm === key; })[0]; }
-    function pct(part, whole) { return Math.round(100 * part / whole) + "%"; }
-    // Lock times differ with the computer and the memory, so the page gives the rounded value.
-    function ms(v) { return Math.round(v) + " ms"; }
-    function fmt(n, digits) { return Number(n).toLocaleString("en-US", { minimumFractionDigits: digits || 0, maximumFractionDigits: digits || 0 }); }
-
-    fetch("./data/results.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
-      if (d.repo_url) {
-        document.querySelectorAll("[data-repo-link]").forEach(function (a) { a.href = d.repo_url; a.removeAttribute("aria-disabled"); a.removeAttribute("title"); });
-      }
-      var m = d.measured_elsewhere;
-      fill("lock", "about " + ms(m.lock_ms_after.value));
-      fill("lockBig", "~" + ms(m.lock_ms_after.value));
-      fill("lockText", "Time to solve a context of 10 candidates on a graph of " + fmt(m.lock_graph.facts) + " facts. Each memory state is a saved version, and a rollback takes one step.");
-
-      var e = arm(d.drm_gen.arms, "elench"), rag = arm(d.drm_gen.arms, "rag"), full = arm(d.drm_gen.arms, "full");
-      var eu = e.update, ru = rag.update;
-      fill("drm", pct(eu.correct, eu.total) + " <small>vs</small> " + pct(ru.correct, ru.total));
-      fill("drmText", "A fact changes, and a chain of 1 to 3 conclusions must follow it. We ran " + eu.total + " such scenarios from our own templates, each with " + d.drm_gen.distractors + " look-alike facts about other persons and " + d.drm_gen.context_top_k + " places in the context. Elench gives the correct conclusion in " + pct(eu.correct, eu.total) + " of cases. RAG: " + pct(ru.correct, ru.total) + ".");
-      fill("tokens", fmt(full.context_tokens / e.context_tokens, 1) + "× <small>smaller context</small>");
-      fill("tokensText", "In the same " + eu.total + " scenarios, the two are " + pct(full.update.correct, full.update.total) + " correct, but Elench sends " + fmt(full.context_tokens / e.context_tokens, 1) +
-        "× fewer tokens than the full history. Fewer input tokens cost less for each call.");
-      var ratio = fmt(full.context_tokens / e.context_tokens, 1);
-      fill("ratio", ratio + "×");
-      var g = d.gdvbench, gb = arm(g.arms, "no-rules"), ge = arm(g.arms, "elench"), ga = arm(g.arms, "ace-style");
-      var gp = g.pairs && g.pairs["elench minus no-rules"];
-      if (gb && ge && gp) {
-        var cut = "−" + fmt(100 * (gb.fp - ge.fp) / gb.fp) + "%";
-        fill("fp", cut + " <small>false positives</small>");
-        fill("fpText", "A search agent with up to 20 turns, on " + ge.total + " test inputs: " + ge.rules + " evolved rules cut false positives from " + gb.fp + " to " + ge.fp +
-          ". Mean Jaccard went from " + fmt(gb.jaccard, 3) + " to " + fmt(ge.jaccard, 3) + ". " + pct(gp.higher, gp.n) + " of the inputs were better and " + pct(gp.lower, gp.n) + " were worse." +
-          (ga ? " With no gate, " + ga.rules + " rules gave a similar score (" + fmt(ga.jaccard, 3) + ")." : ""));
-      }
-
-    }).catch(function () { /* file:// or no data: the numbers in the HTML stay */ });
   })();
 </script>
 </body>

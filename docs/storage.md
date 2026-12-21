@@ -1,6 +1,10 @@
 # Storage and recovery
 
-The store is one `redb` file with these tables. Local writes use the last two tables.
+For the development build, see [strict stores](reproducible.md) and
+[portable contexts](context-lock.md). Keep an archive in a separate
+file. Back up a closed database before conversion.
+
+The version 0.2 store is one `redb` file with these tables. Local writes use the last two tables.
 
 | Table | Key | Value |
 | --- | --- | --- |

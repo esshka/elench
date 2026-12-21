@@ -153,6 +153,10 @@ hybrid retriever, `conflict_recency_margin` (0.1) includes more conflicts.
 
 ## `context.lock`
 
+The following solver produces an in-memory selection. The development
+build can also export a [portable context](context-lock.md) and keep
+a separate [execution receipt](offline-replay.md).
+
 The candidates are the nodes that the caller gives a weight. Each candidate is
 one boolean variable: true means "in the context".
 

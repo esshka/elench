@@ -4,6 +4,17 @@ The local benchmark models orders with a price, unit count and tag.
 Each order has a subtotal and a bill. Every bill also depends on the
 same fee. A price edit changes two results. The fee can change all bills.
 
+## Development preview
+
+On the strict development build, the [offline replay report](../benchmarks/reproducibility/results-pr07.md)
+compares four revisions on 10K, 100K and 1M nodes. At 1M the median
+full export took 14.20 s and rebuild with verification took 44.96 s.
+The median peak memory for selection with full tracing increased by
+about 26% in a follow-up comparison. Use [explicit keys](context-lock.md#export-specific-outputs)
+when only a small set of outputs is required.
+
+The following local benchmarks describe version 0.2.0.
+
 ## First request
 
 Each measurement is a median of five trials on an Apple M1 Max with

@@ -22,7 +22,18 @@ cargo install --locked elench-mcp --version 0.2.0
 python tools/docs/test_docs.py
 ```
 
-GitHub Pages serves the root of the `gh-pages` branch. Copy the generated
-files into its `docs/` directory only. Keep the root landing page,
-assets and `.nojekyll` file. The documentation workflow builds and tests
+## Build the public site
+
+GitHub Pages serves the root of the `gh-pages` branch. The source of
+the landing page is `docs/announce.html`. Build the complete site from
+the repository root and check the preview before publication.
+
+```bash
+python tools/docs/build.py --site
+python -m http.server 8000 --bind 127.0.0.1 --directory target/public-site
+```
+
+To update a clean checkout of `gh-pages`, use `--site --out PATH` with
+the path to that checkout. Check the diff for obsolete pages. The build
+keeps files that it does not generate. The documentation workflow tests
 the site and provides a static artifact. Publishing is a separate step.

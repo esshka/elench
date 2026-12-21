@@ -40,6 +40,19 @@ edit and the new bill together. If a calculation fails, neither change
 reaches the store. You can also defer the calculation and inspect the
 dirty outputs first.
 
+## Reproduce a result from source
+
+**Development preview on `main`.** The published packages below are
+version 0.2.0. Build from source to try the new recording and replay APIs.
+
+- [Strict calculations](docs/reproducible.md) track the definition and the inputs behind a value.
+- [Portable context.lock](docs/context-lock.md) lets another machine verify a selection and rebuild it.
+- [Offline replay](docs/offline-replay.md) restores a recorded response without calling the model or tool again.
+
+Try the [two-process Rust example](crates/runtime/examples/offline_replay.rs)
+or read the [reproducibility report](benchmarks/reproducibility/results-pr07.md).
+Keep exported data private. A replay can reproduce an incorrect decision.
+
 ## Quick start
 
 Choose one interface. Local mode runs on your machine without an API

@@ -14,7 +14,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from build import DOCS, LABELS, REPO, ROOT, SOURCES, VERSION, build, page, slug
+from build import DOCS, LABELS, REPO, ROOT, SOURCES, VERSION, build_site, page, slug
 
 README = ROOT / "README.md"
 EXAMPLES = ROOT / "examples"
@@ -58,9 +58,27 @@ class Handbook(unittest.TestCase):
     def setUpClass(cls):
         cls.folder = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.folder.cleanup)
-        cls.site = Path(cls.folder.name)
-        build(cls.site)
+        cls.site = Path(cls.folder.name) / "docs"
+        build_site(cls.site.parent)
         cls.pages = {p.name: Page(p) for p in cls.site.glob("*.html")}
+
+    def test_landing_page(self):
+        root = self.site.parent
+        home = Page(root / "index.html")
+        self.assertTrue((root / ".nojekyll").is_file())
+        self.assertEqual(home.titles, 1)
+        self.assertEqual(len(home.ids), len(set(home.ids)))
+        self.assertIn("./docs/offline-replay.html", home.links)
+        for link in home.links:
+            url = urlsplit(link)
+            if url.scheme:
+                continue
+            path = root / url.path
+            if path.is_dir():
+                path = path / "index.html"
+            self.assertTrue(path.is_file(), link)
+            if url.fragment:
+                self.assertIn(url.fragment, Page(path).ids, link)
 
     def test_navigation_and_search(self):
         self.assertEqual(set(SOURCES), set(DOCS.rglob("*.md")))

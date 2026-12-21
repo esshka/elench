@@ -4824,3 +4824,35 @@ the read items.
    answers above the old prompt.
 3. If rule 1 is false and rule 2 is false, the new prompt has no proof. Then it
    stays only if it is not worse in the two sets.
+
+### Result (2026-12-22)
+
+```bash
+$PY -I benchmarks/rebuild_probe.py --provider alibaba --workers 24
+```
+
+| Set | Prompt | Cases | Same text | Added numbers | Wrong | Error |
+| --- | --- | --- | --- | --- | --- | --- |
+| `unchanged` | `plain` | 288 | 284 | 0 | 3 | 1 |
+| `unchanged` | `from-reads` | 288 | 288 | 0 | 0 | 0 |
+| `forgotten` | `plain` | 108 | 107 | 1 | 0 | 0 |
+| `forgotten` | `from-reads` | 108 | 108 | 0 | 0 | 0 |
+
+1. **False.** The new prompt repairs 4 cases and breaks 0, but the sign test
+   gives p = 0.125. Four cases are too few.
+2. False. The new prompt is not too careful: it used the fact that the author
+   did not name in 108 of 108 cases.
+3. Thus the new prompt has no proof by the rules. It stays, because it is not
+   worse in the two sets.
+
+- A model read the five answers that are not `same`. The 3 wrong answers have
+  the cause of `gen-092`: the price of the yoga class goes into the sum of the
+  gym contract. All are in the template `gym-contract` (3 of its 24 cases).
+  No other template has a wrong value.
+- The error is an answer with no end (4096 tokens). It is not the damage that
+  the new prompt was made for. Without it, the split is 3 to 0.
+- The old prompt also wrote its calculation into 4 texts. The new prompt did
+  this in none.
+- More cases after a look at this result need new rules and new seeds.
+
+Cost: 791 LLM calls made ($0.093), 120 s with 24 workers.

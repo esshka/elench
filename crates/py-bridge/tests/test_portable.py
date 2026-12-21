@@ -85,3 +85,35 @@ def test_shared_versions_survive_without_archive(tmp_path):
             other.export(b["id"], dest)
     archive.unlink()
     assert LocalEngine.replay(dest, expect=a["id"])["active_nodes"][0]["value"] == 205
+
+
+def test_explanation_and_redaction(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    keys = [{"kind": "output", "name": "bill", "arg": "A"}]
+    with Engine.local(tmp_path / "orders", strict=True) as db:
+        bill = register(db, 2)
+        db.sync_definitions()
+        db.ingest("orders", [{"id": "A", "price": 100}])
+        assert bill("A") == 205
+        db.capture_context(a, keys=keys)
+        db.patch("orders", "A", {"price": 110})
+        dirty = db.why_dirty("bill", "A")
+        assert dirty["dirty"] and [k["name"] for k in dirty["path"]] == ["total", "bill"]
+        db.recompute_dirty()
+        assert not db.why_dirty("bill", "A")["dirty"]
+        current = db.capture_context(b, keys=keys)
+        why = db.why(b, "bill", "A", expect=current, before=a)
+        assert why["reason"] == "source"
+        assert [k.get("field", k.get("name")) for k in why["path"]] == ["price", "total", "bill"]
+        summary = db.inspect_lock(b, redact=True)
+        assert summary["id"] != current and summary["replayable"] is False
+        assert db.inspect_lock(b)["id"] == current
+        with pytest.raises(RuntimeError):
+            db.verify(b, expect=summary["id"])
+        trace = tmp_path / "thin"
+        saved = db.capture_selection(trace, scope="decision")
+        assert db.inspect_selection(trace, expect=saved)["decision_only"]
+        assert db.rebuild_selection(trace, scope="decision") == db.replay_selection(trace)
+        with pytest.raises(RuntimeError, match="unsupported"):
+            db.rebuild_selection(trace, scope="full")
+        assert not db.diff_selection(trace, trace)["render_changed"]

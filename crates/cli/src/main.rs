@@ -3,8 +3,8 @@ use elench_runtime::local::{
     Key, LazyLocalEngine, LocalEngine, LocalError,
     portable::{self, VerifiedContext},
 };
+use elench_runtime::replay::Receipt;
 use elench_runtime::selection::{self, Scope, Source};
-use elench_store::StoreError;
 use serde_json::{Value, json};
 use std::{
     env,
@@ -24,7 +24,13 @@ elench lock export --archive FILE --expect ID --out NEW_DIR
 elench lock verify BUNDLE [--expect ID]
 elench lock replay BUNDLE [--expect ID]
 elench lock rebuild BUNDLE [--expect ID]
-elench lock diff BEFORE AFTER
+elench lock diff [--trace] BEFORE AFTER
+elench lock why NAME [ARG] --lock BUNDLE [--before BASELINE] [--expect ID]
+elench lock why-dirty NAME [ARG] --store STORE
+elench lock redact [--trace] BUNDLE [--expect ID]
+elench lock export --store STORE --expect ID --out NEW_DIR
+elench receipt replay DIRECTORY ID
+elench receipt diff BEFORE ID AFTER ID
 elench lock check-current BUNDLE --store STORE [--expect ID]
 BUNDLE is a directory or its context.lock file. All commands run offline.";
 const USAGE: LocalError = LocalError::Invalid("invalid arguments, see elench --help");
@@ -34,6 +40,8 @@ type Result<T> = std::result::Result<T, LocalError>;
 struct Args {
     paths: Vec<PathBuf>,
     trace: bool,
+    lock: Option<PathBuf>,
+    before: Option<PathBuf>,
     scope: Option<Scope>,
     store: Option<PathBuf>,
     archive: Option<PathBuf>,
@@ -48,12 +56,14 @@ impl Args {
         while let Some(item) = args.next() {
             let mut take = || args.next().ok_or(USAGE);
             match item.as_str() {
+                "--lock" if options.lock.is_none() => options.lock = Some(take()?.into()),
+                "--before" if options.before.is_none() => options.before = Some(take()?.into()),
                 "--trace" if !options.trace => options.trace = true,
                 "--scope" if options.scope.is_none() => {
                     options.scope = Some(match take()?.as_str() {
                         "decision" => Scope::Decision,
                         "full" => Scope::Full,
-                        _ => return Err(USAGE),
+                        _ => return Err(LocalError::Invalid("unsupported scope")),
                     });
                 }
                 "--archive" if options.archive.is_none() => options.archive = Some(take()?.into()),
@@ -139,6 +149,16 @@ fn traced(command: &str, args: &Args) -> Result<Response> {
         };
         return Ok(Response::Json(json!({"status":"pass","id":id})));
     }
+    if command == "diff"
+        && args.store.is_none()
+        && args.out.is_none()
+        && args.expected.is_none()
+        && let [a, b] = args.paths.as_slice()
+    {
+        return Ok(Response::Json(
+            selection::open(directory(a), None)?.diff(&selection::open(directory(b), None)?),
+        ));
+    }
     let [path] = args.paths.as_slice() else {
         return Err(USAGE);
     };
@@ -169,6 +189,7 @@ fn traced(command: &str, args: &Args) -> Result<Response> {
         "verify" => Ok(Response::Json(
             json!({"status":"pass","mode":mode,"id":bundle.id(),"candidates":decision.candidates.len(),"selected":decision.lock.active_nodes.len(),"tied":decision.tied,"recorded_routes":recorded_routes,"full":full,"decision_only":bundle.decision_only()}),
         )),
+        "redact" => Ok(Response::Json(bundle.redact())),
         "inspect" => Ok(Response::Json(
             json!({"id":bundle.id(),"decision_only":bundle.decision_only(),"source":trace.source,"decision":decision,"renderer":trace.render.renderer,"spans":trace.render.spans}),
         )),
@@ -179,6 +200,12 @@ fn traced(command: &str, args: &Args) -> Result<Response> {
 }
 
 fn execute(command: &str, args: &Args) -> Result<Response> {
+    if command == "why" || command == "why-dirty" {
+        return explain(command, args);
+    }
+    if args.lock.is_some() || args.before.is_some() {
+        return Err(USAGE);
+    }
     if args.trace || args.scope.is_some() {
         return traced(command, args);
     }
@@ -203,6 +230,13 @@ fn execute(command: &str, args: &Args) -> Result<Response> {
             }
             _ => return Err(USAGE),
         }
+    }
+    if command == "export" && args.store.is_some() && args.keys.is_none() && args.paths.is_empty() {
+        let id = args.expected.as_deref().ok_or(USAGE)?;
+        let out = args.out.as_ref().ok_or(USAGE)?;
+        let db = args.open()?;
+        portable::SharedLocks::in_store(&db)?.export(id, out)?;
+        return Ok(Response::Json(json!({"status":"pass","id":id})));
     }
     if command == "create" {
         if !args.paths.is_empty() || args.expected.is_some() {
@@ -234,18 +268,14 @@ fn execute(command: &str, args: &Args) -> Result<Response> {
         return Err(USAGE);
     };
     let lock = args.read(path)?;
-    let id = lock.manifest().id();
     match command {
-        "verify" => Ok(Response::Json(
-            json!({"status":"pass","id":id,"outputs":lock.outputs(),"nodes":lock.manifest().nodes(),"objects":lock.manifest().objects()}),
-        )),
+        "redact" => Ok(Response::Json(lock.redact())),
+        "verify" => Ok(Response::Json(lock.report())),
         "replay" => Ok(Response::Bytes(lock.rendered().to_vec())),
         "rebuild" => Ok(Response::Bytes(lock.rebuild()?)),
         "check-current" => {
-            let comparison = lock.check_current_lazy(&mut args.open()?)?;
-            let current = comparison.current();
-            let report = json!({"status":if current{"pass"}else{"mismatch"},"id":id,"current":current,"diff":comparison});
-            Ok(if current {
+            let report = lock.current_report(&mut args.open()?)?;
+            Ok(if report["current"] == true {
                 Response::Json(report)
             } else {
                 Response::Stale(report)
@@ -255,17 +285,64 @@ fn execute(command: &str, args: &Args) -> Result<Response> {
     }
 }
 
-fn status(error: &LocalError) -> &'static str {
-    match error {
-        LocalError::Store(StoreError::Io(e)) if e.kind() == io::ErrorKind::NotFound => "incomplete",
-        LocalError::Invalid("unsupported callback rebuild" | "unsupported retrieval rebuild")
-        | LocalError::Definitions => "unsupported",
-        LocalError::Dirty
-        | LocalError::Invalid(
-            "rebuild mismatch" | "unknown selection" | "ranking mismatch" | "selection mismatch"
-            | "renderer mismatch",
-        ) => "mismatch",
-        _ => "invalid",
+fn explain(command: &str, args: &Args) -> Result<Response> {
+    if args.trace
+        || args.scope.is_some()
+        || args.keys.is_some()
+        || args.archive.is_some()
+        || args.out.is_some()
+    {
+        return Err(USAGE);
+    }
+    let [name, rest @ ..] = args.paths.as_slice() else {
+        return Err(USAGE);
+    };
+    if rest.len() > 1 {
+        return Err(USAGE);
+    }
+    let key = Key::output(
+        name.to_str().ok_or(USAGE)?,
+        rest.first().and_then(|s| s.to_str()),
+    );
+    if command == "why-dirty" {
+        if args.lock.is_some() || args.before.is_some() || args.expected.is_some() {
+            return Err(USAGE);
+        }
+        return Ok(Response::Json(args.open()?.why_dirty(&key)?));
+    }
+    if args.store.is_some() {
+        return Err(USAGE);
+    }
+    let lock = args.read(args.lock.as_ref().ok_or(USAGE)?)?;
+    let before = args
+        .before
+        .as_deref()
+        .map(|path| portable::verify(directory(path), None))
+        .transpose()?;
+    Ok(Response::Json(lock.why(&key, before.as_ref())?))
+}
+
+fn receipt(args: &[String]) -> Result<Response> {
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .map_err(elench_store::StoreError::from)?;
+    let read = |path: &str, id: &str| {
+        rt.block_on(Receipt::replay(path, id))
+            .map_err(|_| LocalError::Invalid("invalid task receipt"))
+    };
+    match args {
+        [op, path, id] if op == "replay" => {
+            let task = read(path, id)?;
+            Ok(if task.outcome.is_ok() {
+                Response::Json(task.report())
+            } else {
+                Response::Stale(task.report())
+            })
+        }
+        [op, a, id, b, id2] if op == "diff" => {
+            Ok(Response::Json(read(a, id)?.diff(&read(b, id2)?)))
+        }
+        _ => Err(USAGE),
     }
 }
 
@@ -283,7 +360,11 @@ fn main() -> ExitCode {
     } else {
         "create".into()
     };
-    let result = Args::parse(args).and_then(|options| execute(&command, &options));
+    let result = if command == "receipt" {
+        receipt(&args.collect::<Vec<_>>())
+    } else {
+        Args::parse(args).and_then(|options| execute(&command, &options))
+    };
     match result {
         Ok(Response::Json(data)) => println!("{data}"),
         Ok(Response::Bytes(bytes)) => {
@@ -296,7 +377,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
         Err(e) => {
-            eprintln!("{}", json!({"status":status(&e),"error":e.to_string()}));
+            eprintln!("{}", portable::error_report(&e));
             return ExitCode::from(2);
         }
     }

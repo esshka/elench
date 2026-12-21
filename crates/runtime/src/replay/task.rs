@@ -142,3 +142,27 @@ impl Receipt {
         })
     }
 }
+
+impl Execution {
+    /// Keep recorded provider errors private. A recorded failure is distinct
+    /// from a damaged package or a successful task.
+    #[must_use]
+    pub fn report(&self) -> serde_json::Value {
+        serde_json::json!({"id":self.id,"lock":self.receipt.lock_id(),
+            "status":if self.outcome.is_ok() {"pass"} else {"recorded_failure"},
+            "result":self.outcome.as_ref().ok(),
+            "calls":self.receipt.observations().events().len(),
+            "tools":self.receipt.tools().events().len(),"opaque_runner":self.receipt.opaque_runner()})
+    }
+
+    #[must_use]
+    pub fn diff(&self, after: &Self) -> serde_json::Value {
+        serde_json::json!({"before":self.id,"after":after.id,
+            "lock_changed":self.receipt.lock_id()!=after.receipt.lock_id(),
+            "task_changed":self.receipt.task!=after.receipt.task,
+            "boundary_changed":self.receipt.boundary!=after.receipt.boundary,
+            "observations_changed":self.receipt.observations()!=after.receipt.observations(),
+            "tools_changed":self.receipt.tools()!=after.receipt.tools(),
+            "outcome_changed":self.outcome!=after.outcome})
+    }
+}

@@ -771,3 +771,62 @@ def test_local_offline_sessions_and_restart(tmp_path):
     assert after[13]["generations"] == [1, 2, 3, 4, 5] and after[14]["total"] == 1
     assert after[15]["head_generation"] == 2 and after[16]["code"] == -32002
     assert after[18]["dirty"] and after[20]["value"] == 11
+
+
+def test_strict_store_lock_protocol(tmp_path):
+    binary = rust_server()
+    servers = [python_server(tmp_path / "python.redb", "--local", "--strict")]
+    if binary:
+        servers.append([str(binary), "--store", str(tmp_path / "rust.redb"), "--local", "--strict"])
+
+    def session(*operations):
+        lines = [call(i, "elench_" + name, args) for i, (name, args) in enumerate(operations, 1)]
+        replies = []
+        for command in servers:
+            response = run(command, lines)
+            assert response.returncode == 0, response.stderr
+            replies.append([json.loads(line)["result"] for line in response.stdout.splitlines()])
+        assert all(r == replies[0] for r in replies)
+        assert len(replies[0]) == len(lines)
+        return [r.get("structuredContent", r) for r in replies[0]]
+
+    key = {"kind": "output", "name": "total"}
+    capture = ("capture_context", {"keys": [key]})
+    first = session(
+        ("ingest_document", {"document": "d", "records": [{"id": "a", "n": 7}]}),
+        ("define", {"name": "total", "formula": {"op": "sum_field", "document": "d", "field": "n"}}),
+        capture,
+    )[-1]
+    ident = {"id": first["id"]}
+    verified, current, page, rebuilt, summary = session(
+        ("verify_lock", ident), ("check_current", ident),
+        ("replay_lock", dict(ident, limit=11)), ("rebuild_lock", dict(ident, scope="local")),
+        ("redact_lock", ident),
+    )
+    assert verified["id"] == first["id"] and current["current"]
+    assert not summary["replayable"] and summary["id"] != first["id"]
+    rest = session(("replay_lock", dict(ident, offset=page["next"])))[0]
+    assert page["text"] + rest["text"] == rebuilt["text"]
+    assert json.loads(rebuilt["text"])["active_nodes"][0]["value"] == 7
+    _, dirty, _, second = session(
+        ("patch", {"document": "d", "record": "a", "fields": {"n": 9}}),
+        ("why_dirty", {"name": "total"}), ("recompute_dirty", {}), capture,
+    )
+    assert dirty["dirty"]
+    current, diff, why = session(
+        ("check_current", ident),
+        ("diff_locks", {"before": first["id"], "after": second["id"]}),
+        ("why", {"id": second["id"], "before": first["id"], "name": "total"}),
+    )
+    assert not current["current"] and current["diff"] == diff
+    assert why["path"][0]["field"] == "n"
+    errors = session(
+        ("capture_context", {"path": "PRIVATE-MARKER"}),
+        ("verify_lock", {"id": "../PRIVATE-MARKER"}),
+        ("rebuild_lock", dict(ident, scope="full")),
+        ("replay_lock", dict(ident, limit=9999999)),
+        ("verify_lock", {"id": summary["id"]}),
+    )
+    assert all(e["isError"] for e in errors)
+    assert "PRIVATE-MARKER" not in str(errors)
+    assert "unsupported" in str(errors[2])

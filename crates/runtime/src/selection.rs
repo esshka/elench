@@ -188,3 +188,38 @@ impl Selection {
         Ok(render)
     }
 }
+
+impl Bundle {
+    /// Compare evidence, policy and rendering separately from the selected IDs.
+    #[must_use]
+    pub fn diff(&self, other: &Self) -> serde_json::Value {
+        let a = self.selection();
+        let b = other.selection();
+        let rules = |s: &Selection| {
+            s.graph
+                .nodes
+                .iter()
+                .filter(|n| matches!(n.kind, elench_core::NodeKind::Rule { .. }))
+                .cloned()
+                .collect::<Vec<_>>()
+        };
+        serde_json::json!({
+            "before": self.id(), "after":other.id(),
+            "scope_changed":self.decision_only()!=other.decision_only(),
+            "graph_changed":a.graph!=b.graph,"rules_changed":rules(a)!=rules(b),
+            "source_changed":a.source!=b.source,"decision_changed":a.decision!=b.decision,
+            "selection_changed":a.decision.lock.active_nodes!=b.decision.lock.active_nodes,
+            "render_changed":a.render!=b.render
+        })
+    }
+
+    #[must_use]
+    pub fn redact(&self) -> serde_json::Value {
+        let s = self.selection();
+        crate::local::portable::inspection::metadata(
+            "selection",
+            s.graph.nodes.len(),
+            s.decision.lock.active_nodes.len(),
+        )
+    }
+}

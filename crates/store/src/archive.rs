@@ -1,4 +1,4 @@
-//! Immutable local lock manifests and content-addressed objects in a separate database.
+//! Immutable local lock manifests and content-addressed objects in a separate archive or a strict store.
 use super::{
     StoreError,
     bundle::{MAX_BYTES, MAX_MANIFEST, MAX_OBJECT, MAX_OBJECTS, digest},
@@ -10,7 +10,19 @@ type Result<T> = std::result::Result<T, StoreError>;
 const LOCKS: TableDefinition<&str, &[u8]> = TableDefinition::new("portable_locks_v1");
 const OBJECTS: TableDefinition<&str, &[u8]> = TableDefinition::new("portable_objects_v1");
 
-pub struct LockArchive(Database);
+use std::sync::Arc;
+
+pub struct LockArchive(Arc<Database>);
+
+impl super::Store {
+    /// Keep captures in the same strict database, independent of the graph head.
+    pub fn lock_archive(&self) -> Result<LockArchive> {
+        if !self.is_strict() {
+            return Err(StoreError::Integrity);
+        }
+        Ok(LockArchive(Arc::clone(&self.db)))
+    }
+}
 
 /// Counts refer to newly inserted object payloads. They exclude the manifest and database pages.
 #[derive(serde::Serialize, Debug, Default)]
@@ -31,7 +43,7 @@ impl LockArchive {
         lift(tx.open_table(LOCKS))?;
         lift(tx.open_table(OBJECTS))?;
         lift(tx.commit())?;
-        Ok(Self(db))
+        Ok(Self(Arc::new(db)))
     }
 
     /// Commit the complete set and manifest together. Never replace existing bytes.

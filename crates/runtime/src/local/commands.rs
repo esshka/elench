@@ -155,6 +155,9 @@ impl LazyLocalEngine {
         if !arguments.is_object() {
             return Err(Invalid("the arguments must be an object"));
         }
+        if let Some(value) = self.lock_command(operation, &arguments) {
+            return value;
+        }
         let mut request = json!({"operation":operation});
         request["arguments"] = arguments;
         let command: Command = serde_json::from_value(request)?;

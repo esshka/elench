@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 mod archive;
 pub(crate) mod compact;
 pub use archive::SharedLocks;
+pub(crate) mod inspection;
+pub use inspection::{error_report, is_lock_operation, lock_tools, status};
 mod rebuild;
 mod verify;
 pub use rebuild::{Change, Comparison};

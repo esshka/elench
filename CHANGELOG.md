@@ -9,6 +9,10 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **FORMAT** **store**: A strict database can hold immutable local locks. Existing stores and separate archives stay valid. Back up the full database to retain embedded locks.
+- **runtime**: Inspect direct reads, changed dependency paths and dirty outputs. Export a counts-only summary with a separate identity. Compare selection traces and replay recorded tasks with the CLI.
+- **mcp**: Use `--local --strict` on either server to save, compare, check and replay local locks by ID with bounded responses.
+- **py**: Inspect local locks, capture and rebuild selection traces and replay or compare saved task receipts.
 - **FORMAT** **runtime**: Inspect a rule evolution plan and replay its trial locks, trajectories, evaluator scores and gate decisions without changing the playbook. Prior stores and receipts remain valid.
 - **runtime**: Record a recompute plan and replay its citations, proposed text and retained graph without a source store.
 - **FORMAT** **runtime**: Save a task lock before execution and a separate receipt for the observed answer or failure. Replay requires the receipt ID. Earlier locks remain valid.

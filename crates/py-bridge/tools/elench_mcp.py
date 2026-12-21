@@ -29,7 +29,7 @@ RESOURCES = {"elench://graph/stats": "elench_graph_stats", "elench://rules": "el
 LLM_KEYS = ("LLM_API_KEY", "OPEN_ROUTER_API_KEY", "OPENAI_API_KEY")
 
 USAGE = """\
-Usage: elench_mcp.py [--store <path>] [--cache <path>] [--local | --mock]
+Usage: elench_mcp.py [--store <path>] [--cache <path>] [--local [--strict] | --mock]
 
 An MCP server for the Elench memory engine. It reads JSON-RPC messages from stdin and
 writes the answers to stdout.
@@ -37,6 +37,7 @@ writes the answers to stdout.
   --store <path>   The store file. Variable: ELENCH_STORE. Default: elench.redb
   --cache <path>   A file for the answers of the model calls, apart from the store.
                    Variable: ELENCH_CACHE
+  --strict         Enable store-scoped locks in local mode.
   --local          Local documents and calculations. No API keys or models.
                    Variable: ELENCH_MODE=local. Default store: elench-local.redb
   --mock           Mock oracles that make no network call, for a test with no API key.
@@ -802,9 +803,11 @@ class Server:
     """`engine` is an `elench.Engine`. `clock` gives the Unix seconds for a call that
     gives no time."""
 
-    def __init__(self, engine, clock=lambda: int(time.time()), *, local=False):
+    def __init__(self, engine, clock=lambda: int(time.time()), *, local=False, strict=False):
         self.local = local
         self.definition = LOCAL_DEFINITION if local else DEFINITION
+        if local and strict:
+            self.definition = dict(LOCAL_DEFINITION, tools=LOCAL_DEFINITION["tools"] + engine.lock_tools())
         self.resources = ({"elench://local/status": "elench_status", "elench://graph/dirty": "elench_list_dirty", "elench://graph/stats": "elench_graph_stats"} if local else RESOURCES)
         self.engine, self.clock = engine, clock
 
@@ -967,7 +970,7 @@ def parse(arguments, environ):
     mode = variable("ELENCH_MODE")
     if mode not in (None, "http", "mock", "local"):
         raise invalid("ELENCH_MODE", mode, "`local`, `mock` or `http`")
-    mock = local = explicit_cache = False
+    mock = local = explicit_cache = strict = False
 
     arguments = iter(arguments)
     for argument in arguments:
@@ -977,6 +980,8 @@ def parse(arguments, environ):
                 raise ConfigError(f"{argument} must have a value")
             explicit_cache |= argument == "--cache"
             store, cache = (value, cache) if argument == "--store" else (store, value)
+        elif argument == "--strict":
+            strict = True
         elif argument == "--local":
             local = True
         elif argument == "--mock":
@@ -990,10 +995,15 @@ def parse(arguments, environ):
         raise invalid("mode", "--local --mock", "only one mode")
     if not local and not mock:
         local, mock = mode == "local", mode == "mock"
+    if strict and not local:
+        raise invalid("option", "--strict", "only in local mode")
     if local:
         if explicit_cache:
             raise invalid("option", "--cache", "omitted in local mode")
-        return {"store": store or "elench-local.redb", "local": True}
+        settings = {"store": store or "elench-local.redb", "local": True}
+        if strict:
+            settings["strict"] = True
+        return settings
 
     config = {"store": store or "elench.redb", "cache": cache, "mock": mock, "thresholds": numbers(variable, THRESHOLDS)}
     embed = variable("ELENCH_EMBED_MODEL")
@@ -1117,7 +1127,7 @@ def open_engine(config):
     if config.get("local"):
         from elench.elench import _Local
 
-        return opened(config["store"], lambda: _Local(config["store"]))
+        return opened(config["store"], lambda: _Local(config["store"], True) if config.get("strict") else _Local(config["store"]))
     store, values = config["store"], config["thresholds"]
     if config["mock"]:
         return opened(store, lambda: elench.Engine.with_mocks(store, {"embeddings": []} if config.get("embed") else None, values))
@@ -1138,7 +1148,7 @@ def main(arguments):
         print(f"elench_mcp.py: {error}", file=sys.stderr)
         return 2
     print(f"elench_mcp.py: ready ({engine!r})", file=sys.stderr)
-    serve(Server(engine, local=config.get("local", False)), sys.stdin.buffer, answers)
+    serve(Server(engine, local=config.get("local", False), strict=config.get("strict", False)), sys.stdin.buffer, answers)
     return 0
 
 

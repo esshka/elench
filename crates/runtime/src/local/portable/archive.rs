@@ -45,6 +45,14 @@ impl SharedLocks {
         })
     }
 
+    /// Store scoped locks in the same database. No path comes from the client.
+    pub fn in_store(db: &LazyLocalEngine) -> Result<Self> {
+        Ok(Self {
+            store: db.engine.store.lock_archive()?,
+            prior: None,
+        })
+    }
+
     /// Capture one immutable selection. Return the new payload cost.
     pub fn save(
         &mut self,

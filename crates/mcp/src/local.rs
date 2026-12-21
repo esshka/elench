@@ -24,8 +24,14 @@ impl LocalServer {
             LocalError::Store(error) => store_error(path, &error),
             _ => format!("cannot load the local store: {e}"),
         })?;
-        let definition =
+        let mut definition: Value =
             serde_json::from_str(include_str!("local.json")).map_err(|e| e.to_string())?;
+        if strict {
+            definition["tools"]
+                .as_array_mut()
+                .ok_or("invalid catalog")?
+                .extend(elench_runtime::local::portable::lock_tools());
+        }
         Ok(Self { engine, definition })
     }
 
@@ -54,6 +60,14 @@ impl Rpc for LocalServer {
         }
         self.engine
             .run_command(name.trim_start_matches("elench_"), args.clone())
-            .map_err(|e| e.to_string())
+            .map_err(|e| {
+                if elench_runtime::local::portable::is_lock_operation(
+                    name.trim_start_matches("elench_"),
+                ) {
+                    elench_runtime::local::portable::error_report(&e).to_string()
+                } else {
+                    e.to_string()
+                }
+            })
     }
 }

@@ -198,6 +198,55 @@ class LocalEngine:
         return archive._archive.save(self._store, keys)
 
     @staticmethod
+    def inspect_lock(path, *, expect=None, redact=False):
+        """Verify the local lock. Set redact to return only counts and a summary ID."""
+        return _Local.inspect_lock(str(path), expect, redact)
+
+    @staticmethod
+    def why(path, name, arg=None, *, expect=None, before=None):
+        """Show direct reads and a changed dependency path from an optional baseline."""
+        return _Local.why(str(path), name, arg, expect, None if before is None else str(before))
+
+    @_exclusive(verify=True)
+    def why_dirty(self, name, arg=None):
+        """Follow dirty outputs to the first dirty dependency."""
+        return self._store.why_dirty(name, arg)
+
+    @_exclusive(verify=True)
+    def capture_selection(self, path, *, scope):
+        """Capture the solver decision or the full local selection."""
+        return self._store.capture_selection(str(path), scope)
+
+    @staticmethod
+    def inspect_selection(path, *, expect=None, redact=False):
+        return _Local.selection(str(path), expect, "redact" if redact else "verify")
+
+    @staticmethod
+    def replay_selection(path, *, expect=None):
+        """Return the exact rendered bytes."""
+        return _Local.selection(str(path), expect, "replay")
+
+    @staticmethod
+    def rebuild_selection(path, *, scope, expect=None):
+        """Rebuild decision or full scope with the built-in evaluators."""
+        if scope not in ("decision", "full"):
+            raise ValueError("unsupported scope")
+        return _Local.selection(str(path), expect, scope)
+
+    @staticmethod
+    def diff_selection(before, after):
+        return _Local.diff_selection(str(before), str(after))
+
+    @staticmethod
+    def replay_receipt(path, *, expect):
+        """Return the saved task outcome. A recorded failure has its own status."""
+        return _Local.receipt(str(path), expect, None)
+
+    @staticmethod
+    def diff_receipts(before, after, *, before_id, after_id):
+        return _Local.receipt(str(before), before_id, (str(after), after_id))
+
+    @staticmethod
     def verify(path, *, expect=None):
         """Check all required objects and return the verified ID."""
         return _Local.verify(str(path), expect)

@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use elench_runtime::local::portable;
 use elench_runtime::local::{Key, LazyLocalEngine, LocalBatch, LocalEngine, LocalError, Records};
+use elench_runtime::{replay::Receipt, selection};
 use pyo3::exceptions::PyRuntimeError;
 use pyo3::prelude::*;
 use serde::Serialize;
@@ -32,6 +33,10 @@ fn python_spec(
         evaluator: "python-callback-v1".into(),
     };
     Ok(spec)
+}
+
+fn inspection_error(e: &LocalError) -> PyErr {
+    error(portable::error_report(e))
 }
 
 fn error(err: impl std::fmt::Display) -> PyErr {
@@ -94,6 +99,128 @@ impl Local {
             .to_string())
     }
 
+    #[staticmethod]
+    fn lock_tools(py: Python<'_>) -> PyResult<Py<PyAny>> {
+        result(py, &portable::lock_tools())
+    }
+
+    #[staticmethod]
+    fn inspect_lock(
+        py: Python<'_>,
+        path: &str,
+        expected: Option<&str>,
+        redact: bool,
+    ) -> PyResult<Py<PyAny>> {
+        let report = py
+            .detach(|| {
+                portable::verify(path, expected)
+                    .map(|lock| if redact { lock.redact() } else { lock.report() })
+            })
+            .map_err(|e| inspection_error(&e))?;
+        to_python(py, &report)
+    }
+
+    #[staticmethod]
+    fn why(
+        py: Python<'_>,
+        path: &str,
+        name: &str,
+        arg: Option<&str>,
+        expected: Option<&str>,
+        before: Option<&str>,
+    ) -> PyResult<Py<PyAny>> {
+        let report = py
+            .detach(|| {
+                let old = before.map(|p| portable::verify(p, None)).transpose()?;
+                portable::verify(path, expected)?.why(&Key::output(name, arg), old.as_ref())
+            })
+            .map_err(|e| inspection_error(&e))?;
+        to_python(py, &report)
+    }
+
+    fn why_dirty(&mut self, py: Python<'_>, name: &str, arg: Option<&str>) -> PyResult<Py<PyAny>> {
+        let db = self.handle()?;
+        let report = py
+            .detach(|| db.why_dirty(&Key::output(name, arg)))
+            .map_err(|e| inspection_error(&e))?;
+        to_python(py, &report)
+    }
+
+    fn capture_selection(&mut self, py: Python<'_>, path: &str, scope: &str) -> PyResult<String> {
+        let db = self.handle()?;
+        py.detach(|| match scope {
+            "decision" => db.load()?.capture_decision(path),
+            "full" => db.load()?.capture_selection(path),
+            _ => Err(LocalError::Invalid("unsupported scope")),
+        })
+        .map_err(|e| inspection_error(&e))
+    }
+
+    #[staticmethod]
+    fn selection(
+        py: Python<'_>,
+        path: &str,
+        expected: Option<&str>,
+        op: &str,
+    ) -> PyResult<Py<PyAny>> {
+        let bundle = py
+            .detach(|| selection::open(path, expected))
+            .map_err(|e| inspection_error(&e))?;
+        if op == "redact" {
+            return to_python(py, &bundle.redact());
+        }
+        if op == "verify" {
+            return to_python(
+                py,
+                &serde_json::json!({"id":bundle.id(),"decision_only":bundle.decision_only(),"status":"pass"}),
+            );
+        }
+        let bytes = py
+            .detach(|| match op {
+                "replay" => Ok(bundle.replay().to_vec()),
+                "decision" => bundle.rebuild(selection::Scope::Decision),
+                "full" => bundle.rebuild(selection::Scope::Full),
+                _ => Err(LocalError::Invalid("unsupported scope")),
+            })
+            .map_err(|e| inspection_error(&e))?;
+        Ok(pyo3::types::PyBytes::new(py, &bytes).into_any().unbind())
+    }
+
+    #[staticmethod]
+    fn diff_selection(py: Python<'_>, a: &str, b: &str) -> PyResult<Py<PyAny>> {
+        let report = py
+            .detach(|| -> Result<_, LocalError> {
+                Ok(selection::open(a, None)?.diff(&selection::open(b, None)?))
+            })
+            .map_err(|e| inspection_error(&e))?;
+        to_python(py, &report)
+    }
+
+    #[staticmethod]
+    fn receipt(
+        py: Python<'_>,
+        path: &str,
+        id: &str,
+        other: Option<(String, String)>,
+    ) -> PyResult<Py<PyAny>> {
+        let report = py.detach(|| {
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .build()
+                .map_err(error)?;
+            let read = |p: &str, expected: &str| {
+                rt.block_on(Receipt::replay(p, expected))
+                    .map_err(|_| inspection_error(&LocalError::Invalid("invalid task receipt")))
+            };
+            let task = read(path, id)?;
+            Ok::<_, PyErr>(if let Some((p, expected)) = other {
+                task.diff(&read(&p, &expected)?)
+            } else {
+                task.report()
+            })
+        })?;
+        to_python(py, &report)
+    }
+
     fn capture_context(
         &mut self,
         py: Python<'_>,
@@ -143,13 +270,10 @@ impl Local {
         expected: Option<&str>,
     ) -> PyResult<Py<PyAny>> {
         let db = self.handle()?;
-        let delta = py
-            .detach(|| portable::verify(path, expected)?.check_current_lazy(db))
-            .map_err(error)?;
-        result(
-            py,
-            &serde_json::json!({"current":delta.current(),"diff":delta}),
-        )
+        let report = py
+            .detach(|| portable::verify(path, expected)?.current_report(db))
+            .map_err(|e| inspection_error(&e))?;
+        to_python(py, &report)
     }
 
     #[staticmethod]
@@ -210,7 +334,13 @@ impl Local {
         let handle = self.handle()?;
         let value = py
             .detach(|| handle.run_command(operation, args))
-            .map_err(error)?;
+            .map_err(|e| {
+                if portable::is_lock_operation(operation) {
+                    error(portable::error_report(&e))
+                } else {
+                    error(e)
+                }
+            })?;
         to_python(py, &value)
     }
 

@@ -13,8 +13,8 @@ mod local_index;
 pub use local_index::{IndexedValue, LocalIndex};
 
 use std::path::Path;
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 
 use elench_core::{ContextLock, EvidenceGraph, GraphBase, GraphDelta, GraphError, GraphSnapshot};
 use redb::{Database, ReadableDatabase, ReadableTable, TableDefinition};
@@ -105,7 +105,7 @@ enum WriteGraph<'a> {
 
 pub struct Store {
     strict: bool,
-    db: Database,
+    db: Arc<Database>,
     // A hint only. Check both the transactional parent and the graph token.
     baseline: Mutex<Option<(u64, u8, GraphBase)>>,
     cache_hits: AtomicU64,
@@ -140,7 +140,7 @@ impl Store {
         lift(write.commit())?;
         Ok(Self {
             strict,
-            db,
+            db: Arc::new(db),
             baseline: Mutex::new(None),
             cache_hits: AtomicU64::new(0),
             cache_misses: AtomicU64::new(0),

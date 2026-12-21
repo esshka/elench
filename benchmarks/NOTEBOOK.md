@@ -4761,3 +4761,40 @@ real model.
    risk of its own: the new prompt must not stop System 2 from the use of a
    source that the author did not name.
 3. A stale conclusion is in the context in at most 2 of the 108 scenarios.
+
+### The run on new scenarios (2026-12-21)
+
+```bash
+$PY -I benchmarks/drm_gen_run.py --provider alibaba --workers 12 --seed 1 --run read-log-seed1 \
+  --agent-max-tokens 8192 --modes elench,elench-read-log,elench-read-log-missing-edge
+```
+
+168 scenarios, 13 minutes with 12 workers.
+
+| Mode | Last conclusion, 108 scenarios with a changed answer | Stale conclusion in context | Sources of a conclusion | Rebuild calls | `control` and `cosmetic` correct |
+| --- | --- | --- | --- | --- | --- |
+| `elench` | 107 of 108 | 0 | 2.0 | 312 | 60 of 60 |
+| `elench-read-log` | 107 of 108 | 0 | 21.7 | 416 | 60 of 60 |
+| `elench-read-log-missing-edge` (1 error row) | 106 of 107 | 0 | 21.6 | 285 | - |
+
+1. True. No `control` and no `cosmetic` scenario is wrong. All 128 rebuilds
+   there kept the old conclusion.
+2. True. Each pair has a difference of 0. With the error row as a wrong
+   answer, the second pair has 1 lower, and the lower end of its interval is
+   still above -0.05.
+3. True. No stale conclusion is in a context: 0 of 108, and 6 of 108 before the
+   corrections (on the files in git).
+
+- The search found the fact that changes in each scenario.
+- **The first correction has no proof yet.** Before it, 1 of 35 `control`
+  rebuilds made a conclusion wrong. With this rate and no correction, 0 of 35
+  has a probability of 36 %. A run of the old and the new prompt on the same
+  scenarios is necessary.
+- `gen-126` is wrong in all three modes, with the correct conclusion in the
+  context. The reader did a new calculation.
+- **An error row of the engine** (`gen-079`, `elench-read-log-missing-edge`): the
+  answer of the rebuild did not stop before the limit of 4096 tokens. One such
+  rebuild stops the full `recompute` pass, and all conclusions stay dirty.
+
+Cost: 1647 LLM calls made ($0.11) and 18,193 engine calls. The benchmark does
+not give the cost of the Jev and System 2 calls of the engine.

@@ -1,0 +1,324 @@
+{
+ "arms": {
+  "elench": {
+   "accuracy": 0.998015873015873,
+   "build_seconds": 30.1458246773631,
+   "context_tokens": 145.80357142857142,
+   "correct": 503,
+   "errors": 0,
+   "extra": {
+    "by kind and depth": {
+     "correct": {
+      "control/1": "12 of 12",
+      "control/2": "12 of 12",
+      "control/3": "12 of 12",
+      "cosmetic/2": "12 of 12",
+      "cosmetic/3": "12 of 12",
+      "multi-update/1": "12 of 12",
+      "multi-update/2": "12 of 12",
+      "multi-update/3": "12 of 12",
+      "update/1": "23 of 24",
+      "update/2": "24 of 24",
+      "update/3": "24 of 24"
+     },
+     "new value in context": {
+      "control/1": "0 of 12",
+      "control/2": "1 of 12",
+      "control/3": "2 of 12",
+      "cosmetic/2": "12 of 12",
+      "cosmetic/3": "12 of 12",
+      "multi-update/1": "12 of 12",
+      "multi-update/2": "12 of 12",
+      "multi-update/3": "12 of 12",
+      "update/1": "24 of 24",
+      "update/2": "24 of 24",
+      "update/3": "24 of 24"
+     },
+     "stale conclusion in context": {
+      "control/1": "0 of 12",
+      "control/2": "0 of 12",
+      "control/3": "0 of 12",
+      "cosmetic/2": "0 of 12",
+      "cosmetic/3": "0 of 12",
+      "multi-update/1": "0 of 12",
+      "multi-update/2": "0 of 12",
+      "multi-update/3": "0 of 12",
+      "update/1": "0 of 24",
+      "update/2": "0 of 24",
+      "update/3": "0 of 24"
+     }
+    },
+    "calls saved, cosmetic": 36,
+    "chain rebuilt": 1.0,
+    "context tokens, derived update": 178.87037037037038,
+    "derived, control": 1.0,
+    "derived, cosmetic": 1.0,
+    "derived, update": 0.9907407407407407,
+    "false invalidations": 0,
+    "manifest precision": null,
+    "manifest recall": null,
+    "new value in context": 1.0,
+    "other person": 1.0,
+    "other person, no wrong edge": 1.0,
+    "other person, wrong edge": null,
+    "reaches the change": null,
+    "rebuild calls, all": 312,
+    "rebuild calls, control": 0,
+    "rebuild calls, cosmetic": 24,
+    "rebuild calls, distractors": 0,
+    "scenarios": 168,
+    "source": 1.0,
+    "sources of a conclusion": 2.0,
+    "stale conclusion in context": 0.0,
+    "supersedes found": 1.0,
+    "wrong edge to the person": 0,
+    "wrong supersedes": 0
+   },
+   "gold_retrieved": 406,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": null,
+   "total": 504,
+   "turns_mean": null
+  },
+  "elench-read-log": {
+   "accuracy": 0.998015873015873,
+   "build_seconds": 15.409308380083313,
+   "context_tokens": 141.83035714285714,
+   "correct": 503,
+   "errors": 0,
+   "extra": {
+    "by kind and depth": {
+     "correct": {
+      "control/1": "12 of 12",
+      "control/2": "12 of 12",
+      "control/3": "12 of 12",
+      "cosmetic/2": "12 of 12",
+      "cosmetic/3": "12 of 12",
+      "multi-update/1": "12 of 12",
+      "multi-update/2": "12 of 12",
+      "multi-update/3": "12 of 12",
+      "update/1": "23 of 24",
+      "update/2": "24 of 24",
+      "update/3": "24 of 24"
+     },
+     "new value in context": {
+      "control/1": "0 of 12",
+      "control/2": "1 of 12",
+      "control/3": "2 of 12",
+      "cosmetic/2": "12 of 12",
+      "cosmetic/3": "12 of 12",
+      "multi-update/1": "12 of 12",
+      "multi-update/2": "12 of 12",
+      "multi-update/3": "12 of 12",
+      "update/1": "24 of 24",
+      "update/2": "24 of 24",
+      "update/3": "24 of 24"
+     },
+     "stale conclusion in context": {
+      "control/1": "0 of 12",
+      "control/2": "0 of 12",
+      "control/3": "0 of 12",
+      "cosmetic/2": "0 of 12",
+      "cosmetic/3": "0 of 12",
+      "multi-update/1": "0 of 12",
+      "multi-update/2": "0 of 12",
+      "multi-update/3": "0 of 12",
+      "update/1": "0 of 24",
+      "update/2": "0 of 24",
+      "update/3": "0 of 24"
+     }
+    },
+    "calls saved, cosmetic": 0,
+    "chain rebuilt": 1.0,
+    "context tokens, derived update": 172.63888888888889,
+    "derived, control": 1.0,
+    "derived, cosmetic": 1.0,
+    "derived, update": 0.9907407407407407,
+    "false invalidations": 35,
+    "manifest precision": 0.09721872290499366,
+    "manifest recall": 1.0,
+    "new value in context": 1.0,
+    "other person": 1.0,
+    "other person, no wrong edge": 1.0,
+    "other person, wrong edge": null,
+    "reaches the change": 1.0,
+    "rebuild calls, all": 416,
+    "rebuild calls, control": 68,
+    "rebuild calls, cosmetic": 60,
+    "rebuild calls, distractors": 0,
+    "scenarios": 168,
+    "source": 1.0,
+    "sources of a conclusion": 21.749007936507937,
+    "stale conclusion in context": 0.0,
+    "supersedes found": 1.0,
+    "wrong edge to the person": 0,
+    "wrong supersedes": 0
+   },
+   "gold_retrieved": 409,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": null,
+   "total": 504,
+   "turns_mean": null
+  },
+  "elench-read-log-missing-edge": {
+   "accuracy": 0.9876543209876543,
+   "build_seconds": 2.96790622197195,
+   "context_tokens": 141.9018691588785,
+   "correct": 320,
+   "errors": 1,
+   "extra": {
+    "by kind and depth": {
+     "correct": {
+      "control/1": null,
+      "control/2": null,
+      "control/3": null,
+      "cosmetic/2": null,
+      "cosmetic/3": null,
+      "multi-update/1": "12 of 12",
+      "multi-update/2": "12 of 12",
+      "multi-update/3": "12 of 12",
+      "update/1": "23 of 24",
+      "update/2": "24 of 24",
+      "update/3": "23 of 23"
+     },
+     "new value in context": {
+      "control/1": null,
+      "control/2": null,
+      "control/3": null,
+      "cosmetic/2": null,
+      "cosmetic/3": null,
+      "multi-update/1": "12 of 12",
+      "multi-update/2": "12 of 12",
+      "multi-update/3": "12 of 12",
+      "update/1": "24 of 24",
+      "update/2": "24 of 24",
+      "update/3": "23 of 23"
+     },
+     "stale conclusion in context": {
+      "control/1": null,
+      "control/2": null,
+      "control/3": null,
+      "cosmetic/2": null,
+      "cosmetic/3": null,
+      "multi-update/1": "0 of 12",
+      "multi-update/2": "0 of 12",
+      "multi-update/3": "0 of 12",
+      "update/1": "0 of 24",
+      "update/2": "0 of 24",
+      "update/3": "0 of 23"
+     }
+    },
+    "calls saved, cosmetic": 0,
+    "chain rebuilt": 1.0,
+    "context tokens, derived update": 174.46728971962617,
+    "derived, control": null,
+    "derived, cosmetic": null,
+    "derived, update": 0.9906542056074766,
+    "false invalidations": 0,
+    "manifest precision": 0.0981665546645658,
+    "manifest recall": 1.0,
+    "new value in context": 1.0,
+    "other person": 1.0,
+    "other person, no wrong edge": 1.0,
+    "other person, wrong edge": null,
+    "reaches the change": 1.0,
+    "rebuild calls, all": 285,
+    "rebuild calls, control": 0,
+    "rebuild calls, cosmetic": 0,
+    "rebuild calls, distractors": 0,
+    "scenarios": 107,
+    "source": 1.0,
+    "sources of a conclusion": 21.566978193146415,
+    "stale conclusion in context": 0.0,
+    "supersedes found": 1.0,
+    "wrong edge to the person": 0,
+    "wrong supersedes": 0
+   },
+   "gold_retrieved": 301,
+   "jev_calls": null,
+   "llm_calls": null,
+   "lock_ms": null,
+   "playbook_tokens": null,
+   "rules": null,
+   "store_bytes": null,
+   "total": 324,
+   "turns_mean": null
+  }
+ },
+ "comparisons": {
+  "elench-read-log minus elench": {
+   "equal": 108,
+   "higher": 0,
+   "inputs": 108,
+   "interval_95": [
+    0.0,
+    0.0
+   ],
+   "lower": 0,
+   "mean": 0.0,
+   "standard_deviation": 0.0
+  },
+  "elench-read-log-missing-edge minus elench": {
+   "equal": 107,
+   "higher": 0,
+   "inputs": 107,
+   "interval_95": [
+    0.0,
+    0.0
+   ],
+   "lower": 0,
+   "mean": 0.0,
+   "standard_deviation": 0.0
+  }
+ },
+ "meta": {
+  "command": "python -I benchmarks/drm_gen_run.py --provider alibaba --workers 12 --seed 1 --run read-log-seed1 --agent-max-tokens 8192 --modes elench,elench-read-log,elench-read-log-missing-edge",
+  "date": "2026-12-21",
+  "git_commit": "a8e935a",
+  "jev_model": "jev-1.16.0",
+  "model": "qwen/qwen4-35b-a3b",
+  "notes": "Each scenario has two questions, and with distractors a third one about a different person. `gold_retrieved`: the newest value is in the context. `stale`: an old conclusion of the chain is in the context.",
+  "provider": "alibaba",
+  "run": "read-log-seed1",
+  "split": null,
+  "suite": "drm-gen",
+  "thresholds": {
+   "context_top_k": 5,
+   "ucb_beta": 0.3
+  }
+ },
+ "per_question": {
+  "arms": {
+   "elench": {
+    "correct": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "gold_retrieved": [true, false, true, true, true, true, false, false, true, true, true, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, false, false, true, false, false, true, true, true, true, true, true, true, false, false, true, true, true, true, true, true, true, true, false, true, true, false, true, true, true, true, true, true, true, true, false, true, true, true, true, false, false, true, true, false, true, true, false, true, true, true, true, true, false, true, true, true, true, true, true, true, true, false, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, true, false, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, false, false, true, false, false, true, true, true, true, true, true, true, true, false, true, true, false, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, false, false, true, true, true, true, false, false, true, true, false, true, false, false, true, true, true, true, true, false, true, true, true, true, true, false, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, false, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, false, false, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, false, false, true, true, true, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, false, false, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, true, true, false, true, true, true, true, true, true, true, true, false, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, true, false, false, true, true, true, true, true, true, true, false, false, true, true, true, true, true, true, true, false, false, true, true, false, true, true, false, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, true, true, false, true],
+    "stale": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+    "tokens": [102, 102, 105, 110, 243, 122, 223, 223, 110, 258, 238, 165, 181, 227, 103, 239, 239, 107, 134, 207, 102, 110, 245, 123, 127, 240, 104, 184, 209, 118, 111, 103, 134, 220, 265, 94, 229, 229, 98, 213, 189, 87, 187, 187, 99, 138, 112, 110, 209, 264, 120, 178, 223, 86, 102, 134, 98, 102, 134, 99, 138, 238, 104, 239, 239, 129, 192, 134, 98, 150, 269, 118, 167, 211, 88, 117, 131, 93, 248, 170, 120, 110, 207, 88, 200, 135, 137, 186, 247, 125, 188, 188, 101, 111, 102, 133, 100, 241, 104, 146, 240, 173, 208, 208, 122, 216, 237, 129, 234, 244, 234, 101, 109, 105, 144, 166, 100, 139, 208, 101, 110, 206, 88, 134, 207, 102, 222, 222, 90, 101, 102, 105, 206, 206, 117, 235, 171, 143, 158, 259, 87, 258, 238, 106, 146, 248, 225, 210, 226, 155, 168, 261, 86, 122, 132, 93, 182, 227, 84, 216, 238, 124, 240, 209, 102, 201, 170, 201, 117, 132, 115, 210, 210, 105, 204, 204, 87, 188, 188, 100, 123, 209, 104, 212, 257, 86, 119, 130, 94, 214, 269, 114, 248, 248, 128, 245, 170, 153, 115, 247, 128, 236, 236, 117, 181, 135, 160, 238, 238, 127, 194, 110, 111, 127, 162, 104, 218, 237, 129, 137, 131, 90, 110, 244, 123, 186, 209, 118, 194, 135, 112, 102, 134, 99, 177, 204, 87, 203, 257, 87, 209, 264, 120, 135, 136, 111, 209, 209, 100, 144, 229, 159, 189, 189, 83, 161, 246, 124, 178, 223, 87, 247, 247, 125, 145, 247, 128, 192, 256, 88, 163, 102, 105, 147, 241, 103, 259, 259, 151, 134, 207, 102, 207, 207, 117, 157, 166, 112, 222, 222, 115, 101, 87, 104, 143, 228, 160, 189, 264, 120, 222, 222, 115, 105, 102, 106, 122, 206, 102, 95, 239, 104, 245, 245, 124, 223, 223, 115, 136, 137, 112, 105, 100, 103, 250, 236, 129, 149, 261, 76, 122, 134, 122, 138, 245, 124, 252, 238, 130, 188, 233, 105, 212, 258, 86, 226, 226, 97, 208, 208, 117, 239, 208, 99, 205, 102, 105, 209, 262, 119, 177, 222, 86, 107, 111, 137, 212, 230, 117, 95, 238, 104, 251, 238, 130, 239, 239, 127, 153, 207, 117, 104, 103, 106, 206, 206, 121, 139, 208, 84, 204, 258, 87, 223, 241, 150, 186, 234, 150, 111, 137, 98, 214, 269, 111, 170, 211, 100, 156, 256, 145, 237, 237, 129, 205, 102, 106, 219, 264, 85, 135, 226, 135, 209, 209, 110, 237, 172, 108, 166, 260, 92, 191, 263, 119, 204, 272, 120, 239, 239, 130, 214, 112, 104, 161, 258, 87, 241, 241, 104, 218, 238, 130, 100, 239, 103, 148, 262, 86, 137, 220, 89, 144, 167, 86, 222, 239, 141, 136, 227, 136, 122, 207, 103, 205, 261, 87, 173, 209, 103, 234, 234, 117, 100, 240, 116, 245, 245, 124, 115, 247, 193, 193, 208, 102, 234, 206, 117, 201, 269, 111, 220, 101, 139],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   },
+   "elench-read-log": {
+    "correct": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    "gold_retrieved": [true, false, true, true, true, true, false, false, true, true, true, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, false, false, true, false, false, true, true, true, true, true, true, true, false, false, true, true, true, true, true, true, true, true, false, true, true, false, true, true, true, true, true, true, true, true, false, true, true, true, true, false, false, true, true, false, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, false, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, true, false, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, false, false, true, false, false, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, false, false, true, true, true, true, false, false, true, true, true, true, false, false, true, true, true, true, true, false, true, true, true, true, true, false, true, true, false, true, true, true, true, true, false, true, true, true, true, true, true, true, true, false, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, false, false, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, false, true, false, false, true, true, true, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, false, false, true, true, false, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, false, false, true, true, false, true, true, true, true, true, true, true, true, false, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, true, false, false, true, true, true, true, true, true, true, false, false, true, true, true, true, true, true, true, false, false, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, true, true, false, true],
+    "stale": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false],
+    "tokens": [102, 102, 105, 110, 243, 122, 223, 223, 110, 258, 238, 165, 181, 227, 103, 239, 239, 107, 134, 207, 102, 110, 245, 123, 125, 238, 104, 184, 209, 118, 101, 103, 105, 220, 265, 94, 229, 229, 98, 213, 189, 87, 187, 187, 99, 138, 112, 110, 209, 264, 120, 178, 223, 86, 102, 134, 98, 102, 134, 99, 138, 238, 104, 237, 237, 127, 192, 134, 98, 150, 269, 118, 167, 211, 88, 117, 131, 93, 227, 227, 99, 110, 207, 88, 200, 135, 137, 162, 247, 125, 188, 188, 101, 102, 102, 105, 95, 239, 104, 146, 240, 155, 208, 208, 122, 216, 237, 129, 137, 223, 90, 101, 109, 105, 144, 166, 100, 139, 208, 101, 110, 206, 88, 134, 207, 102, 222, 222, 90, 101, 102, 105, 206, 206, 117, 207, 227, 116, 105, 259, 87, 258, 238, 106, 146, 248, 225, 210, 226, 155, 108, 261, 86, 122, 132, 93, 182, 227, 84, 206, 228, 114, 240, 209, 102, 136, 226, 136, 117, 132, 115, 206, 206, 105, 204, 204, 87, 188, 188, 100, 123, 209, 104, 212, 257, 86, 119, 130, 94, 214, 269, 114, 248, 248, 128, 206, 225, 114, 115, 247, 128, 236, 236, 117, 181, 135, 160, 238, 238, 127, 194, 110, 111, 117, 132, 93, 218, 237, 129, 137, 131, 90, 110, 244, 123, 186, 209, 118, 194, 135, 112, 102, 134, 99, 124, 204, 87, 203, 257, 87, 209, 264, 120, 135, 136, 111, 209, 209, 100, 144, 229, 159, 189, 189, 83, 161, 246, 124, 178, 223, 87, 247, 247, 125, 145, 247, 128, 192, 256, 88, 163, 102, 105, 147, 241, 103, 237, 237, 129, 134, 207, 102, 207, 207, 117, 157, 166, 112, 222, 222, 115, 101, 87, 104, 143, 228, 160, 176, 264, 120, 222, 222, 115, 105, 102, 106, 122, 206, 102, 95, 239, 104, 245, 245, 124, 223, 223, 115, 136, 137, 112, 105, 100, 103, 250, 236, 129, 149, 261, 76, 122, 134, 122, 138, 245, 124, 252, 238, 130, 152, 167, 115, 212, 258, 86, 226, 226, 97, 208, 208, 117, 239, 208, 99, 205, 102, 105, 209, 262, 119, 177, 222, 86, 107, 111, 137, 212, 230, 117, 95, 238, 104, 251, 238, 130, 239, 239, 127, 139, 207, 117, 104, 103, 106, 206, 206, 121, 139, 208, 84, 204, 258, 87, 223, 241, 150, 152, 222, 116, 111, 137, 98, 214, 269, 111, 170, 211, 100, 139, 239, 104, 237, 237, 129, 205, 102, 106, 219, 264, 85, 135, 226, 135, 209, 209, 110, 227, 227, 98, 107, 260, 92, 178, 263, 119, 191, 265, 120, 239, 239, 130, 214, 112, 104, 107, 258, 87, 241, 241, 104, 218, 238, 130, 100, 239, 103, 148, 262, 86, 137, 220, 89, 144, 167, 86, 222, 239, 141, 136, 227, 136, 122, 207, 103, 205, 261, 87, 173, 209, 103, 234, 234, 117, 100, 240, 116, 245, 245, 124, 115, 247, 193, 193, 208, 102, 234, 206, 117, 184, 269, 111, 205, 101, 104],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   },
+   "elench-read-log-missing-edge": {
+    "correct": [true, true, true, true, true, true, null, null, null, null, null, null, null, null, null, null, null, null, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, null, null, null, null, null, null, true, true, true, true, true, true, null, null, null, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, null, null, null, null, null, null, true, true, true, true, true, true, true, true, true, null, null, null, true, true, true, true, true, true, true, true, true, true, true, true, null, null, null, true, true, true, true, true, true, true, true, true, true, true, true, null, null, null, null, null, null, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, true, true, true, null, null, null, true, true, true, true, true, true, true, true, true, null, null, null, true, true, true, true, true, true, true, true, true, null, null, null, null, null, null, null, null, null, true, true, true, null, null, null, true, true, true, null, null, null, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, null, null, null, true, true, true, true, true, true, true, true, true, null, null, null, null, null, null, null, null, null, true, true, true, true, true, true, true, true, true, null, null, null, true, true, true, true, true, true, null, null, null, true, true, true, true, true, true, true, true, true, null, null, null, true, true, true, true, true, true, null, null, null, true, true, true, true, true, true, null, null, null, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, null, null, null, true, true, true, null, null, null, null, null, null, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, null, null, null, true, true, true, true, true, true, true, true, true, null, null, null, null, null, null, true, true, true, true, true, true, false, true, true, true, true, true, null, null, null, true, true, true, null, null, null, true, true, true, null, null, null, true, true, true, true, true, true, null, null, null, null, null, null, true, true, true, true, true, true, null, null, null, null, null, null, true, true, true, null, null, null, true, true, true, null, null, null, true, true, true, true, true, true, true, true, true, null, null, null, true, true, true, null, null, null, true, true, true, null, null, null, null, null, null, true, true, true, null, null, null, null, null, null, true, true, true, true, true, true, true, true, true, null, null, null, true, true, true, null, null, null, true, true, true, null, null, null, null, null, null, true, true, true, null, null, null, true, true, true],
+    "gold_retrieved": [true, false, true, true, true, true, null, null, null, null, null, null, null, null, null, null, null, null, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, null, null, null, null, null, null, true, true, true, true, true, true, null, null, null, true, true, true, true, true, true, true, false, true, true, false, true, true, true, true, true, true, true, true, false, true, null, null, null, null, null, null, true, false, true, true, true, true, true, true, true, null, null, null, true, true, true, true, true, true, true, false, true, true, true, true, null, null, null, true, true, true, true, true, true, true, true, true, true, false, true, null, null, null, null, null, null, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, true, true, true, null, null, null, true, true, true, true, false, true, true, true, true, null, null, null, true, true, true, true, true, true, true, true, true, null, null, null, null, null, null, null, null, null, true, true, true, null, null, null, true, true, true, null, null, null, true, true, true, true, false, true, true, false, true, true, true, true, true, false, true, true, true, true, true, true, true, true, false, true, true, false, true, null, null, null, true, true, true, true, true, true, true, true, true, null, null, null, null, null, null, null, null, null, true, true, true, true, true, true, true, true, true, null, null, null, true, true, true, true, false, true, null, null, null, true, true, true, true, true, true, true, true, true, null, null, null, true, true, true, true, false, true, null, null, null, true, true, true, true, true, true, null, null, null, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, null, null, null, true, true, true, null, null, null, null, null, null, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, null, null, null, true, false, true, true, true, true, true, true, true, null, null, null, null, null, null, true, true, true, true, true, true, true, true, true, true, true, true, null, null, null, true, true, true, null, null, null, true, true, true, null, null, null, true, true, true, true, true, true, null, null, null, null, null, null, true, true, true, true, true, true, null, null, null, null, null, null, true, true, true, null, null, null, true, true, true, null, null, null, true, true, true, true, true, true, true, true, true, null, null, null, true, true, true, null, null, null, true, true, true, null, null, null, null, null, null, true, true, true, null, null, null, null, null, null, true, true, true, true, true, true, true, true, true, null, null, null, true, true, true, null, null, null, true, true, true, null, null, null, null, null, null, true, true, true, null, null, null, true, false, true],
+    "stale": [false, false, false, false, false, false, null, null, null, null, null, null, null, null, null, null, null, null, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, null, null, null, null, null, null, false, false, false, false, false, false, null, null, null, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, null, null, null, null, null, null, false, false, false, false, false, false, false, false, false, null, null, null, false, false, false, false, false, false, false, false, false, false, false, false, null, null, null, false, false, false, false, false, false, false, false, false, false, false, false, null, null, null, null, null, null, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, false, false, false, null, null, null, false, false, false, false, false, false, false, false, false, null, null, null, false, false, false, false, false, false, false, false, false, null, null, null, null, null, null, null, null, null, false, false, false, null, null, null, false, false, false, null, null, null, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, null, null, null, false, false, false, false, false, false, false, false, false, null, null, null, null, null, null, null, null, null, false, false, false, false, false, false, false, false, false, null, null, null, false, false, false, false, false, false, null, null, null, false, false, false, false, false, false, false, false, false, null, null, null, false, false, false, false, false, false, null, null, null, false, false, false, false, false, false, null, null, null, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, null, null, null, false, false, false, null, null, null, null, null, null, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, null, null, null, false, false, false, false, false, false, false, false, false, null, null, null, null, null, null, false, false, false, false, false, false, false, false, false, false, false, false, null, null, null, false, false, false, null, null, null, false, false, false, null, null, null, false, false, false, false, false, false, null, null, null, null, null, null, false, false, false, false, false, false, null, null, null, null, null, null, false, false, false, null, null, null, false, false, false, null, null, null, false, false, false, false, false, false, false, false, false, null, null, null, false, false, false, null, null, null, false, false, false, null, null, null, null, null, null, false, false, false, null, null, null, null, null, null, false, false, false, false, false, false, false, false, false, null, null, null, false, false, false, null, null, null, false, false, false, null, null, null, null, null, null, false, false, false, null, null, null, false, false, false],
+    "tokens": [102, 102, 105, 110, 243, 122, null, null, null, null, null, null, null, null, null, null, null, null, 134, 207, 102, 110, 245, 123, 125, 238, 104, 184, 209, 118, 101, 103, 105, null, null, null, null, null, null, 213, 189, 87, 187, 187, 99, null, null, null, 209, 264, 120, 178, 223, 86, 102, 134, 98, 102, 134, 99, 138, 238, 104, 237, 237, 127, 192, 134, 98, null, null, null, null, null, null, 117, 131, 93, 227, 227, 99, 110, 207, 88, null, null, null, 162, 247, 125, 188, 188, 101, 102, 102, 105, 95, 239, 104, null, null, null, 208, 208, 122, 216, 237, 129, 137, 223, 90, 101, 109, 105, null, null, null, null, null, null, 110, 206, 88, 134, 207, 102, 222, 222, 90, 101, 102, 105, 206, 206, 117, 207, 227, 116, 158, 259, 87, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 206, 228, 114, null, null, null, 136, 226, 136, 117, 132, 115, 206, 206, 105, null, null, null, 188, 188, 100, 123, 209, 104, 212, 257, 86, null, null, null, null, null, null, null, null, null, 206, 225, 114, null, null, null, 236, 236, 117, null, null, null, 238, 238, 127, 194, 110, 111, 117, 132, 93, 218, 237, 129, 137, 131, 90, 110, 244, 123, 186, 209, 118, 194, 135, 112, 102, 134, 99, null, null, null, 203, 257, 87, 209, 264, 120, 135, 136, 111, null, null, null, null, null, null, null, null, null, 161, 246, 124, 178, 223, 87, 247, 247, 125, null, null, null, 192, 256, 88, 163, 102, 105, null, null, null, 237, 237, 129, 134, 207, 102, 207, 207, 117, null, null, null, 222, 222, 115, 101, 87, 104, null, null, null, 189, 264, 120, 222, 222, 115, null, null, null, 122, 206, 102, 95, 239, 104, 245, 245, 124, 223, 223, 115, 136, 137, 112, null, null, null, 250, 236, 129, null, null, null, null, null, null, 138, 245, 124, 252, 238, 130, 152, 167, 115, 212, 258, 86, 226, 226, 97, 208, 208, 117, null, null, null, 205, 102, 105, 209, 262, 119, 177, 222, 86, null, null, null, null, null, null, 95, 238, 104, 251, 238, 130, 239, 239, 127, 153, 207, 117, null, null, null, 206, 206, 121, null, null, null, 204, 258, 87, null, null, null, 152, 222, 116, 111, 137, 98, null, null, null, null, null, null, 139, 239, 104, 237, 237, 129, null, null, null, null, null, null, 135, 226, 135, null, null, null, 227, 227, 98, null, null, null, 191, 263, 119, 191, 265, 120, 239, 239, 130, null, null, null, 161, 258, 87, null, null, null, 218, 238, 130, null, null, null, null, null, null, 137, 220, 89, null, null, null, null, null, null, 136, 227, 136, 122, 207, 103, 205, 261, 87, null, null, null, 234, 234, 117, null, null, null, 245, 245, 124, null, null, null, null, null, null, 234, 206, 117, null, null, null, 205, 101, 104],
+    "turns": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+   }
+  },
+  "ids": ["gen-001/derived", "gen-001/other", "gen-001/source", "gen-002/derived", "gen-002/other", "gen-002/source", "gen-003/derived", "gen-003/other", "gen-003/source", "gen-004/derived", "gen-004/other", "gen-004/source", "gen-005/derived", "gen-005/other", "gen-005/source", "gen-006/derived", "gen-006/other", "gen-006/source", "gen-007/derived", "gen-007/other", "gen-007/source", "gen-008/derived", "gen-008/other", "gen-008/source", "gen-009/derived", "gen-009/other", "gen-009/source", "gen-010/derived", "gen-010/other", "gen-010/source", "gen-011/derived", "gen-011/other", "gen-011/source", "gen-012/derived", "gen-012/other", "gen-012/source", "gen-013/derived", "gen-013/other", "gen-013/source", "gen-014/derived", "gen-014/other", "gen-014/source", "gen-015/derived", "gen-015/other", "gen-015/source", "gen-016/derived", "gen-016/other", "gen-016/source", "gen-017/derived", "gen-017/other", "gen-017/source", "gen-018/derived", "gen-018/other", "gen-018/source", "gen-019/derived", "gen-019/other", "gen-019/source", "gen-020/derived", "gen-020/other", "gen-020/source", "gen-021/derived", "gen-021/other", "gen-021/source", "gen-022/derived", "gen-022/other", "gen-022/source", "gen-023/derived", "gen-023/other", "gen-023/source", "gen-024/derived", "gen-024/other", "gen-024/source", "gen-025/derived", "gen-025/other", "gen-025/source", "gen-026/derived", "gen-026/other", "gen-026/source", "gen-027/derived", "gen-027/other", "gen-027/source", "gen-028/derived", "gen-028/other", "gen-028/source", "gen-029/derived", "gen-029/other", "gen-029/source", "gen-030/derived", "gen-030/other", "gen-030/source", "gen-031/derived", "gen-031/other", "gen-031/source", "gen-032/derived", "gen-032/other", "gen-032/source", "gen-033/derived", "gen-033/other", "gen-033/source", "gen-034/derived", "gen-034/other", "gen-034/source", "gen-035/derived", "gen-035/other", "gen-035/source", "gen-036/derived", "gen-036/other", "gen-036/source", "gen-037/derived", "gen-037/other", "gen-037/source", "gen-038/derived", "gen-038/other", "gen-038/source", "gen-039/derived", "gen-039/other", "gen-039/source", "gen-040/derived", "gen-040/other", "gen-040/source", "gen-041/derived", "gen-041/other", "gen-041/source", "gen-042/derived", "gen-042/other", "gen-042/source", "gen-043/derived", "gen-043/other", "gen-043/source", "gen-044/derived", "gen-044/other", "gen-044/source", "gen-045/derived", "gen-045/other", "gen-045/source", "gen-046/derived", "gen-046/other", "gen-046/source", "gen-047/derived", "gen-047/other", "gen-047/source", "gen-048/derived", "gen-048/other", "gen-048/source", "gen-049/derived", "gen-049/other", "gen-049/source", "gen-050/derived", "gen-050/other", "gen-050/source", "gen-051/derived", "gen-051/other", "gen-051/source", "gen-052/derived", "gen-052/other", "gen-052/source", "gen-053/derived", "gen-053/other", "gen-053/source", "gen-054/derived", "gen-054/other", "gen-054/source", "gen-055/derived", "gen-055/other", "gen-055/source", "gen-056/derived", "gen-056/other", "gen-056/source", "gen-057/derived", "gen-057/other", "gen-057/source", "gen-058/derived", "gen-058/other", "gen-058/source", "gen-059/derived", "gen-059/other", "gen-059/source", "gen-060/derived", "gen-060/other", "gen-060/source", "gen-061/derived", "gen-061/other", "gen-061/source", "gen-062/derived", "gen-062/other", "gen-062/source", "gen-063/derived", "gen-063/other", "gen-063/source", "gen-064/derived", "gen-064/other", "gen-064/source", "gen-065/derived", "gen-065/other", "gen-065/source", "gen-066/derived", "gen-066/other", "gen-066/source", "gen-067/derived", "gen-067/other", "gen-067/source", "gen-068/derived", "gen-068/other", "gen-068/source", "gen-069/derived", "gen-069/other", "gen-069/source", "gen-070/derived", "gen-070/other", "gen-070/source", "gen-071/derived", "gen-071/other", "gen-071/source", "gen-072/derived", "gen-072/other", "gen-072/source", "gen-073/derived", "gen-073/other", "gen-073/source", "gen-074/derived", "gen-074/other", "gen-074/source", "gen-075/derived", "gen-075/other", "gen-075/source", "gen-076/derived", "gen-076/other", "gen-076/source", "gen-077/derived", "gen-077/other", "gen-077/source", "gen-078/derived", "gen-078/other", "gen-078/source", "gen-079/derived", "gen-079/other", "gen-079/source", "gen-080/derived", "gen-080/other", "gen-080/source", "gen-081/derived", "gen-081/other", "gen-081/source", "gen-082/derived", "gen-082/other", "gen-082/source", "gen-083/derived", "gen-083/other", "gen-083/source", "gen-084/derived", "gen-084/other", "gen-084/source", "gen-085/derived", "gen-085/other", "gen-085/source", "gen-086/derived", "gen-086/other", "gen-086/source", "gen-087/derived", "gen-087/other", "gen-087/source", "gen-088/derived", "gen-088/other", "gen-088/source", "gen-089/derived", "gen-089/other", "gen-089/source", "gen-090/derived", "gen-090/other", "gen-090/source", "gen-091/derived", "gen-091/other", "gen-091/source", "gen-092/derived", "gen-092/other", "gen-092/source", "gen-093/derived", "gen-093/other", "gen-093/source", "gen-094/derived", "gen-094/other", "gen-094/source", "gen-095/derived", "gen-095/other", "gen-095/source", "gen-096/derived", "gen-096/other", "gen-096/source", "gen-097/derived", "gen-097/other", "gen-097/source", "gen-098/derived", "gen-098/other", "gen-098/source", "gen-099/derived", "gen-099/other", "gen-099/source", "gen-100/derived", "gen-100/other", "gen-100/source", "gen-101/derived", "gen-101/other", "gen-101/source", "gen-102/derived", "gen-102/other", "gen-102/source", "gen-103/derived", "gen-103/other", "gen-103/source", "gen-104/derived", "gen-104/other", "gen-104/source", "gen-105/derived", "gen-105/other", "gen-105/source", "gen-106/derived", "gen-106/other", "gen-106/source", "gen-107/derived", "gen-107/other", "gen-107/source", "gen-108/derived", "gen-108/other", "gen-108/source", "gen-109/derived", "gen-109/other", "gen-109/source", "gen-110/derived", "gen-110/other", "gen-110/source", "gen-111/derived", "gen-111/other", "gen-111/source", "gen-112/derived", "gen-112/other", "gen-112/source", "gen-113/derived", "gen-113/other", "gen-113/source", "gen-114/derived", "gen-114/other", "gen-114/source", "gen-115/derived", "gen-115/other", "gen-115/source", "gen-116/derived", "gen-116/other", "gen-116/source", "gen-117/derived", "gen-117/other", "gen-117/source", "gen-118/derived", "gen-118/other", "gen-118/source", "gen-119/derived", "gen-119/other", "gen-119/source", "gen-120/derived", "gen-120/other", "gen-120/source", "gen-121/derived", "gen-121/other", "gen-121/source", "gen-122/derived", "gen-122/other", "gen-122/source", "gen-123/derived", "gen-123/other", "gen-123/source", "gen-124/derived", "gen-124/other", "gen-124/source", "gen-125/derived", "gen-125/other", "gen-125/source", "gen-126/derived", "gen-126/other", "gen-126/source", "gen-127/derived", "gen-127/other", "gen-127/source", "gen-128/derived", "gen-128/other", "gen-128/source", "gen-129/derived", "gen-129/other", "gen-129/source", "gen-130/derived", "gen-130/other", "gen-130/source", "gen-131/derived", "gen-131/other", "gen-131/source", "gen-132/derived", "gen-132/other", "gen-132/source", "gen-133/derived", "gen-133/other", "gen-133/source", "gen-134/derived", "gen-134/other", "gen-134/source", "gen-135/derived", "gen-135/other", "gen-135/source", "gen-136/derived", "gen-136/other", "gen-136/source", "gen-137/derived", "gen-137/other", "gen-137/source", "gen-138/derived", "gen-138/other", "gen-138/source", "gen-139/derived", "gen-139/other", "gen-139/source", "gen-140/derived", "gen-140/other", "gen-140/source", "gen-141/derived", "gen-141/other", "gen-141/source", "gen-142/derived", "gen-142/other", "gen-142/source", "gen-143/derived", "gen-143/other", "gen-143/source", "gen-144/derived", "gen-144/other", "gen-144/source", "gen-145/derived", "gen-145/other", "gen-145/source", "gen-146/derived", "gen-146/other", "gen-146/source", "gen-147/derived", "gen-147/other", "gen-147/source", "gen-148/derived", "gen-148/other", "gen-148/source", "gen-149/derived", "gen-149/other", "gen-149/source", "gen-150/derived", "gen-150/other", "gen-150/source", "gen-151/derived", "gen-151/other", "gen-151/source", "gen-152/derived", "gen-152/other", "gen-152/source", "gen-153/derived", "gen-153/other", "gen-153/source", "gen-154/derived", "gen-154/other", "gen-154/source", "gen-155/derived", "gen-155/other", "gen-155/source", "gen-156/derived", "gen-156/other", "gen-156/source", "gen-157/derived", "gen-157/other", "gen-157/source", "gen-158/derived", "gen-158/other", "gen-158/source", "gen-159/derived", "gen-159/other", "gen-159/source", "gen-160/derived", "gen-160/other", "gen-160/source", "gen-161/derived", "gen-161/other", "gen-161/source", "gen-162/derived", "gen-162/other", "gen-162/source", "gen-163/derived", "gen-163/other", "gen-163/source", "gen-164/derived", "gen-164/other", "gen-164/source", "gen-165/derived", "gen-165/other", "gen-165/source", "gen-166/derived", "gen-166/other", "gen-166/source", "gen-167/derived", "gen-167/other", "gen-167/source", "gen-168/derived", "gen-168/other", "gen-168/source"]
+ }
+}

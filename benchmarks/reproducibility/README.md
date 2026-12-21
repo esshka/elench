@@ -418,3 +418,60 @@ executable under `sandbox-exec -p '(version 1)(allow default)(deny network*)'`
 with the filters `e06_ e07_ e08_`. Use the same restriction for the
 DUNE worker and for the two processes in the Rust guide. The workspace
 tests that operate a local HTTP server run separately.
+
+## Candidate checks
+
+See the [candidate report](results-pr09.md) and
+[interface guide](../../docs/release-candidate.md). Use Python 3.13 and
+a clean checkout. Set `OLD_PYTHON` to an interpreter with the published
+0.2.0 wheel and `OLD_MCP` to the published 0.2.0 executable. Set
+`READER` to a Python interpreter with `blake3==1.0.8` for the independent
+reader. Install maturin in the build environment. Keep the release
+interpreter separate from an editable installation.
+
+```bash
+D=target/rc/verified
+mkdir -p "$D/dist" target/rc/v020
+git archive v0.2.0 Cargo.toml Cargo.lock crates README.md | tar -x -C target/rc/v020
+CARGO_TARGET_DIR="$PWD/target/rc/released" cargo build --locked --release --manifest-path target/rc/v020/Cargo.toml -p elench-runtime --example local_scale
+cargo build --release --locked -p elench-cli -p elench-mcp
+cargo build --release --locked -p elench-runtime --example offline_replay --example local_scale --example portable_scale --example selection_scale
+cp target/release/elench target/release/elench-mcp crates/py-bridge/tools/elench_mcp.py "$D/dist/"
+maturin build --release --locked --manifest-path crates/py-bridge/Cargo.toml --out "$D/dist"
+uv venv "$D/venv"
+P="$D/venv/bin/python"
+uv pip install --python "$P" "$D"/dist/*.whl
+(cd "$D/dist" && shasum -a 256 * > ../SHA256SUMS)
+"$P" -m benchmarks.reproducibility.interfaces "$D/dist" check "$D/order"
+"$P" -m benchmarks.reproducibility.interfaces "$D/dist" repeat "$D/exchanges.jsonl"
+"$P" -m benchmarks.reproducibility.candidate "$D/dist" "$OLD_PYTHON" "$OLD_MCP" target/release/examples/offline_replay
+"$P" -m benchmarks.reproducibility.history
+"$READER" -m benchmarks.reproducibility.e04 --out "$D/e04.jsonl"
+"$READER" -m benchmarks.reproducibility.portable_identity
+cargo test --locked -p elench-store interrupted_publication
+```
+
+Use new result paths for each run. `interfaces` creates only synthetic
+orders. Its producer scripts use MCP over stdio. Its consumer checks both
+portable directories without an original store or cache. The manual
+`Derivation identities` workflow builds packages once per platform and
+uses separate jobs for all 16 ordered exchanges. It publishes no packages.
+
+```bash
+"$OLD_PYTHON" -m benchmarks.reproducibility run --mode baseline --mcp "$OLD_MCP" --repeat 30 --out target/rc/base-code
+"$OLD_PYTHON" -m benchmarks.reproducibility run --mode baseline --mcp "$OLD_MCP" --repeat 30 --case B1 --b1-change closure --out target/rc/base-closure
+"$P" -m benchmarks.reproducibility run --mode strict --version 0.3.0-rc.1 --mcp "$D/dist/elench-mcp" --repeat 30 --out "$D/code"
+"$P" -m benchmarks.reproducibility run --mode strict --version 0.3.0-rc.1 --mcp "$D/dist/elench-mcp" --repeat 30 --case B1 --b1-change closure --out "$D/closure"
+```
+
+Run E11 on macOS or Linux with no concurrent builds. Use an idle machine.
+The driver keeps the original samples and can resume a run with the
+same worker digests. Use a new directory for each binary change. The
+summary requires all 60 files. Each metric is a triple in the order
+median, minimum and maximum. Times use milliseconds and process peaks
+use MiB. The JSON samples retain exact counts and individual operations.
+
+```bash
+python3 -m benchmarks.reproducibility.rc_cost target/rc/released/release/examples/local_scale target/release "$D/cost"
+python3 -m benchmarks.reproducibility.rc_report "$D/cost" "$D/after.json"
+```

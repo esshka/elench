@@ -826,6 +826,9 @@ def test_strict_store_lock_protocol(tmp_path):
         ("rebuild_lock", dict(ident, scope="full")),
         ("replay_lock", dict(ident, limit=9999999)),
         ("verify_lock", {"id": summary["id"]}),
+        ("capture_context", {"keys": None}),
+        ("capture_context", {"keys": [dict(key, path="PRIVATE-MARKER")]}),
+        ("capture_context", {"scope": None}),
     )
     assert all(e["isError"] for e in errors)
     assert "PRIVATE-MARKER" not in str(errors)

@@ -42,7 +42,8 @@ dirty outputs first.
 
 ## Reproduce a result from source
 
-**Development preview on `main`.** The published packages below are
+**Development build 0.3.0-rc.1.** See [compatibility, inspection and rollback](docs/release-candidate.md).
+The published packages below are
 version 0.2.0. Build from source to try the new recording and replay APIs.
 
 - [Strict calculations](docs/reproducible.md) track the definition and the inputs behind a value.

@@ -149,12 +149,49 @@ fn archive(root: &Path, report: &mut Value) {
     );
 }
 
+fn repeated(root: &Path, report: &mut Value) {
+    let mut db = LocalEngine::open_lazy_with_mode(root.join("graph.redb"), true).unwrap();
+    for name in ["subtotal", "bill"] {
+        db.register_definition(definition(name)).unwrap();
+    }
+    for size in [1, 10, 100, 1000] {
+        if size == 1000
+            && db
+                .get(&Key::output("bill", Some("R000999")))
+                .unwrap()
+                .is_none()
+        {
+            continue;
+        }
+        let keys: Vec<_> = (0..size)
+            .map(|i| Key::output("bill", Some(&format!("R{i:06}"))))
+            .collect();
+        let mut locks = elench_runtime::local::portable::SharedLocks::in_store(&db).unwrap();
+        let (lock, cost) = measure(report, &format!("first_{size}_ms"), || {
+            locks.save(&mut db, Some(&keys)).unwrap()
+        });
+        report[format!("added_{size}")] = json!(cost);
+        report[format!("nodes_{size}")] = json!(lock.nodes());
+        if size == 10 {
+            measure(report, "repeat_100_ms", || {
+                for _ in 0..100 {
+                    let (again, added) = locks.save(&mut db, Some(&keys)).unwrap();
+                    assert_eq!(again.id(), lock.id());
+                    assert_eq!((added.bytes, added.objects), (0, 0));
+                }
+            });
+        }
+    }
+    report["loaded"] = json!(db.is_loaded());
+}
+
 fn main() {
     let args: Vec<_> = env::args().collect();
     let root = Path::new(&args[1]);
     let mut report = json!({});
     match args[3].as_str() {
         "capture" => capture(root, &mut report),
+        "repeated" => repeated(root, &mut report),
         "archive" => archive(root, &mut report),
         "verify" => {
             let a = measure(&mut report, "verify_ms", || {

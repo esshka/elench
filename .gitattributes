@@ -1,0 +1,2 @@
+crates/cli/tests/order-v1/** -text
+crates/core/src/derivation/v1.tsv text eol=lf

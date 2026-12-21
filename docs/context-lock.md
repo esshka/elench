@@ -86,6 +86,9 @@ versions, `lock save --trace` shares unchanged data in an archive.
 Use `lock export --trace` to transfer a standalone copy. See
 [archive commands and limits](../crates/cli/README.md#share-pages-across-selections).
 
+To follow a dependency from the changed price to the total, use
+[the inspection example](release-candidate.md#inspect-a-changed-order).
+
 ## Protect recorded data
 
 A full trace includes the entire graph with private fields and historical

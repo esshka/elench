@@ -6,6 +6,9 @@ outputs from the context. It makes no model calls. It accepts data
 and expressions over standard input. It cannot run client code or
 read a file named in a tool call.
 
+For the development build, see [strict MCP and saved locks](release-candidate.md#use-a-strict-mcp-server).
+The operations below use the published 0.2.0 interface.
+
 ## Start a server
 
 Install the server with Rust 1.90 or later and a C++ compiler.

@@ -1,5 +1,7 @@
 # Upgrade from 0.1.x
 
+For a 0.2.0 store, see the [strict conversion and rollback guide](release-candidate.md#migrate-and-roll-back).
+
 Version 0.2.0 reads version 2 checkpoints and the existing API cache.
 New writes can create version 3 deltas. Old readers cannot read these
 deltas. Use a separate file for a new local project.

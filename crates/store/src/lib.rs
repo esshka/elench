@@ -126,7 +126,17 @@ impl Store {
     }
 
     fn open_mode(path: &Path, strict: bool) -> Result<Self, StoreError> {
-        let db = lift(Database::create(path))?;
+        let db = if strict {
+            let file = std::fs::OpenOptions::new()
+                .create(true)
+                .truncate(false)
+                .read(true)
+                .write(true)
+                .open(path)?;
+            lift(Database::builder().create_with_backend(strict::StrictFile::new(file)))?
+        } else {
+            lift(Database::create(path))?
+        };
         // A read of a table that does not exist is an error, so all tables are made here.
         let write = lift(db.begin_write())?;
         lift(write.open_table(GENERATIONS))?;
@@ -290,7 +300,11 @@ impl Store {
             lift(meta.insert(HEAD, id))?;
             (id, depth)
         };
+        #[cfg(test)]
+        tests::interrupt("generation-before");
         lift(write.commit())?;
+        #[cfg(test)]
+        tests::interrupt("generation-after");
         Ok(result)
     }
 
@@ -370,7 +384,11 @@ impl Store {
             let mut meta = lift(write.open_table(self.meta()))?;
             lift(meta.insert(HEAD, target))?;
         }
+        #[cfg(test)]
+        tests::interrupt("rollback-before");
         lift(write.commit())?;
+        #[cfg(test)]
+        tests::interrupt("rollback-after");
         Ok(())
     }
 

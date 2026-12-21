@@ -251,6 +251,26 @@ impl LazyLocalEngine {
             return Err(Invalid("strict mode required"));
         }
         let fields = args.as_object_mut().ok_or(Invalid("invalid arguments"))?;
+        if fields.get("scope").is_some_and(Value::is_null) {
+            return Err(Invalid("unsupported scope"));
+        }
+        if let Some(keys) = fields.get("keys") {
+            let keys = keys.as_array().ok_or(Invalid("invalid selection"))?;
+            if keys.is_empty() || keys.len() > 256 {
+                return Err(Invalid("invalid selection"));
+            }
+            for raw in keys {
+                let key: Key = serde_json::from_value(raw.clone())?;
+                let canonical = serde_json::to_value(&key)?;
+                if !formula::visible(&key)
+                    || raw
+                        .as_object()
+                        .is_none_or(|map| map.keys().any(|field| canonical.get(field).is_none()))
+                {
+                    return Err(Invalid("invalid selection"));
+                }
+            }
+        }
         if fields.insert("operation".into(), json!(op)).is_some() {
             return Err(Invalid("unexpected operation"));
         }
@@ -271,11 +291,6 @@ impl LazyLocalEngine {
                 }
                 if scope.as_deref().is_some_and(|s| s != "local") {
                     return Err(Invalid("unsupported scope"));
-                }
-                if keys.as_ref().is_some_and(|list| {
-                    list.len() > 256 || list.iter().any(|k| !formula::visible(k))
-                }) {
-                    return Err(Invalid("invalid selection"));
                 }
                 let (lock, _) = archive.save(self, keys.as_deref())?;
                 return Ok(

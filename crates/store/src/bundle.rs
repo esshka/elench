@@ -96,7 +96,11 @@ fn publish_manifest(
 ) -> Result<()> {
     write(&stage.path().join("context.lock"), manifest)?;
     sync_dir(stage.path())?;
+    #[cfg(test)]
+    crate::tests::interrupt("rename-before");
     fs::rename(stage.path(), path)?;
+    #[cfg(test)]
+    crate::tests::interrupt("rename-after");
     sync_dir(parent)
 }
 

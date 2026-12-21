@@ -18,6 +18,7 @@ def main():
         "--mode", choices=["baseline", "strict-store", "strict"], default="baseline"
     )
     parser.add_argument("--b1-change", choices=["code", "closure"], default="code")
+    parser.add_argument("--version", default=FIXTURES["version"])
     parser.add_argument("--python", default=sys.executable)
     parser.add_argument("--mcp", default="elench-mcp")
     parser.add_argument("--repeat", type=int, default=1)
@@ -25,10 +26,12 @@ def main():
     args = parser.parse_args()
     if args.repeat < 1:
         parser.error("repeat must be positive")
+    if args.mode == "baseline" and args.version != FIXTURES["version"]:
+        parser.error("the baseline requires its frozen package version")
     names = FIXTURES["cases"] if args.case == "all" else [args.case]
     args.out.mkdir(parents=True, exist_ok=False)
     config = dict(
-        version=FIXTURES["version"],
+        version=args.version,
         mode=args.mode,
         b1_change=args.b1_change,
         platform=platform.platform(),
@@ -40,7 +43,7 @@ def main():
     with (args.out / "results.jsonl").open("w") as log:
         for trial in range(args.repeat):
             for name in names:
-                result = run_case(name, args.python, args.mcp, args.b1_change, args.mode)
+                result = run_case(name, args.python, args.mcp, args.b1_change, args.mode, args.version)
                 failures += not result["matches_expected"]
                 print(json.dumps(dict(result, trial=trial), sort_keys=True), file=log, flush=True)
     print(

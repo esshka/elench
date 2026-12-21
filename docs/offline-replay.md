@@ -76,4 +76,6 @@ Keep captures private. They can contain old records, prompts, tool
 arguments, runner state and provider errors. A receipt object is limited
 to 32 MiB. The larger storage limit for local selection locks does not
 apply to execution receipts. The example is a development binary.
-The published Python and MCP packages do not expose these receipt APIs.
+The published 0.2.0 Python and MCP packages do not expose these receipt APIs.
+See the [candidate guide](release-candidate.md#use-python) for receipt replay in
+the development CLI and Python wheel.

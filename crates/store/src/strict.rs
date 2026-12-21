@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::Path;
 
+mod file;
+pub(super) use file::StrictFile;
 mod packed;
 mod pages;
 mod revision_blob;
@@ -276,7 +278,8 @@ fn verify_revision(read: &redb::ReadTransaction, id: &Digest) -> Result<()> {
 impl Store {
     /// Inspect a closed strict store without opening a writer.
     pub fn inspect_strict(path: impl AsRef<Path>) -> Result<Vec<(u64, RevisionId, bool)>> {
-        let db = lift(ReadOnlyDatabase::open(path))?;
+        let file = StrictFile::new(std::fs::File::open(path)?);
+        let db = lift(redb::Database::builder().open_read_only_with_backend(file))?;
         let read = lift(db.begin_read())?;
         let layers = lift(read.open_table(LAYERS))?;
         let generations = lift(read.open_table(GENERATIONS))?;
@@ -435,7 +438,11 @@ impl Store {
             }
             lift(tx.commit())?;
         }
+        #[cfg(test)]
+        crate::tests::interrupt("conversion-before");
         temp.persist_noclobber(dst).map_err(|e| e.error)?;
+        #[cfg(test)]
+        crate::tests::interrupt("conversion-after");
         Ok(())
     }
 }

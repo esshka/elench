@@ -36,3 +36,121 @@ jobs:
         with:
           name: identity-${{ matrix.runner }}
           path: target/e04.jsonl
+
+  native:
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install "maturin>=1.9.4,<2"
+      - run: cargo build --release --locked -p elench-cli -p elench-mcp
+      - run: maturin build --release --locked --manifest-path crates/py-bridge/Cargo.toml --out dist
+      - run: cp target/release/elench target/release/elench-mcp crates/py-bridge/tools/elench_mcp.py dist/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ matrix.runner }}
+          path: dist
+          if-no-files-found: error
+
+  windows:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    container: rust:1-bookworm
+    env:
+      CADICAL_RUN_CPP_TESTS: 0
+      CC_x86_64_pc_windows_gnu: x86_64-w64-mingw32-gcc-posix
+      CXX_x86_64_pc_windows_gnu: x86_64-w64-mingw32-g++-posix
+      CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER: x86_64-w64-mingw32-gcc-posix
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          apt-get update
+          apt-get install -y g++-mingw-w64-x86-64-posix nasm clang libclang-dev python3-venv
+          rustup target add x86_64-pc-windows-gnu
+          python3 -m venv /venv
+          /venv/bin/pip install "maturin>=1.9.4,<2"
+          # Force static C++ linkage in this disposable build container.
+          mv "$(x86_64-w64-mingw32-g++-posix -print-file-name=libstdc++.dll.a)" /tmp/
+      - run: |
+          cargo build --release --locked --target x86_64-pc-windows-gnu -p elench-cli -p elench-mcp
+          /venv/bin/maturin build --release --locked --target x86_64-pc-windows-gnu --out dist --manifest-path crates/py-bridge/Cargo.toml
+          cp target/x86_64-pc-windows-gnu/release/elench*.exe crates/py-bridge/tools/elench_mcp.py dist/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-windows-latest
+          path: dist
+          if-no-files-found: error
+
+  producer:
+    needs: [native, windows]
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-${{ matrix.runner }}
+          path: dist
+      - if: runner.os != 'Windows'
+        run: chmod +x dist/elench dist/elench-mcp
+      - run: python -m pip install --no-index --find-links dist --pre elench-py
+      - run: python -m benchmarks.reproducibility.interfaces dist check exchange
+      - uses: actions/upload-artifact@v7
+        with:
+          name: order-${{ matrix.runner }}
+          path: exchange
+          if-no-files-found: error
+
+  consumer:
+    needs: producer
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-${{ matrix.runner }}
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: order-${{ matrix.source }}
+          path: exchange
+      - if: runner.os != 'Windows'
+        run: chmod +x dist/elench dist/elench-mcp
+      - run: python -m pip install --no-index --find-links dist --pre elench-py
+      - if: runner.os == 'Linux'
+        run: sudo unshare --net -- runuser -u "$(id -un)" -- "$(command -v python)" -m benchmarks.reproducibility.interfaces dist consume exchange
+      - if: runner.os == 'macOS'
+        run: sandbox-exec -p '(version 1)(allow default)(deny network*)' "$(command -v python)" -m benchmarks.reproducibility.interfaces dist consume exchange
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $programs = @((Get-Command python).Source, (Resolve-Path dist/elench.exe).Path)
+          foreach ($program in $programs) {
+            New-NetFirewallRule -DisplayName "Offline Elench check" -Direction Outbound -Program $program -Action Block -ErrorAction Stop
+          }
+          python -m benchmarks.reproducibility.interfaces dist consume exchange

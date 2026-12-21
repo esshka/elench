@@ -28,14 +28,14 @@ def sessions(case):
     yield group
 
 
-def python_session(binary, store, group):
-    request = dict(group, version=FIXTURES["version"], rename="source" not in group)
+def python_session(binary, store, group, version):
+    request = dict(group, version=version.replace("-rc.", "rc"), rename="source" not in group)
     command = [binary, "-I", ROOT / "worker.py", store]
     (line,) = invoke(command, json.dumps(request))
     return json.loads(line)
 
 
-def mcp_session(binary, store, group):
+def mcp_session(binary, store, group, version):
     requests = [dict(id=0, jsonrpc="2.0", method="initialize", params={})]
 
     def call(tool, **arguments):
@@ -61,7 +61,7 @@ def mcp_session(binary, store, group):
     replies = [json.loads(line) for line in lines]
     if [item["id"] for item in replies] != list(range(len(requests))):
         raise ValueError("Missing or reordered MCP response")
-    if replies[0]["result"]["serverInfo"]["version"] != FIXTURES["version"]:
+    if replies[0]["result"]["serverInfo"]["version"] != version:
         raise ValueError("Unexpected MCP version")
     for reply in replies[1:]:
         if "error" in reply or reply["result"].get("isError"):
@@ -110,7 +110,8 @@ def compare(name, rows, reference, frozen):
     )
 
 
-def run_case(name, python, mcp, b1_change="code", mode="baseline"):
+def run_case(name, python, mcp, b1_change="code", mode="baseline", version=None):
+    version = version or FIXTURES["version"]
     case = FIXTURES["cases"][name]
     reference = check_reference(case)
     rows = []
@@ -121,9 +122,9 @@ def run_case(name, python, mcp, b1_change="code", mode="baseline"):
             if name == "B1":
                 group["change"] = b1_change
             if name == "B3":
-                rows.extend(mcp_session(mcp, store, group))
+                rows.extend(mcp_session(mcp, store, group, version))
             else:
-                rows.extend(python_session(python, store, group))
+                rows.extend(python_session(python, store, group, version))
     result = compare(name, rows, reference, case["baseline"])
     if name == "B1":
         result["change"] = b1_change

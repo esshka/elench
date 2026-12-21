@@ -872,3 +872,165 @@ fn strict_writes_abort_and_keep_the_selected_branch() {
         Err(StoreError::Integrity)
     ));
 }
+
+#[test]
+fn strict_header_blocks_old_readers_and_keeps_preview_files_readable() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("strict");
+    let store = Store::open_strict(&file).unwrap();
+    let (graph, lock) = sample(false);
+    store.commit_generation(&graph, Some(&lock), 42).unwrap();
+    assert!(matches!(Store::open_strict(&file),Err(e) if e.is_locked()));
+    drop(store);
+    let original = std::fs::read(&file).unwrap();
+    assert!(original.starts_with(b"ELENCH-STRICT-01"));
+    assert!(Database::create(&file).is_err());
+    assert_eq!(std::fs::read(&file).unwrap(), original);
+    let expected = Store::inspect_strict(&file).unwrap();
+    let prior = dir.path().join("preview");
+    std::fs::write(&prior, &original[4096..]).unwrap();
+    assert_eq!(Store::inspect_strict(&prior).unwrap(), expected);
+    assert_eq!(
+        Store::open_strict(&prior)
+            .unwrap()
+            .generation(1)
+            .unwrap()
+            .graph
+            .snapshot(),
+        graph.snapshot()
+    );
+    for n in [1, 16, 4095, 4096] {
+        let path = dir.path().join(format!("partial-{n}"));
+        std::fs::write(&path, &original[..n]).unwrap();
+        assert!(Store::open_strict(&path).is_err());
+        assert_eq!(std::fs::read(path).unwrap(), original[..n]);
+    }
+}
+
+const INTERRUPT: &str = "ELENCH_STORE_TEST_EXIT_AT";
+
+pub(crate) fn interrupt(point: &str) {
+    if std::env::var(INTERRUPT).as_deref() == Ok(point) {
+        // The child exits without unwinding, closing the store or deleting staging files.
+        std::process::exit(73);
+    }
+}
+
+#[test]
+fn interrupted_publication() {
+    let id = "a".repeat(64);
+    let data = b"synthetic";
+    let digest = bundle::digest(data);
+    let objects = std::collections::BTreeMap::from([(digest.clone(), data.to_vec())]);
+    if let Ok(point) = std::env::var(INTERRUPT) {
+        let (operation, _) = point.split_once('-').unwrap();
+        match operation {
+            "rename" => {
+                bundle::publish_packed(Path::new("published"), b"manifest", &objects).unwrap()
+            }
+            "conversion" => Store::convert("legacy", "published").unwrap(),
+            _ => {
+                let db = Store::open_strict("db").unwrap();
+                match operation {
+                    "generation" => {
+                        db.commit_generation(&sample(false).0, None, 2).unwrap();
+                    }
+                    "rollback" => db.rollback(1).unwrap(),
+                    "archive" => {
+                        db.lock_archive()
+                            .unwrap()
+                            .put(&id, b"manifest", &objects)
+                            .unwrap();
+                    }
+                    "selection" => {
+                        let mut writer = db.lock_archive().unwrap().selection_writer().unwrap();
+                        writer.page(&digest, data).unwrap();
+                        writer.commit(&id, b"manifest").unwrap();
+                    }
+                    _ => unreachable!(),
+                }
+            }
+        }
+        panic!("the requested interruption did not occur");
+    }
+    for op in [
+        "generation",
+        "rollback",
+        "archive",
+        "selection",
+        "rename",
+        "conversion",
+    ] {
+        for after in [false, true] {
+            let temp = tempfile::tempdir().unwrap();
+            let path = temp.path().join("db");
+            let published = temp.path().join("published");
+            let legacy = temp.path().join("legacy");
+            let (graph, lock) = sample(false);
+            let store = Store::open_strict(&path).unwrap();
+            store.commit_generation(&graph, Some(&lock), 1).unwrap();
+            if op == "rollback" {
+                store.commit_generation(&graph, None, 2).unwrap();
+            }
+            drop(store);
+            Store::open(&legacy)
+                .unwrap()
+                .commit_generation(&graph, Some(&lock), 1)
+                .unwrap();
+            let original = std::fs::read(&legacy).unwrap();
+            let point = format!("{op}-{}", if after { "after" } else { "before" });
+            let status = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "tests::interrupted_publication"])
+                .current_dir(temp.path())
+                .env(INTERRUPT, &point)
+                .stdout(std::process::Stdio::null())
+                .status()
+                .unwrap();
+            assert_eq!(status.code(), Some(73), "{point}");
+            assert_eq!(std::fs::read(legacy).unwrap(), original);
+            let db = Store::open_strict(&path).unwrap();
+            let second = (op == "generation" && after) || (op == "rollback" && !after);
+            assert_eq!(
+                db.head_generation().unwrap(),
+                Some(if second { 2 } else { 1 }),
+                "{point}"
+            );
+            let current = db
+                .generation(db.head_generation().unwrap().unwrap())
+                .unwrap();
+            assert_eq!(current.graph.snapshot(), graph.snapshot());
+            assert_eq!(current.lock.is_none(), second);
+            match op {
+                "archive" | "selection" => {
+                    let archive = db.lock_archive().unwrap();
+                    if after {
+                        assert_eq!(archive.manifest(&id).unwrap(), b"manifest");
+                        assert_eq!(
+                            archive
+                                .objects(std::iter::once((digest.as_str(), data.len())))
+                                .unwrap(),
+                            objects
+                        );
+                    } else {
+                        assert!(archive.manifest(&id).is_err());
+                        assert!(
+                            archive
+                                .objects(std::iter::once((digest.as_str(), data.len())))
+                                .is_err()
+                        );
+                    }
+                }
+                "conversion" if after => {
+                    assert_eq!(Store::inspect_strict(&published).unwrap().len(), 1)
+                }
+                "rename" if after => {
+                    let (mut reader, manifest) = bundle::Reader::open(&published).unwrap();
+                    assert_eq!(manifest, b"manifest");
+                    assert_eq!(reader.object(&digest, data.len()).unwrap(), data);
+                    reader.finish().unwrap();
+                }
+                _ => assert!(!published.exists()),
+            }
+        }
+    }
+}

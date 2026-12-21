@@ -85,7 +85,11 @@ impl LockArchive {
             }
             lift(locks.insert(id, manifest))?;
         }
+        #[cfg(test)]
+        crate::tests::interrupt("archive-before");
         lift(tx.commit())?;
+        #[cfg(test)]
+        crate::tests::interrupt("archive-after");
         Ok(added)
     }
 
@@ -182,7 +186,11 @@ impl SelectionWriter {
             }
             lift(table.insert(id, manifest))?;
         }
+        #[cfg(test)]
+        crate::tests::interrupt("selection-before");
         lift(self.tx.commit())?;
+        #[cfg(test)]
+        crate::tests::interrupt("selection-after");
         Ok(self.added)
     }
 }

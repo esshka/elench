@@ -38,7 +38,9 @@ two results. A fee change updates only the bill.
 
 ## Development preview
 
-The published quick start uses version 0.2.0. Build from `main` for
+The published quick start uses version 0.2.0. See the
+[release candidate guide](release-candidate.md) for 0.3.0-rc.1.
+Build from the candidate checkout for
 the following capabilities.
 
 - [Reproducible calculations](reproducible.md) bind a value to its definition and direct inputs.

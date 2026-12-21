@@ -9,6 +9,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 ## [Unreleased]
 
 ### Added
+- **FORMAT** **store**: New strict files have a header that stops 0.2 readers before a write. Earlier strict files still open with their original layout. Keep them away from old readers. Compatibility stores and portable locks stay valid.
 - **FORMAT** **store**: A strict database can hold immutable local locks. Existing stores and separate archives stay valid. Back up the full database to retain embedded locks.
 - **runtime**: Inspect direct reads, changed dependency paths and dirty outputs. Export a counts-only summary with a separate identity. Compare selection traces and replay recorded tasks with the CLI.
 - **mcp**: Use `--local --strict` on either server to save, compare, check and replay local locks by ID with bounded responses.

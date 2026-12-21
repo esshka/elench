@@ -240,7 +240,7 @@ impl Local {
     fn verify(py: Python<'_>, path: &str, expected: Option<&str>) -> PyResult<String> {
         Ok(py
             .detach(|| portable::verify(path, expected))
-            .map_err(error)?
+            .map_err(|e| inspection_error(&e))?
             .manifest()
             .id()
             .into())
@@ -250,7 +250,7 @@ impl Local {
     fn replay(py: Python<'_>, path: &str, expected: Option<&str>) -> PyResult<Py<PyAny>> {
         let bytes = py
             .detach(|| portable::replay(path, expected))
-            .map_err(error)?;
+            .map_err(|e| inspection_error(&e))?;
         to_python(py, &serde_json::from_slice(&bytes).map_err(error)?)
     }
 
@@ -258,8 +258,10 @@ impl Local {
     fn diff(py: Python<'_>, before: &str, after: &str) -> PyResult<Py<PyAny>> {
         let left = py
             .detach(|| portable::verify(before, None))
-            .map_err(error)?;
-        let right = py.detach(|| portable::verify(after, None)).map_err(error)?;
+            .map_err(|e| inspection_error(&e))?;
+        let right = py
+            .detach(|| portable::verify(after, None))
+            .map_err(|e| inspection_error(&e))?;
         result(py, &left.diff(&right))
     }
 
@@ -285,7 +287,7 @@ impl Local {
     ) -> PyResult<Py<PyAny>> {
         let lock = py
             .detach(|| portable::verify(path, expected))
-            .map_err(error)?;
+            .map_err(|e| inspection_error(&e))?;
         let mut failure = None;
         let raw = lock.rebuild_with(|id, batch, key| {
             let Key::Output { name, arg } = key else {
@@ -308,7 +310,7 @@ impl Local {
         }
         to_python(
             py,
-            &serde_json::from_slice(&raw.map_err(error)?).map_err(error)?,
+            &serde_json::from_slice(&raw.map_err(|e| inspection_error(&e))?).map_err(error)?,
         )
     }
 

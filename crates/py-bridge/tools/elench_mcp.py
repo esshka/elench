@@ -709,6 +709,13 @@ LOCAL_DEFINITION = json.loads(r"""
 """)
 
 
+def server_version():
+    # The wheel uses PEP 440. MCP reports the same SemVer as the Rust binary.
+    from elench import elench as native
+
+    return getattr(native, "__version__", None) or importlib.metadata.version("elench-py")
+
+
 class Fault(Exception):
     """A fault of a request: the JSON-RPC error code and its text."""
 
@@ -846,7 +853,7 @@ class Server:
             return {
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {"tools": {}, "resources": {}},
-                "serverInfo": {"name": "elench", "version": importlib.metadata.version("elench-py")},
+                "serverInfo": {"name": "elench", "version": server_version()},
                 "instructions": self.definition["instructions"],
             }
         if method == "ping":

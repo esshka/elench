@@ -19,7 +19,8 @@ from pygments.lexers import get_lexer_by_name
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 REPO = "https://github.com/esshka/elench"
-VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"]["version"]
+# The handbook runs examples from the published release during RC tests.
+VERSION = tomllib.loads((ROOT / "examples/rust/Cargo.toml").read_text())["dependencies"]["elench-runtime"].removeprefix("=")
 GROUPS = {
     "Start here": {
         "README": "Overview",
@@ -50,6 +51,7 @@ GROUPS = {
         "reproducible": "Reproducible calculations",
         "context-lock": "Portable context.lock",
         "offline-replay": "Offline replay",
+        "release-candidate": "0.3.0 release candidate",
     },
     "Roadmap": {"plans/v0.3.0": "v0.3.0 plan"},
 }

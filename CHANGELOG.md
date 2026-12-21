@@ -55,6 +55,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **BREAKING** **mcp**: Handle `Oracles::StrictLocal` in exhaustive matches. Use `--local --strict` with a separate store.
 
 ### Fixed
+- **store**: Opening a compatibility file in strict mode now fails before a database write. Use a separate destination for conversion.
+- **runtime**: The CLI rejects missing option values and empty store files before capture. Use `elench --version` to check the installed version.
 - **runtime**: Saturate the rule trial sum at the supported maximum if it exceeds the 32-bit counter.
 - **solver**: Fit large token costs without overflowing the sum of candidate costs.
 

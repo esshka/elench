@@ -779,6 +779,7 @@ fn conversion_preserves_branches_and_paid_cache_without_claiming_the_producer() 
     assert_eq!(std::fs::read(&new).unwrap(), bytes);
     assert!(Store::open(&new).is_err());
     assert!(Store::open_strict(&old).is_err());
+    assert_eq!(std::fs::read(&old).unwrap(), original);
     let imported = Store::open_strict(&new).unwrap();
     let prior = Store::open(&old).unwrap();
     assert_eq!(imported.head_generation().unwrap(), Some(32));

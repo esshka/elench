@@ -133,7 +133,7 @@ impl Store {
                 .read(true)
                 .write(true)
                 .open(path)?;
-            lift(Database::builder().create_with_backend(strict::StrictFile::new(file)))?
+            lift(Database::builder().create_with_backend(strict::StrictFile::writer(file)?))?
         } else {
             lift(Database::create(path))?
         };

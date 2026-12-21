@@ -54,7 +54,11 @@ impl Args {
     fn parse(mut args: impl Iterator<Item = String>) -> Result<Self> {
         let mut options = Self::default();
         while let Some(item) = args.next() {
-            let mut take = || args.next().ok_or(USAGE);
+            let mut take = || {
+                args.next()
+                    .filter(|v| !v.is_empty() && !v.starts_with("--"))
+                    .ok_or(USAGE)
+            };
             match item.as_str() {
                 "--lock" if options.lock.is_none() => options.lock = Some(take()?.into()),
                 "--before" if options.before.is_none() => options.before = Some(take()?.into()),
@@ -82,7 +86,7 @@ impl Args {
     }
     fn open(&self) -> Result<LazyLocalEngine> {
         let store = self.store.as_ref().ok_or(USAGE)?;
-        if !store.is_file() {
+        if !store.is_file() || store.metadata().is_ok_and(|m| m.len() == 0) {
             return Err(LocalError::Invalid("expected an existing strict store"));
         }
         LocalEngine::open_lazy_with_mode(store, true)
@@ -348,6 +352,10 @@ fn receipt(args: &[String]) -> Result<Response> {
 
 fn main() -> ExitCode {
     let mut args = env::args().skip(1).peekable();
+    if args.peek().is_some_and(|s| s == "--version" || s == "-V") {
+        println!("elench {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
     if args.peek().is_none_or(|s| s == "--help" || s == "-h") {
         println!("{HELP}");
         return ExitCode::SUCCESS;

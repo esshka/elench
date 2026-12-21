@@ -11,6 +11,7 @@ const MAGIC: &[u8; 16] = b"ELENCH-STRICT-01";
 pub(crate) struct StrictFile {
     file: FileBackend,
     offset: OnceLock<u64>,
+    allow_preview: bool,
 }
 
 type Result<T> = std::result::Result<T, BackendError>;
@@ -23,11 +24,46 @@ fn invalid() -> BackendError {
 }
 
 impl StrictFile {
-    pub(crate) fn new(file: File) -> Self {
+    pub(crate) fn new(file: File, allow_preview: bool) -> Self {
         Self {
             file: FileBackend::new(file),
             offset: OnceLock::new(),
+            allow_preview,
         }
+    }
+
+    /// Unprefixed files can belong to a 0.2 application. Check the
+    /// preview tables through a read-only handle before opening a writer.
+    pub(crate) fn writer(mut file: File) -> super::Result<Self> {
+        use super::{FENCE, STRICT_META, StoreError, lift};
+        use redb::{ReadableDatabase, ReadableTable};
+        use std::io::Read;
+
+        let mut header = [0; MAGIC.len()];
+        if file.metadata()?.len() == 0 {
+            return Ok(Self::new(file, false));
+        }
+        file.read_exact(&mut header)?;
+        if &header == MAGIC {
+            return Ok(Self::new(file, false));
+        }
+        {
+            let backend = FileBackend::new(file.try_clone()?);
+            let db = lift(redb::Database::builder().open_read_only_with_backend(backend))?;
+            let tx = lift(db.begin_read())?;
+            let fence = lift(tx.open_table(FENCE))?;
+            let format = lift(fence.get("format"))?
+                .ok_or(StoreError::Integrity)?
+                .value();
+            if !matches!(
+                format,
+                super::FORMAT | super::PACKED | super::PAGED | super::CHUNKED
+            ) {
+                return Err(StoreError::Integrity);
+            }
+            lift(tx.open_table(STRICT_META))?;
+        }
+        Ok(Self::new(file, true))
     }
 
     // Identify the layout only after redb has the file lock. An existing
@@ -47,8 +83,10 @@ impl StrictFile {
                     return Err(invalid());
                 }
                 PREFIX
-            } else {
+            } else if self.allow_preview {
                 0
+            } else {
+                return Err(invalid());
             }
         };
         Ok(*self.offset.get_or_init(|| offset))

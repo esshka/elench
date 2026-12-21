@@ -248,3 +248,24 @@ fn check_trace_archive(dir: &Path, id: &str) {
         );
     }
 }
+
+#[test]
+fn missing_path_never_consumes_a_flag_or_creates_a_store() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let file = dir.join("source");
+    std::fs::write(&file, []).unwrap();
+    let bad = run(dir, &["create", "--store", "source", "--out", "snapshot"]);
+    assert_eq!(bad.status.code(), Some(2));
+    assert_eq!(file.metadata().unwrap().len(), 0);
+    assert!(!dir.join("snapshot").exists());
+    drop(LocalEngine::open_strict(&file).unwrap());
+    let out = run(dir, &["create", "--store", "source", "--out", "--trace"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(!dir.join("--trace").exists());
+    let version = run(dir, &["--version"]);
+    assert_eq!(
+        version.stdout,
+        concat!("elench ", env!("CARGO_PKG_VERSION"), "\n").as_bytes()
+    );
+}

@@ -17,8 +17,10 @@ def test_strict_open_never_converts_in_place(tmp_path):
     compatible = tmp_path / "old.redb"
     with Engine.local(compatible) as db:
         db.ingest("orders", [{"id": "A", "price": 200}])
+    original = compatible.read_bytes()
     with pytest.raises(RuntimeError):
         Engine.local(compatible, strict=True)
+    assert compatible.read_bytes() == original
     with Engine.local(compatible) as db:
         assert db.field("orders", "A", "price") == 200
 

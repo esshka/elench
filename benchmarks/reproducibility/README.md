@@ -325,3 +325,52 @@ the comparison report. The report checks solver-independent byte
 digests, the two offline scopes, the portable inventories and the
 debug and release results. The full snapshot repeat excludes execution
 of local callbacks. The separate 10K transfer includes those callbacks.
+
+## PR 06.5 scalable selection locks
+
+See the [six revisions and results](results-pr06-5.md). Use a separate
+checkout and target directory for each revision. Use the PR 06 build
+commands with the names `base`, `compact`, `pages`, `stream`, `decision`
+and `archive`. The examples are present at every revision. Save the
+release examples in the measurement checkout as `target/p65/STAGE`
+for `local_scale`, `target/p65/STAGE-new` for `portable_scale` and
+`target/p65/STAGE-select` for `selection_scale`. Copy the final CLI
+to `target/p65/elench`. Collect strict cases under
+`benchmarks/runs/p65-cases-STAGE/{code,closure}`. Follow the PR 06
+instructions for 30 repeats of each case with the release Python and
+MCP builds for that stage.
+
+Before timing, run a separate baseline profile on macOS. For each
+size N, set `ELENCH_SCALE_STRICT=1` and create a separate fixture with
+`target/p65/base FILE N setup --atomic`. Start the baseline selection
+worker with `target/p65/base-select FILE N MODE`. Use `export` at 10K
+and `limit` at 100K and 1M. Sample that process with
+`/usr/bin/sample PID 60 1 -file target/p65/N.sample`. Use the actual
+node count for N. The report counts matching symbol frames in the
+sample tree. The release compiler can inline functions. The counts
+are specific to the sampled build. Exclude these runs from timings.
+
+Use the last revision for the test logs. Run these commands in
+sequence, with no other builds or benchmark processes.
+
+```bash
+cargo test -p elench-solver e05_enumerate -- --nocapture
+cargo test -p elench-runtime engine::tests::selection -- --nocapture >target/p65/debug.log
+cargo test --release -p elench-runtime engine::tests::selection -- --nocapture >target/p65/release.log
+python3 -m benchmarks.reproducibility.portable target/p65 benchmarks/runs/p65-portable --scalable
+python3 -m benchmarks.reproducibility.portable_control target/p65 benchmarks/runs/p65-control --scalable
+python3 -m benchmarks.reproducibility.scalable target/p65 benchmarks/runs/p65-selection
+python3 -m benchmarks.reproducibility.scalable target/p65 benchmarks/runs/p65-selection --paired
+python3 -m benchmarks.reproducibility.scalable_report benchmarks/runs target/p65 target/p65/results.json
+```
+
+Start with new output directories. The selection driver creates
+`target/p65/N.redb` if it is absent. Use only the original strict PR 06
+fixtures. The driver opens the original file for read operations and
+uses disposable copies for transfer and archive tests. On macOS put
+the files and the temporary directory on the same APFS volume for
+`cp -c`. On Linux the driver uses a file copy. Both operations are
+outside the timed region. Use `--resume` with the same binaries and
+unchanged fixtures after an interrupted selection series. Completed
+trials are checked before the next trial. A timeout or a failed check
+blocks the report.

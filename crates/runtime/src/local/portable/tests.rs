@@ -182,6 +182,7 @@ fn rebuild_missing_and_collection_with_nested_output() {
     let lock = db.capture_context(&path, None).unwrap();
     let verified = verify(&path, Some(lock.id())).unwrap();
     assert_eq!(verified.outputs(), 2);
+    check_scopes(&db, dir.path());
     assert_eq!(verified.rebuild().unwrap(), verified.rendered());
 }
 
@@ -206,6 +207,7 @@ fn equal_output_records_the_new_definition_and_reused_consumer() {
     )
     .unwrap();
     let b = export(&db, "b");
+    check_scopes(&db, dir.path());
     assert_eq!(b.rebuild().unwrap(), b.rendered());
     let diff = a.diff(&b);
     assert!(!diff.current());
@@ -406,4 +408,20 @@ fn selection_archive_reuses_pages_and_exports_both_generations() {
         let lock = open(out, Some(&id)).unwrap();
         assert_eq!(lock.replay(), lock.rebuild(Scope::Full).unwrap());
     }
+}
+
+fn check_scopes(db: &LocalEngine, root: &Path) {
+    use crate::selection::{Scope, open};
+    let full = root.join("pages");
+    let decision = root.join("decision");
+    let id = db.capture_selection(&full).unwrap();
+    let thin = db.capture_decision(&decision).unwrap();
+    let a = open(full, Some(&id)).unwrap();
+    let b = open(decision, Some(&thin)).unwrap();
+    assert_eq!(a.selection().decision, b.selection().decision);
+    assert_eq!(
+        a.rebuild(Scope::Full).unwrap(),
+        b.rebuild(Scope::Decision).unwrap()
+    );
+    assert_eq!(a.replay(), b.replay());
 }

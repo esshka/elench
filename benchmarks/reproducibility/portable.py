@@ -17,6 +17,7 @@ else:
 STAGES = ("capture", "verify", "rebuild", "cli")
 PERFORMANCE = ("base", "indexed", "packed", "shared", "incremental", "edits")
 SELECTION = ("base", "solver", "render", "rebuild")
+SCALABLE = ("base", "compact", "pages", "stream", "decision", "archive")
 SIZES = (10_000, 100_000, 1_000_000)
 
 
@@ -135,10 +136,13 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--performance", action="store_true")
     group.add_argument("--selection", action="store_true")
+    group.add_argument("--scalable", action="store_true")
     args = parser.parse_args()
     stages = PERFORMANCE if args.performance else STAGES
     if args.selection:
         stages = SELECTION
+    if args.scalable:
+        stages = SCALABLE
     workers = args.workers.resolve(strict=True)
     os.environ["ELENCH_SCALE_STRICT"] = "1"
     report = {"series": {}, "sha256": {}}
@@ -154,7 +158,7 @@ def main():
             results = report["series"][n] = {s: [] for s in stages}
             for i in range(5):
                 for stage in stages[i % len(stages) :] + stages[: i % len(stages)]:
-                    workload = "edits" if args.selection else stage
+                    workload = "edits" if args.selection or args.scalable else stage
                     sample = trial(workers / (stage + "-new"), workload, graph, n)
                     pair = sample["a"], sample["b"]
                     if expected is None:

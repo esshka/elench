@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import median
 
 from .performance_report import METRICS, SIZES, collect
-from .portable import PERFORMANCE, SELECTION, STAGES
+from .portable import PERFORMANCE, STAGES
 from .stages import cases
 
 ALL = ("base", *STAGES)
@@ -63,7 +63,7 @@ def validate_performance(series, stages=PERFORMANCE):
                     sample["new_bytes"],
                 ) != (86, 78, 25383, 28214, 5011):
                     raise ValueError("unexpected selection")
-                enabled = stages == SELECTION or name in PERFORMANCE[3:]
+                enabled = stages != PERFORMANCE or name in PERFORMANCE[3:]
                 if any((k in sample) != enabled for k in ARCHIVE):
                     raise ValueError("incorrect archive scope")
                 if enabled and (

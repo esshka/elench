@@ -156,6 +156,7 @@ fn check_selection(dir: &Path, store: &Path) {
         ],
     );
     assert_ne!(thin["id"], trace["id"]);
+    check_trace_archive(dir, id);
     std::fs::remove_file(store).unwrap();
     assert_eq!(
         pass(dir, &["verify", "--trace", "thin"])["decision_only"],
@@ -209,4 +210,41 @@ fn check_selection(dir: &Path, store: &Path) {
             .status
             .success()
     );
+}
+
+fn check_trace_archive(dir: &Path, id: &str) {
+    let save = || {
+        pass(
+            dir,
+            &[
+                "save",
+                "--trace",
+                "--store",
+                "order.redb",
+                "--archive",
+                "locks",
+            ],
+        )
+    };
+    assert_eq!(save()["id"], id);
+    assert_eq!(save()["added"]["bytes"], 0);
+    pass(
+        dir,
+        &[
+            "export",
+            "--trace",
+            "--archive",
+            "locks",
+            "--expect",
+            id,
+            "--out",
+            "exported",
+        ],
+    );
+    for name in ["context.lock", "objects.pack"] {
+        assert_eq!(
+            std::fs::read(dir.join("selection").join(name)).unwrap(),
+            std::fs::read(dir.join("exported").join(name)).unwrap()
+        );
+    }
 }

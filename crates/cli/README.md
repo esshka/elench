@@ -214,8 +214,62 @@ rebuild only. No offline command calls a model or a tool. The package
 shows the context prepared for an application. It cannot prove that
 the application received it or reproduce an answer from a model.
 
-The `elench.selection.v1` manifest describes ordered chunks of up to
-8 MiB in an ELP1 pack. The total payload limit is 256 MiB. Embedded
-local evidence also has the PR 05 limits above. For large graphs, use
-the in-memory API or export selected keys with the original PR 05
-commands. A key export cannot reproduce the solver decision.
+## Large selections and decision packages
+
+New strict local exports use `elench.selection.pages.v1`. The two files
+are `context.lock` and `objects.pack`. The ELS1 pack contains compressed
+pages in stream order. Each page has a digest and a stored length.
+The reader checks those values before decompression. It checks the
+total decoded length, canonical encoding, graph and recorded choice.
+It reconstructs each selected build from the recorded inputs, checks
+its record ID and retains the definition needed for a full rebuild.
+
+The page limit is 1 MiB before compression. The reader accepts up to
+32,768 pages, 2 GiB of decoded payload, 32 MiB per node text and
+16 MiB of manifest data. The graph, decision and verified evidence
+still use memory. These limits do not bound total process memory.
+Earlier `elench.selection.v1` and `elench.selection.compact.v1` packages
+stay readable. Full model exports still use the original ELP1 format
+and its 256 MiB limit.
+
+When only the solver decision matters, create a smaller package.
+
+```sh
+"$BIN" lock create --trace --scope decision --store orders.redb --out choice
+# Set ID to the ID of the new decision package.
+"$BIN" lock verify --trace choice --expect "$ID"
+"$BIN" lock rebuild --scope decision choice --expect "$ID" > selected.json
+```
+
+Use `LocalEngine::capture_decision` or `Selection::save_decision` in Rust.
+This format keeps the candidate nodes, constraint endpoints, required
+inputs and rule evidence. It omits executable build records. The
+reader derives the selected IDs from their recorded dispositions and
+restores incident edges from the graph. `verify` reports
+`decision_only: true`. Full rebuild is unavailable. Candidate text,
+private guards, queries and other sensitive fields can still occur in
+the package. Keep it private. A local solver considers all current keys.
+
+## Share pages across selections
+
+Save complete strict local traces to one archive. Use the same file
+for multiple versions. Keep it separate from the source store.
+
+```sh
+"$BIN" lock save --trace --store orders.redb --archive traces.redb
+# Set ID to the returned ID.
+"$BIN" lock export --trace --archive traces.redb --expect "$ID" --out standalone
+"$BIN" lock rebuild --scope full standalone --expect "$ID" > restored.json
+```
+
+The archive divides compressed pages into smaller parts. One transaction
+stores new parts and the manifest. The archive limit is 131,072 parts
+per selection. The returned byte count excludes the manifest, indexes
+and database overhead. The same parts can occur more than once in a
+standalone export. An edit reruns selection and checks current records.
+The archive writes only missing parts. Keep a
+`elench_runtime::selection::SelectionArchive` open in Rust to reuse an
+unchanged revision. The handle checks the registry, revision and stored
+parts before reuse. A new CLI process can reuse the stored parts but
+must repeat selection. Export needs no source store. A receiver needs
+only the exported directory and a trusted ID.

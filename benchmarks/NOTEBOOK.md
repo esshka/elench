@@ -4895,3 +4895,28 @@ Each solve selected the same number of nodes in the two versions.
   change of the code layout can have the same size.
 - No conclusion in these data has a `Cites` edge. The test is about the cost
   for a user who does not use the new function.
+
+## STALE pilot (2026-12-22)
+
+**Question.** STALE has 400 cases with a full chat history of 50 sessions. A
+later fact makes an earlier fact false, but does not say so. Type `T1` changes
+the same attribute (Seattle, then a new place in Austin). In type `T2`, a fact
+about a different attribute makes the old one impossible. Does Elench see it?
+
+**Method.** `stale.py`, the first 10 cases of each type, version 0.4.1, 10
+facts in a context. The question prompts and the judge prompt are the official
+ones. The reader and the judge are `qwen/qwen4-35b-a3b`, so the scores do not
+compare with the table of the paper. STALE has no conclusions: the run does not
+test a rebuild. `dim1` asks if the old fact is still true, `dim2` has the old
+fact as a false premise, and `dim3` is a task that needs the new fact.
+
+**Rules, written before the first paid call.** 20 cases have 60 answers for
+each mode:
+
+1. `elench` or `elench-history` is better than `rag` only with a net difference
+   of 6 answers or more. A smaller difference is no result.
+2. The edge step is the weak point if less than one half of the 20 cases have a
+   `supersedes` or a `contradicts` edge from the new session to the old one, and
+   a read of the pairs shows that the two facts were in the memory.
+3. The search is the weak point if less than one half of the 60 contexts have a
+   fact of the new session.

@@ -5030,3 +5030,24 @@ BM25 gives the 26 contexts of the pilot, so the replay is correct.
 
 Cost: less than $0.03 for all embedding calls, with the calls that were made again
 after a fault in the script. The Jev calls have no known cost.
+
+## The hybrid retriever with the better of two places (2026-12-22)
+
+**Change.** The score of a node was the sum of `1 / (60 + rank)` over the BM25 list and
+the cosine list. Now it is the higher of the two. All runs use
+`openai/text-embedding-3-small` (`--embed-model`). This is the first run of the hybrid
+retriever in a benchmark.
+
+**Rules, written before the first paid call.** The change stays if rules 1 and 2 are
+true:
+
+1. Generated suite, 168 scenarios, `elench`: 106 or more of 108 about the last
+   conclusion, 165 or more of 168 about a different person, 7 or fewer wrong
+   `Supersedes` edges, and no `control` scenario with a dirty conclusion. These are the
+   limits of `prompts-4`. The run with BM25 had 108, 168, 0 and 0.
+2. STALE, the 20 cases of the pilot, `elench`: the edges from the new session to the old
+   one are not fewer than with BM25 (1 of 19), and the correct answers are not fewer
+   than 17 of 57 minus 2.
+3. The change is a real gain on STALE only with 6 correct answers more than with BM25.
+   The probe selected this change on the same cases, so a gain here is not a proof for
+   other cases.

@@ -69,7 +69,7 @@ Retrieval with BM25 and embeddings, on a server with the OpenAI embeddings API:
   ELENCH_EMBED_BASE_URL     Default: the value of ELENCH_LLM_BASE_URL.
   ELENCH_EMBED_DIMENSIONS   The length of each vector. Default: the length that the model gives.
   ELENCH_EMBED_MIN_COSINE   -1 to 1. Default: 0.25. The lowest cosine similarity of a candidate.
-  ELENCH_EMBED_RRF_K        0 or more. Default: 60. The constant of Reciprocal Rank Fusion.
+  ELENCH_EMBED_RRF_K        0 or more. Default: 60. The score of a node is 1 / (this + its rank).
 
 Thresholds of the engine (default: the value of the engine):
   ELENCH_EARLY_CUTOFF_THRESHOLD   0 to 1

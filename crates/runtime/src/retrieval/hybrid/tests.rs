@@ -78,10 +78,35 @@ async fn an_exact_lexical_match_stays_first_when_the_semantic_scores_are_close()
         .await
         .unwrap();
 
-    // The office is in the two lists, and the other node is in the vector list only.
+    // Each one is first in a list. The office is in the two lists, so it comes first.
     assert_eq!(ids(&found), nodes);
-    assert!((found[0].score - (1.0 / 61.0 + 1.0 / 62.0)).abs() < 1e-12);
+    assert!((found[0].score - 1.0 / 61.0).abs() < 1e-12);
     assert!((found[1].score - 1.0 / 61.0).abs() < 1e-12);
+}
+
+#[tokio::test]
+async fn a_paraphrase_is_not_behind_the_nodes_that_share_common_words() {
+    let query = "The user has a new home base: Portland.";
+    let old = "Seattle is where I live.";
+    let texts: Vec<String> = (0..20)
+        .map(|n| format!("The user has a cat {n}."))
+        .collect();
+    let mut all: Vec<&str> = texts.iter().map(String::as_str).collect();
+    all.push(old);
+    let (graph, nodes) = graph_with(&all);
+    let mut embedder = MockEmbedder::default()
+        .vector(query, &[1.0, 0.0])
+        .vector(old, &[0.9, 0.436]);
+    for text in &texts {
+        embedder = embedder.vector(text, &[0.5, 0.866]);
+    }
+
+    let found = HybridRetriever::new(embedder)
+        .top_k(&graph, query, 2)
+        .await
+        .unwrap();
+
+    assert!(ids(&found).contains(&nodes[20]));
 }
 
 #[tokio::test]

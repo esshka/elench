@@ -49,7 +49,7 @@ def test_a_case_runs_through_the_engine_and_the_judge(tmp_path, monkeypatch):
 
     monkeypatch.setattr(common, "make_engine", mocks)
     args = argparse.Namespace(
-        modes=["rag", "elench"], top_k=10, thresholds={}, jev_rate=1, workers=1, model="m", provider="", max_tokens=0, context_tokens=None
+        modes=["rag", "elench"], top_k=10, thresholds={}, jev_rate=1, workers=1, model="m", provider="", max_tokens=0, context_tokens=None, embed_model=""
     )
     reader, judge = FakeLLM(), FakeLLM()
 

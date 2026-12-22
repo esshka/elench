@@ -24,6 +24,7 @@ The records of the benchmark runs, with all results, are in
 | `drm_gen_run.py` | The run of the generated suite |
 | `drm_mock.py` | The ideal mock models of the generated suite |
 | `rebuild_probe.py` | The old and the new rebuild prompt on the same requests |
+| `stale.py`, `stale_judge.txt` | STALE (`STALEproj/STALE` on Hugging Face): old facts that a new fact makes false without saying so. The judge text is from the authors (MIT) |
 | `common.py` | The OpenRouter client with a file cache, the reader, the judge, the table |
 | `supersedes_rules.py`, `contradicts_rules.py` | Score candidate rules for a `Supersedes` edge and for a `Contradicts` edge on stored Jev answers |
 | `wording_probe.py`, `noul_probe.py` | Compare wordings of the Jev edge classes, and of two Noul questions, on labelled pairs. They call Jev |

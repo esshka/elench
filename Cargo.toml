@@ -43,3 +43,5 @@ all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
 missing_errors_doc = "allow"
 missing_panics_doc = "allow"
+# A mock or a replay adapter gives its answer at once, but its trait method is async.
+unused_async_trait_impl = "allow"

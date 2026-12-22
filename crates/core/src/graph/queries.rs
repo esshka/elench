@@ -92,7 +92,6 @@ impl EvidenceGraph {
     }
 
     /// Read the same ordered outputs without another search by ID.
-    #[must_use]
     pub fn recompute_nodes(&self) -> impl ExactSizeIterator<Item = &Node> {
         self.recompute_indices()
             .into_iter()

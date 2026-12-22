@@ -45,6 +45,9 @@ The build script of `pyo3` looks for `python3` on `PATH`. On a computer with
 no Python, set `PYO3_NO_PYTHON=1` and `PYO3_BUILD_EXTENSION_MODULE=1` for the
 `cargo` commands. The Rust tests link nothing against Python.
 
+The CI runs the quality gate with Rust 1.100.1. A different version of clippy
+can have different lints.
+
 The full quality gate is in [AGENTS.md](https://github.com/esshka/elench/blob/main/AGENTS.md#quality-gate).
 
 ## Python development

@@ -231,7 +231,7 @@ impl TestServer {
                 let mut length = 0;
                 loop {
                     let mut line = String::new();
-                    reader.read_line(&mut line).unwrap();
+                    let _ = reader.read_line(&mut line);
                     let line = line.trim().to_ascii_lowercase();
                     if line.is_empty() {
                         break;
@@ -241,17 +241,19 @@ impl TestServer {
                     }
                 }
                 let mut body = vec![0; length];
-                reader.read_exact(&mut body).unwrap();
+                // A client that stops at its first error closes its other requests.
+                if reader.read_exact(&mut body).is_err() || body.is_empty() {
+                    continue;
+                }
                 let body: Value = serde_json::from_slice(&body).unwrap();
                 let text = answer(&body);
                 seen.lock().unwrap().push(body);
-                write!(
+                let _ = write!(
                     stream,
                     "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n\
                      content-length: {}\r\nconnection: close\r\n\r\n{text}",
                     text.len()
-                )
-                .unwrap();
+                );
             }
         });
         Self { url, requests }

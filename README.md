@@ -41,7 +41,7 @@ edit and the new bill together. If a calculation fails, neither change
 reaches the store. You can also defer the calculation and inspect the
 dirty outputs first.
 
-## Reproduce a decision with 0.3.0
+## Reproduce a decision
 
 An order cost $205 when the agent sent the quote. The current price
 is $225. You can inspect both versions and follow the change back to
@@ -56,6 +56,23 @@ Existing 0.2 stores work in compatibility mode. See
 Keep captures private. A successful replay does not establish that the
 original decision was correct.
 
+## Conclusions in free text
+
+An agent that writes a conclusion can forget to name one of its sources.
+Then a change of this source does not make the conclusion stale. In model
+mode, the MCP server can record the sources itself:
+
+1. The agent opens a task and reads the memory with it.
+2. The server keeps a list of each item that it showed in this task.
+3. Each item in the list is a source of the conclusions of the task. The
+   agent names only the items that the text uses, so the context stays small.
+
+In our own test, the agent did not name the fact that changed. The answer
+was correct in 28 of 108 scenarios with no task, and in 106 of 108 with a
+task. The cost is about 30% more rebuild calls. The list has only what the
+agent read through Elench. See [the sources of a conclusion](https://github.com/esshka/elench/blob/main/docs/model-mode.md#sources-of-a-conclusion)
+and [the test with its limits](https://github.com/esshka/elench/blob/main/benchmarks/NOTEBOOK.md#read-log-of-a-task-with-mock-models-2026-12-21).
+
 ## Quick start
 
 Choose one interface. Local mode runs on your machine without an API
@@ -67,7 +84,7 @@ package registry or a local package cache.
 Use Python 3.10 or later.
 
 ```bash
-python -m pip install elench-py==0.3.0
+python -m pip install elench-py==0.4.0
 ```
 
 ```python
@@ -95,7 +112,7 @@ See the [Python guide](https://github.com/esshka/elench/blob/main/docs/python.md
 Use Rust 1.90 or later, a C++ compiler and libclang.
 
 ```bash
-cargo install --locked elench-mcp --version 0.3.0
+cargo install --locked elench-mcp --version 0.4.0
 elench-mcp --local --store .elench/local.redb
 ```
 
@@ -125,7 +142,7 @@ Install the command line tools to check a portable order. The Python
 creates `order-lock`. Set `LOCK_ID` to the ID returned at capture.
 
 ```bash
-cargo install --locked elench-cli --version 0.3.0
+cargo install --locked elench-cli --version 0.4.0
 elench verify order-lock --expect "$LOCK_ID"
 elench why total --lock order-lock --expect "$LOCK_ID"
 elench replay order-lock --expect "$LOCK_ID"
@@ -139,7 +156,7 @@ approved implementation on the receiving machine for a rebuild.
 In a Cargo project, add the runtime and JSON support.
 
 ```bash
-cargo add elench-runtime@0.3.0 serde_json@1
+cargo add elench-runtime@0.4.0 serde_json@1
 ```
 
 The [Rust guide](https://github.com/esshka/elench/blob/main/docs/rust.md)
@@ -150,7 +167,7 @@ shows a read scope, an atomic patch and a lazy reopen.
 | Capability | Local | HTTP |
 | --- | --- | --- |
 | Inputs | Records with stable IDs | Natural-language facts and rules |
-| Dependencies | Reads of fields, lists and outputs | Explicit manifests and model judgments |
+| Dependencies | Reads of fields, lists and outputs | The items that a task read, explicit manifests and model judgments |
 | Recompute | Application functions or saved MCP formulas | A writer model and a judge |
 | Early cutoff | Equal JSON values | Semantic similarity |
 | Generations, rollback and context selection | Yes | Yes |
@@ -218,7 +235,7 @@ cargo run --locked --manifest-path examples/rust/Cargo.toml
 | Providers, retrieval and rules | [Model mode](https://github.com/esshka/elench/blob/main/docs/model-mode.md) |
 | Evidence graph, solver and design origins | [Architecture](https://github.com/esshka/elench/blob/main/docs/architecture.md) |
 | Checkpoints, deltas and recovery | [Storage](https://github.com/esshka/elench/blob/main/docs/storage.md) |
-| Upgrade to 0.3.0 | [Migration](https://github.com/esshka/elench/blob/main/docs/migration.md) |
+| Upgrade to 0.4.0 | [Migration](https://github.com/esshka/elench/blob/main/docs/migration.md) |
 | Open points and failure cases | [Limits and troubleshooting](https://github.com/esshka/elench/blob/main/docs/limitations.md) |
 
 Use separate files for local and model data. One process can open a

@@ -4,7 +4,7 @@ Use Python callbacks for calculations that belong to your application.
 Elench keeps the results and records each direct input. The
 [installation guide](getting-started.md#python) has a first example.
 
-In 0.3.0 a [strict store](reproducible.md) can detect changes to a
+A [strict store](reproducible.md) can detect changes to a
 registered calculation and save its inputs. See [inspection and replay](release-candidate.md#use-python)
 for the Python APIs. The first example uses compatibility mode.
 

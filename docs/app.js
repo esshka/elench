@@ -161,7 +161,7 @@
   }
 
   // `small` is the first suite of 20 scenarios: one line under the generated suite.
-  function renderDrm(d, small) {
+  function renderDrm(d, small, log) {
     var rows = d.arms, n = d.scenarios;
     var e = arm(rows, "elench"), rag = arm(rows, "rag"), full = arm(rows, "full"), agent = arm(rows, "elench-agent-manifest"), lost = arm(rows, "elench-missing-edge");
     var p = d.pairs["elench minus rag"], w = d.earlier_wording;
@@ -194,6 +194,10 @@
         : ["limit", "The engine linked a new value of the user to the same fact of a different person in " + e.wrong_supersedes + " cases, and it rebuilt " + e.rebuilds_of_others + " conclusions about other persons with the wrong value. Elench is correct in " + part(e.other) + " questions about such a person."],
       ["limit", "One run. We wrote the templates, and the scenarios are small and clean. A rebuild needs only the sources that a conclusion declares."]
     ];
+    if (log) {
+      var kept = log["elench-read-log-missing-edge"], none = log["elench-missing-edge"];
+      items.push(["gain", "With a task, the MCP server records what the agent reads. When the agent does not declare the changed fact, Elench is then correct in " + part(kept.update) + " scenarios, and in " + part(none.update) + " with no task. The cost: " + log["elench-read-log"].rebuild_calls + " rebuild calls, and " + log.elench.rebuild_calls + " with perfect sources."]);
+    }
     if (small) {
       var se = arm(small.arms, "elench").DerivedUpdate, sr = arm(small.arms, "rag").DerivedUpdate;
       items.push(["small", "The first suite, " + arm(small.arms, "rag").SourceUpdate.total + " scenarios written by hand: Elench " + part(se) + ", RAG " + part(sr) + "."]);
@@ -301,7 +305,7 @@
     renderLedger(d);
     renderFailure(d);
     var rows = [];
-    if (d.drm_gen) rows.push(renderDrm(d.drm_gen, d.drm));
+    if (d.drm_gen) rows.push(renderDrm(d.drm_gen, d.drm, d.read_log));
     if (d.longmemeval) rows.push(renderLme(d.longmemeval, d.measured_elsewhere));
     if (d.race_test) rows.push(renderRace(d.race_test));
     if (d.gdvbench) rows.push(renderGdv(d.gdvbench));

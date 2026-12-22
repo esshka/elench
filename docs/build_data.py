@@ -18,6 +18,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 DRM = "drm-mini-drm-distract.json"
 DRM_GEN = "drm-gen-gen-prompts4.json"
+READ_LOG = "drm-gen-read-log-full.json"
+READ_LOG_NEW = "drm-gen-read-log-seed1.json"
 LONGMEMEVAL = "longmemeval-s20-knowledge-update.json"
 RACE_TEST = "race-bioasq-race-test.json"
 GDV = "gdvbench-gdv-arms-2-test.json"
@@ -158,6 +160,19 @@ def drm_gen(data):
     }
 
 
+def read_log(data):
+    """The modes where the MCP server records what the agent reads."""
+    out = {}
+    for arm, values in data["arms"].items():
+        extra = values["extra"]
+        out[arm] = {
+            "update": cells(extra["by kind and depth"]["correct"], DRM_GEN_GAP),
+            "rebuild_calls": extra["rebuild calls, all"],
+            "errors": values["errors"],
+        }
+    return out
+
+
 def longmemeval(data):
     order = ["rag-k5", "elench-k5", "elench-history-k5", "rag-k10", "elench-k10", "elench-history-k10"]
     arms = []
@@ -277,6 +292,8 @@ def build(folder):
     }
     for key, name, make in (
         ("drm_gen", DRM_GEN, drm_gen),
+        ("read_log", READ_LOG, read_log),
+        ("read_log_new", READ_LOG_NEW, read_log),
         ("drm", DRM, drm),
         ("longmemeval", LONGMEMEVAL, longmemeval),
         ("race_test", RACE_TEST, race),

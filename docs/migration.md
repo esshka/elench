@@ -1,4 +1,27 @@
-# Upgrade to 0.3.0
+# Upgrade to 0.4.0
+
+A 0.3.0 store opens in 0.4.0 with no conversion. Local mode, portable
+locks and the model cache do not change. The changes are in model mode.
+
+**Version 0.3.0 cannot read all data that 0.4.0 writes.** After a rebuild or
+a new conclusion in 0.4.0, a conclusion can have `cites` edges. Version
+0.3.0 refuses a generation, a selection trace or a recompute receipt with
+such an edge. Its error says that the generation has damaged bytes. The data
+is not damaged: open the store with 0.4.0. Keep a backup of the closed store before the first write.
+
+## Upgrade from 0.3.0
+
+| Existing use | Action |
+| --- | --- |
+| MCP in model mode | No change is necessary. To let the server record the sources, call `elench_begin_task` and give `task`. See [the sources of a conclusion](model-mode.md#sources-of-a-conclusion). |
+| `recompute_dirty` or `Engine::recompute` | Read `failed` and `blocked` in the result. One answer that is not usable gives no error now: the conclusion stays out of the context, and the others are rebuilt. |
+| A rebuild that cites a part of its sources | The conclusion now keeps all its sources, so more rebuilds can occur. |
+| Rust `match` on `EdgeKind` or `GraphError` | Add an arm for `EdgeKind::Cites` and for `GraphError::NotInManifest`. |
+| Rust code that makes a `RecomputeReport` | Add `failed` and `blocked`, or `..RecomputeReport::default()`. |
+| Rust type that implements `System2Oracle` | No change is necessary. Implement `recompute_from_reads` to know which sources the old text uses. |
+| A saved recompute receipt from 0.3.0 | If the model cited only a part of the sources, replay the receipt with 0.3.0. Version 0.4.0 gives a decision mismatch. |
+
+## Upgrade from 0.2.0
 
 A 0.2.0 local store works in compatibility mode. To track calculation
 definitions, [convert a closed copy](release-candidate.md#migrate-and-roll-back).
@@ -35,7 +58,7 @@ and supply callbacks or [formulas](local-mcp.md#formulas).
 
 ## Return to an earlier state
 
-Use `rollback` to select a prior generation in 0.3.0. This preserves
+Use `rollback` to select a prior generation. This preserves
 all later data and does not convert the file format. To return to an
-older binary, close 0.3.0 and use the backup from before the upgrade.
+older binary, close 0.4.0 and use the backup from before the upgrade.
 See [storage](storage.md) and the [changelog](../CHANGELOG.md).

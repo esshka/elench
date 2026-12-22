@@ -543,10 +543,78 @@
    }
   ]
  },
+ "read_log": {
+  "elench": {
+   "errors": 0,
+   "rebuild_calls": 312,
+   "update": {
+    "correct": 108,
+    "total": 108
+   }
+  },
+  "elench-missing-edge": {
+   "errors": 0,
+   "rebuild_calls": 0,
+   "update": {
+    "correct": 28,
+    "total": 108
+   }
+  },
+  "elench-read-all": {
+   "errors": 2,
+   "rebuild_calls": 414,
+   "update": {
+    "correct": 105,
+    "total": 106
+   }
+  },
+  "elench-read-log": {
+   "errors": 0,
+   "rebuild_calls": 401,
+   "update": {
+    "correct": 106,
+    "total": 108
+   }
+  },
+  "elench-read-log-missing-edge": {
+   "errors": 0,
+   "rebuild_calls": 274,
+   "update": {
+    "correct": 106,
+    "total": 108
+   }
+  }
+ },
+ "read_log_new": {
+  "elench": {
+   "errors": 0,
+   "rebuild_calls": 312,
+   "update": {
+    "correct": 107,
+    "total": 108
+   }
+  },
+  "elench-read-log": {
+   "errors": 0,
+   "rebuild_calls": 416,
+   "update": {
+    "correct": 107,
+    "total": 108
+   }
+  },
+  "elench-read-log-missing-edge": {
+   "errors": 1,
+   "rebuild_calls": 285,
+   "update": {
+    "correct": 106,
+    "total": 107
+   }
+  }
+ },
  "repo_url": "https://github.com/esshka/elench",
  "rust_tests": {
   "ignored": 6,
-  "offline": 455,
-  "total": 461
+  "offline": 532,
+  "total": 538
  }
 }

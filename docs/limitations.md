@@ -26,6 +26,14 @@ and do not infer semantic relationships from prose.
 
 ## Model mode and solver
 
+- **Sources outside Elench.** With a task, the server records the items that
+  its tools show. It does not know what the agent read in the conversation or
+  in a file. The search can also miss a source: then it is not in the list.
+- **A new fact that replaces nothing.** It does not make a conclusion stale,
+  also when it is an answer to an earlier query of the task.
+- **A rebuild that fails each time.** Each `recompute` tries it again and pays
+  for the call. There is no limit on the number of tries. If the service has a
+  timeout for one conclusion each time, the full pass stops.
 - **Exact token budget.** The budget step is greedy. A budget as a SAT
   constraint was too slow: 200 candidates did not finish in 120 s. An ILP
   solver can give an exact result.

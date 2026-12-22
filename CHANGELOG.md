@@ -8,6 +8,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
 ### Added
 - **core**: Call `EvidenceGraph::dependents` to get all derived memories that depend on a node, directly or not.
 - **BREAKING** **FORMAT** **core**: A conclusion can cite a part of its manifest with the new edge kind `EdgeKind::Cites`. Call `cite` to set the citations and `citations` to read them. Add an arm for `EdgeKind::Cites` to each full `match` on `EdgeKind`, and for `GraphError::NotInManifest` to each full `match` on `GraphError`. Existing stores, caches and locks stay valid. Version 0.3.0 cannot read a generation, a selection trace or a recompute receipt with such an edge: keep these files away from it.

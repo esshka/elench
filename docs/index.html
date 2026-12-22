@@ -229,7 +229,7 @@
       <li class="stage">
         <p class="stage-no mono">STAGE 2</p>
         <h3>Dependencies</h3>
-        <p>Conclusions record their sources. A replaced fact marks them stale. A stale conclusion stays out of each context until the agent asks for a rebuild. The rebuild stops when the meaning stays the same.</p>
+        <p>Conclusions record their sources. In a task, the MCP server records each item that the agent read. A replaced fact marks them stale. A stale conclusion stays out of each context until the agent asks for a rebuild. The rebuild stops when the meaning stays the same.</p>
         <p class="guarantee"><span class="mono">GUARANTEE</span>No stale conclusion goes into a context.</p>
       </li>
       <li class="stage">
@@ -394,7 +394,7 @@
           <h4 class="mono">OPEN LIMITS</h4>
           <ul>
             <li>The thresholds of the engine are not calibrated yet.</li>
-            <li>The B-01 suite is our own, and we wrote its templates. The public benchmark for it is not released.</li>
+            <li>The B-01 suite is our own, and we wrote its templates. A task records only what the agent reads through Elench. The public benchmark for it is not released.</li>
             <li>Model answers near a threshold can change between runs.</li>
             <li>In B-03, no rule set was better than no rules.</li>
             <li>B-04 has one training run for each arm and one test run. An interval does not cover a second training.</li>

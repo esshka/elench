@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Elench · Local-first memory for agents</title>
-<meta name="description" content="Track changed inputs, rebuild calculations and replay saved decisions offline with Elench 0.3.0. Use Python, Rust, CLI or MCP.">
+<meta name="description" content="Track changed inputs, rebuild calculations and replay saved decisions offline with Elench 0.4.0. Use Python, Rust, CLI or MCP.">
 <meta property="og:title" content="Elench · Local-first memory for agents">
-<meta property="og:description" content="Track changed inputs, rebuild calculations and replay saved decisions offline with Elench 0.3.0. Use Python, Rust, CLI or MCP.">
+<meta property="og:description" content="Track changed inputs, rebuild calculations and replay saved decisions offline with Elench 0.4.0. Use Python, Rust, CLI or MCP.">
 <meta property="og:type" content="website">
 <meta name="color-scheme" content="light dark">
 <script>
@@ -30,6 +30,7 @@
   .ann-chip { font-size: 0.7rem; letter-spacing: 0.08em; color: var(--muted); border: 1px solid var(--line); padding: 5px 8px; border-radius: 2px; white-space: nowrap; }
   .ann-spacer { flex: 1; }
   .ann-links { display: flex; gap: 18px; font-size: 0.86rem; white-space: nowrap; }
+  .bar .ann-links { flex: none; }
   .ann-links a { color: var(--muted); text-decoration: none; }
   .ann-links a:hover { color: var(--ink); }
 
@@ -67,8 +68,10 @@
   .sim-switch { display: inline-flex; border: 1px solid var(--ink); }
   .sim-switch button { font: 600 0.72rem var(--mono); letter-spacing: 0.04em; padding: 8px 12px; border: 0; background: var(--surface); color: var(--ink); cursor: pointer; }
   .sim-switch button + button { border-left: 1px solid var(--ink); }
-  .sim-switch button[aria-pressed="true"][data-mode="rag"] { background: var(--crimson); color: var(--surface); }
+  .sim-switch button[aria-pressed="true"][data-mode="rag"],
+  .sim-switch button[aria-pressed="true"][data-mode="named"] { background: var(--crimson); color: var(--surface); }
   #replay .sim-switch button[aria-pressed="true"],
+  .sim-switch button[aria-pressed="true"][data-mode="task"],
   .sim-switch button[aria-pressed="true"][data-mode="elench"] { background: var(--cobalt); color: var(--cobalt-ink); }
   .sim-switch button[aria-pressed="false"][data-mode="elench"] { color: var(--cobalt); box-shadow: inset 0 0 0 2px var(--cobalt); }
   .sim-cue { display: block; margin-top: 6px; font: 600 0.74rem var(--mono); color: var(--cobalt); }
@@ -212,7 +215,7 @@
 <header class="bar">
   <div class="frame ann-top-row">
     <a class="wordmark" href="./"><span class="wm-mark" aria-hidden="true"></span>elench</a>
-    <span class="ann-chip mono">v0.3.0 · RUST · PYTHON · CLI · MCP</span>
+    <span class="ann-chip mono">v0.4.0 · RUST · PYTHON · CLI · MCP</span>
     <span class="ann-spacer"></span>
     <nav class="ann-links" aria-label="More">
       <a href="./docs/">Docs</a>
@@ -233,13 +236,13 @@
   <canvas class="hero-dag" aria-hidden="true" data-hero-dag></canvas>
   <div class="frame ann-hero-grid">
     <div>
-      <p class="ann-kicker">ELENCH v0.3.0 · REPRODUCIBLE DERIVATIONS</p>
+      <p class="ann-kicker">ELENCH v0.4.0 · RECORDED SOURCES</p>
       <h1 id="hero-h">Local-first memory for agents.</h1>
       <p class="ann-lead">When a price changes, Elench updates the totals that depend on it. Save the inputs behind a decision in <code>context.lock</code> and replay the result offline. Local calculations need no model or API key.</p>
       <div class="install-local">
-        <pre><code>cargo install --locked elench-mcp <span>--version 0.3.0</span>
+        <pre><code>cargo install --locked elench-mcp <span>--version 0.4.0</span>
 elench-mcp --local --store ./local.redb</code></pre>
-        <div><a href="./docs/">Docs ↗</a><a href="https://crates.io/crates/elench-mcp/0.3.0">crates.io ↗</a><a href="https://pypi.org/project/elench-py/0.3.0/">PyPI ↗</a><a href="https://github.com/esshka/elench/releases/tag/v0.3.0">Release notes ↗</a></div>
+        <div><a href="./docs/">Docs ↗</a><a href="https://crates.io/crates/elench-mcp/0.4.0">crates.io ↗</a><a href="https://pypi.org/project/elench-py/0.4.0/">PyPI ↗</a><a href="https://github.com/esshka/elench/releases/tag/v0.4.0">Release notes ↗</a></div>
       </div>
       <div class="ann-cta">
         <a class="btn btn-primary" href="#local-graph">Explore the graph</a>
@@ -346,10 +349,61 @@ elench-mcp --local --store ./local.redb</code></pre>
   </div>
 </section>
 
+<section class="ann-band" id="sources" aria-labelledby="sources-h">
+  <div class="frame ann-hero-grid">
+    <div>
+      <p class="ann-kicker">NEW IN v0.4.0 · SOURCES ARE RECORDED</p>
+      <h2 id="sources-h">The agent forgets a source. Elench does not.</h2>
+      <p class="ann-sub">A plan is only as fresh as its list of sources, and a model can leave one out. In a task, the MCP server records each item that the agent reads from the memory. All of them are sources of the plan. Only the items that the text uses go into the context.</p>
+      <p class="ann-sub">In our own test, the agent did not name the fact that changed. With no task, the answer was correct in <strong>28 of 108</strong> scenarios. With a task, it was correct in <strong>106 of 108</strong>. The cost is about 30% more rebuild calls. Elench records only what the agent reads through it, not the conversation.</p>
+      <div class="ann-cta">
+        <a class="btn btn-primary" href="./docs/model-mode.html#sources-of-a-conclusion">See how it works</a>
+        <a class="ann-more" href="https://github.com/esshka/elench/blob/main/benchmarks/NOTEBOOK.md#read-log-of-a-task-with-mock-models-2026-12-21">Read the test and its limits →</a>
+      </div>
+    </div>
+    <figure class="sim" aria-labelledby="source-h" data-sim>
+      <figcaption class="sim-head">
+        <span class="sim-title" id="source-h">EXAMPLE · TRAVEL AGENT</span>
+        <span class="sim-switch" role="group" aria-label="How the sources are recorded">
+          <button type="button" data-mode="named" aria-pressed="true">NAMED BY THE AGENT</button>
+          <button type="button" data-mode="task" aria-pressed="false">WITH A TASK</button>
+        </span>
+      </figcaption>
+      <div class="sim-sec">
+        <p class="sim-label">THE AGENT READS TWO FACTS AND WRITES A PLAN</p>
+        <ul class="sim-rows">
+          <li><span class="when">F1</span><span class="txt">The office is in Paris.</span><span class="state mono">READ</span></li>
+          <li><span class="when">F2</span><span class="txt">The team has six persons.</span><span class="state mono">READ</span></li>
+          <li><span class="when">P1</span><span class="txt">Book six train seats to Paris.<span class="why">The agent names F2 only.</span></span><span class="state mono">PLAN</span></li>
+        </ul>
+      </div>
+      <div data-sim-view="named">
+        <div class="sim-sec">
+          <p class="sim-label">THE OFFICE MOVES TO BERLIN</p>
+          <ul class="sim-rows">
+            <li><span class="when">P1</span><span class="txt">Book six train seats to Paris.<span class="why">Its only source is F2.</span></span><span class="state state-drop mono">OLD, SERVED</span></li>
+          </ul>
+        </div>
+        <p class="sim-alert bad"><b>THE CHANGE IS LOST</b>Nothing connects the plan to the office, so the plan looks current.</p>
+      </div>
+      <div data-sim-view="task" hidden>
+        <div class="sim-sec">
+          <p class="sim-label">THE OFFICE MOVES TO BERLIN</p>
+          <ul class="sim-rows">
+            <li class="out"><span class="when">P1</span><span class="txt">Book six train seats to Paris.<span class="why">The server recorded F1 and F2.</span></span><span class="state state-drop mono">STALE, OUT</span></li>
+            <li><span class="when">P2</span><span class="txt">Book six train seats to Berlin.<span class="why">Rebuilt from the new fact.</span></span><span class="state state-ok mono">CURRENT</span></li>
+          </ul>
+        </div>
+        <p class="sim-alert good"><b>THE CHANGE IS FOUND</b>The agent did not have to name the office.</p>
+      </div>
+    </figure>
+  </div>
+</section>
+
 <section class="ann-band" id="replay" aria-labelledby="replay-h">
   <div class="frame ann-hero-grid">
     <div>
-      <p class="ann-kicker">NEW IN v0.3.0 · OFFLINE REPLAY</p>
+      <p class="ann-kicker">OFFLINE REPLAY</p>
       <h2 id="replay-h">Replay an order without sending a second email</h2>
       <p class="ann-sub">A customer asks why an agent quoted €205. A portable <code>context.lock</code> keeps the inputs and the exact context the model saw. A separate execution receipt keeps the model response and the result of the email tool.</p>
       <p class="ann-sub">Use both packages to inspect the original run after the price changes. The Rust example uses local mocks. <a href="./docs/release-candidate.html">Check compatibility and migration</a>.</p>

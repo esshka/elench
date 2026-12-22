@@ -169,7 +169,7 @@ Rules of the binding:
 the answers to stdout.
 
 ```bash
-cargo install --locked elench-mcp --version 0.3.0
+cargo install --locked elench-mcp --version 0.4.0
 elench-mcp --local --store .elench/local.redb  # structured data and saved formulas
 elench-mcp --mock --store /tmp/elench.redb     # no network call, no API key
 elench-mcp --help                              # all flags and variables

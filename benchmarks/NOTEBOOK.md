@@ -4966,3 +4966,67 @@ for the correct pair.
 The run did not use the hybrid retriever. Cost: the check $0.08 and the run
 $0.67 for LLM calls, and 63,946 engine calls with a cost that is not known.
 24 minutes with 6 workers.
+
+## Probe of the two weak points of the STALE pilot (2026-12-22)
+
+**Method.** `stale_probe.py` uses the saved facts of the 19 cases. For the new fact of
+each case it gives the place of the old fact with BM25, with the cosine of two
+embedding models, and with the RRF of the hybrid retriever. Then Jev gets the correct
+pair, with the question of the engine and with a new question (`still`: can the old
+statement still be true now?). The controls are the 8 facts that are nearest to the
+new fact by meaning. A few controls can be outdated too.
+
+**Rules, written before the first call:**
+
+1. A search by meaning is worth a run if the hybrid retriever has the old fact in the
+   first 8 in 10 or more of 19 cases (BM25: 2).
+2. The question of the engine is good enough if it gives an edge to 10 or more of the 19
+   correct pairs.
+3. The question `still` is a candidate if, at one limit, it finds 4 or more pairs above
+   the question of the engine, with at most 5 % of the controls.
+
+### Result of the probe (2026-12-22, one run)
+
+| Search for the old fact, with the new fact as the query | In the first 8, of 19 |
+| --- | --- |
+| BM25 (the engine without embeddings) | 2 |
+| `openai/text-embedding-3-small`: cosine, hybrid | 10, 5 |
+| `qwen/qwen3-embedding-8b`: cosine, hybrid | 11, 5 |
+
+| Pairs | Of | Engine: `supersedes` | Engine: `contradicts` | `still` < 0.5 | < 0.2 | < 0.1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| The two facts | 19 | 4 | 0 | 7 | 5 | 2 |
+| The statements of STALE | 19 | 7 | 1 | 12 | 8 | 7 |
+| Controls | 152 | 4 | 0 | 4 | 3 | 1 |
+
+By the rules:
+
+1. **False for the hybrid retriever (5).** The cosine alone has 10 and 11, but the rule
+   was not about it. RRF gives the two lists the same weight, so a bad place in the BM25
+   list moves a good node down: place 1 by cosine and 476 by BM25 becomes 25.
+2. **False (4 of 19).** All 4 are `T1` (of 10). No `T2` pair (of 9) gets an edge from
+   the facts.
+3. **False.** `still` below 0.5 finds 3 pairs more with 3 % of the controls. The rule
+   asked for 4.
+
+- The two parts together: with the cosine of `qwen3-embedding-8b`, 4 of the 19 cases
+  can get an edge. The pilot had 1.
+- The 3 controls with `still` below 0.2 are old values of the same attribute, such as
+  a different city. They are not clear errors.
+- The label of the two facts is a word match. For `50a64d0c`, the new fact does not
+  have the detail that matters, and the statement of STALE gets an edge.
+
+**The context of the agent.** The same facts, the 57 questions and 10 places. This
+count was not in the rules:
+
+| Search | A fact of the new session | The new fact itself |
+| --- | --- | --- |
+| BM25 | 26 | 1 |
+| Cosine (`text-embedding-3-small`) | 33 | 9 |
+| Hybrid | 27 | 2 |
+| 5 places from each list | 33 | 8 |
+
+BM25 gives the 26 contexts of the pilot, so the replay is correct.
+
+Cost: less than $0.03 for all embedding calls, with the calls that were made again
+after a fault in the script. The Jev calls have no known cost.

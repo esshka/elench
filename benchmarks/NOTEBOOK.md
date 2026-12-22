@@ -4920,3 +4920,49 @@ each mode:
    a read of the pairs shows that the two facts were in the memory.
 3. The search is the weak point if less than one half of the 60 contexts have a
    fact of the new session.
+
+### Result of the STALE pilot (2026-12-22, one run)
+
+```bash
+$PY -I benchmarks/stale.py --limit 10 --provider alibaba --workers 6 --max-tokens 8192 --run stale-pilot
+```
+
+A check with 2 of the 20 cases came first. It had two answers above the limit of
+4096 tokens, so the limit is 8192. One case (`cb5cc930`) has an error in each mode:
+the JSON of the judge was cut. The table has the other 19 cases.
+
+| Mode | `dim1` | `dim2` | `dim3` | Total of 57 |
+| --- | --- | --- | --- | --- |
+| `rag` | 9 | 2 | 5 | 16 |
+| `elench` | 9 | 3 | 5 | 17 |
+| `elench-history` | 9 | 3 | 5 | 17 |
+
+By the rules that were written before the run:
+
+1. **No result for the engine.** The difference is one answer. 54 of the 57
+   contexts of `elench` are equal to those of `rag`.
+2. **The edge step is a weak point.** 1 of 19 cases has an edge from the new
+   session to the old one. In each case, the two facts were in the memory.
+3. **The search is a weak point too.** 26 of the 57 contexts have a fact of the
+   new session.
+
+**The main cause is the search for candidates at ingest.** A new fact is compared
+with `ingest_top_k` (8) older facts, which BM25 finds by their words. A hidden
+change has few words of the old fact ("home base is now Portland" and "living in
+Seattle"). A replay of the search on the saved facts, with 746 to 945 older facts
+in each memory:
+
+| The old fact is in the first 8 | Cases of 19 |
+| --- | --- |
+| For the new fact that is most near to `M_new` | 2 |
+| For any fact of the new session | 9 |
+
+For any fact of the new session, the old fact is in the first 50 in 13 cases. A
+word match selected the old and the new fact of each case, so these counts are
+approximate. In 8 of the 9 cases where System 1 could see the old fact with some
+new fact, there is no edge. The run does not show if System 1 would find the edge
+for the correct pair.
+
+The run did not use the hybrid retriever. Cost: the check $0.08 and the run
+$0.67 for LLM calls, and 63,946 engine calls with a cost that is not known.
+24 minutes with 6 workers.

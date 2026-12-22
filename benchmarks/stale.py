@@ -54,6 +54,25 @@ def as_item(case):
     }
 
 
+def read_sessions(reader, cases, workers):
+    """Puts the facts of all sessions into the cache. `run_case` reads the sessions of a
+    case one after the other, and gives the error of a session that failed here."""
+    sessions = {
+        longmemeval.session_text(date, turns): None
+        for item in map(as_item, cases)
+        for date, turns in zip(item["haystack_dates"], item["haystack_sessions"])
+    }
+
+    def read(text):
+        try:
+            reader.chat(longmemeval.EXTRACT, text, longmemeval.FACTS)
+        except Exception as error:  # noqa: BLE001
+            print(f"  extraction: {type(error).__name__}: {error}", flush=True)
+
+    with concurrent.futures.ThreadPoolExecutor(workers) as pool:
+        list(pool.map(read, sessions))
+
+
 def answer(reader, context, dim, query):
     last = dim == "dim3"
     system = (
@@ -157,6 +176,7 @@ def main():
     parser.add_argument("--thresholds", type=json.loads, default={}, help="JSON dict of engine thresholds")
     parser.add_argument("--run", default="stale-pilot", help="the name of the folder in benchmarks/runs")
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--extract-workers", type=int, default=24)
     parser.add_argument("--estimate", action="store_true", help="print the number of calls and stop")
     common.run_arguments(parser)
     args = parser.parse_args()
@@ -191,6 +211,8 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     cache = common.api_cache(args.cache_dir)
     rows = []
+    read_sessions(llms[0], cases, args.extract_workers)
+    print(f"facts read after {time.monotonic() - started:.0f} s", flush=True)
     with concurrent.futures.ThreadPoolExecutor(args.workers) as pool:
         jobs = [pool.submit(run_case, case, args, *llms, folder, cache) for case in cases]
         for number, job in enumerate(concurrent.futures.as_completed(jobs), start=1):

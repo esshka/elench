@@ -21,7 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.3.0">v0.3.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.0">v0.4.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -30,7 +30,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade to 0.3.0</a>
+    <a href="migration.html">Upgrade to 0.4.0</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
@@ -196,12 +196,20 @@ hybrid retriever with these vectors.</p>
 <td><code>id</code>, <code>generation</code></td>
 </tr>
 <tr>
+<td><code>add_conclusion(text, read_ids, cited_ids, event_time, gen_time)</code></td>
+<td><code>id</code>, <code>generation</code>, <code>dirty</code>, <code>manifest_ids</code>, <code>cited_ids</code></td>
+</tr>
+<tr>
+<td><code>search(query, limit=15)</code></td>
+<td><code>items</code>, <code>dirty_ids</code></td>
+</tr>
+<tr>
 <td><code>add_rule(text, token_cost, gen_time)</code></td>
 <td><code>id</code>, <code>generation</code></td>
 </tr>
 <tr>
 <td><code>recompute_dirty(gen_time)</code></td>
-<td><code>generation</code>, <code>unchanged</code>, <code>kept</code>, <code>replaced</code></td>
+<td><code>generation</code>, <code>unchanged</code>, <code>kept</code>, <code>replaced</code>, <code>failed</code>, <code>blocked</code></td>
 </tr>
 <tr>
 <td><code>build_context_lock(compact_state, query, max_tokens=None, now=None, history_depth=1)</code></td>
@@ -278,7 +286,7 @@ of its range is a <code>ValueError</code> too.</li>
 <p><code>elench-mcp</code> gives the engine to an agent through the Model Context Protocol
 (MCP), version <code>2025-03-26</code>. It reads JSON-RPC messages from stdin and writes
 the answers to stdout.</p>
-<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.3.0
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.4.0
 elench-mcp<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb<span class="w">  </span><span class="c1"># structured data and saved formulas</span>
 elench-mcp<span class="w"> </span>--mock<span class="w"> </span>--store<span class="w"> </span>/tmp/elench.redb<span class="w">     </span><span class="c1"># no network call, no API key</span>
 elench-mcp<span class="w"> </span>--help<span class="w">                              </span><span class="c1"># all flags and variables</span>
@@ -299,8 +307,12 @@ the server keeps its HTTP default.</p>
 <td>Add facts. A batch writes one generation.</td>
 </tr>
 <tr>
+<td><code>elench_begin_task</code></td>
+<td>Opens a list of the items that one task reads</td>
+</tr>
+<tr>
 <td><code>elench_add_derived</code></td>
-<td>Adds a conclusion with the ids of the items that it uses</td>
+<td>Adds a conclusion. Its sources are the items that the task read, or the ids that the call gives.</td>
 </tr>
 <tr>
 <td><code>elench_recompute_dirty</code></td>
@@ -309,6 +321,10 @@ the server keeps its HTTP default.</p>
 <tr>
 <td><code>elench_build_context_lock</code></td>
 <td>Selects the context for one task. It changes nothing.</td>
+</tr>
+<tr>
+<td><code>elench_search</code></td>
+<td>Finds the items for one question. It changes nothing.</td>
 </tr>
 <tr>
 <td><code>elench_add_rule</code>, <code>elench_rules</code>, <code>elench_prune_rules</code></td>
@@ -357,6 +373,31 @@ server of System 2. Without it, the retrieval is BM25 only.
 <li>One process can have a store file open at a time. A second server on the
 same file stops with an error that says so.</li>
 </ul>
+<h3 id="sources-of-a-conclusion">Sources of a conclusion</h3>
+<p>An agent can forget a source. Then a change of this source does not make the
+conclusion stale. With a task, the server records the sources itself:</p>
+<ol>
+<li><code>elench_begin_task</code> opens a task with a name.</li>
+<li>Each call with this name in <code>task</code> adds the facts and the conclusions of its
+result to the list of the task. These calls are <code>elench_search</code>,
+<code>elench_build_context_lock</code>, <code>elench_get_node</code>, <code>elench_list_nodes</code>,
+<code>elench_ingest_fact</code> and <code>elench_ingest_batch</code>.</li>
+<li><code>elench_add_derived</code> with this <code>task</code> uses the full list as the manifest.
+<code>manifest_ids</code> can only add an item to it. <code>cited_ids</code> tells which items the
+text uses, and a context takes only these with the conclusion.</li>
+</ol>
+<ul>
+<li>A rule and an item in a <code>replaces</code> list are not sources.</li>
+<li>If a source was replaced after the agent read it, the conclusion is dirty from
+the start. If the agent read the replacement too, the conclusion gets the
+replacement as its source.</li>
+<li>The list is in the memory of the server. After a restart or a rollback, a
+call with the old task gives an error. Open the task and read its items again.</li>
+<li>The server records only what its tools show. It does not know what the agent
+read in the conversation or in a file. Record such a fact with <code>task</code> first.</li>
+<li>A new fact that replaces no source does not make the conclusion stale, also
+when it is an answer to a query of the task.</li>
+</ul>
 <p><code>crates/py-bridge/tools/elench_mcp.py</code> is the same server on the Python
 module, with the standard library only. A test runs one session against the
 two servers and compares the bytes of their answers.</p>
@@ -371,7 +412,7 @@ tools. Its README has the setup for Antigravity, Claude Code and Cursor.</p>
 <a href="local.html"><small>← Previous</small>Local data</a><a class="next" href="examples-orders.html"><small>Next →</small>Order totals</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
-<a class="h2" href="#select-the-providers">Select the providers</a><a class="h2" href="#python-clients">Python clients</a><a class="h2" href="#python-method-reference">Python method reference</a><a class="h2" href="#mcp-server">MCP server</a><a class="h3" href="#http-and-mock-tools">HTTP and mock tools</a>  </nav></aside>
+<a class="h2" href="#select-the-providers">Select the providers</a><a class="h2" href="#python-clients">Python clients</a><a class="h2" href="#python-method-reference">Python method reference</a><a class="h2" href="#mcp-server">MCP server</a><a class="h3" href="#http-and-mock-tools">HTTP and mock tools</a><a class="h3" href="#sources-of-a-conclusion">Sources of a conclusion</a>  </nav></aside>
 </div>
 <dialog aria-label="Search documentation">
   <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>

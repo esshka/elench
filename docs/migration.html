@@ -3,10 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Upgrade to 0.3.0 · Elench</title>
-<meta name="description" content="Upgrade to 0.3.0 A 0.2.0 local store works in compatibility mode. To track calculation
-definitions, [convert a closed copy](release-candidate.md#migrate-and-roll-back).
-Do not point --strict at t">
+<title>Upgrade to 0.4.0 · Elench</title>
+<meta name="description" content="Upgrade to 0.4.0 A 0.3.0 store opens in 0.4.0 with no conversion. Local mode, portable
+locks and the model cache do not change. The changes are in model mode. **Version 0.3.0 cannot read all data">
 <meta name="color-scheme" content="light dark">
 <script>
 try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
@@ -21,7 +20,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.3.0">v0.3.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.0">v0.4.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -30,7 +29,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html" aria-current="page">Upgrade to 0.3.0</a>
+    <a href="migration.html" aria-current="page">Upgrade to 0.4.0</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
@@ -59,7 +58,52 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
   </nav>
   <main id="content">
     <div class="crumb"><a href="index.html">Docs</a><span>/</span>Start here</div>
-    <article><h1 id="upgrade-to-030">Upgrade to 0.3.0</h1>
+    <article><h1 id="upgrade-to-040">Upgrade to 0.4.0</h1>
+<p>A 0.3.0 store opens in 0.4.0 with no conversion. Local mode, portable
+locks and the model cache do not change. The changes are in model mode.</p>
+<p><strong>Version 0.3.0 cannot read all data that 0.4.0 writes.</strong> After a rebuild or
+a new conclusion in 0.4.0, a conclusion can have <code>cites</code> edges. Version
+0.3.0 refuses a generation, a selection trace or a recompute receipt with
+such an edge. Its error says that the generation has damaged bytes. The data
+is not damaged: open the store with 0.4.0. Keep a backup of the closed store before the first write.</p>
+<h2 id="upgrade-from-030">Upgrade from 0.3.0</h2>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Existing use</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCP in model mode</td>
+<td>No change is necessary. To let the server record the sources, call <code>elench_begin_task</code> and give <code>task</code>. See <a href="model-mode.html#sources-of-a-conclusion">the sources of a conclusion</a>.</td>
+</tr>
+<tr>
+<td><code>recompute_dirty</code> or <code>Engine::recompute</code></td>
+<td>Read <code>failed</code> and <code>blocked</code> in the result. One answer that is not usable gives no error now: the conclusion stays out of the context, and the others are rebuilt.</td>
+</tr>
+<tr>
+<td>A rebuild that cites a part of its sources</td>
+<td>The conclusion now keeps all its sources, so more rebuilds can occur.</td>
+</tr>
+<tr>
+<td>Rust <code>match</code> on <code>EdgeKind</code> or <code>GraphError</code></td>
+<td>Add an arm for <code>EdgeKind::Cites</code> and for <code>GraphError::NotInManifest</code>.</td>
+</tr>
+<tr>
+<td>Rust code that makes a <code>RecomputeReport</code></td>
+<td>Add <code>failed</code> and <code>blocked</code>, or <code>..RecomputeReport::default()</code>.</td>
+</tr>
+<tr>
+<td>Rust type that implements <code>System2Oracle</code></td>
+<td>No change is necessary. Implement <code>recompute_from_reads</code> to know which sources the old text uses.</td>
+</tr>
+<tr>
+<td>A saved recompute receipt from 0.3.0</td>
+<td>If the model cited only a part of the sources, replay the receipt with 0.3.0. Version 0.4.0 gives a decision mismatch.</td>
+</tr>
+</tbody>
+</table></div><h2 id="upgrade-from-020">Upgrade from 0.2.0</h2>
 <p>A 0.2.0 local store works in compatibility mode. To track calculation
 definitions, <a href="release-candidate.html#migrate-and-roll-back">convert a closed copy</a>.
 Do not point <code>--strict</code> at the original database. An old callback has
@@ -106,9 +150,9 @@ Check the head generation and a known result before using the original.</li>
 model judgments into records. Reimport the original structured data
 and supply callbacks or <a href="local-mcp.html#formulas">formulas</a>.</p>
 <h2 id="return-to-an-earlier-state">Return to an earlier state</h2>
-<p>Use <code>rollback</code> to select a prior generation in 0.3.0. This preserves
+<p>Use <code>rollback</code> to select a prior generation. This preserves
 all later data and does not convert the file format. To return to an
-older binary, close 0.3.0 and use the backup from before the upgrade.
+older binary, close 0.4.0 and use the backup from before the upgrade.
 See <a href="storage.html">storage</a> and the <a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">changelog</a>.</p>
 </article>
     <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/migration.md">View Markdown ↗</a></div>
@@ -116,7 +160,7 @@ See <a href="storage.html">storage</a> and the <a href="https://github.com/esshk
 <a href="getting-started.html"><small>← Previous</small>Quick start</a><a class="next" href="python.html"><small>Next →</small>Python</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
-<a class="h2" href="#upgrade-from-01x">Upgrade from 0.1.x</a><a class="h2" href="#before-the-first-write">Before the first write</a><a class="h2" href="#select-the-engine">Select the engine</a><a class="h2" href="#return-to-an-earlier-state">Return to an earlier state</a>  </nav></aside>
+<a class="h2" href="#upgrade-from-030">Upgrade from 0.3.0</a><a class="h2" href="#upgrade-from-020">Upgrade from 0.2.0</a><a class="h2" href="#upgrade-from-01x">Upgrade from 0.1.x</a><a class="h2" href="#before-the-first-write">Before the first write</a><a class="h2" href="#select-the-engine">Select the engine</a><a class="h2" href="#return-to-an-earlier-state">Return to an earlier state</a>  </nav></aside>
 </div>
 <dialog aria-label="Search documentation">
   <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>

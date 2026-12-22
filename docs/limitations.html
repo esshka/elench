@@ -19,7 +19,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.0">v0.4.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.1">v0.4.1</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -158,6 +158,9 @@ for each run that must be repeatable.</li>
 limit is <code>conflict_recency_margin</code> (0.1): see <a href="architecture.html#rules">Rules</a>. With a
 larger difference, the more relevant fact stays. The value is not
 calibrated.</li>
+<li><strong>A conclusion that a newer fact contradicts.</strong> It stays out of each context,
+and a rebuild does not repair it. Record a new conclusion. If the
+<code>Contradicts</code> edge is wrong, a correct conclusion is out of the context too.</li>
 <li><strong>Edges of a rebuilt memory.</strong> Only an ingest (<code>ingest_fact</code> or
 <code>ingest_batch</code>) asks Jev for <code>Supports</code> and <code>Contradicts</code> edges. A derived
 memory that <code>recompute</code> makes gets none, so a contradiction with it is not

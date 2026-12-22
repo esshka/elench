@@ -20,7 +20,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.0">v0.4.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.1">v0.4.1</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -61,7 +61,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <article><h1 id="rust-guide">Rust guide</h1>
 <p>Use the published runtime in an application. The Rust crate name has
 an underscore in source code and a hyphen in Cargo commands.</p>
-<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>add<span class="w"> </span>elench-runtime@0.4.0<span class="w"> </span>serde_json@1
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>add<span class="w"> </span>elench-runtime@0.4.1<span class="w"> </span>serde_json@1
 </code></pre></div><h2 id="track-a-calculation">Track a calculation</h2>
 <p>The runtime accepts records as ordered maps. Applications can use the
 same read scopes without Python. A batch can contain nested scopes.
@@ -136,7 +136,7 @@ a subtotal, closes the store, opens it lazily and updates a price.
 Run it from the repository root.</p>
 <div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>run<span class="w"> </span>--locked<span class="w"> </span>--manifest-path<span class="w"> </span>examples/rust/Cargo.toml
 </code></pre></div><p>The output is <code>Subtotal 200 -&gt; 220</code>. The program checks that the small
-edit did not load the full graph. See <a href="https://docs.rs/elench-runtime/0.4.0/elench_runtime/local/">the runtime API</a>.</p>
+edit did not load the full graph. See <a href="https://docs.rs/elench-runtime/0.4.1/elench_runtime/local/">the runtime API</a>.</p>
 </article>
     <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/rust.md">View Markdown ↗</a></div>
     <nav class="pager" aria-label="Page navigation">

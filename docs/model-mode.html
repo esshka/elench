@@ -21,7 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.0">v0.4.0</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.1">v0.4.1</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -213,7 +213,7 @@ hybrid retriever with these vectors.</p>
 </tr>
 <tr>
 <td><code>build_context_lock(compact_state, query, max_tokens=None, now=None, history_depth=1)</code></td>
-<td><code>generation</code>, <code>active_nodes</code> (id, kind, text, <code>replaces</code>: the nodes that the node superseded), <code>dropped_conflicts</code></td>
+<td><code>generation</code>, <code>active_nodes</code> (id, kind, text, timestamp, <code>replaces</code>: the nodes that the node superseded), <code>dropped_conflicts</code>, and the stale conclusions that the query found: <code>dirty_ids</code>, <code>contradicted_ids</code></td>
 </tr>
 <tr>
 <td><code>run_task(query, instructions=&quot;&quot;, max_tokens=None, now=None, history_depth=1, runner=None, runner_version=None)</code></td>
@@ -286,7 +286,7 @@ of its range is a <code>ValueError</code> too.</li>
 <p><code>elench-mcp</code> gives the engine to an agent through the Model Context Protocol
 (MCP), version <code>2025-03-26</code>. It reads JSON-RPC messages from stdin and writes
 the answers to stdout.</p>
-<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.4.0
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.4.1
 elench-mcp<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb<span class="w">  </span><span class="c1"># structured data and saved formulas</span>
 elench-mcp<span class="w"> </span>--mock<span class="w"> </span>--store<span class="w"> </span>/tmp/elench.redb<span class="w">     </span><span class="c1"># no network call, no API key</span>
 elench-mcp<span class="w"> </span>--help<span class="w">                              </span><span class="c1"># all flags and variables</span>

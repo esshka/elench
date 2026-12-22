@@ -112,7 +112,7 @@ fn an_update_makes_the_plan_dirty_and_a_rebuild_replaces_it() {
     assert_eq!(texts(&lock), [BERLIN]);
     assert_eq!(
         lock["active_nodes"][0]["replaces"],
-        json!([{ "id": paris, "kind": "fact", "text": PARIS }])
+        json!([{ "id": paris, "kind": "fact", "text": PARIS, "timestamp": 1 }])
     );
     assert_eq!(lock["dropped_conflicts"], json!([]));
     let no_history = session.tool(

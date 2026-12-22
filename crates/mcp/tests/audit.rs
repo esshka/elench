@@ -52,7 +52,7 @@ fn the_audit_tools_show_a_stale_plan_and_each_node() {
     assert_eq!(new_fact["superseded"], false);
     assert_eq!(
         new_fact["replaces"],
-        json!([{ "id": paris, "kind": "fact", "text": PARIS }])
+        json!([{ "id": paris, "kind": "fact", "text": PARIS, "timestamp": 1 }])
     );
     // A very large depth is not an error, and depth 0 gives no history.
     for (depth, replaced) in [(i64::MAX, 1), (0, 0)] {

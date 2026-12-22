@@ -78,6 +78,9 @@ and do not infer semantic relationships from prose.
   limit is `conflict_recency_margin` (0.1): see [Rules](architecture.md#rules). With a
   larger difference, the more relevant fact stays. The value is not
   calibrated.
+- **A conclusion that a newer fact contradicts.** It stays out of each context,
+  and a rebuild does not repair it. Record a new conclusion. If the
+  `Contradicts` edge is wrong, a correct conclusion is out of the context too.
 - **Edges of a rebuilt memory.** Only an ingest (`ingest_fact` or
   `ingest_batch`) asks Jev for `Supports` and `Contradicts` edges. A derived
   memory that `recompute` makes gets none, so a contradiction with it is not

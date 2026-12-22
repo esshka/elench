@@ -55,11 +55,7 @@ pub fn search(found: &[NodeId], graph: &EvidenceGraph) -> Value {
         found.iter().partition(|&&id| is_dirty(graph, id));
     let items: Vec<Value> = current
         .into_iter()
-        .filter_map(|id| {
-            let mut item = brief(graph, id)?;
-            item["timestamp"] = json!(timestamp(&graph.get(id)?.kind));
-            Some(item)
-        })
+        .filter_map(|id| brief(graph, id))
         .collect();
     json!({ "items": items, "dirty_ids": ids(&dirty) })
 }
@@ -130,7 +126,12 @@ pub fn recompute(report: &RecomputeReport) -> Value {
 
 fn brief(graph: &EvidenceGraph, id: NodeId) -> Option<Value> {
     let node = graph.get(id)?;
-    Some(json!({ "id": id.to_string(), "kind": kind_name(&node.kind), "text": node.text }))
+    Some(json!({
+        "id": id.to_string(),
+        "kind": kind_name(&node.kind),
+        "text": node.text,
+        "timestamp": timestamp(&node.kind),
+    }))
 }
 
 /// The nodes that `id` superseded, through `history_depth` levels.
@@ -166,6 +167,22 @@ pub fn lock(lock: &ContextLock, graph: &EvidenceGraph, history_depth: usize) -> 
         "active_nodes": active_nodes,
         "dropped_conflicts": dropped_conflicts,
     })
+}
+
+/// The lock with the derived memories of `Engine::stale_matches`, which it leaves out.
+#[must_use]
+pub fn context(
+    context: &ContextLock,
+    stale: &[NodeId],
+    graph: &EvidenceGraph,
+    history_depth: usize,
+) -> Value {
+    let (dirty, contradicted): (Vec<NodeId>, Vec<NodeId>) =
+        stale.iter().partition(|&&id| is_dirty(graph, id));
+    let mut value = lock(context, graph, history_depth);
+    value["dirty_ids"] = json!(ids(&dirty));
+    value["contradicted_ids"] = json!(ids(&contradicted));
+    value
 }
 
 #[must_use]
@@ -304,17 +321,11 @@ pub fn node(graph: &EvidenceGraph, id: NodeId, history_depth: usize, beta: f64) 
     let node = graph.get(id)?;
     let mut value = brief(graph, id)?;
     match &node.kind {
-        NodeKind::SourceFact {
-            source,
-            timestamp,
-            trust,
-        } => {
+        NodeKind::SourceFact { source, trust, .. } => {
             value["source"] = json!(source);
-            value["timestamp"] = json!(timestamp);
             value["trust"] = json!(trust);
         }
-        NodeKind::DerivedMemory { timestamp, dirty } => {
-            value["timestamp"] = json!(timestamp);
+        NodeKind::DerivedMemory { dirty, .. } => {
             value["dirty"] = json!(dirty);
             value["manifest_ids"] = json!(ids(&graph.manifest(id).ok()?));
         }
@@ -357,7 +368,6 @@ pub fn nodes(
         .filter_map(|(id, node)| {
             let superseded = graph.is_superseded(id).ok()?;
             let mut entry = brief(graph, id)?;
-            entry["timestamp"] = json!(timestamp(&node.kind));
             entry["superseded"] = json!(superseded);
             (include_superseded || !superseded).then_some((timestamp(&node.kind), id, entry))
         })

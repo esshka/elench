@@ -80,6 +80,32 @@ where
         )?)
     }
 
+    /// The derived memories that `query` finds and that a context leaves out, best first:
+    /// each one is dirty, or a newer fact contradicts it or one of its sources.
+    pub async fn stale_matches(&self, query: &str) -> Result<Vec<NodeId>, EngineError> {
+        Ok(self.retrieve(&self.graph, query).await?.1)
+    }
+
+    /// The candidates of a context, and the stale derived memories that came before the
+    /// last candidate. A stale one must not use a place of a current node.
+    async fn retrieve(
+        &self,
+        graph: &EvidenceGraph,
+        query: &str,
+    ) -> Result<(Vec<Scored>, Vec<NodeId>), EngineError> {
+        let top_k = self.config.context_top_k;
+        let mut limit = top_k;
+        loop {
+            let found = self.retriever.top_k(graph, query, limit).await?;
+            let is_last = found.len() < limit;
+            let (current, stale) = split_stale(graph, found, top_k)?;
+            if is_last || current.len() == top_k {
+                return Ok((current, stale));
+            }
+            limit = limit.saturating_mul(2);
+        }
+    }
+
     fn policy(&self) -> Policy {
         let cfg = &self.config;
         Policy {
@@ -103,10 +129,7 @@ where
             .system1
             .route_rules(request.compact_state, &texts)
             .await?;
-        let found = self
-            .retriever
-            .top_k(graph, request.query, self.config.context_top_k)
-            .await?;
+        let (found, _) = self.retrieve(graph, request.query).await?;
         Ok(self
             .policy()
             .assemble(request, pool, &routing, &found, log)?)
@@ -324,6 +347,61 @@ impl Policy {
     }
 }
 
+/// The first `top_k` current nodes, and the stale nodes before the last one of them.
+fn split_stale(
+    graph: &EvidenceGraph,
+    found: Vec<Scored>,
+    top_k: usize,
+) -> Result<(Vec<Scored>, Vec<NodeId>), GraphError> {
+    let mut current = Vec::new();
+    let mut stale = Vec::new();
+    for scored in found {
+        if current.len() == top_k {
+            break;
+        }
+        if is_stale(graph, scored.id)? {
+            stale.push(scored.id);
+        } else {
+            current.push(scored);
+        }
+    }
+    Ok((current, stale))
+}
+
+/// A derived memory that is dirty, or that a newer fact contradicts, directly or through
+/// one of its sources. A fact in its manifest is no reason: the memory was built with it.
+fn is_stale(graph: &EvidenceGraph, id: NodeId) -> Result<bool, GraphError> {
+    let mut seen = BTreeSet::from([id]);
+    let mut pending = vec![id];
+    while let Some(id) = pending.pop() {
+        let Some(NodeKind::DerivedMemory { timestamp, dirty }) =
+            graph.get(id).map(|node| &node.kind)
+        else {
+            continue;
+        };
+        if *dirty {
+            return Ok(true);
+        }
+        let manifest = graph.manifest(id)?;
+        for (from, to, kind) in graph.edges_of(id)? {
+            let other = if from == id { to } else { from };
+            let is_newer_fact = matches!(
+                graph.get(other).map(|node| &node.kind),
+                Some(NodeKind::SourceFact { timestamp: time, .. }) if time >= timestamp
+            );
+            if kind == EdgeKind::Contradicts
+                && is_newer_fact
+                && !graph.is_superseded(other)?
+                && !manifest.contains(&other)
+            {
+                return Ok(true);
+            }
+        }
+        pending.extend(manifest.into_iter().filter(|&source| seen.insert(source)));
+    }
+    Ok(false)
+}
+
 /// The lowest trust of the node and of all facts that it depends on, through all levels.
 /// A conclusion from a doubtful source must not have more trust than the source. This
 /// includes a source that the conclusion read and did not cite.
@@ -365,7 +443,18 @@ impl ModelSelection {
         let hits;
         let found = if full {
             let bm25 = self.bm25.ok_or(Invalid("unsupported retrieval rebuild"))?;
-            hits = bm25.rank(graph, &self.request.query, self.policy.context_top_k);
+            let top_k = self.policy.context_top_k;
+            // Version 0.4.0 and earlier gave places to stale nodes.
+            let mut has_stale = false;
+            for hit in &self.ranking.hits {
+                has_stale |= is_stale(graph, hit.id)?;
+            }
+            hits = if has_stale {
+                bm25.rank(graph, &self.request.query, top_k)
+            } else {
+                let all = bm25.rank(graph, &self.request.query, usize::MAX);
+                split_stale(graph, all, top_k)?.0
+            };
             &hits
         } else {
             &self.ranking.hits

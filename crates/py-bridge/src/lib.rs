@@ -412,7 +412,8 @@ impl PyEngine {
     ///
     /// Each active node has a `replaces` list: the nodes that it superseded, through
     /// `history_depth` levels. These nodes are not active, and `max_tokens` does not
-    /// count them.
+    /// count them. `dirty_ids` and `contradicted_ids` are the stale conclusions that the
+    /// query found and that the context leaves out.
     #[pyo3(signature = (compact_state, query, max_tokens=None, now=None, history_depth=1))]
     fn build_context_lock(
         &self,
@@ -435,7 +436,13 @@ impl PyEngine {
                 max_tokens,
                 now.unwrap_or(0),
             ))?;
-            Ok(report::lock(&lock, engine.graph(), history_depth))
+            let stale = runtime.block_on(engine.stale_matches(&query))?;
+            Ok(report::context(
+                &lock,
+                &stale,
+                engine.graph(),
+                history_depth,
+            ))
         })
     }
 

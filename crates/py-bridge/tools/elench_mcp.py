@@ -180,7 +180,7 @@ DEFINITION = json.loads("""
     },
     {
       "name": "elench_build_context_lock",
-      "description": "This tool selects the context for one task: the most useful facts, derived memories and rules. Each selected item is current, and no two selected items contradict each other. The tool changes nothing. `active_nodes` has `id`, `kind`, `text` and `replaces` (the items that the item replaced). `dropped_conflicts` has each pair of items that contradict each other, as `kept` and `dropped`.",
+      "description": "This tool selects the context for one task: the most useful facts, derived memories and rules. Each selected item is current, and no two selected items contradict each other. The tool changes nothing. `active_nodes` has `id`, `kind`, `text`, `timestamp` (null for a rule) and `replaces` (the items that the item replaced). `dropped_conflicts` has each pair of items that contradict each other, as `kept` and `dropped`. The context leaves out the stale derived memories that the query found. `dirty_ids` has the ones that wait for a rebuild: call `elench_recompute_dirty`, then call this tool again. `contradicted_ids` has the ones that do not agree with a newer fact, or that use such a derived memory. A rebuild does not repair them: examine them with `elench_get_node`, then record a new conclusion.",
       "inputSchema": {
         "type": "object",
         "properties": {

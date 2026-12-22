@@ -12,7 +12,9 @@ In HTTP and mock modes, follow these steps.
 
 - Before a plan with more than one step, call `elench_build_context_lock`. Use
   only the items in `active_nodes`. An item in a `replaces` list is history, not
-  a current fact.
+  a current fact. If `dirty_ids` has an item, call `elench_recompute_dirty` and
+  build the context again. If `contradicted_ids` has an item, a newer fact does
+  not agree with it: record a new conclusion.
 - At the start of a task, call `elench_begin_task` with a name. Give this name
   as `task` in each later call that has this field. The server then records
   which items you read. For one question, call `elench_search`.

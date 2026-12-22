@@ -154,7 +154,7 @@ def test_an_update_makes_the_plan_dirty_and_a_rebuild_replaces_it(session):
     # fact is the history of the fact that replaced it.
     lock = session.lock(QUESTION)
     assert (lock["generation"], texts(lock), lock["dropped_conflicts"]) == (3, [BERLIN], [])
-    assert lock["active_nodes"][0]["replaces"] == [{"id": paris["id"], "kind": "fact", "text": PARIS}]
+    assert lock["active_nodes"][0]["replaces"] == [{"id": paris["id"], "kind": "fact", "text": PARIS, "timestamp": 1}]
     arguments = {"compact_state": "state", "query": QUESTION, "history_depth": 0, "max_tokens": None}
     assert session.tool("elench_build_context_lock", arguments)["active_nodes"][0]["replaces"] == []
 

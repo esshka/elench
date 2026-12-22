@@ -126,7 +126,8 @@ async fn a_conclusion_has_the_trust_of_its_weakest_fact() {
         .id;
     let (meet, _) = engine.add_derived(MEET, &[paris], 2, 2).unwrap();
     let rome = engine
-        .ingest_fact(ROME, "user", 3, 0.9, 3)
+        // Not newer than the conclusion, so the weights decide.
+        .ingest_fact(ROME, "user", 1, 0.9, 3)
         .await
         .unwrap()
         .id;
@@ -342,4 +343,90 @@ async fn two_facts_of_the_same_time_keep_their_weights_in_a_conflict() {
 
     // No fact is the newer one, so the more relevant fact is kept.
     assert_eq!(lock.active_nodes, set(&[old.id]));
+}
+
+const PLAN: &str = "The office rent plan is 1200 euros.";
+const RENT: &str = "The office rent is 100 euros.";
+const NEW_RENT: &str = "The office rent is now 200 euros each month, from May.";
+
+async fn context(engine: &TestEngine, query: &str) -> (BTreeSet<NodeId>, Vec<NodeId>) {
+    let lock = engine.build_context_lock("state", query, None, 10).await;
+    let stale = engine.stale_matches(query).await.unwrap();
+    (lock.unwrap().active_nodes, stale)
+}
+
+#[tokio::test]
+async fn a_dirty_conclusion_takes_no_place_of_a_current_node() {
+    let system1 = MockSystem1::default().edge(NEW_RENT, RENT, EdgeClass::Supersedes);
+    let config = EngineConfig {
+        context_top_k: 1,
+        ..EngineConfig::default()
+    };
+    let (_dir, mut engine) = engine_with(system1, MockSystem2::default(), config);
+    let rent = engine.ingest_fact(RENT, "user", 1, 1.0, 1).await.unwrap();
+    let mut plans = BTreeSet::new();
+    for time in 2..5 {
+        plans.insert(engine.add_derived(PLAN, &[rent.id], time, time).unwrap().0);
+    }
+    let new = engine.ingest_fact(NEW_RENT, "user", 6, 1.0, 6).await;
+
+    let (active, stale) = context(&engine, "office rent plan").await;
+
+    assert_eq!(active, set(&[new.unwrap().id]));
+    assert_eq!(set(&stale), plans);
+
+    let selection = engine
+        .trace_context(crate::selection::Request {
+            compact_state: "state".into(),
+            query: "office rent plan".into(),
+            now: 10,
+            max_tokens: None,
+            bound: crate::selection::RuleBound::Lower,
+            without: vec![],
+        })
+        .await
+        .unwrap();
+    assert!(selection.reselect(crate::selection::Scope::Full).is_ok());
+}
+
+#[tokio::test]
+async fn a_newer_fact_takes_the_conclusion_that_it_contradicts_out_of_the_context() {
+    let system1 = MockSystem1::default().edge(NEW_RENT, PLAN, EdgeClass::Contradicts);
+    let (_dir, mut engine) = engine(system1, MockSystem2::default());
+    let year = engine
+        .ingest_fact("A year has 12 months.", "user", 1, 1.0, 1)
+        .await
+        .unwrap()
+        .id;
+    let (plan, _) = engine.add_derived(PLAN, &[year], 2, 2).unwrap();
+    let (child, _) = engine
+        .add_derived("The plan for the rent is safe.", &[plan], 3, 3)
+        .unwrap();
+    assert_eq!(context(&engine, "office rent plan").await.1, []);
+    let new = engine.ingest_fact(NEW_RENT, "user", 4, 1.0, 4).await;
+
+    let (active, stale) = context(&engine, "office rent plan").await;
+
+    assert_eq!(active, set(&[new.unwrap().id]));
+    assert_eq!(set(&stale), set(&[plan, child]));
+}
+
+#[tokio::test]
+async fn a_fact_that_a_rebuild_used_does_not_make_the_conclusion_stale() {
+    let system1 = MockSystem1::default()
+        .edge(NEW_RENT, RENT, EdgeClass::Supersedes)
+        .edge(NEW_RENT, PLAN, EdgeClass::Contradicts);
+    let system2 = MockSystem2::default().rewrite(PLAN, PLAN);
+    let (_dir, mut engine) = engine(system1, system2);
+    let rent = engine.ingest_fact(RENT, "user", 1, 1.0, 1).await.unwrap();
+    let (plan, _) = engine.add_derived(PLAN, &[rent.id], 2, 2).unwrap();
+    engine
+        .ingest_fact(NEW_RENT, "user", 3, 1.0, 3)
+        .await
+        .unwrap();
+    assert_eq!(context(&engine, "office rent plan").await.1, [plan]);
+
+    engine.recompute(4).await.unwrap();
+
+    assert_eq!(context(&engine, "office rent plan").await.1, []);
 }

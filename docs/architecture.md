@@ -253,6 +253,10 @@ Routing at run time (`build_context_lock`):
   The trust of a derived memory is the lowest trust of the facts that it
   depends on, through all levels.
   The relevance comes from the retriever.
+- A stale derived memory is not a candidate, and it uses none of the
+  `context_top_k` places. It is stale if it is dirty, or if a newer fact that
+  is not in its manifest contradicts it or one of its sources. The result
+  names the stale ones that the query found.
 - For two facts with different event times that contradict, the newer fact
   gets the higher weight if the two weights are close
   (`conflict_recency_margin`).

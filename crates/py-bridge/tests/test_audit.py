@@ -45,7 +45,7 @@ def test_the_engine_gives_the_dirty_plans_and_the_nodes(session):
     }
     assert {"from": plan, "to": paris, "kind": "depends_on"} in edges
     assert {"from": berlin, "to": paris, "kind": "supersedes"} in edges and len(edges) == 2
-    assert engine.get_node(berlin)["replaces"] == [{"id": paris, "kind": "fact", "text": PARIS}]
+    assert engine.get_node(berlin)["replaces"] == [{"id": paris, "kind": "fact", "text": PARIS, "timestamp": 1}]
     assert engine.get_node(berlin, history_depth=0)["replaces"] == []
     stale = engine.get_node(plan)
     assert (stale["kind"], stale["dirty"], stale["manifest_ids"]) == ("derived", True, [paris])

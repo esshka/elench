@@ -69,7 +69,7 @@ def test_ingest_dirty_recompute_lock_rollback(engine):
     lock = engine.build_context_lock("state", QUESTION)
     assert lock["generation"] == 3
     assert texts(lock) == [BERLIN]
-    assert lock["active_nodes"][0]["replaces"] == [{"id": paris["id"], "kind": "fact", "text": PARIS}]
+    assert lock["active_nodes"][0]["replaces"] == [{"id": paris["id"], "kind": "fact", "text": PARIS, "timestamp": 1}]
     assert engine.build_context_lock("state", QUESTION, history_depth=0)["active_nodes"][0]["replaces"] == []
 
     report = engine.recompute_dirty(4)
@@ -80,7 +80,7 @@ def test_ingest_dirty_recompute_lock_rollback(engine):
 
     # The new plan comes with the fact that it depends on.
     lock = engine.build_context_lock("state", "train for the team")
-    assert all(set(node) == {"id", "kind", "text", "replaces"} for node in lock["active_nodes"])
+    assert all(set(node) == {"id", "kind", "text", "timestamp", "replaces"} for node in lock["active_nodes"])
     assert texts(lock) == [PLAN_NEW, BERLIN]
     kinds = {node["text"]: node["kind"] for node in lock["active_nodes"]}
     assert kinds == {PLAN_NEW: "derived", BERLIN: "fact"}

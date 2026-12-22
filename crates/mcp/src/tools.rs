@@ -176,14 +176,17 @@ where
                 report::recompute(&result.map_err(text)?)
             }
             "elench_build_context_lock" => {
+                let query = string(arguments, "query");
                 let lock = self.runtime.block_on(engine.build_context_lock(
                     &string(arguments, "compact_state"),
-                    &string(arguments, "query"),
+                    &query,
                     count(arguments, "max_tokens"),
                     integer(arguments, "now").unwrap_or(now),
                 ));
                 let depth = count(arguments, "history_depth").unwrap_or(1);
-                report::lock(&lock.map_err(text)?, engine.graph(), depth)
+                let lock = lock.map_err(text)?;
+                let stale = self.runtime.block_on(engine.stale_matches(&query));
+                report::context(&lock, &stale.map_err(text)?, engine.graph(), depth)
             }
             "elench_search" => {
                 let limit = count(arguments, "limit").unwrap_or(15);

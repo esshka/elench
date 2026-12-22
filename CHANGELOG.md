@@ -8,6 +8,16 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+### Added
+- **runtime**: Call `Engine::stale_matches` to get the stale conclusions that a query finds and that its context leaves out. Call `report::context` to add them to the JSON value of a lock.
+- **py**: The result of `build_context_lock` has `dirty_ids` and `contradicted_ids`.
+- **mcp**: The result of `elench_build_context_lock` has `dirty_ids` and `contradicted_ids`, so an agent knows that a conclusion is missing from the context.
+- **runtime**: Each item of a context and of a `replaces` list has its `timestamp` in the JSON values. The Python module and the MCP server give it too.
+
+### Fixed
+- **runtime**: A dirty conclusion does not use one of the `context_top_k` places. Before, some dirty conclusions could make a context empty. A saved selection stays valid. If a saved evolution receipt has a dirty conclusion in its search results, replay it with 0.4.0.
+- **runtime**: A context leaves out a conclusion that a newer fact contradicts, and each conclusion that depends on it. Before, the old conclusion could remove the new fact. A fact in the manifest of the conclusion does not have this effect.
+
 ## [0.4.0] - 2026-12-22
 
 ### Added

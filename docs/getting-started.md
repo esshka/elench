@@ -11,7 +11,7 @@ wheel for your platform. A source build also needs Rust 1.90 or later,
 a C++ compiler and libclang.
 
 ```bash
-python -m pip install elench-py==0.4.0
+python -m pip install elench-py==0.4.1
 ```
 
 Run the following program. It creates a temporary store. The same order
@@ -45,7 +45,7 @@ to save an order with its calculation and inputs. To inspect the result
 from a terminal, install the CLI and supply the ID returned at capture.
 
 ```bash
-cargo install --locked elench-cli --version 0.4.0
+cargo install --locked elench-cli --version 0.4.1
 elench verify order-lock --expect "$LOCK_ID"
 elench why total --lock order-lock --expect "$LOCK_ID"
 ```
@@ -56,7 +56,7 @@ Install the Rust program with Rust 1.90 or later, a C++ compiler and
 libclang. The executable must be on the client's PATH.
 
 ```bash
-cargo install --locked elench-mcp --version 0.4.0
+cargo install --locked elench-mcp --version 0.4.1
 ```
 
 Add the following entry to the client configuration. Replace the path
@@ -83,7 +83,7 @@ See [plugin setup](../plugin/README.md) for other client configurations.
 In a Cargo project, add the runtime and the JSON library.
 
 ```bash
-cargo add elench-runtime@0.4.0 serde_json@1
+cargo add elench-runtime@0.4.1 serde_json@1
 ```
 
 Copy the [Rust example](rust.md#track-a-calculation) to `src/main.rs`

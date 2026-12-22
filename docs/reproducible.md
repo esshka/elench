@@ -21,13 +21,13 @@ until the application synchronizes the new definition.
 ## Build a release checkout
 
 The Python example needs only the [published wheel](getting-started.md#python).
-The CLI is available as `cargo install --locked elench-cli --version 0.4.0`.
+The CLI is available as `cargo install --locked elench-cli --version 0.4.1`.
 For the fixture and Rust examples, use the commands below. Install
 Rust 1.90 or later, a C++ compiler and libclang. See
 [Build from source](development.md) for the full setup.
 
 ```bash
-git clone --branch v0.4.0 --depth 1 https://github.com/esshka/elench.git
+git clone --branch v0.4.1 --depth 1 https://github.com/esshka/elench.git
 cd elench
 cargo build --locked --release -p elench-cli -p elench-mcp
 ```

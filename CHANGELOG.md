@@ -8,6 +8,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-22
+
 ### Added
 - **runtime**: Call `Engine::stale_matches` to get the stale conclusions that a query finds and that its context leaves out. Call `report::context` to add them to the JSON value of a lock.
 - **py**: The result of `build_context_lock` has `dirty_ids` and `contradicted_ids`.

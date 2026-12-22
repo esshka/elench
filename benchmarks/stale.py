@@ -112,6 +112,8 @@ def run_case(case, args, reader, judge_llm, folder, cache):
     problem = None
     try:
         facts = longmemeval.extract(reader, item)
+        if args.embed_model:
+            common.warm_vectors([fact["text"] for fact in facts], folder, args.model, args.provider, cache, args.embed_model)
     except Exception as error:  # noqa: BLE001 - one bad case must not stop the run
         problem = error
     for mode in args.modes:
@@ -176,6 +178,7 @@ def main():
     parser.add_argument("--thresholds", type=json.loads, default={}, help="JSON dict of engine thresholds")
     parser.add_argument("--run", default="stale-pilot", help="the name of the folder in benchmarks/runs")
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--embed-model", default="", help="an embedding model of OpenRouter: the hybrid retrieval")
     parser.add_argument("--extract-workers", type=int, default=24)
     parser.add_argument("--estimate", action="store_true", help="print the number of calls and stop")
     common.run_arguments(parser)
@@ -206,7 +209,7 @@ def main():
         common.LLM(model, args.provider, args.cache_dir / "llm_cache.sqlite", max_tokens=args.max_tokens)
         for model in (args.model, args.judge_model or args.model)
     ]
-    config = [args.model, args.provider, args.thresholds, longmemeval.EXTRACT, common.DEFAULT_THRESHOLDS, common.engine_build()]
+    config = [args.model, args.provider, args.thresholds, longmemeval.EXTRACT, common.DEFAULT_THRESHOLDS, common.engine_build(), args.embed_model]
     folder = run / "stores" / common.digest(config)[:12]
     folder.mkdir(parents=True, exist_ok=True)
     cache = common.api_cache(args.cache_dir)

@@ -1,4 +1,4 @@
-//! BM25 and embeddings together, with Reciprocal Rank Fusion (RRF).
+//! BM25 and embeddings together: a node has the place of its better list.
 
 use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
@@ -10,8 +10,9 @@ use crate::http::invalid;
 use crate::oracle::OracleError;
 
 /// Finds a node that has the meaning of the query and none of its words: BM25 alone
-/// cannot find it. The score of a node is `1 / (rrf_k + rank)` for each of the two
-/// lists that has the node, where the best node of a list has rank 1.
+/// cannot find it. The score of a node is `1 / (rrf_k + rank)` in the list where its rank
+/// is better, and the best node of a list has rank 1. With the sum of the two lists, a
+/// paraphrase is behind each node that is not bad in both: its BM25 rank is very low.
 ///
 /// ponytail: compares the query with the vector of each node on each call. Use an index
 /// for an approximate search when the graph is large.
@@ -119,19 +120,28 @@ impl<E: EmbeddingOracle> CandidateRetriever for HybridRetriever<E> {
         let lexical = self.bm25.rank(graph, query, usize::MAX);
         let semantic = self.semantic(&nodes, &of_query)?;
 
-        let mut fused: BTreeMap<NodeId, f64> = BTreeMap::new();
+        // The better score, and the sum for two nodes with an equal better score.
+        let mut fused: BTreeMap<NodeId, (f64, f64)> = BTreeMap::new();
         for list in [lexical, semantic] {
             for (position, scored) in list.iter().enumerate() {
-                *fused.entry(scored.id).or_default() += 1.0 / (self.rrf_k + to_f64(position + 1));
+                let score = 1.0 / (self.rrf_k + to_f64(position + 1));
+                let (best, sum) = fused.entry(scored.id).or_default();
+                *best = best.max(score);
+                *sum += score;
             }
         }
-        let mut found: Vec<Scored> = fused
-            .into_iter()
-            .map(|(id, score)| Scored { id, score })
-            .collect();
-        found.sort_by(|a, b| b.score.total_cmp(&a.score).then(a.id.cmp(&b.id)));
+        let mut found: Vec<(NodeId, (f64, f64))> = fused.into_iter().collect();
+        found.sort_by(|(a, (best_a, sum_a)), (b, (best_b, sum_b))| {
+            best_b
+                .total_cmp(best_a)
+                .then(sum_b.total_cmp(sum_a))
+                .then(a.cmp(b))
+        });
         found.truncate(k);
-        Ok(found)
+        Ok(found
+            .into_iter()
+            .map(|(id, (score, _))| Scored { id, score })
+            .collect())
     }
 }
 

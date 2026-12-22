@@ -340,7 +340,7 @@ def api_cache(folder):
         raise SystemExit(f"{folder / 'api_cache.redb'} is in use: is a second benchmark active? ({error})") from None
 
 
-def make_engine(store_path, model, provider, thresholds, cache=None, jev_rate=None, reasoning=None, max_tokens=MAX_TOKENS):
+def make_engine(store_path, model, provider, thresholds, cache=None, jev_rate=None, reasoning=None, max_tokens=MAX_TOKENS, embed_model=""):
     """`jev_rate` is the Jev request limit of this engine, in requests in one second.
     Each engine has its own limit, so a run with many engines must divide the rate.
     `reasoning` and `max_tokens` go into each System 2 request, and thus into the key
@@ -359,7 +359,20 @@ def make_engine(store_path, model, provider, thresholds, cache=None, jev_rate=No
     jev = {"api_key": env_key("TYPESAFE_API_KEY")}
     if jev_rate:
         jev["requests_per_second"] = jev_rate
-    return elench.Engine.with_http(str(store_path), jev, llm, thresholds, cache)
+    embed = {"api_key": llm["api_key"], "base_url": OPENROUTER, "model_id": embed_model} if embed_model else None
+    return elench.Engine.with_http(str(store_path), jev, llm, thresholds, cache, embed)
+
+
+def warm_vectors(texts, folder, model, provider, cache, embed_model):
+    """Puts the vectors of all texts into the cache with one call for 500 texts. If not,
+    an engine asks for the vector of each new fact alone."""
+    store = folder / f"warm-{digest(texts)[:16]}.redb"
+    for start in range(0, len(texts), 500):
+        with make_engine(store, model, provider, {}, cache, embed_model=embed_model) as engine:
+            batch = [{"text": text, "source": "warm", "event_time": 1, "relate": False} for text in dict.fromkeys(texts[start : start + 500])]
+            engine.ingest_batch(batch, 1)
+            engine.search(batch[0]["text"], 1)
+        store.unlink()
 
 
 def render(lock, labels, history=False):

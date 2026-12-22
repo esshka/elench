@@ -532,7 +532,7 @@ def open_store(args, folder, cache, scenario, mode):
     if not done.exists():
         store.unlink(missing_ok=True)
     rate = max(1, args.jev_rate // args.workers)
-    return common.make_engine(store, args.model, args.provider, thresholds, cache, rate, max_tokens=args.max_tokens), done
+    return common.make_engine(store, args.model, args.provider, thresholds, cache, rate, max_tokens=args.max_tokens, embed_model=args.embed_model), done
 
 
 def main():
@@ -551,6 +551,7 @@ def main():
     parser.add_argument("--search-limit", type=int, default=15, help="items of one search of the agent, in the modes with `read-log`")
     parser.add_argument("--mock", action="store_true", help="ideal mock models, no network call and no result file")
     parser.add_argument("--jev-rate", type=int, default=12, help="Jev requests in one second, for all workers together")
+    parser.add_argument("--embed-model", default="", help="an embedding model of OpenRouter: the hybrid retrieval")
     parser.add_argument("--run", default="gen-pilot", help="the name of the folder in benchmarks/runs")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--estimate", action="store_true", help="print the number of calls and stop")
@@ -590,10 +591,14 @@ def main():
     # each stored rebuild. A limit for the manifest model only keeps those answers.
     agent = llm(args.model, max_tokens=args.agent_max_tokens or args.max_tokens)
     # A store is used again only for the same scenarios, models and thresholds.
-    config = [args.model, args.provider, args.thresholds, common.DEFAULT_THRESHOLDS, scenarios, common.engine_build()]
+    config = [args.model, args.provider, args.thresholds, common.DEFAULT_THRESHOLDS, scenarios, common.engine_build()] + [args.embed_model] * bool(args.embed_model)
     folder = run / "drm_stores" / common.digest(config + [args.distractors, args.top_k, args.search_limit, pool])[:12]
     folder.mkdir(parents=True, exist_ok=True)
     cache = common.api_cache(args.cache_dir)
+    if args.embed_model:
+        texts = {text for one in scenarios for _, text in sum(session_one(one, drm_gen.distractors(one, args.distractors, pool)), [])}
+        texts |= {derived["text"] for one in scenarios for derived in one["derived"]} | {update["text"] for one in scenarios for update in one["updates"]}
+        common.warm_vectors(sorted(texts), folder, args.model, args.provider, cache, args.embed_model)
 
     rows = []
     with concurrent.futures.ThreadPoolExecutor(args.workers) as workers:

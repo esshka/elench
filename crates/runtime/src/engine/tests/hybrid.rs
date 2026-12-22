@@ -157,7 +157,7 @@ async fn a_context_has_the_fact_with_the_meaning_of_the_query() {
 
 /// Paris, then Berlin, which contradicts Paris. Paris is first in the two lists for the
 /// question. `new_vector` is the vector of the Berlin fact.
-async fn conflict(new_vector: Option<&[f32]>) -> (NodeId, NodeId, ContextLock) {
+async fn conflict(new_vector: Option<&[f32]>, rrf_k: f64) -> (NodeId, NodeId, ContextLock) {
     let system1 = MockSystem1::default().edge(NEW_OFFICE, PARIS, EdgeClass::Contradicts);
     let mut embedder = MockEmbedder::default()
         .vector(QUESTION, &[1.0, 0.0])
@@ -166,6 +166,7 @@ async fn conflict(new_vector: Option<&[f32]>) -> (NodeId, NodeId, ContextLock) {
         embedder = embedder.vector(NEW_OFFICE, vector);
     }
     let (_dir, mut engine) = hybrid_engine(system1, |_| embedder);
+    engine.retriever.rrf_k = rrf_k;
     let old = engine
         .ingest_fact(PARIS, "user", 1, 1.0, 1)
         .await
@@ -183,21 +184,21 @@ async fn conflict(new_vector: Option<&[f32]>) -> (NodeId, NodeId, ContextLock) {
     (old, new.id, lock)
 }
 
-// A score of the hybrid retriever is a sum of `1 / (60 + rank)`, so the scores of two nodes with near
-// ranks are near too. The weight is the score divided by the best score.
+// The score of the hybrid retriever is `1 / (60 + rank)`, so the scores of two nodes with
+// near ranks are near too. The weight is the score divided by the best score.
 #[tokio::test]
-async fn the_newer_fact_wins_a_conflict_when_the_two_are_in_the_two_lists() {
+async fn the_newer_fact_wins_a_conflict_when_the_ranks_are_near() {
     // Rank 2 in the two lists: the weight is 61 / 62 = 0.98, inside the margin of 0.1.
-    let (old, new, lock) = conflict(Some(&[0.9, 0.436])).await;
+    let (old, new, lock) = conflict(Some(&[0.9, 0.436]), 60.0).await;
 
     assert_eq!(lock.active_nodes, BTreeSet::from([new]));
     assert_eq!(lock.dropped_conflicts, BTreeSet::from([(new, old)]));
 }
 
 #[tokio::test]
-async fn the_more_relevant_fact_wins_a_conflict_when_the_newer_fact_is_in_one_list() {
-    // Rank 2 in the BM25 list only: the weight is 61 / 124 = 0.49, outside the margin.
-    let (old, new, lock) = conflict(None).await;
+async fn the_more_relevant_fact_wins_a_conflict_when_the_weights_are_far() {
+    // Rank 2 with a constant of 0: the weight is 0.5, outside the margin.
+    let (old, new, lock) = conflict(None, 0.0).await;
 
     assert_eq!(lock.active_nodes, BTreeSet::from([old]));
     assert_eq!(lock.dropped_conflicts, BTreeSet::from([(old, new)]));

@@ -8,6 +8,9 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+### Changed
+- **runtime**: With embeddings, a node has the place of its better list (BM25 or cosine). Before, the engine added the scores of the two lists, so a fact with the same meaning and different words was often not found. The results of the hybrid retrieval change. Retrieval with BM25 alone does not change.
+
 ## [0.4.1] - 2026-12-22
 
 ### Added

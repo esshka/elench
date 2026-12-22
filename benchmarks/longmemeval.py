@@ -95,7 +95,7 @@ def memory(mode, item, facts, args, folder, cache, top_k):
     # The workers share the Jev rate of the run: each engine has its own limit.
     jev_rate = max(1, args.jev_rate // args.workers)
     # Two modes and all budgets use one store, one after the other.
-    with common.make_engine(store, args.model, args.provider, thresholds, cache, jev_rate, max_tokens=args.max_tokens) as engine:
+    with common.make_engine(store, args.model, args.provider, thresholds, cache, jev_rate, max_tokens=args.max_tokens, embed_model=getattr(args, "embed_model", "")) as engine:
         return solve(engine, mode, item, facts, args, store, done, history)
 
 

@@ -157,20 +157,22 @@ language. It is optional, and an `EmbeddingOracle` is necessary for it:
    cosine similarity to the query. A node below `min_cosine` (0.25) is not in
    the second list, so a node on a different subject does not become a
    candidate.
-3. It makes one list from the two lists with Reciprocal Rank Fusion. The
-   score of a node is the sum of `1 / (rrf_k + rank)` over the lists that
-   have the node. `rrf_k` is 60, and the best node of a list has rank 1.
-   Equal scores are in id order.
+3. It makes one list from the two lists. The score of a node is
+   `1 / (rrf_k + rank)`, with its rank in the list where it is better.
+   `rrf_k` is 60, and the best node of a list has rank 1. Of two nodes with an
+   equal score, the node that is better in the other list comes first, and then
+   the id gives the order. Thus the first places come from the two lists in
+   turn.
 
 The search compares the query with the vector of each node. It uses no index
 and no vector database. The vectors are in memory: a generation does not hold
 them.
 
 The scores of the hybrid retriever are near to each other. A context divides
-each score by the best score. If the best node is first in the two lists, a
-node at rank 10 in the two lists has the weight 0.87. A node at rank 1 in one
-list has the weight 0.5. BM25 scores have a larger range. Thus, with the
-hybrid retriever, `conflict_recency_margin` (0.1) includes more conflicts.
+each score by the best score, so a node at rank 10 has the weight 0.87. BM25
+scores have a larger range. Thus, with the hybrid retriever,
+`conflict_recency_margin` (0.1) includes more conflicts: the newer fact wins if
+its rank is less than 8 behind.
 
 ## `context.lock`
 

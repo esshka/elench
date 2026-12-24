@@ -104,3 +104,15 @@ This is the state on 2026-12-22. We submitted no result to a leaderboard.
 - The reader must be `Qwen3.5-9B`, and the judge must be `gpt-5.2`.
 - Of all tasks in this file, this one has the most work.
 - **Completed when**: There is a cost estimate for the `small` tier and a decision.
+
+## Engine
+
+### BL-009: Give no fact when no fact answers the query
+
+- **After**: BL-001 and BL-002, because they can change the scores of the search.
+- A context divides each score by the best score. Thus the best fact always gets the
+  full relevance, also when it does not answer the query.
+- [MemKernel](https://github.com/flufy3d/MemKernel) gives no memory if its best
+  reranker score is below 0.10. We have no score with an absolute scale.
+- **Completed when**: A test with queries that have no answer compares an empty context
+  with the current one, and there is a decision.

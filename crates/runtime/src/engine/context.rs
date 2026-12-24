@@ -294,7 +294,8 @@ impl Policy {
 
     /// For two facts that contradict, the solver keeps the fact with the higher weight.
     /// If the two weights are close, the newer fact must be that fact: the old value of
-    /// a fact is often as relevant to a query as the new value.
+    /// a fact is often as relevant to a query as the new value. A newer fact with less
+    /// trust gets no such help.
     fn prefer_newer_in_conflicts(
         &self,
         graph: &EvidenceGraph,
@@ -302,8 +303,10 @@ impl Policy {
         mut log: Option<&mut Ranking>,
     ) {
         // The time of a derived memory is its build time, so only facts are compared.
-        let event_time = |id: NodeId| match graph.get(id).map(|node| &node.kind) {
-            Some(NodeKind::SourceFact { timestamp, .. }) => Some(*timestamp),
+        let time_and_trust = |id: NodeId| match graph.get(id).map(|node| &node.kind) {
+            Some(&NodeKind::SourceFact {
+                timestamp, trust, ..
+            }) => Some((timestamp, trust)),
             _ => None,
         };
         // Only the edges of the candidates, in a fixed order.
@@ -313,13 +316,20 @@ impl Policy {
             .flatten()
             .collect();
         for (a, b, kind) in conflicts {
-            let (Some(time_a), Some(time_b)) = (event_time(a), event_time(b)) else {
+            let (Some(of_a), Some(of_b)) = (time_and_trust(a), time_and_trust(b)) else {
                 continue;
             };
-            if kind != EdgeKind::Contradicts || time_a == time_b {
+            if kind != EdgeKind::Contradicts || of_a.0 == of_b.0 {
                 continue;
             }
-            let (newer, older) = if time_a > time_b { (a, b) } else { (b, a) };
+            let ((newer, new_trust), (older, old_trust)) = if of_a.0 > of_b.0 {
+                ((a, of_a.1), (b, of_b.1))
+            } else {
+                ((b, of_b.1), (a, of_a.1))
+            };
+            if new_trust < old_trust {
+                continue;
+            }
             let (Some(&new_weight), Some(&old_weight)) = (weights.get(&newer), weights.get(&older))
             else {
                 continue;
@@ -370,6 +380,7 @@ fn split_stale(
 
 /// A derived memory that is dirty, or that a newer fact contradicts, directly or through
 /// one of its sources. A fact in its manifest is no reason: the memory was built with it.
+/// A fact with less trust than the memory is no reason too.
 fn is_stale(graph: &EvidenceGraph, id: NodeId) -> Result<bool, GraphError> {
     let mut seen = BTreeSet::from([id]);
     let mut pending = vec![id];
@@ -385,14 +396,19 @@ fn is_stale(graph: &EvidenceGraph, id: NodeId) -> Result<bool, GraphError> {
         let manifest = graph.manifest(id)?;
         for (from, to, kind) in graph.edges_of(id)? {
             let other = if from == id { to } else { from };
-            let is_newer_fact = matches!(
-                graph.get(other).map(|node| &node.kind),
-                Some(NodeKind::SourceFact { timestamp: time, .. }) if time >= timestamp
-            );
+            let newer_fact_trust = match graph.get(other).map(|node| &node.kind) {
+                Some(NodeKind::SourceFact {
+                    timestamp: time,
+                    trust,
+                    ..
+                }) if time >= timestamp => Some(*trust),
+                _ => None,
+            };
             if kind == EdgeKind::Contradicts
-                && is_newer_fact
+                && let Some(trust) = newer_fact_trust
                 && !graph.is_superseded(other)?
                 && !manifest.contains(&other)
+                && trust >= trust_of(graph, id)?
             {
                 return Ok(true);
             }

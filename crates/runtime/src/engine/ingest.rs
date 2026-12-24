@@ -145,18 +145,19 @@ where
         let mut dirtied = Vec::new();
         for (&candidate, classification) in candidates.iter().zip(classifications) {
             // The time of a derived memory is its build time, not an event time.
-            let candidate_time = match graph.get(candidate).map(|node| &node.kind) {
-                Some(NodeKind::SourceFact { timestamp, .. }) => Some(*timestamp),
+            let order = match graph.get(candidate).map(|node| &node.kind) {
+                Some(&NodeKind::SourceFact {
+                    timestamp, trust, ..
+                }) => Some(standing(fact, timestamp, trust)),
                 _ => None,
             };
-            let order = candidate_time.map(|time| fact.timestamp.cmp(&time));
             let Some(kind) = edge_for(&self.config, &classification, order) else {
                 continue;
             };
-            // A fact can come late. Then the candidate fact with the later event time is
-            // the newer value, and it supersedes the new fact.
-            let candidate_is_newer = order == Some(Ordering::Less);
-            let (from, to) = if kind == EdgeKind::Supersedes && candidate_is_newer {
+            // A fact can come late, or from a source with less trust. Then the candidate
+            // supersedes the new fact.
+            let candidate_wins = order == Some(Ordering::Less);
+            let (from, to) = if kind == EdgeKind::Supersedes && candidate_wins {
                 (candidate, id)
             } else {
                 (id, candidate)
@@ -170,9 +171,17 @@ where
     }
 }
 
-/// The edge that one answer of the oracle gives, or no edge. `order` compares the event
-/// time of the new fact with the event time of the candidate. It is `None` for a
-/// candidate that is not a fact.
+/// Compares `fact` with an older entry: more trust wins, then the later event time. Two
+/// facts with the same event time are equal, because no one is the update of the other.
+fn standing(fact: &NewFact, timestamp: i64, trust: f64) -> Ordering {
+    match fact.timestamp.cmp(&timestamp) {
+        Ordering::Equal => Ordering::Equal,
+        by_time => fact.trust.total_cmp(&trust).then(by_time),
+    }
+}
+
+/// The edge that one answer of the oracle gives, or no edge. `order` is the `standing` of
+/// the new fact and the candidate. It is `None` for a candidate that is not a fact.
 fn edge_for(
     config: &EngineConfig,
     answer: &EdgeClassification,

@@ -98,14 +98,14 @@ DEFINITION = json.loads("""
     },
     {
       "name": "elench_ingest_fact",
-      "description": "This tool adds one source fact and writes a generation. The engine compares the fact with a small number of older items on the same subject. A fact that it replaces stays in the history, and each derived memory that depends on the replaced fact becomes dirty. A fact with an earlier event time than a fact that it contradicts is the old value, not the update. The result has `id`, `generation`, `edges` and `dirtied`. For many facts, use `elench_ingest_batch`.",
+      "description": "This tool adds one source fact and writes a generation. The engine compares the fact with a small number of older items on the same subject. A fact that it replaces stays in the history, and each derived memory that depends on the replaced fact becomes dirty. A fact with an earlier event time than a fact that it contradicts is the old value, not the update. A fact with less trust does not replace a fact with more trust: it goes into the history, and the edge in `edges` goes from the older item to it. The result has `id`, `generation`, `edges` and `dirtied`. For many facts, use `elench_ingest_batch`.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "text": { "type": "string", "description": "One fact as a full sentence." },
           "source": { "type": "string", "description": "The source of the fact, for example `user` or a file path." },
-          "event_time": { "type": "integer", "description": "Unix seconds of the time when the fact became true. Default: the time of the call. A fact replaces a different fact only if its event time is later." },
-          "trust": { "type": "number", "description": "Trust in the source, 0 to 1. Default: 1." },
+          "event_time": { "type": "integer", "description": "Unix seconds of the time when the fact became true. Default: the time of the call. With equal trust, the fact with the later event time replaces the other." },
+          "trust": { "type": "number", "description": "Trust in the source, 0 to 1. A fact does not replace a fact with more trust. Default: 1." },
           "relate": { "type": "boolean", "description": "`false` adds the fact with no comparison with older items. Default: true." },
           "gen_time": { "type": "integer", "description": "Unix seconds of the generation. Default: the time of the call." },
           "task": { "type": "string", "description": "The name of an open task. The server records each item of the result as read by this task." }
@@ -127,8 +127,8 @@ DEFINITION = json.loads("""
               "properties": {
                 "text": { "type": "string", "description": "One fact as a full sentence." },
                 "source": { "type": "string", "description": "The source of the fact, for example `user` or a file path." },
-                "event_time": { "type": "integer", "description": "Unix seconds of the time when the fact became true. Default: the time of the call. A fact replaces a different fact only if its event time is later." },
-                "trust": { "type": "number", "description": "Trust in the source, 0 to 1. Default: 1." },
+                "event_time": { "type": "integer", "description": "Unix seconds of the time when the fact became true. Default: the time of the call. With equal trust, the fact with the later event time replaces the other." },
+                "trust": { "type": "number", "description": "Trust in the source, 0 to 1. A fact does not replace a fact with more trust. Default: 1." },
                 "relate": { "type": "boolean", "description": "`false` adds the fact with no comparison with older items. Default: true." }
               },
               "required": ["text", "source"],

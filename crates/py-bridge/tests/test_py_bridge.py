@@ -108,6 +108,7 @@ def test_early_cutoff_keeps_the_id(tmp_path):
 
     assert report["kept"] == [plan["id"]]
     assert report["replaced"] == []
+    assert report["unsourced_numbers"] == []
     assert engine.graph_stats()["dirty"] == 0
 
 

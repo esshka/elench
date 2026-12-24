@@ -139,6 +139,11 @@ Lazy recompute (`recompute`):
    and `blocked`, and the other nodes are rebuilt. An error of the service (no
    connection, a bad key, a rate limit) stops the pass and changes nothing.
 
+The Python and MCP results name each rebuilt memory that has a number which is in
+none of its sources (`unsourced_numbers`). System 2 can invent such a number, or
+keep an old one. It can also calculate a correct sum, and a source can write the
+number as a word. Thus the engine only reports it. The check reads digits only.
+
 ## Retrieval
 
 A `CandidateRetriever` selects the nodes for an ingest and for a context. It

@@ -643,3 +643,17 @@ fn a_failed_rebuild_is_in_the_result() {
     assert!(result["failed"][0]["error"].is_string());
     assert_eq!(result["blocked"], json!([]));
 }
+
+#[test]
+fn a_rebuild_names_a_number_that_no_source_has() {
+    let system1 = MockSystem1::default().edge(BERLIN, PARIS, EdgeClass::Supersedes);
+    let system2 = MockSystem2::default().rewrite(PLAN, "Book 12 seats to Berlin.");
+    let mut session = Session::new(system1, system2);
+    session.stale_plan();
+
+    let result = session.tool("elench_recompute_dirty", json!({}));
+
+    let new = &result["replaced"][0]["new"];
+    let expected = json!([{ "id": new, "numbers": ["12"] }]);
+    assert_eq!(result["unsourced_numbers"], expected);
+}

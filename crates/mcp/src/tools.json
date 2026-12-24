@@ -86,7 +86,7 @@
     },
     {
       "name": "elench_recompute_dirty",
-      "description": "This tool builds each dirty derived memory again from its current dependencies. A new text that means the same keeps the id (`kept`). A new text that means a different thing makes a new item, which replaces the old one (`replaced`). `failed` has each item with no usable answer, as `id` and `error`, and `blocked` has the items that depend on it. These items stay dirty and out of each context: call this tool again to try them again, or record a new conclusion. The result also has `unchanged` and `generation`, which is null if no item changed.",
+      "description": "This tool builds each dirty derived memory again from its current dependencies. A new text that means the same keeps the id (`kept`). A new text that means a different thing makes a new item, which replaces the old one (`replaced`). `failed` has each item with no usable answer, as `id` and `error`, and `blocked` has the items that depend on it. These items stay dirty and out of each context: call this tool again to try them again, or record a new conclusion. `unsourced_numbers` has each rebuilt item with a number that none of its sources has, as `id` and `numbers`. Such a number can be a correct calculation or an error: examine it before you use it. The result also has `unchanged` and `generation`, which is null if no item changed.",
       "inputSchema": {
         "type": "object",
         "properties": {

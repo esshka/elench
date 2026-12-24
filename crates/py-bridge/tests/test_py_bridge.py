@@ -108,6 +108,7 @@ def test_early_cutoff_keeps_the_id(tmp_path):
 
     assert report["kept"] == [plan["id"]]
     assert report["replaced"] == []
+    assert report["unsourced_numbers"] == []
     assert engine.graph_stats()["dirty"] == 0
 
 
@@ -487,7 +488,7 @@ def test_a_batch_is_one_generation_with_the_edges_of_single_ingests(tmp_path):
     engine.add_derived(PLAN, [paris["id"]], 2, 2)
     batch = engine.ingest_batch(
         [
-            {"text": BERLIN, "source": "user", "event_time": 3, "trust": 0.9},
+            {"text": BERLIN, "source": "user", "event_time": 3, "trust": 1.0},
             {"text": "The cafeteria sells pizza.", "source": "user", "event_time": 4},
         ],
         3,

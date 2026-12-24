@@ -173,7 +173,7 @@ where
             "elench_add_derived" => return self.add_derived(arguments, now, gen_time),
             "elench_recompute_dirty" => {
                 let result = self.runtime.block_on(engine.recompute(gen_time));
-                report::recompute(&result.map_err(text)?)
+                report::rebuild(&result.map_err(text)?, engine.graph())
             }
             "elench_build_context_lock" => {
                 let query = string(arguments, "query");

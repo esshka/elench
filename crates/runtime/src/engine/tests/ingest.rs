@@ -456,3 +456,56 @@ async fn a_fact_with_no_edge_step_makes_no_oracle_call() {
     // The oracle was asked for the Rome fact only (two candidates).
     assert_eq!(engine.system1.calls("classify_edge"), 2);
 }
+
+/// The Paris fact of time `paris.0` and trust `paris.1`, then the Berlin fact as an
+/// update of it. True if the Berlin fact is the current one.
+async fn berlin_wins(paris: (i64, f64), berlin: (i64, f64)) -> bool {
+    let (_dir, mut engine) = engine(berlin_supersedes_paris(), MockSystem2::default());
+    let old = engine.ingest_fact(PARIS, "user", paris.0, paris.1, 1).await;
+    let new = engine
+        .ingest_fact(BERLIN, "tool", berlin.0, berlin.1, 2)
+        .await;
+    let (old, new) = (old.unwrap().id, new.unwrap().id);
+    let superseded = [old, new].map(|id| engine.graph().is_superseded(id).unwrap());
+    assert_ne!(superseded[0], superseded[1]);
+    superseded[0]
+}
+
+#[tokio::test]
+async fn a_fact_does_not_supersede_a_fact_with_more_trust() {
+    assert!(!berlin_wins((1, 1.0), (2, 0.9)).await);
+    assert!(berlin_wins((1, 0.9), (2, 1.0)).await);
+    // The trust decides before the time.
+    assert!(berlin_wins((2, 0.9), (1, 1.0)).await);
+    // With equal trust, the time decides.
+    assert!(berlin_wins((1, 0.5), (2, 0.5)).await);
+    assert!(!berlin_wins((2, 0.5), (1, 0.5)).await);
+}
+
+#[tokio::test]
+async fn a_fact_with_less_trust_makes_no_conclusion_dirty() {
+    let (_dir, mut engine) = engine(berlin_supersedes_paris(), MockSystem2::default());
+    let paris = engine.ingest_fact(PARIS, "user", 1, 1.0, 1).await.unwrap();
+    let (plan, _) = engine
+        .add_derived("Book a train to Paris.", &[paris.id], 2, 2)
+        .unwrap();
+
+    let berlin = engine.ingest_fact(BERLIN, "web", 3, 0.2, 3).await.unwrap();
+
+    assert_eq!(
+        berlin.edges,
+        vec![(paris.id, berlin.id, EdgeKind::Supersedes)]
+    );
+    assert!(berlin.dirtied.is_empty());
+    assert!(engine.graph().dirty().is_empty());
+    let lock = engine
+        .build_context_lock("state", "office train", None, 4)
+        .await
+        .unwrap();
+    assert_eq!(lock.active_nodes, [paris.id, plan].into());
+
+    // A source with the same trust as the first one can still change the fact.
+    let moved = engine.ingest_fact(BERLIN, "user", 4, 1.0, 5).await.unwrap();
+    assert_eq!(moved.dirtied, vec![plan]);
+    assert_graph_is_the_head(&engine);
+}

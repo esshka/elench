@@ -403,7 +403,7 @@ impl PyEngine {
     fn recompute_dirty(&self, py: Python<'_>, gen_time: i64) -> PyResult<Py<PyAny>> {
         self.call(py, move |engine, runtime| {
             let report = runtime.block_on(engine.recompute(gen_time))?;
-            Ok(report::recompute(&report))
+            Ok(report::rebuild(&report, engine.graph()))
         })
     }
 

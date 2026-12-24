@@ -8,6 +8,16 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+### Added
+- **runtime**: Call `report::rebuild` to get the JSON value of a recompute with `unsourced_numbers`: each rebuilt conclusion with a number that none of its sources has.
+- **py**: The result of `recompute_dirty` has `unsourced_numbers`.
+- **mcp**: The result of `elench_recompute_dirty` has `unsourced_numbers`, so an agent can examine a number that the model invented or did not update.
+
+### Changed
+- **runtime**: A fact does not supersede a fact with more trust, also if its event time is later. The fact with more trust supersedes it, and no conclusion becomes dirty. Give an update the same trust as the fact that it changes, or more. Facts with equal trust, such as the default 1.0, keep their behavior.
+- **runtime**: A newer fact with less trust does not make a conclusion stale, and it gets no preference in a conflict with close weights. If a saved selection or evolution receipt has such a conflict, verify it with 0.4.1.
+- **mcp**: The descriptions of the ingest tools tell how trust changes the result.
+
 ## [0.4.1] - 2026-12-22
 
 ### Added

@@ -430,3 +430,43 @@ async fn a_fact_that_a_rebuild_used_does_not_make_the_conclusion_stale() {
 
     assert_eq!(context(&engine, "office rent plan").await.1, []);
 }
+
+#[tokio::test]
+async fn in_a_conflict_with_close_weights_a_newer_fact_with_less_trust_is_not_preferred() {
+    let system1 = MockSystem1::default().edge(NEW_CITY, OLD_CITY, EdgeClass::Contradicts);
+    let config = EngineConfig {
+        conflict_recency_margin: 1.0,
+        ..EngineConfig::default()
+    };
+    let (_dir, mut engine) = engine_with(system1, MockSystem2::default(), config);
+    let old = engine.ingest_fact(OLD_CITY, "user", 1, 1.0, 1).await;
+    engine
+        .ingest_fact(NEW_CITY, "web", 2, 0.9, 2)
+        .await
+        .unwrap();
+
+    let (active, _) = context(&engine, "office city").await;
+
+    assert_eq!(active, set(&[old.unwrap().id]));
+}
+
+#[tokio::test]
+async fn a_newer_fact_with_less_trust_does_not_make_a_conclusion_stale() {
+    let system1 = MockSystem1::default().edge(NEW_RENT, PLAN, EdgeClass::Contradicts);
+    let (_dir, mut engine) = engine(system1, MockSystem2::default());
+    let year = engine
+        .ingest_fact("A year has 12 months.", "user", 1, 0.9, 1)
+        .await
+        .unwrap()
+        .id;
+    let (plan, _) = engine.add_derived(PLAN, &[year], 2, 2).unwrap();
+    engine
+        .ingest_fact(NEW_RENT, "web", 4, 0.2, 4)
+        .await
+        .unwrap();
+
+    let (active, stale) = context(&engine, "office rent plan").await;
+
+    assert_eq!(active, set(&[year, plan]));
+    assert_eq!(stale, []);
+}

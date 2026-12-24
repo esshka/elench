@@ -132,7 +132,7 @@ hybrid retriever with these vectors.
 | `add_conclusion(text, read_ids, cited_ids, event_time, gen_time)` | `id`, `generation`, `dirty`, `manifest_ids`, `cited_ids` |
 | `search(query, limit=15)` | `items`, `dirty_ids` |
 | `add_rule(text, token_cost, gen_time)` | `id`, `generation` |
-| `recompute_dirty(gen_time)` | `generation`, `unchanged`, `kept`, `replaced`, `failed`, `blocked` |
+| `recompute_dirty(gen_time)` | `generation`, `unchanged`, `kept`, `replaced`, `failed`, `blocked`, and `unsourced_numbers`: `id` and `numbers` for each rebuilt memory with a number that none of its sources has |
 | `build_context_lock(compact_state, query, max_tokens=None, now=None, history_depth=1)` | `generation`, `active_nodes` (id, kind, text, timestamp, `replaces`: the nodes that the node superseded), `dropped_conflicts`, and the stale conclusions that the query found: `dirty_ids`, `contradicted_ids` |
 | `run_task(query, instructions="", max_tokens=None, now=None, history_depth=1, runner=None, runner_version=None)` | `answer`, `steps`, `lock`: one deterministic run of the task with the served context. It changes nothing. `instructions` is text that the run gets after the query: it routes no rule and retrieves no fact |
 | `evolve_rules_step(query, goal, evaluator, gen_time, instructions="", runner=None, runner_version=None)` | `v_pre`, `probe`, `evidence`, `edits`, `outcome`, `tries`, `generation` |

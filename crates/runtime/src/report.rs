@@ -1,6 +1,8 @@
 //! The results as JSON values, for a caller that is not Rust: the Python binding and the
 //! MCP server give these values. A node id is its hexadecimal text.
 
+use std::collections::BTreeSet;
+
 use elench_core::{ContextLock, EdgeKind, EvidenceGraph, NodeId, NodeKind, RuleStats};
 use elench_store::CacheStats;
 use serde_json::{Value, json};
@@ -9,6 +11,8 @@ use crate::{
     EditOutcome, EvolveReport, IngestBatchReport, LlmUsage, PruneReport, RecomputeReport, RuleEdit,
     TaskRun,
 };
+
+mod numbers;
 
 fn ids(ids: &[NodeId]) -> Vec<String> {
     ids.iter().map(ToString::to_string).collect()
@@ -122,6 +126,24 @@ pub fn recompute(report: &RecomputeReport) -> Value {
         "failed": failed,
         "blocked": ids(&report.blocked),
     })
+}
+
+/// The report with the numbers of each rebuilt conclusion that none of its sources has.
+/// `graph` is the graph after the pass.
+#[must_use]
+pub fn rebuild(report: &RecomputeReport, graph: &EvidenceGraph) -> Value {
+    let new = report.replaced.iter().map(|&(_, new)| new);
+    // Two old nodes can have one replacement.
+    let rebuilt: BTreeSet<NodeId> = report.kept.iter().copied().chain(new).collect();
+    let unsourced: Vec<Value> = rebuilt
+        .into_iter()
+        .map(|id| (id, numbers::unsourced(graph, id)))
+        .filter(|(_, numbers)| !numbers.is_empty())
+        .map(|(id, numbers)| json!({ "id": id.to_string(), "numbers": numbers }))
+        .collect();
+    let mut value = recompute(report);
+    value["unsourced_numbers"] = json!(unsourced);
+    value
 }
 
 fn brief(graph: &EvidenceGraph, id: NodeId) -> Option<Value> {

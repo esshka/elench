@@ -85,8 +85,11 @@ Ingest of a new fact (`ingest_fact`):
    - If not, `Contradicts`, if it is the best class and has
      `contradicts_threshold` (0.8) or more. This value is higher, because a
      `Contradicts` edge takes one of its two nodes out of a context.
-4. If a candidate fact has a later event time than the new fact, the
-   `Supersedes` edge goes from the candidate to the new fact.
+4. The fact with more trust supersedes the other fact. If the trust is equal,
+   the fact with the later event time does. Thus the edge can go from the
+   candidate to the new fact: a web page with trust 0.2 does not replace a
+   statement of the user with trust 1.0. The new fact then stays in the history,
+   and no conclusion becomes dirty.
 5. The engine writes a new generation.
 
 `ingest_batch` does steps 1 to 4 for each fact of a list, in the order of the
@@ -135,6 +138,11 @@ Lazy recompute (`recompute`):
    depend on it stay dirty too, with no call. The report has them in `failed`
    and `blocked`, and the other nodes are rebuilt. An error of the service (no
    connection, a bad key, a rate limit) stops the pass and changes nothing.
+
+The Python and MCP results name each rebuilt memory that has a number which is in
+none of its sources (`unsourced_numbers`). System 2 can invent such a number, or
+keep an old one. It can also calculate a correct sum, and a source can write the
+number as a word. Thus the engine only reports it. The check reads digits only.
 
 ## Retrieval
 
@@ -255,11 +263,12 @@ Routing at run time (`build_context_lock`):
   The relevance comes from the retriever.
 - A stale derived memory is not a candidate, and it uses none of the
   `context_top_k` places. It is stale if it is dirty, or if a newer fact that
-  is not in its manifest contradicts it or one of its sources. The result
-  names the stale ones that the query found.
+  is not in its manifest contradicts it or one of its sources. A fact with
+  less trust than the conclusion does not make it stale. The result names the
+  stale ones that the query found.
 - For two facts with different event times that contradict, the newer fact
   gets the higher weight if the two weights are close
-  (`conflict_recency_margin`).
+  (`conflict_recency_margin`) and its trust is not lower.
 - The dependencies of each candidate are candidates too, with weight 0. Then
   the solver makes the `ContextLock`.
 

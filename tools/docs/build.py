@@ -29,6 +29,7 @@ GROUPS = {
     "Use Elench": {
         "python": "Python",
         "local-mcp": "MCP server",
+        "dashboard": "Dashboard",
         "rust": "Rust",
         "local": "Local data",
         "model-mode": "Model mode",

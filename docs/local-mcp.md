@@ -20,7 +20,9 @@ cargo install --locked elench-mcp --version 0.4.1
 elench-mcp --local --store .elench/local.redb
 ```
 
-Use a separate store for each process. To use the alternative Python
+To see the memory while the server runs, open the [dashboard](dashboard.md).
+
+Use a separate store for each server. To use the alternative Python
 server, install `elench-py==0.4.1` and run the following command from
 the matching repository checkout.
 

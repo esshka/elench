@@ -18,8 +18,9 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **runtime**: Call `Engine::recompute_only` to rebuild only some dirty conclusions and the dirty ones that they depend on. The other conclusions make no model call. They stay dirty, but one becomes clean if none of its dependencies changed.
 - **py**: `Engine.recompute_dirty` of the model mode accepts `ids`, for example the `dirty_ids` of a context. Without `ids`, it rebuilds all, as before.
 - **mcp**: In HTTP and mock modes, `elench_recompute_dirty` accepts `ids` in the same way.
+- **cli**: Run `elench dashboard` to see a memory in a web page on your computer: the conclusions that are out of date and their cause, the changes of each generation, and the sources of each item. It can read the store while the MCP server uses it, and it never writes to the store.
 - **store**: Call `Store::open_shared` to write to a store that a different process reads. Call `StoreReader::open` to read it. The reader also opens the file of a process that stopped suddenly, and it does not change this file.
-- **runtime**: Call `LocalEngine::open_lazy_shared` to open a local store in the same way.
+- **runtime**: Call `LocalEngine::open_lazy_shared` to open a local store in the same way. Use `observe::MemoryView` to get the problems, the changes and the items of a generation as JSON values.
 
 ### Changed
 - **runtime**: A fact does not supersede a fact with more trust, also if its event time is later. The fact with more trust supersedes it, and no conclusion becomes dirty. Give an update the same trust as the fact that it changes, or more. Facts with equal trust, such as the default 1.0, keep their behavior.

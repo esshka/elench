@@ -13,7 +13,10 @@ use std::{
     process::ExitCode,
 };
 
-const HELP: &str = "elench lock create --store STORE --out NEW_DIR [--select JSON_KEYS]
+mod dashboard;
+
+const HELP: &str = "elench dashboard [--store STORE] [--port PORT]
+elench lock create --store STORE --out NEW_DIR [--select JSON_KEYS]
 elench lock create --trace [--scope decision|full] --store STORE --out NEW_DIR
 elench lock verify|replay|inspect --trace BUNDLE [--expect ID]
 elench lock rebuild --scope decision|full BUNDLE [--expect ID]
@@ -359,6 +362,15 @@ fn main() -> ExitCode {
     if args.peek().is_none_or(|s| s == "--help" || s == "-h") {
         println!("{HELP}");
         return ExitCode::SUCCESS;
+    }
+    if args.peek().is_some_and(|s| s == "dashboard") {
+        return match dashboard::run(args.skip(1)) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(message) => {
+                eprintln!("elench dashboard: {message}");
+                ExitCode::from(2)
+            }
+        };
     }
     if args.peek().is_some_and(|s| s == "lock") {
         args.next();

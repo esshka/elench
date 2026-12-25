@@ -6,7 +6,7 @@ use elench_core::{EvidenceGraph, NodeId};
 
 /// The numbers in the text of `id` that are in no text of its manifest, sorted as text.
 /// Such a number can be correct: a sum, or a number that a source writes as a word.
-pub(super) fn unsourced(graph: &EvidenceGraph, id: NodeId) -> Vec<String> {
+pub(crate) fn unsourced(graph: &EvidenceGraph, id: NodeId) -> Vec<String> {
     let text_of = |id: NodeId| graph.get(id).map_or("", |node| node.text.as_str());
     let sources: BTreeSet<String> = graph
         .manifest(id)

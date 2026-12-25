@@ -1,0 +1,72 @@
+# Dashboard
+
+The dashboard is a web page on your computer. It shows what your agent
+remembers, which conclusions are out of date, and which change caused it.
+You can open it while the agent works. It makes no model call, and it never
+writes to the store.
+
+## Start the dashboard
+
+Version 0.4.1 does not have the dashboard. Install `elench-cli` and
+`elench-mcp` from a checkout of the repository.
+
+```bash
+cargo install --locked --path crates/cli
+cargo install --locked --path crates/mcp
+```
+
+Start the MCP server again. Then run the dashboard in the folder of your
+project.
+
+```bash
+elench dashboard
+```
+
+Open the address that the command shows. The usual address is
+`http://127.0.0.1:4766/`. To stop the dashboard, press Ctrl-C.
+
+| Option | Effect |
+| --- | --- |
+| `--store STORE` | Select the store file. |
+| `--port PORT` | Select the port. Without it, the dashboard uses 4766, or a free port if 4766 is in use. |
+
+Without `--store`, the dashboard reads the variable `ELENCH_STORE`. If the
+variable has no value, it uses the first of these files that it finds:
+`.elench/elench.redb`, `.elench/local.redb`, `elench.redb` and
+`elench-local.redb`.
+
+## Read the page
+
+The page looks for changes every two seconds.
+
+| Part | What it tells you |
+| --- | --- |
+| The first sentence | How many conclusions are out of date. In local mode, a conclusion is an output, and a fact is a field. |
+| The numbers | How many items of each type the memory has. Click a number to see its items. |
+| Needs attention | Each problem with its cause. One change that makes ten conclusions stale is one problem. |
+| What changed | What each generation added, replaced, made stale or rebuilt. The mark "rolled back" shows a generation that is not a part of the present memory. |
+| In memory now | All items, with a search. Click an item to see its sources, its users and its earlier versions. |
+
+## Problems that the page shows
+
+| Problem | What to do |
+| --- | --- |
+| A conclusion is out of date | Tell your agent to call `elench_recompute_dirty`. |
+| A newer fact contradicts a conclusion | Tell your agent to examine the conclusion and to add a new one. |
+| An output has no value | A formula needs an absent field. Add the field again, or give the formula a `default`. |
+| Two facts disagree | Tell your agent which fact is correct. |
+| A number has no source | Examine the number. It can be a correct sum, or the model invented it. |
+
+## Limits
+
+- **Times.** A local store has no clock. Thus the page shows the number of a
+  generation and no time.
+- **Python programs.** A Python program does not share its store file. The
+  dashboard can read the file after the program closes it.
+- **Reads of the agent.** The store does not record what the agent read. Thus
+  the page cannot show it.
+- **Privacy.** The page is available only on your computer, but it has no
+  password. Each program on the computer can read it while the dashboard runs.
+- **A server that stopped suddenly.** Its store file needs a repair. The
+  dashboard repairs a temporary copy, and your file does not change. The next
+  start of the server repairs the file itself.

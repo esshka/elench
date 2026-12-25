@@ -12,6 +12,7 @@ use crate::oracle::{EdgeClass, OracleError, System1Oracle, System2Oracle};
 use crate::retrieval::CandidateRetriever;
 
 mod context;
+pub(crate) use context::stale_reason;
 mod evolve;
 mod ingest;
 mod prune;

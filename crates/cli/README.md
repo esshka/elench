@@ -1,5 +1,9 @@
 # Portable local contexts
 
+`elench dashboard` shows a memory in a web page on your computer. See
+[the dashboard](https://github.com/esshka/elench/blob/main/docs/dashboard.md).
+Version 0.4.1 does not have it. The other commands use portable contexts.
+
 Install the CLI with `cargo install --locked elench-cli --version 0.4.1`.
 The binary is `elench`. To build it from source and test a saved order,
 run the example from the repository root at tag `v0.4.1`.

@@ -21,7 +21,7 @@ The plugin for these two agents uses the local mode. It needs no API key and
 no model. Install the server first. It must be on `PATH`.
 
 ```bash
-cargo install --locked elench-mcp --version 0.4.1
+cargo install --locked elench-mcp --version 0.4.2
 ```
 
 For Claude Code, run these commands.
@@ -53,7 +53,7 @@ use that file as `mcp_config.json` in a copy of this folder. The supplied
 `mcp_config.json` retains the HTTP setup for existing installations.
 
 ```bash
-cargo install --locked elench-mcp --version 0.4.1
+cargo install --locked elench-mcp --version 0.4.2
 elench-mcp --local --store .elench/local.redb
 ```
 

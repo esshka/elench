@@ -1,6 +1,6 @@
 # Inspection, compatibility and migration
 
-Use version 0.4.1 of the CLI, MCP server and Python wheel together.
+Use version 0.4.2 of the CLI, MCP server and Python wheel together.
 Start with [installation](getting-started.md). Keep a backup before
 you [convert a 0.2 store](#migrate-and-roll-back).
 

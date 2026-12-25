@@ -2,11 +2,11 @@
 
 `elench dashboard` shows a memory in a web page on your computer. See
 [the dashboard](https://github.com/esshka/elench/blob/main/docs/dashboard.md).
-Version 0.4.1 does not have it. The other commands use portable contexts.
+Version 0.4.2 does not have it. The other commands use portable contexts.
 
-Install the CLI with `cargo install --locked elench-cli --version 0.4.1`.
+Install the CLI with `cargo install --locked elench-cli --version 0.4.2`.
 The binary is `elench`. To build it from source and test a saved order,
-run the example from the repository root at tag `v0.4.1`.
+run the example from the repository root at tag `v0.4.2`.
 
 ```sh
 cargo build --release --locked -p elench-cli
@@ -91,7 +91,7 @@ process still uses the shared objects on disk.
 
 ## Python callbacks
 
-Use `elench-py==0.4.1` for callbacks. For capture and
+Use `elench-py==0.4.2` for callbacks. For capture and
 current checks, register the current definitions on the source engine.
 For an old rebuild, register the approved historical definitions on a
 separate engine. Check the expected ID before you allow callbacks to run.

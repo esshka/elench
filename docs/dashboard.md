@@ -7,7 +7,7 @@ writes to the store.
 
 ## Start the dashboard
 
-Version 0.4.1 does not have the dashboard. Install `elench-cli` and
+Version 0.4.2 does not have the dashboard. Install `elench-cli` and
 `elench-mcp` from a checkout of the repository.
 
 ```bash

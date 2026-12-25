@@ -6,7 +6,7 @@ rust-version = "1.90"
 publish = false
 
 [dependencies]
-elench-runtime = { version = "=0.4.1", path = "../../crates/runtime" }
+elench-runtime = { version = "=0.4.2", path = "../../crates/runtime" }
 serde_json = "1"
 tempfile = "3"
 

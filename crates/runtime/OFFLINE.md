@@ -1,4 +1,4 @@
-# Offline replay in Elench 0.4.1
+# Offline replay in Elench 0.4.2
 
 Use a private directory. Receipts contain exact inputs and responses.
 They can include application data, tool arguments, provider error text,

@@ -19,6 +19,7 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **py**: `Engine.recompute_dirty` of the model mode accepts `ids`, for example the `dirty_ids` of a context. Without `ids`, it rebuilds all, as before.
 - **mcp**: In HTTP and mock modes, `elench_recompute_dirty` accepts `ids` in the same way.
 - **cli**: Run `elench dashboard` to see a memory in a web page on your computer: the conclusions that are out of date and their cause, the changes of each generation, and the sources of each item. It can read the store while the MCP server uses it, and it never writes to the store.
+- **mcp**: Install the server and its rule as a plugin in Claude Code and in Codex. The plugin uses the local mode.
 - **store**: Call `Store::open_shared` to write to a store that a different process reads. Call `StoreReader::open` to read it. The reader also opens the file of a process that stopped suddenly, and it does not change this file.
 - **runtime**: Call `LocalEngine::open_lazy_shared` to open a local store in the same way. Use `observe::MemoryView` to get the problems, the changes and the items of a generation as JSON values.
 

@@ -32,7 +32,8 @@ python3 crates/py-bridge/tools/elench_mcp.py --local --store .elench/local.redb
 
 Both programs use MCP over stdio. Each request is a JSON-RPC message
 on one line. Diagnostics go to stderr. See the [Getting started](getting-started.md#mcp-client)
-for a complete session and a client configuration. Use the
+for a complete session and a client configuration. For Claude Code and
+Codex, there is a [plugin](../plugin/README.md#claude-code-and-codex). Use the
 [local plugin configuration](../plugin/mcp_config.local.json) if the
 client accepts a configuration file.
 

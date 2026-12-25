@@ -1,0 +1,9 @@
+{
+  "name": "elench",
+  "version": "0.4.1",
+  "description": "Local memory for facts and calculations. A changed fact marks the results that use it as stale.",
+  "author": { "name": "esshka", "url": "https://github.com/esshka" },
+  "homepage": "https://esshka.github.io/elench/",
+  "repository": "https://github.com/esshka/elench",
+  "license": "MIT"
+}

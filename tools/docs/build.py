@@ -29,6 +29,7 @@ GROUPS = {
     "Use Elench": {
         "python": "Python",
         "local-mcp": "MCP server",
+        "plugin": "Agent plugin",
         "dashboard": "Dashboard",
         "rust": "Rust",
         "local": "Local data",

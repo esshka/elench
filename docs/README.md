@@ -22,6 +22,7 @@ two results. A fee change updates only the bill.
 | --- | --- |
 | Install a package and verify it | [Getting started](getting-started.md) |
 | Import a snapshot and update selected fields | [Local structured memory](local.md) |
+| Give Claude Code or Codex a memory | [Agent plugin](plugin.md) |
 | See what an agent remembers and what is out of date | [Dashboard](dashboard.md) |
 | Restore an earlier version | [Storage and recovery](storage.md) |
 | Upgrade an existing installation | [Migration](migration.md) |

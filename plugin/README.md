@@ -18,30 +18,8 @@ its instructions, and each tool has its own text. Thus the plugin has no skill.
 ## Claude Code and Codex
 
 The plugin for these two agents uses the local mode. It needs no API key and
-no model. Install the server first. It must be on `PATH`.
-
-```bash
-cargo install --locked elench-mcp --version 0.4.2
-```
-
-For Claude Code, run these commands.
-
-```bash
-claude plugin marketplace add esshka/elench
-claude plugin install elench@elench
-```
-
-For Codex, run these commands.
-
-```bash
-codex plugin marketplace add esshka/elench
-codex plugin add elench@elench
-```
-
-Then start a new session in the folder of your project. Codex can ask you to
-approve the hook. Each start folder has its own memory, in the file
-`.elench/local.redb`. Add `.elench/` to the `.gitignore` file of your project,
-because the memory can have private data.
+no model. To install, update or remove it, see
+[the plugin guide](../docs/plugin.md).
 
 For the HTTP mode, do not install this plugin. Obey sections 1 to 4.
 

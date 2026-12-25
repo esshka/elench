@@ -52,6 +52,9 @@ elench why total --lock order-lock --expect "$LOCK_ID"
 
 ## MCP client
 
+For Claude Code and Codex, use the [plugin](plugin.md). For other clients,
+follow the steps below.
+
 Install the Rust program with Rust 1.90 or later, a C++ compiler and
 libclang. The executable must be on the client's PATH.
 
@@ -77,6 +80,7 @@ Ask the client to call `elench_status`. On a new file the mode is
 `local` and the head generation is null. To test without a client,
 run the [complete stdio session](local-mcp.md#complete-stdio-session).
 See [plugin setup](../plugin/README.md) for other client configurations.
+To see what the agent saved, open the [dashboard](dashboard.md).
 
 ## Rust
 

@@ -124,6 +124,23 @@ Use a fresh file for the example. Ingest replaces the complete named
 document. A patch changes only the specified fields on existing records.
 See the [Python guide](https://github.com/esshka/elench/blob/main/docs/python.md).
 
+### Claude Code and Codex
+
+Install the MCP server below, then add the plugin. Each project gets its own
+local memory.
+
+```bash
+claude plugin marketplace add esshka/elench
+claude plugin install elench@elench
+```
+
+```bash
+codex plugin marketplace add esshka/elench
+codex plugin add elench@elench
+```
+
+See [the plugin guide](https://github.com/esshka/elench/blob/main/docs/plugin.md).
+
 ### MCP server
 
 Use Rust 1.90 or later, a C++ compiler and libclang.
@@ -250,6 +267,8 @@ cargo run --locked --manifest-path examples/rust/Cargo.toml
 
 | Topic | Guide |
 | --- | --- |
+| Memory for Claude Code and Codex | [Agent plugin](https://github.com/esshka/elench/blob/main/docs/plugin.md) |
+| What the agent remembers | [Dashboard](https://github.com/esshka/elench/blob/main/docs/dashboard.md) |
 | Records, patches and manifests | [Local structured memory](https://github.com/esshka/elench/blob/main/docs/local.md) |
 | Providers, retrieval and rules | [Model mode](https://github.com/esshka/elench/blob/main/docs/model-mode.md) |
 | Evidence graph, solver and design origins | [Architecture](https://github.com/esshka/elench/blob/main/docs/architecture.md) |

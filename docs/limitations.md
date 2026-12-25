@@ -13,6 +13,7 @@ is missing, check the external outcome before repeating an action.
 | --- | --- |
 | The server requests a model key | Start it with `--local`. Without a mode flag or environment setting the default is HTTP. |
 | The server starts and waits | This is a stdio server. Connect an MCP client or send one JSON-RPC request per line. |
+| Claude Code or Codex has no Elench tools | See [the causes](plugin.md#if-the-agent-has-no-elench-tools). |
 | You do not know what the agent remembers | Open the [dashboard](dashboard.md). |
 | The dashboard says that a program does not share the memory | Close the Python program or a server of version 0.4.2 or earlier. On some network file systems, for example NFS, the dashboard cannot read the store while a server uses it. |
 | The database is already open | Stop the other process or choose a different path. |

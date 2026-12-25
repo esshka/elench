@@ -75,8 +75,10 @@ saves nothing.
   file into a new `.elench` folder, and git ignores the folder.
 - **Subfolders.** A session in a subfolder of a repository uses the memory of
   the repository. Each git worktree has its own memory.
-- **One session for each project.** One server can have the file open at a time.
-  If you open a second session in the same project, it has no Elench tools.
+- **Many sessions.** Claude Code and Codex can use the memory of a project at
+  the same time. Each session sees the changes of the others. If two sessions
+  replace the same document, the last one stays. To change some fields only,
+  the agent uses a patch, and no other field changes.
 - **One project only.** By default, Claude Code uses the plugin in all your
   projects. For the present project only, add `--scope local` to
   `claude plugin install`.
@@ -111,13 +113,18 @@ claude plugin uninstall elench@elench
 codex plugin remove elench@elench
 ```
 
+## If each Elench call gives an error
+
+A program can keep the memory open for itself: a server of version 0.4.3 or
+earlier, or a Python program. Close this program. After an update of the plugin,
+start all sessions of the project again.
+
 ## If the agent has no Elench tools
 
 | Cause | Action |
 | --- | --- |
 | The first download was not complete | Wait one minute, then start a new session. |
 | There is no program for your computer, or no connection to GitHub | Install Rust 1.90 or later, a C++ compiler and libclang. Run `cargo install --locked elench-cli elench-mcp`, then start a new session. The plugin uses the programs on `PATH` if it cannot download its own. |
-| A different session has the memory open | Close the other session, then start a new one. |
 | The session started before the installation | Start a new session. |
 
 For other agents and for the HTTP mode, see the

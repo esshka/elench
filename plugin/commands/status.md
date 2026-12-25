@@ -13,6 +13,5 @@ offer to call `elench_recompute_dirty`.
 
 If there are no Elench tools, run
 `sh "${CLAUDE_PLUGIN_ROOT}/scripts/run.sh" elench-mcp --help`. If it gives an
-error, show the error to the user. If it does not, tell the user to close other
-sessions in this project, because one of them can have the memory open, and to
-start a new session.
+error, show the error to the user. If it does not, tell the user to start a new
+session.

@@ -8,6 +8,14 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+### Added
+- **runtime**: Call `SharedLocalEngine::open` to run commands on a local store that other processes use too. It opens the file only during a command.
+
+### Changed
+- **mcp**: In local mode, many servers can use one store at the same time. Thus Claude Code and Codex can have one memory open together. Each call reads the last commit of all servers, and takes approximately 35 ms more. A model mode server still needs the store for itself.
+- **mcp**: In local mode, a program that keeps the store open, for example a server of version 0.4.3, does not stop the start of the server. A call waits up to 10 seconds, then it gives an error that tells what to close.
+- **store**: `StoreReader::open` tries again for one second if a different process has the file open. Before, it gave the error immediately.
+
 ## [0.4.3] - 2026-12-25
 
 ### Added

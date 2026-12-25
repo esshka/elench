@@ -63,6 +63,9 @@ write if an older release must still open the file.
 - `Store::open` and `Store::open_strict` lock the file for one process.
 - `Store::open_shared` permits one writer and many readers. The MCP server uses
   it. Each commit takes approximately 5 ms more.
+- `SharedLocalEngine` lets many writers take turns: it opens the store only
+  during a command. The MCP server uses it in local mode. Each command takes
+  approximately 35 ms more, and longer if it loads a large graph.
 - `StoreReader` reads the file and never writes to it. If a process stopped
   suddenly, the reader repairs a temporary copy and reads the copy. The
   [dashboard](dashboard.md) uses this type.

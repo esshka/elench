@@ -759,6 +759,7 @@ fn elench(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     module.add_class::<local::Archive>()?;
     module.add_class::<local::Local>()?;
+    module.add_class::<local::SharedLocal>()?;
     module.add_class::<PyEngine>()?;
     module.add_class::<PyApiCache>()
 }

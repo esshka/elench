@@ -182,3 +182,51 @@ fn local_mode_does_not_use_client_configuration_or_cache() {
         assert!(result.stdout.is_empty());
     }
 }
+
+#[test]
+fn many_servers_change_one_store_at_the_same_time() {
+    const SERVERS: usize = 4;
+    const CHANGES: usize = 8;
+    let folder = tempfile::tempdir().unwrap();
+    for mode in ["--local", "--strict"] {
+        let store = folder.path().join(format!("{mode}/a.redb"));
+        // The first server makes the file while the others start.
+        let servers: Vec<_> = (0..SERVERS)
+            .map(|server| {
+                let mut child = Command::new(env!("CARGO_BIN_EXE_elench-mcp"))
+                    .args(["--local", mode, "--store"])
+                    .arg(&store)
+                    .stdin(Stdio::piped())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::piped())
+                    .spawn()
+                    .unwrap();
+                let mut input = child.stdin.take().unwrap();
+                for x in 1..=CHANGES {
+                    let arguments = json!({"document":format!("d{server}"),"records":[{"id":"A","x":x}]});
+                    let request = json!({"jsonrpc":"2.0","id":x,"method":"tools/call","params":{"name":"elench_ingest_document","arguments":arguments}});
+                    writeln!(input, "{request}").unwrap();
+                }
+                child
+            })
+            .collect();
+        for child in servers {
+            let output = child.wait_with_output().unwrap();
+            let error = String::from_utf8_lossy(&output.stderr);
+            assert!(output.status.success(), "{error}");
+            let answers = String::from_utf8(output.stdout).unwrap();
+            assert_eq!(
+                answers.matches(r#""isError":false"#).count(),
+                CHANGES,
+                "{answers}"
+            );
+        }
+        let mut server = LocalServer::open_with_mode(&store, mode == "--strict").unwrap();
+        let status = call(&mut server, "status", json!({}));
+        assert_eq!(status["head_generation"], SERVERS * CHANGES);
+        for name in 0..SERVERS {
+            let key = json!({"document":format!("d{name}"),"record":"A","field":"x"});
+            assert_eq!(call(&mut server, "field", key)["value"], CHANGES);
+        }
+    }
+}

@@ -14,9 +14,10 @@ is missing, check the external outcome before repeating an action.
 | The server requests a model key | Start it with `--local`. Without a mode flag or environment setting the default is HTTP. |
 | The server starts and waits | This is a stdio server. Connect an MCP client or send one JSON-RPC request per line. |
 | Claude Code or Codex has no Elench tools | See [the causes](plugin.md#if-the-agent-has-no-elench-tools). |
+| Each Elench call says that the store is open in a program that does not share it | Close the Python program or the server of version 0.4.3 or earlier. |
 | You do not know what the agent remembers | Open the [dashboard](dashboard.md). |
 | The dashboard says that a program does not share the memory | Close the Python program or a server of version 0.4.2 or earlier. On some network file systems, for example NFS, the dashboard cannot read the store while a server uses it. |
-| The database is already open | Stop the other process or choose a different path. |
+| The database is already open | Stop the other process or choose a different path. Only the MCP servers in local mode can share a store. |
 | A result needs recompute | Inspect its manifest. Refresh saved formulas in MCP or register the original callbacks in the application. |
 | A bill or a total has no value after a removal | A saved formula needs the field that `missing` names. Ingest the field again, or give the formula a `default`. See [removed records](local-mcp.md#removed-records-and-fields). |
 | A patch cannot find a record | Ingest the complete document to add the record. A patch only updates existing IDs. |

@@ -156,11 +156,13 @@ project.
 
 Do not put a file with a key into git.
 
-## One process for each store
+## Many sessions on one store
 
-One process can have a store file open at a time. A second server on the same
-file stops with an error that says so. If you have two windows of one project,
-give each window a file of its own, or use one window. Stop the server before
-a Python engine or a benchmark opens the file.
+In local mode, many servers can use one store file at the same time.
+
+In the HTTP and test modes, one process can have a store file open at a time. A
+second server on the same file stops with an error that says so. If you have two
+windows of one project, give each window a file of its own, or use one window.
+Stop the server before a Python engine or a benchmark opens the file.
 
 The [dashboard](../docs/dashboard.md) can read the file while the server runs.

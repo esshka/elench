@@ -278,7 +278,7 @@ cargo run --locked --manifest-path examples/rust/Cargo.toml
 | Open points and failure cases | [Limits and troubleshooting](https://github.com/esshka/elench/blob/main/docs/limitations.md) |
 
 Use separate files for local and model data. One process can open a
-store at a time. Back up a closed store before upgrading if you need
+store at a time, but MCP servers in local mode share it. Back up a closed store before upgrading if you need
 to return to an earlier version. Older readers cannot open new strict files.
 
 ## Contributing

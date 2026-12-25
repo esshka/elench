@@ -8,15 +8,15 @@ writes to the store.
 ## Start the dashboard
 
 Version 0.4.2 does not have the dashboard. Install `elench-cli` and
-`elench-mcp` from a checkout of the repository.
+`elench-mcp` from the repository.
 
 ```bash
-cargo install --locked --path crates/cli
-cargo install --locked --path crates/mcp
+cargo install --locked --git https://github.com/esshka/elench elench-cli elench-mcp
 ```
 
-Start the MCP server again. Then run the dashboard in the folder of your
-project.
+Start the MCP server again: for the [agent plugin](plugin.md), start a new
+session. Then run the dashboard in the folder of your project. It finds the
+memory of the plugin without an option.
 
 ```bash
 elench dashboard
@@ -34,6 +34,23 @@ Without `--store`, the dashboard reads the variable `ELENCH_STORE`. If the
 variable has no value, it uses the first of these files that it finds:
 `.elench/elench.redb`, `.elench/local.redb`, `elench.redb` and
 `elench-local.redb`.
+
+## Try an example
+
+These commands make a small memory with one price and one subtotal. Then the
+price changes, but the subtotal is not calculated again.
+
+```bash
+elench-mcp --local --store demo.redb <<'JSON'
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"elench_ingest_document","arguments":{"document":"orders","records":[{"id":"A","price":100,"units":2}]}}}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"elench_define","arguments":{"name":"subtotal","formula":{"op":"multiply","left":{"op":"field","document":"orders","record":"A","field":"price"},"right":{"op":"field","document":"orders","record":"A","field":"units"}}}}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"elench_patch","arguments":{"document":"orders","record":"A","fields":{"price":110}}}}
+JSON
+elench dashboard --store demo.redb
+```
+
+The page shows "1 of 1 output is out of date" and the cause: the price
+changed from 100 to 110.
 
 ## Read the page
 

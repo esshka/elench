@@ -19,7 +19,7 @@ pub struct RecomputeReport {
     /// The rebuild gave no usable answer, for the reason in the text. The node stays
     /// dirty, and the next pass tries it again.
     pub failed: Vec<(NodeId, String)>,
-    /// The node depends on a failed node, so it stays dirty with no oracle call.
+    /// The node still has a dirty dependency, so it stays dirty with no oracle call.
     pub blocked: Vec<NodeId>,
 }
 
@@ -64,8 +64,32 @@ where
     ///
     /// ponytail: one node at a time. The nodes of one level can run at the same time.
     pub async fn recompute(&mut self, now: i64) -> Result<RecomputeReport, EngineError> {
+        self.pass(None, now).await
+    }
+
+    /// Rebuilds only the dirty derived memories of `ids` and the dirty ones that they
+    /// depend on, through all levels. An id that is replaced stands for its latest
+    /// version, and a clean one needs no work.
+    ///
+    /// The others stay dirty and are not in the report, but a node whose dependencies did
+    /// not change becomes clean, because this needs no oracle call.
+    pub async fn recompute_only(
+        &mut self,
+        ids: &[NodeId],
+        now: i64,
+    ) -> Result<RecomputeReport, EngineError> {
+        let needed = needed(&self.graph, ids)?;
+        self.pass(Some(&needed), now).await
+    }
+
+    async fn pass(
+        &mut self,
+        only: Option<&BTreeSet<NodeId>>,
+        now: i64,
+    ) -> Result<RecomputeReport, EngineError> {
         let (next, mut report) = plan(
             &self.graph,
+            only,
             &self.system1,
             &self.system2,
             self.config.early_cutoff_threshold,
@@ -79,8 +103,32 @@ where
     }
 }
 
+fn needed(graph: &EvidenceGraph, ids: &[NodeId]) -> Result<BTreeSet<NodeId>, GraphError> {
+    let mut open = Vec::new();
+    for &id in ids {
+        match graph.get(id).map(|node| &node.kind) {
+            None => return Err(GraphError::UnknownNode(id)),
+            Some(NodeKind::DerivedMemory { .. }) => open.extend(graph.latest(id)?),
+            Some(_) => return Err(GraphError::NotDerived(id)),
+        }
+    }
+    let mut needed = BTreeSet::new();
+    while let Some(id) = open.pop() {
+        if is_dirty(graph, id) && needed.insert(id) {
+            // An earlier pass can have replaced a dependency of a node that it did not
+            // rebuild. Then the manifest still has the old version.
+            for dependency in graph.manifest(id)? {
+                open.extend(graph.latest(dependency)?);
+            }
+        }
+    }
+    Ok(needed)
+}
+
+/// `only` has the nodes that this pass can rebuild. `None` means all of them.
 async fn plan(
     graph: &EvidenceGraph,
+    only: Option<&BTreeSet<NodeId>>,
     system1: &impl System1Oracle,
     system2: &impl System2Oracle,
     threshold: f64,
@@ -90,6 +138,7 @@ async fn plan(
     let mut report = RecomputeReport::default();
 
     for id in next.recompute_order() {
+        let selected = only.is_none_or(|only| only.contains(&id));
         let manifest: BTreeSet<NodeId> = next.manifest(id)?.into_iter().collect();
         let mut updated = BTreeSet::new();
         for &dependency in &manifest {
@@ -99,7 +148,9 @@ async fn plan(
             .iter()
             .any(|&dependency| is_dirty(&next, dependency))
         {
-            report.blocked.push(id);
+            if selected {
+                report.blocked.push(id);
+            }
             continue;
         }
         // A dependency that was rebuilt with the same meaning kept its id. If this is
@@ -107,6 +158,9 @@ async fn plan(
         if updated == manifest {
             next.clear_dirty(id)?;
             report.unchanged.push(id);
+            continue;
+        }
+        if !selected {
             continue;
         }
 
@@ -119,6 +173,17 @@ async fn plan(
             Ok(Rebuilt::Replaced(new)) => report.replaced.push((id, new)),
             Err(error) if concerns_one_node(&error) => report.failed.push((id, error.to_string())),
             Err(error) => return Err(error),
+        }
+    }
+
+    // The new text and the time can be those of a dirty node that this pass did not select.
+    // Then the replacement waits for its own rebuild.
+    for &(_, new) in &report.replaced {
+        if only.is_some_and(|only| !only.contains(&new))
+            && is_dirty(&next, new)
+            && !report.blocked.contains(&new)
+        {
+            report.blocked.push(new);
         }
     }
 
@@ -334,7 +399,8 @@ impl RecomputeReceipt {
             return Err(invalid("invalid cutoff threshold").into());
         }
         let rec = Recorder::new("recompute");
-        let (next, report) = plan(graph, &rec.wrap(s1), &rec.wrap(s2), threshold, now).await?;
+        let (next, report) =
+            plan(graph, None, &rec.wrap(s1), &rec.wrap(s2), threshold, now).await?;
         Ok(Self {
             before: graph.snapshot(),
             after: next.snapshot(),
@@ -383,6 +449,7 @@ impl RecomputeReceipt {
         let replay = self.calls.replay()?;
         let (next, report) = plan(
             &graph,
+            None,
             &replay.adapter(&self.s1),
             &replay.adapter(&self.s2),
             self.threshold,

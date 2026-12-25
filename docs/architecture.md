@@ -139,6 +139,12 @@ Lazy recompute (`recompute`):
    and `blocked`, and the other nodes are rebuilt. An error of the service (no
    connection, a bad key, a rate limit) stops the pass and changes nothing.
 
+A caller can also name the nodes to rebuild (`recompute_only`). The pass then
+rebuilds only these nodes and the dirty nodes that they depend on. Each other node
+stays dirty, but step 2 also applies to it, because this step makes no call. A
+later pass finds the current versions of the dependencies through the `Supersedes`
+edges, so no change is lost.
+
 The Python and MCP results name each rebuilt memory that has a number which is in
 none of its sources (`unsourced_numbers`). System 2 can invent such a number, or
 keep an old one. It can also calculate a correct sum, and a source can write the

@@ -34,6 +34,11 @@ and do not infer semantic relationships from prose.
 - **A rebuild that fails each time.** Each `recompute` tries it again and pays
   for the call. There is no limit on the number of tries. If the service has a
   timeout for one conclusion each time, the full pass stops.
+- **`dirty_ids` can miss a conclusion.** The search uses the old text of a stale
+  conclusion. If only the new text answers the query, the list does not have it. A
+  rebuild of all stale conclusions does not have this limit, and it costs more.
+- **`dirty_ids` can have too many conclusions.** In a small memory, one common word
+  is sufficient for a match. The best match is first in the list.
 - **Exact token budget.** The budget step is greedy. A budget as a SAT
   constraint was too slow: 200 candidates did not finish in 120 s. An ILP
   solver can give an exact result.

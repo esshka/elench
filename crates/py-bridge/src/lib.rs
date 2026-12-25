@@ -400,9 +400,25 @@ impl PyEngine {
         })
     }
 
-    fn recompute_dirty(&self, py: Python<'_>, gen_time: i64) -> PyResult<Py<PyAny>> {
+    /// With `ids`, only these stale conclusions and the stale ones that they depend on are
+    /// built again. An empty list builds nothing again.
+    #[pyo3(signature = (gen_time, ids=None))]
+    fn recompute_dirty(
+        &self,
+        py: Python<'_>,
+        gen_time: i64,
+        ids: Option<Vec<String>>,
+    ) -> PyResult<Py<PyAny>> {
         self.call(py, move |engine, runtime| {
-            let report = runtime.block_on(engine.recompute(gen_time))?;
+            let report = if let Some(ids) = ids {
+                let ids = ids
+                    .iter()
+                    .map(|id| node_id(id))
+                    .collect::<Result<Vec<_>, _>>()?;
+                runtime.block_on(engine.recompute_only(&ids, gen_time))?
+            } else {
+                runtime.block_on(engine.recompute(gen_time))?
+            };
             Ok(report::rebuild(&report, engine.graph()))
         })
     }

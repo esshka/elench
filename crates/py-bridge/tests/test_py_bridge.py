@@ -112,6 +112,20 @@ def test_early_cutoff_keeps_the_id(tmp_path):
     assert engine.graph_stats()["dirty"] == 0
 
 
+def test_a_rebuild_of_named_conclusions(tmp_path):
+    engine = elench.Engine.with_mocks(store(tmp_path), TABLES)
+    paris, plan, _ = stale_plan(engine)
+
+    assert engine.recompute_dirty(4, ids=[])["generation"] is None
+    for bad in (paris["id"], "0" * 64, "xyz"):
+        with pytest.raises((ValueError, RuntimeError)):
+            engine.recompute_dirty(4, ids=[plan["id"], bad])
+    assert engine.graph_stats()["dirty"] == 1
+    report = engine.recompute_dirty(4, [plan["id"]])
+    assert [pair["old"] for pair in report["replaced"]] == [plan["id"]]
+    assert engine.recompute_dirty(5, None)["generation"] is None
+
+
 def test_mocks_without_tables(tmp_path):
     engine = elench.Engine.with_mocks(store(tmp_path))
 

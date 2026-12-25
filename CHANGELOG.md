@@ -10,7 +10,9 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ### Added
 - **cli**: Run `elench dashboard` to see a memory in a web page on your computer: the conclusions that are out of date and their cause, the changes of each generation, and the sources of each item. It can read the store while the MCP server uses it, and it never writes to the store.
-- **mcp**: Install the server and its rule as a plugin in Claude Code and in Codex. The plugin uses the local mode.
+- **mcp**: Install the server and its rule as a plugin in Claude Code and in Codex. The plugin uses the local mode, and each project has its own memory. On macOS and Linux, it downloads the programs on its first start, so Rust is not necessary.
+- **mcp**: Each release on GitHub has the programs `elench` and `elench-mcp` for macOS and Linux.
+- **mcp**: The plugin has three commands in Claude Code: `/elench:status`, `/elench:save` and `/elench:dashboard`.
 - **store**: Call `Store::open_shared` to write to a store that a different process reads. Call `StoreReader::open` to read it. The reader also opens the file of a process that stopped suddenly, and it does not change this file.
 - **runtime**: Call `LocalEngine::open_lazy_shared` to open a local store in the same way. Use `observe::MemoryView` to get the problems, the changes and the items of a generation as JSON values.
 

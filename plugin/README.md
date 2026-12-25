@@ -13,7 +13,9 @@ its instructions, and each tool has its own text. Thus the plugin has no skill.
 | `rules/AGENTS.md` | A rule that is always on: when to call the tools |
 | `.claude-plugin/plugin.json` | The manifest for Claude Code and Codex |
 | `.mcp.json` | The local server for Claude Code and Codex |
+| `scripts/run.sh` | Downloads the programs on the first start, and runs them |
 | `hooks/hooks.json` | Gives the rule to Claude Code and Codex when a session starts |
+| `commands/` | The commands `/elench:status`, `/elench:save` and `/elench:dashboard` for Claude Code |
 
 ## Claude Code and Codex
 

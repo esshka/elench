@@ -1,0 +1,72 @@
+name: Programs
+
+# The plugin downloads these files on its first start. See plugin/scripts/run.sh.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/programs.yml"
+      - "plugin/scripts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: macos-arm64, runner: macos-15 }
+          - { target: macos-x86_64, runner: macos-15-intel }
+          # An old C library, so that the programs start on old Linux versions too.
+          - { target: linux-x86_64, runner: ubuntu-latest, container: "quay.io/pypa/manylinux_2_28_x86_64" }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm, container: "quay.io/pypa/manylinux_2_28_aarch64" }
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v7
+      # rustsat-cadical makes its bindings with bindgen, which loads libclang.
+      - if: matrix.container
+        run: |
+          dnf install -y clang
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - run: cargo build --release --locked -p elench-cli -p elench-mcp
+      - run: tar -czf elench-${{ matrix.target }}.tar.gz -C target/release elench elench-mcp
+      # The start script gets this build in place of the release.
+      - run: |
+          version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' plugin/.claude-plugin/plugin.json)
+          mkdir -p "dist/v$version" home
+          cp elench-*.tar.gz "dist/v$version/"
+          export ELENCH_DOWNLOAD_URL="file://$PWD/dist" XDG_DATA_HOME="$PWD/home"
+          echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"elench_status","arguments":{}}}' |
+            sh plugin/scripts/run.sh elench-mcp --local --store .elench/local.redb | grep '"mode":"local"'
+          test -x "home/elench/$version/elench"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: elench-${{ matrix.target }}
+          path: elench-*.tar.gz
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - run: |
+          gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --verify-tag --title "Elench $GITHUB_REF_NAME" --notes ""
+          gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz --clobber

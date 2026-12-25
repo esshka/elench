@@ -148,8 +148,12 @@ not `FORMAT`. It is a normal `Changed` entry.
    and in `plugin/.claude-plugin/plugin.json`.
 3. Tag the commit `vX.Y.Z`.
 4. Publish the crates: `cargo publish --workspace`.
-5. Push the tag. The workflow `.github/workflows/wheels.yml` then builds the
-   wheels and uploads them to PyPI as `elench-py`.
+5. Push the tag before the branch `main`. The workflow
+   `.github/workflows/wheels.yml` builds the wheels and uploads them to PyPI as
+   `elench-py`. The workflow `.github/workflows/programs.yml` adds the programs
+   to the GitHub release.
+6. Push `main` when the release has the programs. The plugin on `main`
+   downloads them on its first start.
 
 Version number:
 

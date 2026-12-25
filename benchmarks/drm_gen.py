@@ -44,27 +44,27 @@ def manifest(level):
     return ["f0", "f1"] if level == 0 else [f"d{level - 1}", f"f{level + 1}"]
 
 
-def scenario(rng, kind, name, depth):
+def scenario(rng, kind, name, depth, person=USER):
     values = draw(rng, kind)
-    start = kind["texts"](USER, values)
+    start = kind["texts"](person, values)
     facts = start["facts"][: depth + 1]
     changes, updates = "f0", []
     if name == "control":
         old, new = rng.sample(kind["extra_values"], 2)
-        facts.append(kind["extra"](USER, old, False)[0])
+        facts.append(kind["extra"](person, old, False)[0])
         changes = f"f{depth + 1}"
-        text, *source = kind["extra"](USER, new, True)
+        text, *source = kind["extra"](person, new, True)
         updates.append({"text": text, "derived": start["derived"][:depth]})
         end = start
     elif name == "cosmetic":
         others = [value for value in kind["values"][kind["detail"]][0] if value != values[kind["detail"]]]
-        end = kind["texts"](USER, values | {kind["detail"]: rng.choice(others)})
+        end = kind["texts"](person, values | {kind["detail"]: rng.choice(others)})
         updates.append({"text": end["facts"][0], "derived": end["derived"][:depth]})
         source = end["detail"]
     else:
         others = [value for value in kind["values"][kind["key"]][0] if value != values[kind["key"]]]
         for value in rng.sample(others, 2 if name == "multi-update" else 1):
-            end = kind["texts"](USER, values | {kind["key"]: value})
+            end = kind["texts"](person, values | {kind["key"]: value})
             updates.append({"text": end["moved"], "derived": end["derived"][:depth]})
         source = end["source"]
     question, answer = end["questions"][depth - 1]

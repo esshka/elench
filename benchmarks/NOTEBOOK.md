@@ -5030,3 +5030,27 @@ BM25 gives the 26 contexts of the pilot, so the replay is correct.
 
 Cost: less than $0.03 for all embedding calls, with the calls that were made again
 after a fault in the script. The Jev calls have no known cost.
+
+## Rebuild of only the `dirty_ids`, with mock models (2026-12-25)
+
+**Question.** `recompute_dirty(ids=...)` rebuilds only the stale conclusions that a
+context names. How many rebuild calls does this save, and does a question lose its
+conclusion?
+
+**Method.** `partial_rebuild.py`. No model call and no cost. One memory has 3, 12 or 48
+subjects. One fact of each subject changes, so all conclusions are stale. Then there is
+one question about each subject, one after the other. The query is the text of the
+question. The mock models are ideal, and the BM25 search is the real one.
+
+**Rules, written before the first run:**
+
+1. Quality: `ids` finds the current conclusion in at least 99 % of the questions where
+   `all` finds it, in each cell.
+2. Saving: with 48 subjects, the default `context_top_k` of 50 and one question, `ids`
+   makes at most one half of the rebuild calls of `all`.
+3. If the two rules are true, estimate a pilot with real models. If only rule 2 is
+   false, test a limit on the list with real models, but only for a `first-N` arm that
+   obeys the two rules here. If rule 1 is false, `ids` stays an option for special cases.
+
+**Limit of the method.** Each question has words of the old conclusion. A question with
+no such word is the known weak point of `dirty_ids`, and this test cannot show it.

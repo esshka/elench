@@ -1,5 +1,7 @@
 //! Typed, offline operations for clients that send JSON instead of callbacks.
-use super::{BTreeMap, Key, LazyLocalEngine, LocalEngine, LocalError, Records, Value, formula};
+use super::{
+    BTreeMap, Key, LazyLocalEngine, LocalEngine, LocalError, Recomputed, Records, Value, formula,
+};
 use LocalError::Invalid;
 use serde::Deserialize;
 use serde_json::json;
@@ -114,6 +116,13 @@ fn lookup(value: Option<Value>) -> Value {
     result
 }
 
+fn answer(value: Option<Value>) -> Value {
+    match value.as_ref().and_then(formula::missing) {
+        Some(field) => json!({"found":false,"value":null,"missing":field}),
+        None => lookup(value),
+    }
+}
+
 fn catalog(engine: &LocalEngine, offset: usize, limit: usize) -> Result<Value, LocalError> {
     if !(1..=500).contains(&limit) {
         return Err(Invalid("limit must be from 1 to 500"));
@@ -134,16 +143,26 @@ fn catalog(engine: &LocalEngine, offset: usize, limit: usize) -> Result<Value, L
 }
 
 impl LazyLocalEngine {
+    /// A refresh continues past an output with no value, so its result names it.
+    fn refreshed(&mut self, report: &Recomputed) -> Result<Value, LocalError> {
+        let mut without = Vec::new();
+        for key in &report.processed {
+            if self.get(key)?.as_ref().and_then(formula::missing).is_some() {
+                without.push(key);
+            }
+        }
+        let mut result = json!(report);
+        result["without_value"] = json!(without);
+        Ok(result)
+    }
+
     fn apply(&mut self, doc: &str, updates: Records, recompute: bool) -> Result<Value, LocalError> {
         if doc.is_empty() {
             return Err(Invalid("empty document"));
         }
         if recompute {
-            Ok(json!(self.patch_many_and_recompute(
-                doc,
-                updates,
-                formula::calculate
-            )?))
+            let report = self.patch_many_and_recompute(doc, updates, formula::calculate)?;
+            self.refreshed(&report)
         } else {
             Ok(json!(self.patch_many(doc, updates)?))
         }
@@ -204,7 +223,7 @@ impl LazyLocalEngine {
             Command::Define { name, arg, formula } => {
                 formula::define(self.load()?, &output(name, arg)?, formula)?
             }
-            Command::Get { name, arg } => lookup(formula::get(self, &output(name, arg)?)?),
+            Command::Get { name, arg } => answer(formula::get(self, &output(name, arg)?)?),
             Command::Manifest { name, arg } => {
                 json!({"manifest":self.manifest(&output(name,arg)?)?})
             }
@@ -216,7 +235,10 @@ impl LazyLocalEngine {
             Command::ListOutputs { offset, limit } => {
                 catalog(self.load()?, offset.unwrap_or(0), limit.unwrap_or(50))?
             }
-            Command::RecomputeDirty {} => json!(self.load()?.recompute_dirty(formula::calculate)?),
+            Command::RecomputeDirty {} => {
+                let report = self.load()?.recompute_dirty(formula::calculate)?;
+                self.refreshed(&report)?
+            }
             Command::ListDirty {} => json!({"dirty":self.load()?.dirty()?}),
             Command::BuildContextLock {} => json!(self.load()?.build_context_lock()?),
             Command::Status {} => {

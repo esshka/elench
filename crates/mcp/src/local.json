@@ -264,7 +264,7 @@
     },
     {
       "name": "elench_get",
-      "description": "Read an output. If it has no saved value and its name has a rule, this tool calculates the value and saves it. A stale result gives an error.",
+      "description": "Read an output. If it has no saved value and its name has a rule, this tool calculates the value and saves it. If a field that it needs is absent, `found` is false and `missing` names the field. A stale result gives an error.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -340,7 +340,7 @@
     },
     {
       "name": "elench_recompute_dirty",
-      "description": "Refresh pending outputs from their saved formulas in one transaction. An error discards the entire refresh.",
+      "description": "Refresh pending outputs from their saved formulas in one transaction. An output that needs a removed record or field gets no value and does not stop the refresh: `without_value` names these outputs. An error discards the entire refresh.",
       "inputSchema": {
         "type": "object",
         "properties": {},

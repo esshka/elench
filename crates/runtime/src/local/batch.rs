@@ -360,7 +360,12 @@ impl LocalBatch {
         if calculate {
             self.start(payload.key.clone(), Some(target.id()), Some(target));
         } else {
-            if let Some(t) = &mut self.tracker {
+            // A calculation that read this output early has recorded it already.
+            if let Some(t) = &mut self.tracker
+                && t.journal
+                    .pending(&serde_json::to_string(&payload.key)?)
+                    .is_none()
+            {
                 t.reuse(&self.state, target.id())?;
             }
             self.changed = true;

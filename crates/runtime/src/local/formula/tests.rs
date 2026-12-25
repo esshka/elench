@@ -122,7 +122,7 @@ fn a_failed_answer_saves_nothing() {
     define_rule(&mut db, "open", &output("no such rule"));
     let head = db.head_generation();
 
-    assert!(fails(&mut db, "get", json!({"name":"bill","arg":"Z"})).contains("missing field"));
+    assert_eq!(get(&mut db, "bill", "Z"), no_value("Z", "price"));
     assert!(fails(&mut db, "get", json!({"name":"left","arg":"A"})).contains("cycle"));
     assert!(fails(&mut db, "get", json!({"name":"open","arg":"A"})).contains("missing or stale"));
     assert_eq!(get(&mut db, "no such rule", "A")["found"], false);
@@ -233,6 +233,204 @@ fn a_lock_of_an_answer_verifies_and_rebuilds() {
     assert_eq!(run(&mut db, "verify_lock", json!({"id":id}))["id"], *id);
     let rebuilt = run(&mut db, "rebuild_lock", json!({"id":id,"scope":"local"}));
     assert!(rebuilt["text"].as_str().unwrap().contains("205"));
+}
+
+fn no_value(record: &str, field: &str) -> Value {
+    json!({"found":false,"value":null,"missing":
+        {"kind":"field","document":"orders","record":record,"field":field}})
+}
+
+fn out(name: &str, arg: Option<&str>) -> Value {
+    json!({"kind":"output","name":name,"arg":arg})
+}
+
+fn total() -> Value {
+    json!({"name":"total","formula":{"op":"add",
+        "left":{"op":"output","name":"bill","arg":"A"},
+        "right":{"op":"output","name":"bill","arg":"B"}}})
+}
+
+#[test]
+fn a_removed_record_does_not_stop_the_refresh() {
+    for strict in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("db");
+        let mut db = shop(&path, strict);
+        run(&mut db, "define", total());
+        assert_eq!(run(&mut db, "get", json!({"name":"total"}))["value"], 270);
+        let before = db.head_generation().unwrap();
+
+        ingest(&mut db, json!({"B":{"price":60,"units":2,"fee":5}}));
+        let report = run(&mut db, "recompute_dirty", json!({}));
+        let lost = report["without_value"].as_array().unwrap();
+        assert_eq!(lost.len(), 3, "{report}");
+        assert!(lost.contains(&out("bill", Some("A"))) && lost.contains(&out("total", None)));
+        assert_eq!(get(&mut db, "bill", "A"), no_value("A", "price"));
+        assert_eq!(
+            run(&mut db, "get", json!({"name":"total"})),
+            no_value("A", "price")
+        );
+        assert_eq!(get(&mut db, "bill", "B")["value"], 125);
+        let after = db.head_generation().unwrap();
+        let context = run(&mut db, "build_context_lock", json!({})).to_string();
+        assert!(context.contains(MISSING));
+        drop(db);
+
+        // The output is clean, so a small patch does not load the graph.
+        let mut db = LocalEngine::open_lazy_with_mode(&path, strict).unwrap();
+        run(
+            &mut db,
+            "patch",
+            json!({"document":"orders","record":"B","fields":{"fee":6},"recompute":true}),
+        );
+        assert!(!db.is_loaded());
+        assert_eq!(get(&mut db, "bill", "B")["value"], 126);
+
+        // A definition is possible, also of a rule with an output that has no value.
+        let half = json!({"op":"divide","left":field("price"),"right":{"op":"literal","value":2}});
+        define_rule(&mut db, "subtotal", &half);
+        assert_eq!(get(&mut db, "bill", "B")["value"], 36.0);
+        assert_eq!(get(&mut db, "bill", "A"), no_value("A", "price"));
+
+        ingest(
+            &mut db,
+            json!({"A":{"price":10,"units":1},"B":{"price":60,"units":2,"fee":6}}),
+        );
+        run(&mut db, "recompute_dirty", json!({}));
+        assert_eq!(get(&mut db, "bill", "A"), no_value("A", "fee"));
+        ingest(
+            &mut db,
+            json!({"A":{"price":10,"units":1,"fee":0},"B":{"price":60,"units":2,"fee":6}}),
+        );
+        let report = run(&mut db, "recompute_dirty", json!({}));
+        assert_eq!(report["without_value"], json!([]));
+        assert_eq!(get(&mut db, "bill", "A")["value"], 5.0);
+        assert_eq!(run(&mut db, "get", json!({"name":"total"}))["value"], 41.0);
+
+        run(&mut db, "rollback", json!({"target_gen":before}));
+        assert_eq!(get(&mut db, "bill", "A")["value"], 205);
+        run(&mut db, "rollback", json!({"target_gen":after}));
+        assert_eq!(get(&mut db, "bill", "A"), no_value("A", "price"));
+    }
+}
+
+#[test]
+fn a_removed_field_has_the_same_effect_and_null_is_a_value() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut db = shop(&dir.path().join("db"), false);
+    run(
+        &mut db,
+        "define",
+        json!({"name":"fees","formula":{"op":"sum_field","document":"orders","field":"fee"}}),
+    );
+    define_rule(&mut db, "copy", &field("price"));
+    get(&mut db, "copy", "A");
+    ingest(&mut db, json!({"A":{"price":null},"B":{"fee":5}}));
+    run(&mut db, "recompute_dirty", json!({}));
+    assert_eq!(
+        run(&mut db, "get", json!({"name":"fees"})),
+        no_value("A", "fee")
+    );
+    assert_eq!(
+        get(&mut db, "copy", "A"),
+        json!({"found":true,"value":null})
+    );
+}
+
+#[test]
+fn a_definition_does_not_take_a_value_away() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut db = shop(&dir.path().join("db"), false);
+    get(&mut db, "bill", "A");
+    let head = db.head_generation();
+    define_error(&mut db, json!({"name":"subtotal","formula":field("prize")}));
+    let typo = json!({"op":"field","document":"orders","record":"Q","field":"price"});
+    define_error(&mut db, json!({"name":"new","formula":typo}));
+    define_error(&mut db, json!({"name":"subtotal","arg":"A","formula":typo}));
+    assert_eq!(db.head_generation(), head);
+    assert_eq!(get(&mut db, "bill", "A")["value"], 205);
+}
+
+fn define_error(db: &mut LazyLocalEngine, arguments: Value) {
+    assert!(fails(db, "define", arguments).contains("missing field"));
+}
+
+#[test]
+fn a_marker_goes_through_each_operation() {
+    let gap = lack("d", "r", "f");
+    let literal = |value: Value| json!({"op":"literal","value":value});
+    let text = literal(json!("x"));
+    let dir = tempfile::tempdir().unwrap();
+    let mut db = shop(&dir.path().join("db"), false);
+    for op in ["add", "subtract", "multiply", "divide", "concat"] {
+        for (left, right) in [
+            (literal(gap.clone()), &text),
+            (text.clone(), &literal(gap.clone())),
+        ] {
+            let expr = json!({"op":op,"left":left,"right":right});
+            let expr: Expr = serde_json::from_value(expr).unwrap();
+            assert_eq!(expr.eval(&mut db.load().unwrap().batch()).unwrap(), gap);
+        }
+    }
+    let expr = json!({"op":"select","condition":literal(gap.clone()),"yes":text,"no":text});
+    let expr: Expr = serde_json::from_value(expr).unwrap();
+    assert_eq!(expr.eval(&mut db.load().unwrap().batch()).unwrap(), gap);
+    assert!(missing(&json!({(MISSING):1,"other":2})).is_none());
+}
+
+// The order of a refresh comes from node ids, so one name does not show the defect.
+#[test]
+fn a_refresh_can_switch_to_an_output_that_is_still_stale() {
+    for strict in [false, true] {
+        for n in 0..12 {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("db");
+            let mut db = LocalEngine::open_lazy_with_mode(&path, strict).unwrap();
+            ingest(&mut db, json!({"A":{"full":false,"x":1,"y":2,"z":1}}));
+            let read =
+                |name: &str| json!({"op":"field","document":"orders","record":"A","field":name});
+            let (deep, late, main) = (format!("deep{n}"), format!("late{n}"), format!("main{n}"));
+            // `deep` gets an equal value, so it keeps its id.
+            let same = json!({"op":"multiply","left":read("x"),"right":read("z")});
+            let next = json!({"op":"add","left":{"op":"output","name":deep},"right":read("y")});
+            let choice = json!({"op":"select","condition":read("full"),
+                "yes":{"op":"output","name":late},"no":read("y")});
+            for (name, formula) in [(&deep, same), (&late, next), (&main, choice)] {
+                run(&mut db, "define", json!({"name":name,"formula":formula}));
+            }
+            let fields = json!({"full":true,"x":-1,"z":-1,"y":7});
+            run(
+                &mut db,
+                "patch",
+                json!({"document":"orders","record":"A","fields":fields,"recompute":true}),
+            );
+            assert_eq!(run(&mut db, "get", json!({"name":main}))["value"], 8);
+            assert_eq!(run(&mut db, "get", json!({"name":late}))["value"], 8);
+            drop(db);
+            let mut db = LocalEngine::open_lazy_with_mode(&path, strict).unwrap();
+            assert_eq!(db.load().unwrap().dirty().unwrap(), []);
+        }
+    }
+}
+
+#[test]
+fn a_lock_with_a_missing_field_verifies_and_rebuilds() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut db = shop(&dir.path().join("db"), true);
+    run(&mut db, "define", total());
+    ingest(&mut db, json!({"B":{"price":60,"units":1,"fee":5}}));
+    run(&mut db, "recompute_dirty", json!({}));
+    for keys in [Some(json!([out("total", None)])), None] {
+        let mut arguments = json!({});
+        if let Some(keys) = keys {
+            arguments["keys"] = keys;
+        }
+        let lock = run(&mut db, "capture_context", arguments);
+        let id = &lock["id"];
+        assert_eq!(run(&mut db, "verify_lock", json!({"id":id}))["id"], *id);
+        let rebuilt = run(&mut db, "rebuild_lock", json!({"id":id,"scope":"local"}));
+        assert!(rebuilt["text"].as_str().unwrap().contains(MISSING));
+    }
 }
 
 #[test]

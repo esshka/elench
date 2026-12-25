@@ -128,7 +128,23 @@ enum Expr {
     },
 }
 
+/// The value of an output that needs an absent field. An operation gives it back as it
+/// is, as a spreadsheet does with `#REF!`. Thus a removed record stops no other output.
+const MISSING: &str = "elench:missing";
+
+fn lack(document: &str, record: &str, field: &str) -> Value {
+    json!({(MISSING): Key::field(document, record, field)})
+}
+
+/// The absent field, if `value` is the marker.
+pub(super) fn missing(value: &Value) -> Option<&Value> {
+    value.as_object().filter(|map| map.len() == 1)?.get(MISSING)
+}
+
 fn arithmetic(op: char, a: &Value, b: &Value) -> Result<Value> {
+    if let Some(gap) = [a, b].into_iter().find(|v| missing(v).is_some()) {
+        return Ok(gap.clone());
+    }
     if [a, b].iter().any(|v| v.is_u64() && !v.is_i64()) {
         return Err(Invalid("integer outside the signed 64-bit range"));
     }
@@ -166,10 +182,10 @@ impl Expr {
                 record,
                 field,
                 default,
-            } => batch
+            } => Ok(batch
                 .field(&document, &record, &field)?
                 .or(default)
-                .ok_or(Invalid("missing field")),
+                .unwrap_or_else(|| lack(&document, &record, &field))),
             Self::Output { name, arg } => {
                 let key = Key::Output { name, arg };
                 match batch.output(&key)? {
@@ -188,20 +204,21 @@ impl Expr {
                     .try_fold(json!(0), |sum, row| {
                         let x = batch
                             .field(&document, &row, &field)?
-                            .ok_or(Invalid("missing field"))?;
+                            .unwrap_or_else(|| lack(&document, &row, &field));
                         arithmetic('+', &sum, &x)
                     })
             }
             Self::Select { condition, yes, no } => match condition.eval(batch)? {
                 Value::Bool(true) => yes.eval(batch),
                 Value::Bool(false) => no.eval(batch),
+                gap if missing(&gap).is_some() => Ok(gap),
                 _ => Err(Invalid("select requires a boolean condition")),
             },
             Self::Concat { left, right } => {
-                let (Value::String(mut a), Value::String(b)) =
-                    (left.eval(batch)?, right.eval(batch)?)
-                else {
-                    return Err(Invalid("concat requires strings"));
+                let (mut a, b) = match (left.eval(batch)?, right.eval(batch)?) {
+                    (Value::String(a), Value::String(b)) => (a, b),
+                    (gap, _) | (_, gap) if missing(&gap).is_some() => return Ok(gap),
+                    _ => return Err(Invalid("concat requires strings")),
                 };
                 if a.len().saturating_add(b.len()) > 1_048_576 {
                     return Err(Invalid("concat result exceeds 1 MiB"));
@@ -239,31 +256,51 @@ pub(super) fn calculate(batch: &mut LocalBatch, key: &Key) -> Result<Value> {
     Ok(value)
 }
 
-/// Calculate an output that only a rule defines, and write its formula in the same batch.
+/// Calculate an output inside the calculation that reads it: a saved output that is
+/// still stale, or an output that has only a rule.
 fn answer(batch: &mut LocalBatch, key: &Key) -> Result<Value> {
     let absent = Invalid("the referenced output is missing or stale");
-    let Key::Output {
-        name,
-        arg: Some(arg),
-    } = key
-    else {
-        return Err(absent);
-    };
-    if batch.peek(key)?.is_some() {
-        return Err(absent);
+    let saved = definition(key)?;
+    if batch.peek(&saved)?.is_none() {
+        let Key::Output {
+            name,
+            arg: Some(arg),
+        } = key
+        else {
+            return Err(absent);
+        };
+        // An output of an application callback has a value and no formula.
+        if batch.peek(key)?.is_some() {
+            return Err(absent);
+        }
+        let Some(rule) = batch.peek(&rule(name))? else {
+            return Err(absent);
+        };
+        batch.write(&saved, bound(&rule, arg))?;
     }
-    let Some(rule) = batch.peek(&rule(name))? else {
-        return Err(absent);
-    };
     if batch.depth() >= DEPTH {
         return Err(Invalid(
-            "the chain of rules is too long. Get one of its inner outputs first",
+            "the chain of outputs is too long. Get one of its inner outputs first",
         ));
     }
-    batch.write(&definition(key)?, bound(&rule, arg))?;
     batch.begin(key.clone())?;
     let value = calculate(batch, key)?;
     batch.finish(value.clone())?;
+    Ok(value)
+}
+
+/// A definition cannot save an output with no value, or take a value away. Without this
+/// check, an incorrect field name in a formula is not an error.
+fn checked(batch: &mut LocalBatch, key: &Key, target: bool) -> Result<Value> {
+    let value = calculate(batch, key)?;
+    if missing(&value).is_some()
+        && (target
+            || batch
+                .peek(key)?
+                .is_none_or(|before| missing(&before).is_none()))
+    {
+        return Err(Invalid("missing field"));
+    }
     Ok(value)
 }
 
@@ -280,7 +317,9 @@ pub(super) fn get(engine: &mut LazyLocalEngine, key: &Key) -> Result<Option<Valu
     // A different output that is stale does not stop this one.
     let mut batch = engine.batch();
     let value = answer(&mut batch, key)?;
-    engine.commit(batch)?;
+    if missing(&value).is_none() {
+        engine.commit(batch)?;
+    }
     Ok(Some(value))
 }
 
@@ -316,7 +355,7 @@ fn define_rule(engine: &mut LocalEngine, name: &str, expr: Value) -> Result<Valu
         }
         edits.push(edit(rule(name), expr));
         let (mut batch, _) = LocalBatch::with_edits(engine, edits, true)?;
-        processed = batch.calculate(calculate)?;
+        processed = batch.calculate(|batch, key| checked(batch, key, false))?;
         engine.commit(batch)?;
     }
     Ok(json!({"generation":engine.head_generation(),"value":null,"processed":processed}))
@@ -346,11 +385,11 @@ pub(super) fn define(engine: &mut LocalEngine, key: &Key, expr: Value) -> Result
         let (mut batch, _) = LocalBatch::with_edits(engine, vec![edit], true)?;
         if old.is_none() {
             batch.begin(key.clone())?;
-            let result = calculate(&mut batch, key)?;
+            let result = checked(&mut batch, key, true)?;
             batch.finish(result)?;
             processed.push(key.clone());
         } else {
-            processed = batch.calculate(calculate)?;
+            processed = batch.calculate(|batch, k| checked(batch, k, k == key))?;
             if !processed.contains(key) {
                 return Err(Invalid("the output belongs to a different calculation"));
             }

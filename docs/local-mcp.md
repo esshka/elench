@@ -87,7 +87,7 @@ message in `result.content`. The process continues.
 | `elench_manifest` | Supply `name` and optional `arg`. List direct application inputs of the latest calculation. |
 | `elench_list_outputs` | List output keys, formulas, dirty flags and rules. Optional `offset` starts at zero. The default `limit` is 50 and the maximum is 500. |
 | `elench_list_dirty` | No arguments. List pending results in dependency order. |
-| `elench_recompute_dirty` | No arguments. Calculate pending results and save all changes in one transaction. |
+| `elench_recompute_dirty` | No arguments. Calculate pending results and save all changes in one transaction. `without_value` names the outputs that need an absent field. |
 | `elench_build_context_lock` | No arguments. Return the generation and selected current nodes with their direct inputs. |
 | `elench_graph_stats` | No arguments. Count graph nodes and edges, including history and internal formula records. |
 | `elench_generations` | No arguments. List the head and all saved generation numbers. |
@@ -145,7 +145,7 @@ For example, use these arguments for
 
 | Operation | Fields | Result |
 | --- | --- | --- |
-| `field` | `document`, `record`, `field`, optional `default` | Current field or the default if absent. A missing field without a default gives an error. |
+| `field` | `document`, `record`, `field`, optional `default` | Current field or the default if absent. See [removed records](#removed-records-and-fields) for an absent field without a default. |
 | `output` | `name`, optional `arg` | Current result of another calculation. |
 | `count` | `document` | Number of records. |
 | `sum_field` | `document`, `field` | Sum of that numeric field across records. Tracks membership and field reads. |
@@ -197,9 +197,27 @@ each other output. A rule also applies to a record that you add later.
 - A new rule with the same name replaces the formula of each output that
   the old rule made. An output with a formula of its own keeps it.
 - A chain of more than 64 rules with no saved outputs gives an error.
-- If you remove a record, the next refresh cannot calculate the outputs
-  that read it. One such output stops the full refresh. Ingest the record
-  again, or supply a `default` for each field before you remove the record.
+
+### Removed records and fields
+
+If you remove a record or a field, an output that reads it has no value.
+The refresh continues, and an output that reads such an output has no value
+too. The result of the refresh names these outputs in `without_value`.
+
+For these outputs, `elench_get` gives `found: false`, and `missing` names
+the absent field. A context and a lock show the same cause as a marker:
+
+```json
+{"elench:missing":{"kind":"field","document":"orders","record":"A","field":"price"}}
+```
+
+When you ingest the field again, the output becomes dirty, and the next
+refresh calculates it. Supply a `default` in the formula if an absent field
+has a correct value.
+
+`elench_define` does not save an output with no value. It gives the error
+`missing field`, because the name in the formula can be incorrect. The other
+errors, such as a division by zero, stop the full refresh.
 
 ## Operating limits
 

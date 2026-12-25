@@ -73,6 +73,15 @@ task. The cost is about 30% more rebuild calls. The list has only what the
 agent read through Elench. See [the sources of a conclusion](https://github.com/esshka/elench/blob/main/docs/model-mode.md#sources-of-a-conclusion)
 and [the test with its limits](https://github.com/esshka/elench/blob/main/benchmarks/NOTEBOOK.md#read-log-of-a-task-with-mock-models-2026-12-21).
 
+## Fewer paid rebuilds
+
+In model mode, most rebuilds of a conclusion call a paid model. Give `ids` to
+`recompute_dirty` to rebuild only the stale conclusions that a question needs.
+In our own test, 48 subjects changed. After one question, a full rebuild made 94
+calls, and a rebuild of the three best matches made 5. Each new question adds
+calls. The test used mock models and easy questions. See
+[the method and its limits](https://github.com/esshka/elench/blob/main/docs/model-mode.md#rebuild-only-what-a-question-uses).
+
 ## Quick start
 
 Choose one interface. Local mode runs on your machine without an API
@@ -132,7 +141,9 @@ process, stop the manual server and use an absolute store path.
 
 The local server has 18 tools and three resources. Strict mode adds nine lock and inspection tools. Use
 `elench_ingest_document` to supply records and `elench_define` to save
-a formula. A saved formula works after a restart. Try the
+a formula. A saved formula works after a restart, and
+[one rule](https://github.com/esshka/elench/blob/main/docs/local-mcp.md#one-rule-for-all-records)
+can cover all records of a document. Try the
 [complete session](https://github.com/esshka/elench/blob/main/docs/local-mcp.md#complete-stdio-session).
 
 ### CLI

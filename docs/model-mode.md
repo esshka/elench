@@ -182,7 +182,25 @@ if lock["dirty_ids"]:
   see [the limits](limitations.md#model-mode-and-solver). Call
   `recompute_dirty(gen_time)` with no `ids` to rebuild all.
 
-We did not measure the number of calls that this method saves.
+The best match is first in `dirty_ids`. For fewer calls, give only the
+first three: `ids=lock["dirty_ids"][:3]`. The table shows the rebuild calls
+after one question, in a test where one fact of each subject changed:
+
+| Subjects in the memory | All stale conclusions | All `dirty_ids` | The first three |
+| --- | --- | --- | --- |
+| 3 | 6 | 6 | 4 |
+| 12 | 24 | 24 | 3 |
+| 48 | 94 | 46 | 5 |
+
+- In a small memory, the full list saves nothing, because one common word is
+  sufficient for a match. A lower `context_top_k` makes the list shorter.
+- The three methods found the correct conclusion for each question. With only
+  the first item of the list, about 4 % of the questions had no conclusion.
+- Each new question adds rebuilds. After a question about each subject, the
+  number of calls is the same as for a full rebuild.
+- The test used mock models, and its questions had the words of the
+  conclusions. The questions of a real agent can give a worse list. See
+  [the test and its limits](../benchmarks/NOTEBOOK.md#rebuild-of-only-the-dirty_ids-with-mock-models-2026-12-25).
 
 ## MCP server
 

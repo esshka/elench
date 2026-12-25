@@ -7,7 +7,7 @@ version you can restore.
 ## Choose an interface
 
 - [Python](python.md) Register a function and track its reads.
-- [MCP](local-mcp.md) Give an agent a local store and saved formulas.
+- [MCP](local-mcp.md) Give an agent a local store and saved formulas. One [rule](local-mcp.md#one-rule-for-all-records) covers all records.
 - [Rust](rust.md) Control read scopes, batches and lazy loading.
 
 ## Follow a change
@@ -25,6 +25,7 @@ two results. A fee change updates only the bill.
 | Restore an earlier version | [Storage and recovery](storage.md) |
 | Upgrade an existing installation | [Migration](migration.md) |
 | Compare free text and generate plans | [Model mode](model-mode.md) |
+| Pay for fewer rebuilds | [Rebuild only what a question uses](model-mode.md#rebuild-only-what-a-question-uses) |
 | Understand dependency tracking and context selection | [Architecture](architecture.md) |
 | Estimate memory, latency and disk use | [Performance](performance.md) |
 | Diagnose an error | [Limits and troubleshooting](limitations.md) |

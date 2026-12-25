@@ -5030,3 +5030,75 @@ BM25 gives the 26 contexts of the pilot, so the replay is correct.
 
 Cost: less than $0.03 for all embedding calls, with the calls that were made again
 after a fault in the script. The Jev calls have no known cost.
+
+## Rebuild of only the `dirty_ids`, with mock models (2026-12-25)
+
+**Question.** `recompute_dirty(ids=...)` rebuilds only the stale conclusions that a
+context names. How many rebuild calls does this save, and does a question lose its
+conclusion?
+
+**Method.** `partial_rebuild.py`. No model call and no cost. One memory has 3, 12 or 48
+subjects. One fact of each subject changes, so all conclusions are stale. Then there is
+one question about each subject, one after the other. The query is the text of the
+question. The mock models are ideal, and the BM25 search is the real one.
+
+**Rules, written before the first run:**
+
+1. Quality: `ids` finds the current conclusion in at least 99 % of the questions where
+   `all` finds it, in each cell.
+2. Saving: with 48 subjects, the default `context_top_k` of 50 and one question, `ids`
+   makes at most one half of the rebuild calls of `all`.
+3. If the two rules are true, estimate a pilot with real models. If only rule 2 is
+   false, test a limit on the list with real models, but only for a `first-N` arm that
+   obeys the two rules here. If rule 1 is false, `ids` stays an option for special cases.
+
+**Limit of the method.** Each question has words of the old conclusion. A question with
+no such word is the known weak point of `dirty_ids`, and this test cannot show it.
+
+### The result (2026-12-25)
+
+```bash
+$PY -I benchmarks/partial_rebuild.py --subjects 3,12
+$PY -I benchmarks/partial_rebuild.py --subjects 48
+```
+
+20 memories for each cell, with `context_top_k` 5, 20 and 50. Rebuild calls after **one**
+question, as a mean of the 20 memories:
+
+| Subjects | `context_top_k` | `all` | `ids` | `first-10` | `first-3` | `first-1` |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3 | 5 | 6.25 | 3.65 | 3.65 | 3.30 | 2.15 |
+| 3 | 50 | 6.25 | 6.25 | 6.25 | 4.00 | 2.15 |
+| 12 | 5 | 23.95 | 5.40 | 5.40 | 3.25 | 1.95 |
+| 12 | 50 | 23.95 | 23.65 | 12.15 | 3.35 | 1.95 |
+| 48 | 5 | 94.40 | 7.85 | 7.70 | 4.50 | 1.95 |
+| 48 | 20 | 94.40 | 18.95 | 11.60 | 4.60 | 1.95 |
+| 48 | 50 | 94.40 | 46.10 | 11.65 | 4.60 | 1.95 |
+
+Rebuild calls after more questions, with 48 subjects and `context_top_k` 50:
+
+| Questions | `all` | `ids` | `first-10` | `first-3` | `first-1` |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 94.4 | 46.1 | 11.65 | 4.6 | 1.95 |
+| 12 | 94.4 | 92.25 | 89.9 | 54.3 | 23.0 |
+| 48 | 94.4 | 94.4 | 94.4 | 94.4 | 90.5 |
+
+The current conclusion is in the context, in each `context_top_k`: 60 of 60, 240 of 240
+and 960 of 960 questions for `all`, `ids`, `first-10` and `first-3`. `first-1` has 60 of
+60, 232 of 240 and 921 of 960. No old conclusion is in a context.
+
+1. True. `ids` loses no conclusion.
+2. True, with a very small margin: 46.1 of 94.4 is 49 %, and the limit is 50 %.
+3. Thus the next step is an estimate of a pilot with real models.
+
+- **With the default `context_top_k`, the full list saves nothing in a small memory.** With
+  3 and 12 subjects, `dirty_ids` has almost all stale conclusions. BM25 finds a
+  conclusion that has only a common word of the question.
+- **The first three are sufficient here.** The conclusion that answers the question was at
+  place 1 or 2 in the list for the first question of each memory. `first-3` makes 5 % of
+  the calls for one question in the large memory, and it lost nothing.
+- **The saving gets smaller with each question.** After questions about one quarter of the
+  subjects, `ids` made 98 % of the calls and `first-3` made 58 %.
+- The questions have the words of the conclusions, so the search has an easy task. The
+  places in the list can be worse with the queries of a real agent. A pilot must have
+  queries that an agent writes, and `first-3` as an arm.

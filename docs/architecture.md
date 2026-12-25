@@ -16,8 +16,15 @@ different methods to choose inputs and calculate results.
 4. Recompute checks inputs in dependency order. If a calculation returns
    the same JSON value, it keeps its ID and updates its manifest. A
    dependent whose inputs have the same IDs can reuse its value.
-5. The store writes a generation and its indexes together. Rollback
+5. A saved formula that needs a removed field gets a marker with the name
+   of the field. The marker is a current value, so the other outputs
+   continue. If the field comes back, the output becomes dirty again.
+6. The store writes a generation and its indexes together. Rollback
    selects a previous generation without erasing later versions.
+
+A [rule](local-mcp.md#one-rule-for-all-records) is one formula for all
+records of a document. The first read of an output puts the record ID in
+the formula and saves a normal formula for this output.
 
 See [local storage and reads](local.md#indexed-reads-and-patches-after-open)
 and [the orders example](examples/orders.md).

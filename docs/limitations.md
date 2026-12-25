@@ -15,6 +15,7 @@ is missing, check the external outcome before repeating an action.
 | The server starts and waits | This is a stdio server. Connect an MCP client or send one JSON-RPC request per line. |
 | The database is already open | Stop the other process or choose a different path. |
 | A result needs recompute | Inspect its manifest. Refresh saved formulas in MCP or register the original callbacks in the application. |
+| A bill or a total has no value after a removal | A saved formula needs the field that `missing` names. Ingest the field again, or give the formula a `default`. See [removed records](local-mcp.md#removed-records-and-fields). |
 | A patch cannot find a record | Ingest the complete document to add the record. A patch only updates existing IDs. |
 | The process loads the whole graph | Check for pending work, a large dependency walk or a checkpoint. See [indexed reads](local.md#indexed-reads-and-patches-after-open). |
 | A file change has no effect | Import the document again. The Python adapter reads the file on request. |
@@ -38,7 +39,8 @@ and do not infer semantic relationships from prose.
   conclusion. If only the new text answers the query, the list does not have it. A
   rebuild of all stale conclusions does not have this limit, and it costs more.
 - **`dirty_ids` can have too many conclusions.** In a small memory, one common word
-  is sufficient for a match. The best match is first in the list.
+  is sufficient for a match. The best match is first in the list. See
+  [the measured numbers](model-mode.md#rebuild-only-what-a-question-uses).
 - **Exact token budget.** The budget step is greedy. A budget as a SAT
   constraint was too slow: 200 candidates did not finish in 120 s. An ILP
   solver can give an exact result.

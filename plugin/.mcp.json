@@ -1,8 +1,13 @@
 {
   "mcpServers": {
     "elench": {
-      "command": "elench-mcp",
-      "args": ["--local", "--store", ".elench/local.redb"]
+      "command": "sh",
+      "args": [
+        "-c",
+        "root=\"${CLAUDE_PLUGIN_ROOT}\"; [ -n \"$root\" ] || root=$(ls -td \"${CODEX_HOME:-$HOME/.codex}\"/plugins/cache/elench/elench/*/ | head -n 1); exec sh \"$root/scripts/run.sh\" elench-mcp --local --store .elench/local.redb"
+      ],
+      "env_vars": ["CODEX_HOME"],
+      "startup_timeout_sec": 120
     }
   }
 }

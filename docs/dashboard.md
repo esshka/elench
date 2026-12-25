@@ -7,6 +7,10 @@ writes to the store.
 
 ## Start the dashboard
 
+With the [agent plugin](plugin.md), no installation is necessary: use
+`/elench:dashboard` in Claude Code, or [the command for Codex](plugin.md#do-a-test).
+For all other setups, obey the steps below.
+
 Version 0.4.2 does not have the dashboard. Install `elench-cli` and
 `elench-mcp` from the repository.
 
@@ -14,9 +18,8 @@ Version 0.4.2 does not have the dashboard. Install `elench-cli` and
 cargo install --locked --git https://github.com/esshka/elench elench-cli elench-mcp
 ```
 
-Start the MCP server again: for the [agent plugin](plugin.md), start a new
-session. Then run the dashboard in the folder of your project. It finds the
-memory of the plugin without an option.
+Start the MCP server again. Then run the dashboard in the folder of your project. It finds the
+memory without an option.
 
 ```bash
 elench dashboard

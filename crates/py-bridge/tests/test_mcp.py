@@ -8,6 +8,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import tarfile
 
 import pytest
 
@@ -737,8 +738,10 @@ def test_the_plugin_agrees_with_the_server():
     entry, = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())["plugins"]
     assert (entry["name"], ROOT / entry["source"]) == ("elench", PLUGIN)
     server = json.loads((PLUGIN / ".mcp.json").read_text())["mcpServers"]["elench"]
-    assert server["command"] == "elench-mcp"
-    assert mcp.parse(server["args"], {}) == {"store": ".elench/local.redb", "local": True}
+    assert (server["command"], server["args"][0]) == ("sh", "-c")
+    start, arguments = server["args"][1].split(" elench-mcp ")
+    assert start.endswith("/scripts/run.sh\"")
+    assert mcp.parse(arguments.split(), {}) == {"store": ".elench/local.redb", "local": True}
     hook, = json.loads((PLUGIN / "hooks/hooks.json").read_text())["hooks"]["SessionStart"]
     assert "${CLAUDE_PLUGIN_ROOT}/rules/AGENTS.md" in hook["hooks"][0]["command"]
 
@@ -934,3 +937,49 @@ def test_strict_store_lock_protocol(tmp_path):
     assert all(e["isError"] for e in errors)
     assert "PRIVATE-MARKER" not in str(errors)
     assert "unsupported" in str(errors[2])
+
+
+def test_the_plugin_downloads_its_programs_one_time(tmp_path):
+    if sys.platform == "win32":
+        pytest.skip("the plugin needs a POSIX shell")
+    version = json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text())["version"]
+    release = tmp_path / "release" / f"v{version}"
+    release.mkdir(parents=True)
+    for name in ("elench", "elench-mcp"):
+        (tmp_path / name).write_text(f'#!/bin/sh\necho "{name} $*"\n')
+        (tmp_path / name).chmod(0o755)
+    for target in ("macos-arm64", "macos-x86_64", "linux-arm64", "linux-x86_64"):
+        with tarfile.open(release / f"elench-{target}.tar.gz", "w:gz") as archive:
+            for name in ("elench", "elench-mcp"):
+                archive.add(tmp_path / name, name)
+    project = tmp_path / "project"
+    project.mkdir()
+    command = json.loads((PLUGIN / ".mcp.json").read_text())["mcpServers"]["elench"]
+    # Codex does not replace the variable, and its cache has the plugin.
+    codex = tmp_path / "codex"
+    (codex / "plugins/cache/elench/elench").mkdir(parents=True)
+    (codex / "plugins/cache/elench/elench" / version).symlink_to(PLUGIN)
+
+    def start(url, data, **more):
+        env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "XDG_DATA_HOME": str(tmp_path / data)}
+        env |= {"ELENCH_DOWNLOAD_URL": url, **more}
+        return subprocess.run([command["command"], *command["args"]], cwd=project, env=env, capture_output=True, text=True)
+
+    good, expected = (tmp_path / "release").as_uri(), "elench-mcp --local --store .elench/local.redb\n"
+    assert start(good, "a", CLAUDE_PLUGIN_ROOT=str(PLUGIN)).stdout == expected
+    # The second start downloads nothing.
+    assert start("file:///absent", "a", CODEX_HOME=str(codex)).stdout == expected
+    assert [path.name for path in (tmp_path / "a/elench").iterdir()] == [version]
+    assert (project / ".elench/.gitignore").read_text() == "*\n"
+    # A subfolder uses the memory of its repository, and a different folder has its own.
+    script = ["sh", str(PLUGIN / "scripts/run.sh"), "elench-mcp"]
+    for folder, root in (("repo/a/b", "repo"), ("other/a", "other/a")):
+        (tmp_path / folder).mkdir(parents=True)
+        (tmp_path / "repo/.git").mkdir(exist_ok=True)
+        env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "XDG_DATA_HOME": str(tmp_path / "a")}
+        subprocess.run(script, cwd=tmp_path / folder, env=env, check=True)
+        found = [path.parent for path in (tmp_path / folder.split("/")[0]).rglob(".elench")]
+        assert found == [tmp_path / root]
+    failed = start("file:///absent", "b", CODEX_HOME=str(codex))
+    assert (failed.returncode, failed.stdout) == (1, "")
+    assert "cargo install" in failed.stderr

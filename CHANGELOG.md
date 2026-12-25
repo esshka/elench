@@ -8,6 +8,13 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+### Added
+- **runtime**: The items of `observe::MemoryView` have `cell` for a field of a local store: its document, its record and its field.
+
+### Changed
+- **cli**: In local mode, `elench dashboard` shows each document as a table, a formula as math and the records of a document as a list of names.
+- **runtime**: For a local store, `observe::MemoryView::items` gives the outputs first and keeps the fields of one document together. The text of a formula is math and not JSON.
+
 ## [0.4.3] - 2026-12-25
 
 ### Added

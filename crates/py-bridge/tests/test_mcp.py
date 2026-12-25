@@ -591,6 +591,16 @@ def parity_session():
         call(67, "elench_rollback", {"target_gen": 1}),
         call(68, "elench_search", {"query": "office", "task": "trip"}),
         call(69, "elench_search", {"query": "office"}),
+        # A rebuild of some conclusions, and the ids that it does not accept.
+        call(70, "elench_add_derived", {"text": PLAN, "manifest_ids": [PARIS_ID], "event_time": 3, "gen_time": 20}),
+        call(71, "elench_ingest_fact", {"text": BERLIN, "source": "user", "event_time": 4, "gen_time": 21}),
+        call(72, "elench_recompute_dirty", {"ids": [], "gen_time": 22}),
+        call(73, "elench_recompute_dirty", {"ids": [PARIS_ID], "gen_time": 22}),
+        call(74, "elench_recompute_dirty", {"ids": ["0" * 64], "gen_time": 22}),
+        call(75, "elench_recompute_dirty", {"ids": ["xyz"], "gen_time": 22}),
+        call(76, "elench_recompute_dirty", {"ids": PLAN_ID, "gen_time": 22}),
+        call(77, "elench_recompute_dirty", {"ids": [PLAN_ID], "gen_time": 22}),
+        call(78, "elench_recompute_dirty", {"ids": None, "gen_time": 23}),
     ]
     return lines
 
@@ -607,7 +617,7 @@ def test_the_python_server_and_the_rust_server_give_the_same_answers(tmp_path):
     assert (python.returncode, rust.returncode) == (0, 0), (python.stderr, rust.stderr)
     python_answers = [json.loads(line) for line in python.stdout.splitlines()]
     rust_answers = [json.loads(line) for line in rust.stdout.splitlines()]
-    assert len(python_answers) == 73
+    assert len(python_answers) == 82
     for python_answer, rust_answer in zip(python_answers, rust_answers, strict=True):
         assert python_answer == rust_answer
     # The two write the same bytes, not only the same values.
@@ -632,10 +642,14 @@ def test_the_python_server_and_the_rust_server_give_the_same_answers(tmp_path):
     assert PLAN_ID in go_now["manifest_ids"] and RULE_ID not in go_now["manifest_ids"]
     assert (sorted(wait["manifest_ids"]), wait["cited_ids"]) == (sorted([PARIS_ID, PLAN_ID]), [PLAN_ID])
 
+    assert by_id[72]["result"]["structuredContent"]["generation"] is None
+    assert all(by_id[id]["result"]["isError"] is True for id in range(73, 77))
+    assert all(by_id[id]["result"]["isError"] is False for id in (77, 78))
+
     # The same session with the hybrid retriever of the mock mode: the mock embedder makes no call.
     commands = (python_server(tmp_path / "python-hybrid.redb", "--mock"), [str(binary), "--store", str(tmp_path / "rust-hybrid.redb"), "--mock"])
     hybrid = [run(command, lines, ELENCH_EMBED_MODEL="embed-2026-01-01") for command in commands]
-    assert hybrid[0].stdout == hybrid[1].stdout and len(hybrid[0].stdout.splitlines()) == 73
+    assert hybrid[0].stdout == hybrid[1].stdout and len(hybrid[0].stdout.splitlines()) == 82
     assert all("embeddings" in server.stderr and "mock-embed" in server.stderr for server in hybrid)
 
 

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugin for Claude Code and Codex · Elench</title>
+<meta name="description" content="Plugin for Claude Code and Codex The plugin gives your agent a memory for each project. It starts the
+[local MCP server](local-mcp.md) and tells the agent when to use it. No API
+key and no model ">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.3">v0.4.3</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html">Upgrade to 0.4.3</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="plugin.html" aria-current="page">Agent plugin</a>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <h2>Reproducibility</h2>
+    <a href="reproducible.html">Reproducible calculations</a>
+    <a href="context-lock.html">Portable context.lock</a>
+    <a href="offline-replay.html">Offline replay</a>
+    <a href="release-candidate.html">Inspection and migration</a>
+    <h2>Roadmap</h2>
+    <a href="plans-v0.3.0.html">v0.3.0 plan</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Use Elench</div>
+    <article><h1 id="plugin-for-claude-code-and-codex">Plugin for Claude Code and Codex</h1>
+<p>The plugin gives your agent a memory for each project. It starts the
+<a href="local-mcp.html">local MCP server</a> and tells the agent when to use it. No API
+key and no model is necessary.</p>
+<h2 id="install-the-plugin">Install the plugin</h2>
+<p>The plugin operates on macOS and Linux. On Windows, use WSL.</p>
+<p>For Claude Code, run these commands.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>claude<span class="w"> </span>plugin<span class="w"> </span>marketplace<span class="w"> </span>add<span class="w"> </span>esshka/elench
+claude<span class="w"> </span>plugin<span class="w"> </span>install<span class="w"> </span>elench@elench
+</code></pre></div><p>For Codex, run these commands.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>codex<span class="w"> </span>plugin<span class="w"> </span>marketplace<span class="w"> </span>add<span class="w"> </span>esshka/elench
+codex<span class="w"> </span>plugin<span class="w"> </span>add<span class="w"> </span>elench@elench
+</code></pre></div><p>Then start a new session in the folder of your project. Codex can ask you to
+approve the hook. The first start downloads the Elench programs from GitHub
+(approximately 8 MB) into <code>~/.local/share/elench</code>.</p>
+<p>If you added Elench with <code>claude mcp add</code> before, remove that server with
+<code>claude mcp remove elench</code>. Two servers cannot open the same memory.</p>
+<h2 id="do-a-test">Do a test</h2>
+<p>Ask your agent to call <code>elench_status</code>. The answer must have the mode
+<code>local</code>. Then give it these three tasks, one at a time:</p>
+<ol>
+<li>Save order A in Elench: the price is 100, and there are 2 units.</li>
+<li>Define the subtotal in Elench as price multiplied by units.</li>
+<li>Change the price to 110 in Elench, and read the subtotal again.</li>
+</ol>
+<p>The subtotal changes from 200 to 220. Open the <a href="dashboard.html">dashboard</a> to
+see the change: use <code>/elench:dashboard</code> in Claude Code. In Codex, run this
+command in the folder of your project.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>sh<span class="w"> </span>~/.codex/plugins/cache/elench/elench/*/scripts/run.sh<span class="w"> </span>elench<span class="w"> </span>dashboard<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb
+</code></pre></div><h2 id="what-the-plugin-adds">What the plugin adds</h2>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Part</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCP server</td>
+<td>The agent gets the <a href="local-mcp.html#operations">tools of the local mode</a>.</td>
+</tr>
+<tr>
+<td>Hook</td>
+<td>When a session starts, the agent gets <a href="https://github.com/esshka/elench/blob/main/plugin/rules/AGENTS.md">one rule</a>: when to use the tools.</td>
+</tr>
+<tr>
+<td>Commands</td>
+<td>You get three <a href="#commands">commands</a> in Claude Code.</td>
+</tr>
+</tbody>
+</table></div><h2 id="commands">Commands</h2>
+<p>These commands are for Claude Code. In Codex, ask for the same thing in words.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Command</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/elench:status</code></td>
+<td>Shows what is in the memory and what is out of date. It changes nothing.</td>
+</tr>
+<tr>
+<td><code>/elench:save</code></td>
+<td>Saves the facts of the session. To save one thing only, write it after the command.</td>
+</tr>
+<tr>
+<td><code>/elench:dashboard</code></td>
+<td>Starts the <a href="dashboard.html">dashboard</a> and gives you its address.</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-memory-file">The memory file</h2>
+<p>Each project has its own memory, in <code>.elench/local.redb</code>. The project is the git
+repository that contains the folder of the session. If there is no repository,
+the project is that folder. The server makes this file when the session starts, also if the agent
+saves nothing.</p>
+<ul>
+<li><strong>Git.</strong> The memory can have private data. Thus the plugin puts a <code>.gitignore</code>
+file into a new <code>.elench</code> folder, and git ignores the folder.</li>
+<li><strong>Subfolders.</strong> A session in a subfolder of a repository uses the memory of
+the repository. Each git worktree has its own memory.</li>
+<li><strong>One session for each project.</strong> One server can have the file open at a time.
+If you open a second session in the same project, it has no Elench tools.</li>
+<li><strong>One project only.</strong> By default, Claude Code uses the plugin in all your
+projects. For the present project only, add <code>--scope local</code> to
+<code>claude plugin install</code>.</li>
+</ul>
+<h2 id="update-the-plugin">Update the plugin</h2>
+<p>An update of the plugin also updates the programs, on the next start.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>claude<span class="w"> </span>plugin<span class="w"> </span>marketplace<span class="w"> </span>update<span class="w"> </span>elench
+claude<span class="w"> </span>plugin<span class="w"> </span>update<span class="w"> </span>elench@elench
+</code></pre></div><div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>codex<span class="w"> </span>plugin<span class="w"> </span>marketplace<span class="w"> </span>upgrade<span class="w"> </span>elench
+codex<span class="w"> </span>plugin<span class="w"> </span>add<span class="w"> </span>elench@elench
+</code></pre></div><p>Then start a new session.</p>
+<h2 id="remove-the-plugin">Remove the plugin</h2>
+<p>This does not erase the memory files or the programs in
+<code>~/.local/share/elench</code>. If you used <code>--scope local</code>, add it to
+the Claude Code command.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>claude<span class="w"> </span>plugin<span class="w"> </span>uninstall<span class="w"> </span>elench@elench
+</code></pre></div><div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>codex<span class="w"> </span>plugin<span class="w"> </span>remove<span class="w"> </span>elench@elench
+</code></pre></div><h2 id="if-the-agent-has-no-elench-tools">If the agent has no Elench tools</h2>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Cause</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The first download was not complete</td>
+<td>Wait one minute, then start a new session.</td>
+</tr>
+<tr>
+<td>There is no program for your computer, or no connection to GitHub</td>
+<td>Install Rust 1.90 or later, a C++ compiler and libclang. Run <code>cargo install --locked elench-cli elench-mcp</code>, then start a new session. The plugin uses the programs on <code>PATH</code> if it cannot download its own.</td>
+</tr>
+<tr>
+<td>A different session has the memory open</td>
+<td>Close the other session, then start a new one.</td>
+</tr>
+<tr>
+<td>The session started before the installation</td>
+<td>Start a new session.</td>
+</tr>
+</tbody>
+</table></div><p>For other agents and for the HTTP mode, see the
+<a href="https://github.com/esshka/elench/blob/main/plugin/README.md">plugin folder</a>.</p>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/plugin.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="local-mcp.html"><small>← Previous</small>MCP server</a><a class="next" href="dashboard.html"><small>Next →</small>Dashboard</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#install-the-plugin">Install the plugin</a><a class="h2" href="#do-a-test">Do a test</a><a class="h2" href="#what-the-plugin-adds">What the plugin adds</a><a class="h2" href="#commands">Commands</a><a class="h2" href="#the-memory-file">The memory file</a><a class="h2" href="#update-the-plugin">Update the plugin</a><a class="h2" href="#remove-the-plugin">Remove the plugin</a><a class="h2" href="#if-the-agent-has-no-elench-tools">If the agent has no Elench tools</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

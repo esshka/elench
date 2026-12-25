@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · Elench</title>
+<meta name="description" content="Dashboard The dashboard is a web page on your computer. It shows what your agent
+remembers, which conclusions are out of date, and which change caused it.
+You can open it while the agent works. I">
+<meta name="color-scheme" content="light dark">
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
+if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="docs.css">
+<script defer src="search.js"></script>
+<script defer src="docs.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="bar">
+  <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.3">v0.4.3</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+  <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
+  <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
+</div></header>
+<div class="layout">
+  <nav id="navigation" aria-label="Documentation">
+    <h2>Start here</h2>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Quick start</a>
+    <a href="migration.html">Upgrade to 0.4.3</a>
+    <h2>Use Elench</h2>
+    <a href="python.html">Python</a>
+    <a href="local-mcp.html">MCP server</a>
+    <a href="plugin.html">Agent plugin</a>
+    <a href="dashboard.html" aria-current="page">Dashboard</a>
+    <a href="rust.html">Rust</a>
+    <a href="local.html">Local data</a>
+    <a href="model-mode.html">Model mode</a>
+    <h2>Examples</h2>
+    <a href="examples-orders.html">Order totals</a>
+    <a href="examples-configuration.html">Configuration</a>
+    <a href="examples-document-updates.html">Document updates</a>
+    <a href="examples-agent-memory.html">Agent memory</a>
+    <h2>Reference</h2>
+    <a href="architecture.html">Architecture</a>
+    <a href="storage.html">Storage and recovery</a>
+    <a href="performance.html">Performance</a>
+    <a href="limitations.html">Troubleshooting</a>
+    <a href="development.html">Development</a>
+    <h2>Reproducibility</h2>
+    <a href="reproducible.html">Reproducible calculations</a>
+    <a href="context-lock.html">Portable context.lock</a>
+    <a href="offline-replay.html">Offline replay</a>
+    <a href="release-candidate.html">Inspection and migration</a>
+    <h2>Roadmap</h2>
+    <a href="plans-v0.3.0.html">v0.3.0 plan</a>
+    <div class="aside-links"><a href="https://github.com/esshka/elench/blob/main/CHANGELOG.md">Changelog ↗</a><a href="https://github.com/esshka/elench/issues">Report an issue ↗</a></div>
+  </nav>
+  <main id="content">
+    <div class="crumb"><a href="index.html">Docs</a><span>/</span>Use Elench</div>
+    <article><h1 id="dashboard">Dashboard</h1>
+<p>The dashboard is a web page on your computer. It shows what your agent
+remembers, which conclusions are out of date, and which change caused it.
+You can open it while the agent works. It makes no model call, and it never
+writes to the store.</p>
+<h2 id="start-the-dashboard">Start the dashboard</h2>
+<p>With the <a href="plugin.html">agent plugin</a>, no installation is necessary: use
+<code>/elench:dashboard</code> in Claude Code, or <a href="plugin.html#do-a-test">the command for Codex</a>.
+For all other setups, obey the steps below.</p>
+<p>Install <code>elench-cli</code> and <code>elench-mcp</code>. Version 0.4.2 and earlier do not have
+the dashboard.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-cli<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.4.3
+</code></pre></div><p>Start the MCP server again. Then run the dashboard in the folder of your project. It finds the
+memory without an option.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>elench<span class="w"> </span>dashboard
+</code></pre></div><p>Open the address that the command shows. The usual address is
+<code>http://127.0.0.1:4766/</code>. To stop the dashboard, press Ctrl-C.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Option</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--store STORE</code></td>
+<td>Select the store file.</td>
+</tr>
+<tr>
+<td><code>--port PORT</code></td>
+<td>Select the port. Without it, the dashboard uses 4766, or a free port if 4766 is in use.</td>
+</tr>
+</tbody>
+</table></div><p>Without <code>--store</code>, the dashboard reads the variable <code>ELENCH_STORE</code>. If the
+variable has no value, it uses the first of these files that it finds:
+<code>.elench/elench.redb</code>, <code>.elench/local.redb</code>, <code>elench.redb</code> and
+<code>elench-local.redb</code>.</p>
+<h2 id="try-an-example">Try an example</h2>
+<p>These commands make a small memory with one price and one subtotal. Then the
+price changes, but the subtotal is not calculated again.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>elench-mcp<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>demo.redb<span class="w"> </span><span class="s">&lt;&lt;&#39;JSON&#39;</span>
+<span class="s">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;elench_ingest_document&quot;,&quot;arguments&quot;:{&quot;document&quot;:&quot;orders&quot;,&quot;records&quot;:[{&quot;id&quot;:&quot;A&quot;,&quot;price&quot;:100,&quot;units&quot;:2}]}}}</span>
+<span class="s">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:2,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;elench_define&quot;,&quot;arguments&quot;:{&quot;name&quot;:&quot;subtotal&quot;,&quot;formula&quot;:{&quot;op&quot;:&quot;multiply&quot;,&quot;left&quot;:{&quot;op&quot;:&quot;field&quot;,&quot;document&quot;:&quot;orders&quot;,&quot;record&quot;:&quot;A&quot;,&quot;field&quot;:&quot;price&quot;},&quot;right&quot;:{&quot;op&quot;:&quot;field&quot;,&quot;document&quot;:&quot;orders&quot;,&quot;record&quot;:&quot;A&quot;,&quot;field&quot;:&quot;units&quot;}}}}}</span>
+<span class="s">{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:3,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;elench_patch&quot;,&quot;arguments&quot;:{&quot;document&quot;:&quot;orders&quot;,&quot;record&quot;:&quot;A&quot;,&quot;fields&quot;:{&quot;price&quot;:110}}}}</span>
+<span class="s">JSON</span>
+elench<span class="w"> </span>dashboard<span class="w"> </span>--store<span class="w"> </span>demo.redb
+</code></pre></div><p>The page shows &quot;1 of 1 output is out of date&quot; and the cause: the price
+changed from 100 to 110.</p>
+<h2 id="read-the-page">Read the page</h2>
+<p>The page looks for changes every two seconds.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Part</th>
+<th>What it tells you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The first sentence</td>
+<td>How many conclusions are out of date. In local mode, a conclusion is an output, and a fact is a field.</td>
+</tr>
+<tr>
+<td>The numbers</td>
+<td>How many items of each type the memory has. Click a number to see its items.</td>
+</tr>
+<tr>
+<td>Needs attention</td>
+<td>Each problem with its cause. One change that makes ten conclusions stale is one problem.</td>
+</tr>
+<tr>
+<td>What changed</td>
+<td>What each generation added, replaced, made stale or rebuilt. The mark &quot;rolled back&quot; shows a generation that is not a part of the present memory.</td>
+</tr>
+<tr>
+<td>In memory now</td>
+<td>All items, with a search. Click an item to see its sources, its users and its earlier versions.</td>
+</tr>
+</tbody>
+</table></div><h2 id="problems-that-the-page-shows">Problems that the page shows</h2>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Problem</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A conclusion is out of date</td>
+<td>Tell your agent to call <code>elench_recompute_dirty</code>.</td>
+</tr>
+<tr>
+<td>A newer fact contradicts a conclusion</td>
+<td>Tell your agent to examine the conclusion and to add a new one.</td>
+</tr>
+<tr>
+<td>An output has no value</td>
+<td>A formula needs an absent field. Add the field again, or give the formula a <code>default</code>.</td>
+</tr>
+<tr>
+<td>Two facts disagree</td>
+<td>Tell your agent which fact is correct.</td>
+</tr>
+<tr>
+<td>A number has no source</td>
+<td>Examine the number. It can be a correct sum, or the model invented it.</td>
+</tr>
+</tbody>
+</table></div><h2 id="limits">Limits</h2>
+<ul>
+<li><strong>Times.</strong> A local store has no clock. Thus the page shows the number of a
+generation and no time.</li>
+<li><strong>Python programs.</strong> A Python program does not share its store file. The
+dashboard can read the file after the program closes it.</li>
+<li><strong>Reads of the agent.</strong> The store does not record what the agent read. Thus
+the page cannot show it.</li>
+<li><strong>Privacy.</strong> The page is available only on your computer, but it has no
+password. Each program on the computer can read it while the dashboard runs.</li>
+<li><strong>A server that stopped suddenly.</strong> Its store file needs a repair. The
+dashboard repairs a temporary copy, and your file does not change. The next
+start of the server repairs the file itself.</li>
+</ul>
+</article>
+    <div class="source"><a href="https://github.com/esshka/elench/blob/main/docs/dashboard.md">View Markdown ↗</a></div>
+    <nav class="pager" aria-label="Page navigation">
+<a href="plugin.html"><small>← Previous</small>Agent plugin</a><a class="next" href="rust.html"><small>Next →</small>Rust</a>    </nav>
+  </main>
+  <aside><nav aria-label="On this page"><h2>On this page</h2>
+<a class="h2" href="#start-the-dashboard">Start the dashboard</a><a class="h2" href="#try-an-example">Try an example</a><a class="h2" href="#read-the-page">Read the page</a><a class="h2" href="#problems-that-the-page-shows">Problems that the page shows</a><a class="h2" href="#limits">Limits</a>  </nav></aside>
+</div>
+<dialog aria-label="Search documentation">
+  <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

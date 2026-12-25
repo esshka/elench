@@ -20,7 +20,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.2">v0.4.2</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.3">v0.4.3</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -29,10 +29,12 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade to 0.4.2</a>
+    <a href="migration.html">Upgrade to 0.4.3</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
+    <a href="plugin.html">Agent plugin</a>
+    <a href="dashboard.html">Dashboard</a>
     <a href="rust.html">Rust</a>
     <a href="local.html">Local data</a>
     <a href="model-mode.html">Model mode</a>
@@ -98,11 +100,11 @@ until the application synchronizes the new definition.</p>
 </tbody>
 </table></div><h2 id="build-a-release-checkout">Build a release checkout</h2>
 <p>The Python example needs only the <a href="getting-started.html#python">published wheel</a>.
-The CLI is available as <code>cargo install --locked elench-cli --version 0.4.2</code>.
+The CLI is available as <code>cargo install --locked elench-cli --version 0.4.3</code>.
 For the fixture and Rust examples, use the commands below. Install
 Rust 1.90 or later, a C++ compiler and libclang. See
 <a href="development.html">Build from source</a> for the full setup.</p>
-<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>git<span class="w"> </span>clone<span class="w"> </span>--branch<span class="w"> </span>v0.4.2<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>https://github.com/esshka/elench.git
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>git<span class="w"> </span>clone<span class="w"> </span>--branch<span class="w"> </span>v0.4.3<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>https://github.com/esshka/elench.git
 <span class="nb">cd</span><span class="w"> </span>elench
 cargo<span class="w"> </span>build<span class="w"> </span>--locked<span class="w"> </span>--release<span class="w"> </span>-p<span class="w"> </span>elench-cli<span class="w"> </span>-p<span class="w"> </span>elench-mcp
 </code></pre></div><h2 id="record-a-calculation">Record a calculation</h2>

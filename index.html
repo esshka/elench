@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Elench · Local-first memory for agents</title>
-<meta name="description" content="Track changed inputs, rebuild calculations and replay saved decisions offline with Elench 0.4.2. Use Python, Rust, CLI or MCP.">
+<meta name="description" content="Track changed inputs, rebuild calculations and replay saved decisions offline with Elench 0.4.3. Use Python, Rust, CLI or MCP.">
 <meta property="og:title" content="Elench · Local-first memory for agents">
-<meta property="og:description" content="Track changed inputs, rebuild calculations and replay saved decisions offline with Elench 0.4.2. Use Python, Rust, CLI or MCP.">
+<meta property="og:description" content="Track changed inputs, rebuild calculations and replay saved decisions offline with Elench 0.4.3. Use Python, Rust, CLI or MCP.">
 <meta property="og:type" content="website">
 <meta name="color-scheme" content="light dark">
 <script>
@@ -217,7 +217,7 @@
 <header class="bar">
   <div class="frame ann-top-row">
     <a class="wordmark" href="./"><span class="wm-mark" aria-hidden="true"></span>elench</a>
-    <span class="ann-chip mono">v0.4.2 · RUST · PYTHON · CLI · MCP</span>
+    <span class="ann-chip mono">v0.4.3 · RUST · PYTHON · CLI · MCP</span>
     <span class="ann-spacer"></span>
     <nav class="ann-links" aria-label="More">
       <a href="./docs/">Docs</a>
@@ -239,13 +239,13 @@
   <canvas class="hero-dag" aria-hidden="true" data-hero-dag></canvas>
   <div class="frame ann-hero-grid">
     <div>
-      <p class="ann-kicker">ELENCH v0.4.2 · RECORDED SOURCES</p>
+      <p class="ann-kicker">ELENCH v0.4.3 · RECORDED SOURCES</p>
       <h1 id="hero-h">Local-first memory for agents.</h1>
       <p class="ann-lead">When a price changes, Elench updates the totals that depend on it. Save the inputs behind a decision in <code>context.lock</code> and replay the result offline. Local calculations need no model or API key.</p>
       <div class="install-local">
-        <pre><code>cargo install --locked elench-mcp <span>--version 0.4.2</span>
+        <pre><code>cargo install --locked elench-mcp <span>--version 0.4.3</span>
 elench-mcp --local --store ./local.redb</code></pre>
-        <div><a href="./docs/">Docs ↗</a><a href="https://crates.io/crates/elench-mcp/0.4.2">crates.io ↗</a><a href="https://pypi.org/project/elench-py/0.4.2/">PyPI ↗</a><a href="https://github.com/esshka/elench/releases/tag/v0.4.2">Release notes ↗</a></div>
+        <div><a href="./docs/">Docs ↗</a><a href="https://crates.io/crates/elench-mcp/0.4.3">crates.io ↗</a><a href="https://pypi.org/project/elench-py/0.4.3/">PyPI ↗</a><a href="https://github.com/esshka/elench/releases/tag/v0.4.3">Release notes ↗</a></div>
       </div>
       <div class="ann-cta">
         <a class="btn btn-primary" href="#local-graph">Explore the graph</a>
@@ -355,7 +355,7 @@ elench-mcp --local --store ./local.redb</code></pre>
 <section class="ann-band" id="rules" aria-labelledby="rules-h">
   <div class="frame ann-hero-grid">
     <div>
-      <p class="ann-kicker">NEW IN v0.4.2 · ONE RULE FOR ALL RECORDS</p>
+      <p class="ann-kicker">SINCE v0.4.2 · ONE RULE FOR ALL RECORDS</p>
       <h2 id="rules-h">Write one formula for all orders.</h2>
       <p class="ann-sub">A thousand orders do not need a thousand formulas. Leave the order ID blank and save one rule. When the agent asks for a bill, Elench puts the ID in the rule, calculates the bill and tracks its inputs. The rule also works for the orders that come later.</p>
       <p class="ann-sub">If you remove an order, its bill has no value, and Elench names the field that is missing. All the other bills stay correct. Select ORDER REMOVED to see it.</p>

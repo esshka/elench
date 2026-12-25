@@ -21,7 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.2">v0.4.2</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.3">v0.4.3</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -30,10 +30,12 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade to 0.4.2</a>
+    <a href="migration.html">Upgrade to 0.4.3</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
+    <a href="plugin.html">Agent plugin</a>
+    <a href="dashboard.html">Dashboard</a>
     <a href="rust.html">Rust</a>
     <a href="local.html">Local data</a>
     <a href="model-mode.html" aria-current="page">Model mode</a>
@@ -344,7 +346,7 @@ conclusions. The questions of a real agent can give a worse list. See
 <p><code>elench-mcp</code> gives the engine to an agent through the Model Context Protocol
 (MCP), version <code>2025-03-26</code>. It reads JSON-RPC messages from stdin and writes
 the answers to stdout.</p>
-<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.4.2
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.4.3
 elench-mcp<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb<span class="w">  </span><span class="c1"># structured data and saved formulas</span>
 elench-mcp<span class="w"> </span>--mock<span class="w"> </span>--store<span class="w"> </span>/tmp/elench.redb<span class="w">     </span><span class="c1"># no network call, no API key</span>
 elench-mcp<span class="w"> </span>--help<span class="w">                              </span><span class="c1"># all flags and variables</span>
@@ -428,8 +430,9 @@ server with the OpenAI embeddings API. The defaults are the key and the
 server of System 2. Without it, the retrieval is BM25 only.
 <code>ELENCH_EMBED_MIN_COSINE</code> (default 0.25) and <code>ELENCH_EMBED_RRF_K</code> (default
 60) set the two values of the hybrid retriever.</li>
-<li>One process can have a store file open at a time. A second server on the
-same file stops with an error that says so.</li>
+<li>One server can have a store file open at a time. A second server on the
+same file stops with an error that says so. The <a href="dashboard.html">dashboard</a>
+can read the file at the same time.</li>
 </ul>
 <h3 id="sources-of-a-conclusion">Sources of a conclusion</h3>
 <p>An agent can forget a source. Then a change of this source does not make the

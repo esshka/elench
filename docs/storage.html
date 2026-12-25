@@ -21,7 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.2">v0.4.2</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.3">v0.4.3</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -30,10 +30,12 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade to 0.4.2</a>
+    <a href="migration.html">Upgrade to 0.4.3</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
+    <a href="plugin.html">Agent plugin</a>
+    <a href="dashboard.html">Dashboard</a>
     <a href="rust.html">Rust</a>
     <a href="local.html">Local data</a>
     <a href="model-mode.html">Model mode</a>
@@ -138,6 +140,15 @@ them is possible.</li>
 <li>The first value for a key stays. A second put for the same key changes
 nothing, so a repeated run reads the same answer.</li>
 </ul>
+<h2 id="read-a-store-that-a-server-uses">Read a store that a server uses</h2>
+<ul>
+<li><code>Store::open</code> and <code>Store::open_strict</code> lock the file for one process.</li>
+<li><code>Store::open_shared</code> permits one writer and many readers. The MCP server uses
+it. Each commit takes approximately 5 ms more.</li>
+<li><code>StoreReader</code> reads the file and never writes to it. If a process stopped
+suddenly, the reader repairs a temporary copy and reads the copy. The
+<a href="dashboard.html">dashboard</a> uses this type.</li>
+</ul>
 <h2 id="write-costs">Write costs</h2>
 <p>Each write is one durable commit. Times in a release build, on one development
 computer:</p>
@@ -173,7 +184,7 @@ computer:</p>
 <a href="architecture.html"><small>← Previous</small>Architecture</a><a class="next" href="performance.html"><small>Next →</small>Performance</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
-<a class="h2" href="#compatibility-mode">Compatibility mode</a><a class="h2" href="#commit-and-rollback">Commit and rollback</a><a class="h2" href="#api-cache">API cache</a><a class="h2" href="#write-costs">Write costs</a>  </nav></aside>
+<a class="h2" href="#compatibility-mode">Compatibility mode</a><a class="h2" href="#commit-and-rollback">Commit and rollback</a><a class="h2" href="#api-cache">API cache</a><a class="h2" href="#read-a-store-that-a-server-uses">Read a store that a server uses</a><a class="h2" href="#write-costs">Write costs</a>  </nav></aside>
 </div>
 <dialog aria-label="Search documentation">
   <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Upgrade to 0.4.2 · Elench</title>
-<meta name="description" content="Upgrade to 0.4.2">
+<title>Upgrade to 0.4.3 · Elench</title>
+<meta name="description" content="Upgrade to 0.4.3">
 <meta name="color-scheme" content="light dark">
 <script>
 try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
@@ -19,7 +19,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.2">v0.4.2</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.3">v0.4.3</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -28,10 +28,12 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html" aria-current="page">Upgrade to 0.4.2</a>
+    <a href="migration.html" aria-current="page">Upgrade to 0.4.3</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
+    <a href="plugin.html">Agent plugin</a>
+    <a href="dashboard.html">Dashboard</a>
     <a href="rust.html">Rust</a>
     <a href="local.html">Local data</a>
     <a href="model-mode.html">Model mode</a>
@@ -57,7 +59,13 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
   </nav>
   <main id="content">
     <div class="crumb"><a href="index.html">Docs</a><span>/</span>Start here</div>
-    <article><h1 id="upgrade-to-042">Upgrade to 0.4.2</h1>
+    <article><h1 id="upgrade-to-043">Upgrade to 0.4.3</h1>
+<h2 id="upgrade-from-042">Upgrade from 0.4.2</h2>
+<p>A 0.4.2 store opens in 0.4.3 with no conversion, and 0.4.2 can open a store
+that 0.4.3 wrote. If you have the plugin for Claude Code or Codex,
+<a href="plugin.html#update-the-plugin">update it</a>. Update all Elench programs together:
+the <a href="dashboard.html">dashboard</a> cannot read a store while a server of version
+0.4.2 has it open.</p>
 <h2 id="upgrade-from-041">Upgrade from 0.4.1</h2>
 <p>A 0.4.1 store opens in 0.4.2 with no conversion, and 0.4.1 can open a store
 that 0.4.2 wrote. Examine these changes before the first write:</p>
@@ -191,7 +199,7 @@ See <a href="storage.html">storage</a> and the <a href="https://github.com/esshk
 <a href="getting-started.html"><small>← Previous</small>Quick start</a><a class="next" href="python.html"><small>Next →</small>Python</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
-<a class="h2" href="#upgrade-from-041">Upgrade from 0.4.1</a><a class="h2" href="#upgrade-to-040">Upgrade to 0.4.0</a><a class="h2" href="#upgrade-from-030">Upgrade from 0.3.0</a><a class="h2" href="#upgrade-from-020">Upgrade from 0.2.0</a><a class="h2" href="#upgrade-from-01x">Upgrade from 0.1.x</a><a class="h2" href="#before-the-first-write">Before the first write</a><a class="h2" href="#select-the-engine">Select the engine</a><a class="h2" href="#return-to-an-earlier-state">Return to an earlier state</a>  </nav></aside>
+<a class="h2" href="#upgrade-from-042">Upgrade from 0.4.2</a><a class="h2" href="#upgrade-from-041">Upgrade from 0.4.1</a><a class="h2" href="#upgrade-to-040">Upgrade to 0.4.0</a><a class="h2" href="#upgrade-from-030">Upgrade from 0.3.0</a><a class="h2" href="#upgrade-from-020">Upgrade from 0.2.0</a><a class="h2" href="#upgrade-from-01x">Upgrade from 0.1.x</a><a class="h2" href="#before-the-first-write">Before the first write</a><a class="h2" href="#select-the-engine">Select the engine</a><a class="h2" href="#return-to-an-earlier-state">Return to an earlier state</a>  </nav></aside>
 </div>
 <dialog aria-label="Search documentation">
   <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>

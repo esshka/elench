@@ -12,11 +12,19 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **runtime**: Call `report::rebuild` to get the JSON value of a recompute with `unsourced_numbers`: each rebuilt conclusion with a number that none of its sources has.
 - **py**: The result of `recompute_dirty` has `unsourced_numbers`.
 - **mcp**: The result of `elench_recompute_dirty` has `unsourced_numbers`, so an agent can examine a number that the model invented or did not update.
+- **runtime**: `LazyLocalEngine::run_command` accepts a rule: one formula for all the records of a document. Write `{"var":"arg"}` in place of a record ID in `define`. The first `get` of an output calculates it and saves it.
+- **mcp**: Save a rule with `elench_define`, and read its outputs with `elench_get`. The result of `elench_list_outputs` has `rules`. Version 0.4.1 can open the store, but it does not use the rules.
+- **mcp**: The results of `elench_recompute_dirty` and of a patch with `recompute` have `without_value`: the outputs that need an absent field. For such an output, `elench_get` gives `found: false` and names the field in `missing`.
 
 ### Changed
 - **runtime**: A fact does not supersede a fact with more trust, also if its event time is later. The fact with more trust supersedes it, and no conclusion becomes dirty. Give an update the same trust as the fact that it changes, or more. Facts with equal trust, such as the default 1.0, keep their behavior.
 - **runtime**: A newer fact with less trust does not make a conclusion stale, and it gets no preference in a conflict with close weights. If a saved selection or evolution receipt has such a conflict, verify it with 0.4.1.
 - **mcp**: The descriptions of the ingest tools tell how trust changes the result.
+
+### Fixed
+- **runtime**: A removed record or field does not stop the refresh of the other saved formulas. An output that needs it gets the marker `{"elench:missing": ...}` with the name of the field, and it gets a value again after the field comes back. Before, each refresh gave the error `missing field`. A lock with such a marker cannot be built again with 0.4.1.
+- **runtime**: A formula can switch to an output that the same refresh did not calculate yet. Before, this gave an error that depended on the order of the outputs.
+- **runtime**: In strict mode, a refresh does not record an output two times when a different output reads it early. Before, this gave an error of the store.
 
 ## [0.4.1] - 2026-12-22
 

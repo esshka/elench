@@ -158,6 +158,13 @@ impl LocalEngine {
                 return Err(LocalError::Invalid("the name belongs to a stored formula"));
             }
         }
+        if reg
+            .registered
+            .keys()
+            .any(|name| formula::is_rule(&self.state, name))
+        {
+            return Err(LocalError::Invalid("the name belongs to a stored formula"));
+        }
         let mut state = self.state.clone();
         let mut journal = Journal::new(self.head);
         if reg.imported {

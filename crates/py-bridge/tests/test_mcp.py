@@ -815,6 +815,40 @@ def test_local_offline_sessions_and_restart(tmp_path):
     assert after[18]["dirty"] and after[20]["value"] == 11
 
 
+def test_local_rule_gives_the_same_answers_on_the_two_servers(tmp_path):
+    servers = [python_server(tmp_path / "python.redb", "--local")]
+    binary = rust_server()
+    if binary:
+        servers.append([str(binary), "--store", str(tmp_path / "rust.redb"), "--local"])
+
+    def read(name):
+        return {"op": "field", "document": "d", "record": {"var": "arg"}, "field": name}
+
+    rule = {"name": "cost", "formula": {"op": "multiply", "left": read("price"), "right": read("units")}}
+    records = {"A": {"price": 100, "units": 2}, "B": {"price": 60, "units": 1}}
+    lines = [
+        call(1, "elench_ingest_document", {"document": "d", "records": records}),
+        call(2, "elench_define", rule),
+        call(3, "elench_get", {"name": "cost", "arg": "A"}),
+        call(4, "elench_patch", {"document": "d", "record": "A", "fields": {"price": 110}, "recompute": True}),
+        call(5, "elench_get", {"name": "cost", "arg": "A"}),
+        call(6, "elench_get", {"name": "cost", "arg": "B"}),
+        call(7, "elench_get", {"name": "cost", "arg": "Z"}),
+        call(8, "elench_list_outputs"),
+    ]
+    replies = []
+    for command in servers:
+        done = run(command, lines)
+        assert done.returncode == 0, done.stderr
+        replies.append([json.loads(line)["result"] for line in done.stdout.splitlines()])
+    assert all(reply == replies[0] for reply in replies)
+    results = [reply.get("structuredContent", reply) for reply in replies[0]]
+    assert [results[i]["value"] for i in (2, 4, 5)] == [200, 220, 60]
+    absent = {"kind": "field", "document": "d", "record": "Z", "field": "price"}
+    assert results[6] == {"found": False, "value": None, "missing": absent}
+    assert results[7]["total"] == 2 and results[7]["rules"] == [rule]
+
+
 def test_strict_store_lock_protocol(tmp_path):
     binary = rust_server()
     servers = [python_server(tmp_path / "python.redb", "--local", "--strict")]

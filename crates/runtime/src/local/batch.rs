@@ -34,6 +34,10 @@ pub struct LocalBatch {
     last_field: Option<(Key, NodeId, Data)>,
     replacements: Vec<(IndexKey, NodeId)>,
     pending: Vec<DerivedReplacement>,
+    // The output that a formula cannot continue without.
+    pub(super) wanted: Option<Key>,
+    // Outputs with no earlier version. No plan has them.
+    created: Vec<Key>,
 }
 
 impl LocalBatch {
@@ -51,6 +55,8 @@ impl LocalBatch {
             last_field: None,
             replacements: Vec::new(),
             pending: Vec::new(),
+            wanted: None,
+            created: Vec::new(),
         }
     }
 
@@ -101,6 +107,7 @@ impl LocalBatch {
             if needed {
                 let value = calculate(self, &key)?;
                 self.finish(value)?;
+                processed.append(&mut self.created);
             }
             processed.push(key);
         }
@@ -152,6 +159,31 @@ impl LocalBatch {
 
     pub(super) fn input_count(&self) -> usize {
         self.frames.last().map_or(0, |frame| frame.inputs.len())
+    }
+
+    /// Forget the reads of the open calculation, because its formula starts again.
+    pub(super) fn restart(&mut self) {
+        if let Some(frame) = self.frames.last_mut() {
+            frame.inputs.clear();
+            frame.try_hint = frame.target.is_some();
+        }
+    }
+
+    /// Read a value that does not become an input of the open calculation.
+    pub(super) fn peek(&mut self, key: &Key) -> Result<Option<Value>, LocalError> {
+        self.fetch(key)?;
+        let Some(&id) = self.state.current.get(key) else {
+            return Ok(None);
+        };
+        Ok(match self.state.payload(id)?.data {
+            Data::Value(value) => Some(value),
+            Data::Missing => None,
+        })
+    }
+
+    pub(super) fn write(&mut self, key: &Key, value: Value) -> Result<(), LocalError> {
+        self.state.fact(key, Data::Value(value), self.time, None)?;
+        Ok(())
     }
 
     pub(super) fn read(&mut self, key: Key, default: Data) -> Result<Data, LocalError> {
@@ -339,7 +371,12 @@ impl LocalBatch {
         if calculate {
             self.start(payload.key.clone(), Some(target.id()), Some(target));
         } else {
-            if let Some(t) = &mut self.tracker {
+            // A calculation that read this output early has recorded it already.
+            if let Some(t) = &mut self.tracker
+                && t.journal
+                    .pending(&serde_json::to_string(&payload.key)?)
+                    .is_none()
+            {
                 t.reuse(&self.state, target.id())?;
             }
             self.changed = true;
@@ -407,6 +444,9 @@ impl LocalBatch {
                 graph.add_edge(id, old, EdgeKind::Supersedes)?;
             }
             self.state.current.insert(&key, id, graph.len() - 1);
+            if old.is_none() {
+                self.created.push(key);
+            }
             id
         };
         self.changed = true;

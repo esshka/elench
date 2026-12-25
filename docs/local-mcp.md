@@ -82,12 +82,12 @@ message in `result.content`. The process continues.
 | `elench_field` | Supply `document`, `record` and `field`. Read a single value. |
 | `elench_patch` | Supply `document`, `record` and a `fields` object. Set `recompute` to true for an atomic refresh. |
 | `elench_patch_many` | Supply `document` and `updates`, a map from record IDs to changed fields. The same `recompute` option applies. |
-| `elench_define` | Supply `name`, optional `arg` and a `formula`. Calculate and save the result. The graph must be clean. |
-| `elench_get` | Supply `name` and optional `arg`. Read the stored output. A dirty output gives an error. |
+| `elench_define` | Supply `name`, optional `arg` and a `formula`. Calculate and save the result, or save a [rule](#one-rule-for-all-records). The graph must be clean. |
+| `elench_get` | Supply `name` and optional `arg`. Read the stored output. The first read of an output of a rule calculates it. A dirty output gives an error. |
 | `elench_manifest` | Supply `name` and optional `arg`. List direct application inputs of the latest calculation. |
-| `elench_list_outputs` | List output keys, formulas and dirty flags. Optional `offset` starts at zero. The default `limit` is 50 and the maximum is 500. |
+| `elench_list_outputs` | List output keys, formulas, dirty flags and rules. Optional `offset` starts at zero. The default `limit` is 50 and the maximum is 500. |
 | `elench_list_dirty` | No arguments. List pending results in dependency order. |
-| `elench_recompute_dirty` | No arguments. Calculate pending results and save all changes in one transaction. |
+| `elench_recompute_dirty` | No arguments. Calculate pending results and save all changes in one transaction. `without_value` names the outputs that need an absent field. |
 | `elench_build_context_lock` | No arguments. Return the generation and selected current nodes with their direct inputs. |
 | `elench_graph_stats` | No arguments. Count graph nodes and edges, including history and internal formula records. |
 | `elench_generations` | No arguments. List the head and all saved generation numbers. |
@@ -127,7 +127,8 @@ on a clean graph does not write a generation.
 
 Define inputs before their consumers. The pair of `name` and optional
 string `arg` identifies one output. An argument is part of the key.
-Write record IDs explicitly. For example, use these arguments for
+Write the record IDs, or use a [rule](#one-rule-for-all-records).
+For example, use these arguments for
 `elench_define` after ingesting the orders above under `orders`.
 
 ```json
@@ -144,7 +145,7 @@ Write record IDs explicitly. For example, use these arguments for
 
 | Operation | Fields | Result |
 | --- | --- | --- |
-| `field` | `document`, `record`, `field`, optional `default` | Current field or the default if absent. A missing field without a default gives an error. |
+| `field` | `document`, `record`, `field`, optional `default` | Current field or the default if absent. See [removed records](#removed-records-and-fields) for an absent field without a default. |
 | `output` | `name`, optional `arg` | Current result of another calculation. |
 | `count` | `document` | Number of records. |
 | `sum_field` | `document`, `field` | Sum of that numeric field across records. Tracks membership and field reads. |
@@ -169,12 +170,62 @@ is application code and has no saved expression. In the output list
 its formula is null. Use the original application to refresh such
 outputs. Keep a dedicated MCP store if you need unattended refresh.
 
+### One rule for all records
+
+A rule is one formula for all the records of a document. Write
+`{"var":"arg"}` in place of a record ID, and do not supply `arg`:
+
+```json
+{
+  "name": "subtotal",
+  "formula": {
+    "op": "multiply",
+    "left": {"op":"field","document":"orders","record":{"var":"arg"},"field":"price"},
+    "right": {"op":"field","document":"orders","record":{"var":"arg"},"field":"units"}
+  }
+}
+```
+
+Then call `elench_get` with `{"name":"subtotal","arg":"A"}`. The first
+read puts `A` in the formula, calculates the output and saves it. The
+subsequent reads use the saved output. A patch makes it dirty, as for
+each other output. A rule also applies to a record that you add later.
+
+- The `arg` of an `output` operation can also be `{"var":"arg"}`. Thus a
+  rule can use a different rule, and you can save the two in any order.
+- An output is in the store and in a context only after its first read.
+- A new rule with the same name replaces the formula of each output whose
+  formula is equal to the old rule with its record ID. An output with a
+  different formula keeps it.
+
+### Removed records and fields
+
+If you remove a record or a field, an output that reads it has no value.
+The refresh continues, and an output that reads such an output has no value
+too. The result of the refresh names these outputs in `without_value`.
+
+For these outputs, `elench_get` gives `found: false`, and `missing` names
+the absent field. A context and a lock show the same cause as a marker:
+
+```json
+{"elench:missing":{"kind":"field","document":"orders","record":"A","field":"price"}}
+```
+
+When you ingest the field again, the output becomes dirty, and the next
+refresh calculates it. Supply a `default` in the formula if an absent field
+has a correct value.
+
+`elench_define` gives the error `missing field` if the output that you define
+has no value, or if a saved output loses its value. The cause can be an
+incorrect name in the formula. The other errors, such as a division by zero, stop the full refresh.
+
 ## Operating limits
 
 Point reads, manifests and small patches can use disk indexes. Full
-ingest, formula definition, catalog scans, context selection, graph
-statistics, standalone refresh and rollback load the graph. A large
-patch or a checkpoint can also load it. See [local storage](local.md)
+ingest, formula definition, the first read of an output of a rule,
+catalog scans, context selection, graph statistics, standalone refresh
+and rollback load the graph. A large patch or a checkpoint can also load
+it. See [local storage](local.md)
 for the fallback conditions and [measurements](../benchmarks/NOTEBOOK.md#persistent-adjacency-and-lazy-graph-mutations)
 for memory and write costs. Do not grant an untrusted client access
 to a store. The client can read and modify the records and roll back

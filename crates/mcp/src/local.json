@@ -215,7 +215,7 @@
     },
     {
       "name": "elench_define",
-      "description": "Save or replace a formula for one output on a clean graph. The optional arg identifies the output. Use explicit record IDs. At least one read is necessary. The result includes its value.",
+      "description": "Save or replace a formula on a clean graph. The optional arg identifies one output. At least one read is necessary. The result includes the value. To save one rule for all records, leave out arg and write {\"var\":\"arg\"} in place of a record ID. A rule has no value of its own: elench_get calculates each output of the rule on its first read.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -252,7 +252,7 @@
                 ]
               }
             },
-            "description": "Use op field with document, record and field plus an optional default. Use output with name and optional arg. Use count with document, sum_field with document and field, or literal with value. Arithmetic and concat take left and right formulas. Select takes condition, yes and no formulas."
+            "description": "Use op field with document, record and field plus an optional default. Use output with name and optional arg. In a rule, record and arg can be {\"var\":\"arg\"}. Use count with document, sum_field with document and field, or literal with value. Arithmetic and concat take left and right formulas. Select takes condition, yes and no formulas."
           }
         },
         "required": [
@@ -264,7 +264,7 @@
     },
     {
       "name": "elench_get",
-      "description": "Read an output without running its formula. A stale result gives an error.",
+      "description": "Read an output. If it has no saved value and its name has a rule, this tool calculates the value and saves it. If a field that it needs is absent, `found` is false and `missing` names the field. A stale result gives an error.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -310,7 +310,7 @@
     },
     {
       "name": "elench_list_outputs",
-      "description": "List output keys, dirty flags and saved formulas. The default page has 50 outputs. A null formula requires an application callback.",
+      "description": "List output keys, dirty flags, saved formulas and rules. The default page has 50 outputs. A null formula requires an application callback.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -340,7 +340,7 @@
     },
     {
       "name": "elench_recompute_dirty",
-      "description": "Refresh pending outputs from their saved formulas in one transaction. An error discards the entire refresh.",
+      "description": "Refresh pending outputs from their saved formulas in one transaction. An output that needs a removed record or field gets no value and does not stop the refresh: `without_value` names these outputs. An error discards the entire refresh.",
       "inputSchema": {
         "type": "object",
         "properties": {},

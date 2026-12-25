@@ -844,7 +844,8 @@ def test_local_rule_gives_the_same_answers_on_the_two_servers(tmp_path):
     assert all(reply == replies[0] for reply in replies)
     results = [reply.get("structuredContent", reply) for reply in replies[0]]
     assert [results[i]["value"] for i in (2, 4, 5)] == [200, 220, 60]
-    assert results[6]["isError"]
+    absent = {"kind": "field", "document": "d", "record": "Z", "field": "price"}
+    assert results[6] == {"found": False, "value": None, "missing": absent}
     assert results[7]["total"] == 2 and results[7]["rules"] == [rule]
 
 

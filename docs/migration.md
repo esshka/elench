@@ -1,4 +1,19 @@
-# Upgrade to 0.4.0
+# Upgrade to 0.4.2
+
+## Upgrade from 0.4.1
+
+A 0.4.1 store opens in 0.4.2 with no conversion, and 0.4.1 can open a store
+that 0.4.2 wrote. Examine these changes before the first write:
+
+| Existing use | Action |
+| --- | --- |
+| Facts with different `trust` values | A fact does not replace a fact with more trust, also if it is newer. Give an update the same trust as the fact that it changes, or more. |
+| A saved selection or evolution receipt with a conflict between facts of different trust | Verify it with 0.4.1. |
+| A saved formula that reads a removed record or field | The refresh continues, and the output has no value. Read `without_value` in the result and `missing` in `elench_get`. See [removed records](local-mcp.md#removed-records-and-fields). |
+| A lock with a missing field | Rebuild it with 0.4.2. Version 0.4.1 cannot do it. |
+| A store with [rules](local-mcp.md#one-rule-for-all-records) that you open with 0.4.1 | The saved outputs work. Version 0.4.1 does not use the rules for new outputs. |
+
+## Upgrade to 0.4.0
 
 A 0.3.0 store opens in 0.4.0 with no conversion. Local mode, portable
 locks and the model cache do not change. The changes are in model mode.

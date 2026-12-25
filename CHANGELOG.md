@@ -8,6 +8,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-25
+
 ### Added
 - **runtime**: Call `report::rebuild` to get the JSON value of a recompute with `unsourced_numbers`: each rebuilt conclusion with a number that none of its sources has.
 - **py**: The result of `recompute_dirty` has `unsourced_numbers`.

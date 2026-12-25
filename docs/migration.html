@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Upgrade to 0.4.0 · Elench</title>
-<meta name="description" content="Upgrade to 0.4.0 A 0.3.0 store opens in 0.4.0 with no conversion. Local mode, portable
-locks and the model cache do not change. The changes are in model mode. **Version 0.3.0 cannot read all data">
+<title>Upgrade to 0.4.2 · Elench</title>
+<meta name="description" content="Upgrade to 0.4.2">
 <meta name="color-scheme" content="light dark">
 <script>
 try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
@@ -20,7 +19,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.1">v0.4.1</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.2">v0.4.2</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -29,7 +28,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html" aria-current="page">Upgrade to 0.4.0</a>
+    <a href="migration.html" aria-current="page">Upgrade to 0.4.2</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
@@ -58,7 +57,39 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
   </nav>
   <main id="content">
     <div class="crumb"><a href="index.html">Docs</a><span>/</span>Start here</div>
-    <article><h1 id="upgrade-to-040">Upgrade to 0.4.0</h1>
+    <article><h1 id="upgrade-to-042">Upgrade to 0.4.2</h1>
+<h2 id="upgrade-from-041">Upgrade from 0.4.1</h2>
+<p>A 0.4.1 store opens in 0.4.2 with no conversion, and 0.4.1 can open a store
+that 0.4.2 wrote. Examine these changes before the first write:</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Existing use</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Facts with different <code>trust</code> values</td>
+<td>A fact does not replace a fact with more trust, also if it is newer. Give an update the same trust as the fact that it changes, or more.</td>
+</tr>
+<tr>
+<td>A saved selection or evolution receipt with a conflict between facts of different trust</td>
+<td>Verify it with 0.4.1.</td>
+</tr>
+<tr>
+<td>A saved formula that reads a removed record or field</td>
+<td>The refresh continues, and the output has no value. Read <code>without_value</code> in the result and <code>missing</code> in <code>elench_get</code>. See <a href="local-mcp.html#removed-records-and-fields">removed records</a>.</td>
+</tr>
+<tr>
+<td>A lock with a missing field</td>
+<td>Rebuild it with 0.4.2. Version 0.4.1 cannot do it.</td>
+</tr>
+<tr>
+<td>A store with <a href="local-mcp.html#one-rule-for-all-records">rules</a> that you open with 0.4.1</td>
+<td>The saved outputs work. Version 0.4.1 does not use the rules for new outputs.</td>
+</tr>
+</tbody>
+</table></div><h2 id="upgrade-to-040">Upgrade to 0.4.0</h2>
 <p>A 0.3.0 store opens in 0.4.0 with no conversion. Local mode, portable
 locks and the model cache do not change. The changes are in model mode.</p>
 <p><strong>Version 0.3.0 cannot read all data that 0.4.0 writes.</strong> After a rebuild or
@@ -160,7 +191,7 @@ See <a href="storage.html">storage</a> and the <a href="https://github.com/esshk
 <a href="getting-started.html"><small>← Previous</small>Quick start</a><a class="next" href="python.html"><small>Next →</small>Python</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
-<a class="h2" href="#upgrade-from-030">Upgrade from 0.3.0</a><a class="h2" href="#upgrade-from-020">Upgrade from 0.2.0</a><a class="h2" href="#upgrade-from-01x">Upgrade from 0.1.x</a><a class="h2" href="#before-the-first-write">Before the first write</a><a class="h2" href="#select-the-engine">Select the engine</a><a class="h2" href="#return-to-an-earlier-state">Return to an earlier state</a>  </nav></aside>
+<a class="h2" href="#upgrade-from-041">Upgrade from 0.4.1</a><a class="h2" href="#upgrade-to-040">Upgrade to 0.4.0</a><a class="h2" href="#upgrade-from-030">Upgrade from 0.3.0</a><a class="h2" href="#upgrade-from-020">Upgrade from 0.2.0</a><a class="h2" href="#upgrade-from-01x">Upgrade from 0.1.x</a><a class="h2" href="#before-the-first-write">Before the first write</a><a class="h2" href="#select-the-engine">Select the engine</a><a class="h2" href="#return-to-an-earlier-state">Return to an earlier state</a>  </nav></aside>
 </div>
 <dialog aria-label="Search documentation">
   <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>

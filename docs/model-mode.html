@@ -21,7 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.1">v0.4.1</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.2">v0.4.2</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -30,7 +30,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade to 0.4.0</a>
+    <a href="migration.html">Upgrade to 0.4.2</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
@@ -208,8 +208,8 @@ hybrid retriever with these vectors.</p>
 <td><code>id</code>, <code>generation</code></td>
 </tr>
 <tr>
-<td><code>recompute_dirty(gen_time)</code></td>
-<td><code>generation</code>, <code>unchanged</code>, <code>kept</code>, <code>replaced</code>, <code>failed</code>, <code>blocked</code></td>
+<td><code>recompute_dirty(gen_time, ids=None)</code></td>
+<td>Builds all stale conclusions again, or only <code>ids</code> and the stale conclusions that they depend on: see <a href="#rebuild-only-what-a-question-uses">Rebuild only what a question uses</a>. <code>generation</code>, <code>unchanged</code>, <code>kept</code>, <code>replaced</code>, <code>failed</code>, <code>blocked</code>, and <code>unsourced_numbers</code>: <code>id</code> and <code>numbers</code> for each rebuilt memory with a number that none of its sources has</td>
 </tr>
 <tr>
 <td><code>build_context_lock(compact_state, query, max_tokens=None, now=None, history_depth=1)</code></td>
@@ -282,11 +282,69 @@ necessary only if <code>recency_half_life</code> is set.</li>
 of its range is a <code>ValueError</code> too.</li>
 <li>One store file can be open in one engine only.</li>
 </ul>
+<h3 id="rebuild-only-what-a-question-uses">Rebuild only what a question uses</h3>
+<p>Most rebuilds of a conclusion call a paid model. If one question is
+important at this time, rebuild only its stale conclusions:</p>
+<div class="sample"><div class="caption">python<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="n">lock</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">build_context_lock</span><span class="p">(</span><span class="s2">&quot;state&quot;</span><span class="p">,</span> <span class="s2">&quot;Which train do we take?&quot;</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">lock</span><span class="p">[</span><span class="s2">&quot;dirty_ids&quot;</span><span class="p">]:</span>
+    <span class="n">engine</span><span class="o">.</span><span class="n">recompute_dirty</span><span class="p">(</span><span class="n">now</span><span class="p">,</span> <span class="n">ids</span><span class="o">=</span><span class="n">lock</span><span class="p">[</span><span class="s2">&quot;dirty_ids&quot;</span><span class="p">])</span>
+    <span class="n">lock</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">build_context_lock</span><span class="p">(</span><span class="s2">&quot;state&quot;</span><span class="p">,</span> <span class="s2">&quot;Which train do we take?&quot;</span><span class="p">)</span>
+</code></pre></div><ul>
+<li>The call also rebuilds the stale conclusions that the named ones use.</li>
+<li>The other conclusions stay stale, and a context leaves them out. But one
+becomes current with no model call if none of its dependencies changed.</li>
+<li>An empty list rebuilds nothing. An id of a fact or of a rule is an error.</li>
+<li><code>dirty_ids</code> comes from a search in the old text. It can miss a conclusion:
+see <a href="limitations.html#model-mode-and-solver">the limits</a>. Call
+<code>recompute_dirty(gen_time)</code> with no <code>ids</code> to rebuild all.</li>
+</ul>
+<p>The best match is first in <code>dirty_ids</code>. For fewer calls, give only the
+first three: <code>ids=lock[&quot;dirty_ids&quot;][:3]</code>. The table shows the rebuild calls
+after one question, in a test where one fact of each subject changed:</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Subjects in the memory</th>
+<th>All stale conclusions</th>
+<th>All <code>dirty_ids</code></th>
+<th>The first three</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>6</td>
+<td>6</td>
+<td>4</td>
+</tr>
+<tr>
+<td>12</td>
+<td>24</td>
+<td>24</td>
+<td>3</td>
+</tr>
+<tr>
+<td>48</td>
+<td>94</td>
+<td>46</td>
+<td>5</td>
+</tr>
+</tbody>
+</table></div><ul>
+<li>In a small memory, the full list saves nothing, because one common word is
+sufficient for a match. A lower <code>context_top_k</code> makes the list shorter.</li>
+<li>The three methods found the correct conclusion for each question. With only
+the first item of the list, about 4 % of the questions had no conclusion.</li>
+<li>Each new question adds rebuilds. After a question about each subject, the
+number of calls is the same as for a full rebuild.</li>
+<li>The test used mock models, and its questions had the words of the
+conclusions. The questions of a real agent can give a worse list. See
+<a href="https://github.com/esshka/elench/blob/main/benchmarks/NOTEBOOK.md#rebuild-of-only-the-dirty_ids-with-mock-models-2026-12-25">the test and its limits</a>.</li>
+</ul>
 <h2 id="mcp-server">MCP server</h2>
 <p><code>elench-mcp</code> gives the engine to an agent through the Model Context Protocol
 (MCP), version <code>2025-03-26</code>. It reads JSON-RPC messages from stdin and writes
 the answers to stdout.</p>
-<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.4.1
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.4.2
 elench-mcp<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb<span class="w">  </span><span class="c1"># structured data and saved formulas</span>
 elench-mcp<span class="w"> </span>--mock<span class="w"> </span>--store<span class="w"> </span>/tmp/elench.redb<span class="w">     </span><span class="c1"># no network call, no API key</span>
 elench-mcp<span class="w"> </span>--help<span class="w">                              </span><span class="c1"># all flags and variables</span>
@@ -316,7 +374,7 @@ the server keeps its HTTP default.</p>
 </tr>
 <tr>
 <td><code>elench_recompute_dirty</code></td>
-<td>Builds the stale conclusions again</td>
+<td>Builds the stale conclusions again: all of them, or only <code>ids</code></td>
 </tr>
 <tr>
 <td><code>elench_build_context_lock</code></td>
@@ -412,7 +470,7 @@ tools. Its README has the setup for Antigravity, Claude Code and Cursor.</p>
 <a href="local.html"><small>← Previous</small>Local data</a><a class="next" href="examples-orders.html"><small>Next →</small>Order totals</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
-<a class="h2" href="#select-the-providers">Select the providers</a><a class="h2" href="#python-clients">Python clients</a><a class="h2" href="#python-method-reference">Python method reference</a><a class="h2" href="#mcp-server">MCP server</a><a class="h3" href="#http-and-mock-tools">HTTP and mock tools</a><a class="h3" href="#sources-of-a-conclusion">Sources of a conclusion</a>  </nav></aside>
+<a class="h2" href="#select-the-providers">Select the providers</a><a class="h2" href="#python-clients">Python clients</a><a class="h2" href="#python-method-reference">Python method reference</a><a class="h3" href="#rebuild-only-what-a-question-uses">Rebuild only what a question uses</a><a class="h2" href="#mcp-server">MCP server</a><a class="h3" href="#http-and-mock-tools">HTTP and mock tools</a><a class="h3" href="#sources-of-a-conclusion">Sources of a conclusion</a>  </nav></aside>
 </div>
 <dialog aria-label="Search documentation">
   <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>

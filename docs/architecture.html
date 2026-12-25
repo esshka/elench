@@ -21,7 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.1">v0.4.1</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.2">v0.4.2</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -30,7 +30,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade to 0.4.0</a>
+    <a href="migration.html">Upgrade to 0.4.2</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
@@ -75,9 +75,15 @@ excludes these outputs until they are current.</li>
 <li>Recompute checks inputs in dependency order. If a calculation returns
 the same JSON value, it keeps its ID and updates its manifest. A
 dependent whose inputs have the same IDs can reuse its value.</li>
+<li>A saved formula that needs a removed field gets a marker with the name
+of the field. The marker is a current value, so the other outputs
+continue. If the field comes back, the output becomes dirty again.</li>
 <li>The store writes a generation and its indexes together. Rollback
 selects a previous generation without erasing later versions.</li>
 </ol>
+<p>A <a href="local-mcp.html#one-rule-for-all-records">rule</a> is one formula for all
+records of a document. The first read of an output puts the record ID in
+the formula and saves a normal formula for this output.</p>
 <p>See <a href="local.html#indexed-reads-and-patches-after-open">local storage and reads</a>
 and <a href="examples-orders.html">the orders example</a>.</p>
 <h2 id="identity-and-state">Identity and state</h2>
@@ -152,8 +158,11 @@ date through its dependencies, and a rebuild replaces it.</li>
 <code>Contradicts</code> edge takes one of its two nodes out of a context.</li>
 </ul>
 </li>
-<li>If a candidate fact has a later event time than the new fact, the
-<code>Supersedes</code> edge goes from the candidate to the new fact.</li>
+<li>The fact with more trust supersedes the other fact. If the trust is equal,
+the fact with the later event time does. Thus the edge can go from the
+candidate to the new fact: a web page with trust 0.2 does not replace a
+statement of the user with trust 1.0. The new fact then stays in the history,
+and no conclusion becomes dirty.</li>
 <li>The engine writes a new generation.</li>
 </ol>
 <p><code>ingest_batch</code> does steps 1 to 4 for each fact of a list, in the order of the
@@ -201,6 +210,15 @@ depend on it stay dirty too, with no call. The report has them in <code>failed</
 and <code>blocked</code>, and the other nodes are rebuilt. An error of the service (no
 connection, a bad key, a rate limit) stops the pass and changes nothing.</li>
 </ol>
+<p>A caller can also name the nodes to rebuild (<code>recompute_only</code>). The pass then
+rebuilds only these nodes and the dirty nodes that they depend on. Each other node
+stays dirty, but step 2 also applies to it, because this step makes no call. A
+later pass finds the current versions of the dependencies through the <code>Supersedes</code>
+edges, so no change is lost.</p>
+<p>The Python and MCP results name each rebuilt memory that has a number which is in
+none of its sources (<code>unsourced_numbers</code>). System 2 can invent such a number, or
+keep an old one. It can also calculate a correct sum, and a source can write the
+number as a word. Thus the engine only reports it. The check reads digits only.</p>
 <h2 id="retrieval">Retrieval</h2>
 <p>A <code>CandidateRetriever</code> selects the nodes for an ingest and for a context. It
 gives each node a score, and the best node comes first. It selects no rule
@@ -340,11 +358,12 @@ depends on, through all levels.
 The relevance comes from the retriever.</li>
 <li>A stale derived memory is not a candidate, and it uses none of the
 <code>context_top_k</code> places. It is stale if it is dirty, or if a newer fact that
-is not in its manifest contradicts it or one of its sources. The result
-names the stale ones that the query found.</li>
+is not in its manifest contradicts it or one of its sources. A fact with
+less trust than the conclusion does not make it stale. The result names the
+stale ones that the query found.</li>
 <li>For two facts with different event times that contradict, the newer fact
 gets the higher weight if the two weights are close
-(<code>conflict_recency_margin</code>).</li>
+(<code>conflict_recency_margin</code>) and its trust is not lower.</li>
 <li>The dependencies of each candidate are candidates too, with weight 0. Then
 the solver makes the <code>ContextLock</code>.</li>
 </ul>

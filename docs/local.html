@@ -21,7 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.1">v0.4.1</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.2">v0.4.2</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -30,7 +30,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade to 0.4.0</a>
+    <a href="migration.html">Upgrade to 0.4.2</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
@@ -68,7 +68,9 @@ Application functions run in the caller's process with its permissions.</p>
 <h2 id="use-an-mcp-client">Use an MCP client</h2>
 <p>Start <code>elench-mcp --local --store memory.redb</code>. The <a href="local-mcp.html">local MCP guide</a>
 describes the tools and the expression syntax. The server can save
-and refresh a formula without a callback. Rust and Python application
+and refresh a formula without a callback. One
+<a href="local-mcp.html#one-rule-for-all-records">rule</a> can be the formula for all
+records of a document. Rust and Python application
 callbacks still need the application to run them. Give the MCP server
 its own file if the application uses custom calculations.</p>
 <h2 id="open-a-store">Open a store</h2>
@@ -293,6 +295,10 @@ Use defaults or test membership in the callback if that is valid for
 your application. Otherwise the calculation fails and stays dirty.
 Handle a failed callback outside the transaction. Do not call the
 engine from a callback. Use the read context for tracked accesses.</p>
+<p>A saved MCP formula does not fail in this case. It gets
+<a href="local-mcp.html#removed-records-and-fields">a marker</a> in place of a value, and
+the other formulas continue. <code>engine.get</code> and <code>ctx.output</code> in Python return
+this marker as a dict.</p>
 <h2 id="commit-edits-and-results-together">Commit edits and results together</h2>
 <p>Use <code>recompute=True</code> with <code>patch</code> or <code>patch_many</code> to apply the edits
 and check all dirty outputs in dependency order. This includes pending

@@ -21,7 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.1">v0.4.1</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.2">v0.4.2</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -30,7 +30,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade to 0.4.0</a>
+    <a href="migration.html">Upgrade to 0.4.2</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html" aria-current="page">MCP server</a>
@@ -71,10 +71,10 @@ Both servers use the same Rust implementation. The standard local
 operations below work in both modes.</p>
 <h2 id="start-a-server">Start a server</h2>
 <p>Install the server with Rust 1.90 or later and a C++ compiler.</p>
-<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.4.1
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.4.2
 elench-mcp<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb
 </code></pre></div><p>Use a separate store for each process. To use the alternative Python
-server, install <code>elench-py==0.4.1</code> and run the following command from
+server, install <code>elench-py==0.4.2</code> and run the following command from
 the matching repository checkout.</p>
 <div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>python3<span class="w"> </span>crates/py-bridge/tools/elench_mcp.py<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb
 </code></pre></div><p>Both programs use MCP over stdio. Each request is a JSON-RPC message
@@ -169,11 +169,11 @@ message in <code>result.content</code>. The process continues.</p>
 </tr>
 <tr>
 <td><code>elench_define</code></td>
-<td>Supply <code>name</code>, optional <code>arg</code> and a <code>formula</code>. Calculate and save the result. The graph must be clean.</td>
+<td>Supply <code>name</code>, optional <code>arg</code> and a <code>formula</code>. Calculate and save the result, or save a <a href="#one-rule-for-all-records">rule</a>. The graph must be clean.</td>
 </tr>
 <tr>
 <td><code>elench_get</code></td>
-<td>Supply <code>name</code> and optional <code>arg</code>. Read the stored output. A dirty output gives an error.</td>
+<td>Supply <code>name</code> and optional <code>arg</code>. Read the stored output. The first read of an output of a rule calculates it. A dirty output gives an error.</td>
 </tr>
 <tr>
 <td><code>elench_manifest</code></td>
@@ -181,7 +181,7 @@ message in <code>result.content</code>. The process continues.</p>
 </tr>
 <tr>
 <td><code>elench_list_outputs</code></td>
-<td>List output keys, formulas and dirty flags. Optional <code>offset</code> starts at zero. The default <code>limit</code> is 50 and the maximum is 500.</td>
+<td>List output keys, formulas, dirty flags and rules. Optional <code>offset</code> starts at zero. The default <code>limit</code> is 50 and the maximum is 500.</td>
 </tr>
 <tr>
 <td><code>elench_list_dirty</code></td>
@@ -189,7 +189,7 @@ message in <code>result.content</code>. The process continues.</p>
 </tr>
 <tr>
 <td><code>elench_recompute_dirty</code></td>
-<td>No arguments. Calculate pending results and save all changes in one transaction.</td>
+<td>No arguments. Calculate pending results and save all changes in one transaction. <code>without_value</code> names the outputs that need an absent field.</td>
 </tr>
 <tr>
 <td><code>elench_build_context_lock</code></td>
@@ -230,7 +230,8 @@ on a clean graph does not write a generation.</p>
 <h2 id="formulas">Formulas</h2>
 <p>Define inputs before their consumers. The pair of <code>name</code> and optional
 string <code>arg</code> identifies one output. An argument is part of the key.
-Write record IDs explicitly. For example, use these arguments for
+Write the record IDs, or use a <a href="#one-rule-for-all-records">rule</a>.
+For example, use these arguments for
 <code>elench_define</code> after ingesting the orders above under <code>orders</code>.</p>
 <div class="sample"><div class="caption">json<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;subtotal&quot;</span><span class="p">,</span>
@@ -252,7 +253,7 @@ Write record IDs explicitly. For example, use these arguments for
 <tr>
 <td><code>field</code></td>
 <td><code>document</code>, <code>record</code>, <code>field</code>, optional <code>default</code></td>
-<td>Current field or the default if absent. A missing field without a default gives an error.</td>
+<td>Current field or the default if absent. See <a href="#removed-records-and-fields">removed records</a> for an absent field without a default.</td>
 </tr>
 <tr>
 <td><code>output</code></td>
@@ -303,11 +304,48 @@ calculation leaves the head unchanged.</p>
 is application code and has no saved expression. In the output list
 its formula is null. Use the original application to refresh such
 outputs. Keep a dedicated MCP store if you need unattended refresh.</p>
+<h3 id="one-rule-for-all-records">One rule for all records</h3>
+<p>A rule is one formula for all the records of a document. Write
+<code>{&quot;var&quot;:&quot;arg&quot;}</code> in place of a record ID, and do not supply <code>arg</code>:</p>
+<div class="sample"><div class="caption">json<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;subtotal&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;formula&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;op&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;multiply&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;left&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;op&quot;</span><span class="p">:</span><span class="s2">&quot;field&quot;</span><span class="p">,</span><span class="nt">&quot;document&quot;</span><span class="p">:</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span><span class="nt">&quot;record&quot;</span><span class="p">:{</span><span class="nt">&quot;var&quot;</span><span class="p">:</span><span class="s2">&quot;arg&quot;</span><span class="p">},</span><span class="nt">&quot;field&quot;</span><span class="p">:</span><span class="s2">&quot;price&quot;</span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;right&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;op&quot;</span><span class="p">:</span><span class="s2">&quot;field&quot;</span><span class="p">,</span><span class="nt">&quot;document&quot;</span><span class="p">:</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span><span class="nt">&quot;record&quot;</span><span class="p">:{</span><span class="nt">&quot;var&quot;</span><span class="p">:</span><span class="s2">&quot;arg&quot;</span><span class="p">},</span><span class="nt">&quot;field&quot;</span><span class="p">:</span><span class="s2">&quot;units&quot;</span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div><p>Then call <code>elench_get</code> with <code>{&quot;name&quot;:&quot;subtotal&quot;,&quot;arg&quot;:&quot;A&quot;}</code>. The first
+read puts <code>A</code> in the formula, calculates the output and saves it. The
+subsequent reads use the saved output. A patch makes it dirty, as for
+each other output. A rule also applies to a record that you add later.</p>
+<ul>
+<li>The <code>arg</code> of an <code>output</code> operation can also be <code>{&quot;var&quot;:&quot;arg&quot;}</code>. Thus a
+rule can use a different rule, and you can save the two in any order.</li>
+<li>An output is in the store and in a context only after its first read.</li>
+<li>A new rule with the same name replaces the formula of each output whose
+formula is equal to the old rule with its record ID. An output with a
+different formula keeps it.</li>
+</ul>
+<h3 id="removed-records-and-fields">Removed records and fields</h3>
+<p>If you remove a record or a field, an output that reads it has no value.
+The refresh continues, and an output that reads such an output has no value
+too. The result of the refresh names these outputs in <code>without_value</code>.</p>
+<p>For these outputs, <code>elench_get</code> gives <code>found: false</code>, and <code>missing</code> names
+the absent field. A context and a lock show the same cause as a marker:</p>
+<div class="sample"><div class="caption">json<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="p">{</span><span class="nt">&quot;elench:missing&quot;</span><span class="p">:{</span><span class="nt">&quot;kind&quot;</span><span class="p">:</span><span class="s2">&quot;field&quot;</span><span class="p">,</span><span class="nt">&quot;document&quot;</span><span class="p">:</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span><span class="nt">&quot;record&quot;</span><span class="p">:</span><span class="s2">&quot;A&quot;</span><span class="p">,</span><span class="nt">&quot;field&quot;</span><span class="p">:</span><span class="s2">&quot;price&quot;</span><span class="p">}}</span>
+</code></pre></div><p>When you ingest the field again, the output becomes dirty, and the next
+refresh calculates it. Supply a <code>default</code> in the formula if an absent field
+has a correct value.</p>
+<p><code>elench_define</code> gives the error <code>missing field</code> if the output that you define
+has no value, or if a saved output loses its value. The cause can be an
+incorrect name in the formula. The other errors, such as a division by zero, stop the full refresh.</p>
 <h2 id="operating-limits">Operating limits</h2>
 <p>Point reads, manifests and small patches can use disk indexes. Full
-ingest, formula definition, catalog scans, context selection, graph
-statistics, standalone refresh and rollback load the graph. A large
-patch or a checkpoint can also load it. See <a href="local.html">local storage</a>
+ingest, formula definition, the first read of an output of a rule,
+catalog scans, context selection, graph statistics, standalone refresh
+and rollback load the graph. A large patch or a checkpoint can also load
+it. See <a href="local.html">local storage</a>
 for the fallback conditions and <a href="https://github.com/esshka/elench/blob/main/benchmarks/NOTEBOOK.md#persistent-adjacency-and-lazy-graph-mutations">measurements</a>
 for memory and write costs. Do not grant an untrusted client access
 to a store. The client can read and modify the records and roll back
@@ -318,7 +356,7 @@ to earlier data.</p>
 <a href="python.html"><small>← Previous</small>Python</a><a class="next" href="rust.html"><small>Next →</small>Rust</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
-<a class="h2" href="#start-a-server">Start a server</a><a class="h2" href="#complete-stdio-session">Complete stdio session</a><a class="h2" href="#operations">Operations</a><a class="h2" href="#records-and-changes">Records and changes</a><a class="h2" href="#formulas">Formulas</a><a class="h2" href="#operating-limits">Operating limits</a>  </nav></aside>
+<a class="h2" href="#start-a-server">Start a server</a><a class="h2" href="#complete-stdio-session">Complete stdio session</a><a class="h2" href="#operations">Operations</a><a class="h2" href="#records-and-changes">Records and changes</a><a class="h2" href="#formulas">Formulas</a><a class="h3" href="#one-rule-for-all-records">One rule for all records</a><a class="h3" href="#removed-records-and-fields">Removed records and fields</a><a class="h2" href="#operating-limits">Operating limits</a>  </nav></aside>
 </div>
 <dialog aria-label="Search documentation">
   <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>

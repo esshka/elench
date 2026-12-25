@@ -303,7 +303,7 @@ impl Store {
     }
 
     pub fn open_strict(path: impl AsRef<Path>) -> Result<Self> {
-        Self::open_mode(path.as_ref(), true)
+        Self::open_alone(path.as_ref(), true)
     }
 
     #[must_use]

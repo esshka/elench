@@ -58,6 +58,15 @@ write if an older release must still open the file.
 - The first value for a key stays. A second put for the same key changes
   nothing, so a repeated run reads the same answer.
 
+## Read a store that a server uses
+
+- `Store::open` and `Store::open_strict` lock the file for one process.
+- `Store::open_shared` permits one writer and many readers. The MCP server uses
+  it. Each commit takes approximately 5 ms more.
+- `StoreReader` reads the file and never writes to it. If a process stopped
+  suddenly, the reader repairs a temporary copy and reads the copy. The
+  [dashboard](dashboard.md) uses this type.
+
 ## Write costs
 
 Each write is one durable commit. Times in a release build, on one development

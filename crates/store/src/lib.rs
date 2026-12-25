@@ -7,6 +7,8 @@ pub mod bundle;
 pub use archive::{Added, LockArchive, SelectionWriter};
 mod cache;
 mod delta;
+mod reader;
+pub use reader::StoreReader;
 mod strict;
 pub use strict::{Journal, RecordReader, RevisionInfo};
 mod local_index;
@@ -17,7 +19,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use elench_core::{ContextLock, EvidenceGraph, GraphBase, GraphDelta, GraphError, GraphSnapshot};
-use redb::{Database, ReadableDatabase, ReadableTable, TableDefinition};
+use redb::{Builder, Database, ReadTransaction, ReadableDatabase, ReadableTable, TableDefinition};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -68,6 +70,11 @@ impl StoreError {
     #[must_use]
     pub fn is_locked(&self) -> bool {
         matches!(self, Self::Database(redb::Error::DatabaseAlreadyOpen))
+    }
+
+    /// The file system has no locks for a part of a file.
+    fn is_unsupported(&self) -> bool {
+        matches!(self, Self::Database(redb::Error::Unsupported))
     }
 }
 
@@ -122,10 +129,33 @@ pub struct CacheStats {
 impl Store {
     /// Opens the file. If there is no file, this makes an empty store.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, StoreError> {
-        Self::open_mode(path.as_ref(), false)
+        Self::open_alone(path.as_ref(), false)
     }
 
-    fn open_mode(path: &Path, strict: bool) -> Result<Self, StoreError> {
+    fn open_alone(path: &Path, strict: bool) -> Result<Self, StoreError> {
+        // A `StoreReader` holds the file for a short time, while it loads a graph.
+        for _ in 0..20 {
+            match Self::open_mode(path, strict, &Database::builder()) {
+                Err(error) if error.is_locked() => {
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                }
+                opened => return opened,
+            }
+        }
+        Self::open_mode(path, strict, &Database::builder())
+    }
+
+    /// Opens the file for one writer. A `StoreReader` in a different process can read it at
+    /// the same time. Each commit is slower than a commit of `open` or `open_strict`. Some
+    /// file systems, for example NFS, cannot share a file: then no reader can open it.
+    pub fn open_shared(path: impl AsRef<Path>, strict: bool) -> Result<Self, StoreError> {
+        match Self::open_mode(path.as_ref(), strict, &reader::shared()) {
+            Err(error) if error.is_unsupported() => Self::open_alone(path.as_ref(), strict),
+            opened => opened,
+        }
+    }
+
+    fn open_mode(path: &Path, strict: bool, builder: &Builder) -> Result<Self, StoreError> {
         let db = if strict {
             let file = std::fs::OpenOptions::new()
                 .create(true)
@@ -133,9 +163,9 @@ impl Store {
                 .read(true)
                 .write(true)
                 .open(path)?;
-            lift(Database::builder().create_with_backend(strict::StrictFile::writer(file)?))?
+            lift(builder.create_with_backend(strict::StrictFile::writer(file)?))?
         } else {
-            lift(Database::create(path))?
+            lift(builder.create(path))?
         };
         // A read of a table that does not exist is an error, so all tables are made here.
         let write = lift(db.begin_write())?;
@@ -338,38 +368,19 @@ impl Store {
 
     /// `None` for a store with no generation.
     pub fn head_generation(&self) -> Result<Option<u64>, StoreError> {
-        let read = lift(self.db.begin_read())?;
-        let meta = lift(read.open_table(self.meta()))?;
-        Ok(lift(meta.get(HEAD))?.map(|head| head.value()))
+        read_head(&lift(self.db.begin_read())?, self.meta())
     }
 
     pub fn generation(&self, id: u64) -> Result<Generation, StoreError> {
         let read = lift(self.db.begin_read())?;
-        let generations = lift(read.open_table(GENERATIONS))?;
-        let (stored, depth) = delta::load(&generations, id, self.strict)?;
-        let mut graph = EvidenceGraph::restore_owned(stored.graph).map_err(|source| {
-            StoreError::InvalidGraph {
-                generation: id,
-                source,
-            }
-        })?;
-        self.remember(id, depth, &mut graph);
-        Ok(Generation {
-            id,
-            graph,
-            lock: stored.lock,
-            parent: stored.parent,
-            timestamp: stored.timestamp,
-        })
+        let (mut generation, depth) = read_generation(&read, id, self.strict)?;
+        self.remember(id, depth, &mut generation.graph);
+        Ok(generation)
     }
 
     /// All stored generation numbers, in increasing order.
     pub fn generation_ids(&self) -> Result<Vec<u64>, StoreError> {
-        let read = lift(self.db.begin_read())?;
-        let generations = lift(read.open_table(GENERATIONS))?;
-        lift(generations.iter())?
-            .map(|entry| lift(entry).map(|(id, _)| id.value()))
-            .collect()
+        read_ids(&lift(self.db.begin_read())?)
     }
 
     /// Moves the head to an earlier generation. No generation is erased or changed: the
@@ -446,6 +457,43 @@ impl Store {
         lift(write.commit())?;
         Ok(before)
     }
+}
+
+fn read_head(
+    read: &ReadTransaction,
+    meta: TableDefinition<&str, u64>,
+) -> Result<Option<u64>, StoreError> {
+    let meta = lift(read.open_table(meta))?;
+    Ok(lift(meta.get(HEAD))?.map(|head| head.value()))
+}
+
+fn read_ids(read: &ReadTransaction) -> Result<Vec<u64>, StoreError> {
+    let generations = lift(read.open_table(GENERATIONS))?;
+    lift(generations.iter())?
+        .map(|entry| lift(entry).map(|(id, _)| id.value()))
+        .collect()
+}
+
+fn read_generation(
+    read: &ReadTransaction,
+    id: u64,
+    strict: bool,
+) -> Result<(Generation, u8), StoreError> {
+    let generations = lift(read.open_table(GENERATIONS))?;
+    let (stored, depth) = delta::load(&generations, id, strict)?;
+    let graph =
+        EvidenceGraph::restore_owned(stored.graph).map_err(|source| StoreError::InvalidGraph {
+            generation: id,
+            source,
+        })?;
+    let generation = Generation {
+        id,
+        graph,
+        lock: stored.lock,
+        parent: stored.parent,
+        timestamp: stored.timestamp,
+    };
+    Ok((generation, depth))
 }
 
 // redb has one error type for each operation. Each converts to `redb::Error`.

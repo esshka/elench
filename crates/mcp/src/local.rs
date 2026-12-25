@@ -20,7 +20,7 @@ impl LocalServer {
     pub fn open_with_mode(path: impl AsRef<Path>, strict: bool) -> Result<Self, String> {
         let path = path.as_ref();
         prepare_folder(path)?;
-        let engine = LocalEngine::open_lazy_with_mode(path, strict).map_err(|e| match e {
+        let engine = LocalEngine::open_lazy_shared(path, strict).map_err(|e| match e {
             LocalError::Store(error) => store_error(path, &error),
             _ => format!("cannot load the local store: {e}"),
         })?;

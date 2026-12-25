@@ -18,11 +18,15 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **runtime**: Call `Engine::recompute_only` to rebuild only some dirty conclusions and the dirty ones that they depend on. The other conclusions make no model call. They stay dirty, but one becomes clean if none of its dependencies changed.
 - **py**: `Engine.recompute_dirty` of the model mode accepts `ids`, for example the `dirty_ids` of a context. Without `ids`, it rebuilds all, as before.
 - **mcp**: In HTTP and mock modes, `elench_recompute_dirty` accepts `ids` in the same way.
+- **store**: Call `Store::open_shared` to write to a store that a different process reads. Call `StoreReader::open` to read it. The reader also opens the file of a process that stopped suddenly, and it does not change this file.
+- **runtime**: Call `LocalEngine::open_lazy_shared` to open a local store in the same way.
 
 ### Changed
 - **runtime**: A fact does not supersede a fact with more trust, also if its event time is later. The fact with more trust supersedes it, and no conclusion becomes dirty. Give an update the same trust as the fact that it changes, or more. Facts with equal trust, such as the default 1.0, keep their behavior.
 - **runtime**: A newer fact with less trust does not make a conclusion stale, and it gets no preference in a conflict with close weights. If a saved selection or evolution receipt has such a conflict, verify it with 0.4.1.
 - **mcp**: The descriptions of the ingest tools tell how trust changes the result.
+- **mcp**: The server shares its store file with `StoreReader`. Each commit takes approximately 5 ms more. A second server on the same file still stops with an error.
+- **store**: `Store::open` and `Store::open_strict` try again for one second if a different process has the file open. Before, they gave the error immediately.
 
 ### Fixed
 - **runtime**: A removed record or field does not stop the refresh of the other saved formulas. An output that needs it gets the marker `{"elench:missing": ...}` with the name of the field, and it gets a value again after the field comes back. Before, each refresh gave the error `missing field`. A lock with such a marker cannot be built again with 0.4.1.

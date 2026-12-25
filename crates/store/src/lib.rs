@@ -133,16 +133,7 @@ impl Store {
     }
 
     fn open_alone(path: &Path, strict: bool) -> Result<Self, StoreError> {
-        // A `StoreReader` holds the file for a short time, while it loads a graph.
-        for _ in 0..20 {
-            match Self::open_mode(path, strict, &Database::builder()) {
-                Err(error) if error.is_locked() => {
-                    std::thread::sleep(std::time::Duration::from_millis(50));
-                }
-                opened => return opened,
-            }
-        }
-        Self::open_mode(path, strict, &Database::builder())
+        retry(|| Self::open_mode(path, strict, &Database::builder()))
     }
 
     /// Opens the file for one writer. A `StoreReader` in a different process can read it at
@@ -457,6 +448,20 @@ impl Store {
         lift(write.commit())?;
         Ok(before)
     }
+}
+
+/// A `StoreReader` that loads a graph, or a server that runs a command, has the file for a
+/// short time only.
+fn retry<T>(open: impl Fn() -> Result<T, StoreError>) -> Result<T, StoreError> {
+    for _ in 0..20 {
+        match open() {
+            Err(error) if error.is_locked() => {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            opened => return opened,
+        }
+    }
+    open()
 }
 
 fn read_head(

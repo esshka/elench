@@ -731,6 +731,17 @@ def test_the_plugin_agrees_with_the_server():
     # Each variable of the plugin is one that the server reads.
     assert all(variable in mcp.USAGE for variable in variables)
 
+    # Claude Code and Codex read these files.
+    claude = json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text())
+    assert (claude["name"], claude["version"]) == ("elench", manifest["version"])
+    entry, = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())["plugins"]
+    assert (entry["name"], ROOT / entry["source"]) == ("elench", PLUGIN)
+    server = json.loads((PLUGIN / ".mcp.json").read_text())["mcpServers"]["elench"]
+    assert server["command"] == "elench-mcp"
+    assert mcp.parse(server["args"], {}) == {"store": ".elench/local.redb", "local": True}
+    hook, = json.loads((PLUGIN / "hooks/hooks.json").read_text())["hooks"]["SessionStart"]
+    assert "${CLAUDE_PLUGIN_ROOT}/rules/AGENTS.md" in hook["hooks"][0]["command"]
+
     # The rule has no front matter. The server texts say how to use the tools, so the
     # plugin has no skill.
     assert (PLUGIN / "rules" / "AGENTS.md").read_text().startswith("# ")

@@ -8,6 +8,16 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+### Added
+- **cli**: Run `elench dashboard` to see a memory in a web page on your computer: the conclusions that are out of date and their cause, the changes of each generation, and the sources of each item. It can read the store while the MCP server uses it, and it never writes to the store.
+- **mcp**: Install the server and its rule as a plugin in Claude Code and in Codex. The plugin uses the local mode.
+- **store**: Call `Store::open_shared` to write to a store that a different process reads. Call `StoreReader::open` to read it. The reader also opens the file of a process that stopped suddenly, and it does not change this file.
+- **runtime**: Call `LocalEngine::open_lazy_shared` to open a local store in the same way. Use `observe::MemoryView` to get the problems, the changes and the items of a generation as JSON values.
+
+### Changed
+- **mcp**: The server shares its store file with `StoreReader`. Each commit takes approximately 5 ms more. A second server on the same file still stops with an error.
+- **store**: `Store::open` and `Store::open_strict` try again for one second if a different process has the file open. Before, they gave the error immediately.
+
 ## [0.4.2] - 2026-12-25
 
 ### Added

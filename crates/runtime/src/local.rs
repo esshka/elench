@@ -17,6 +17,7 @@ mod commands;
 mod derivation;
 mod formula;
 mod index;
+pub(crate) mod label;
 mod lazy;
 pub mod portable;
 mod sparse;

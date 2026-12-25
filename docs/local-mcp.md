@@ -20,7 +20,9 @@ cargo install --locked elench-mcp --version 0.4.2
 elench-mcp --local --store .elench/local.redb
 ```
 
-Use a separate store for each process. To use the alternative Python
+To see the memory while the server runs, open the [dashboard](dashboard.md).
+
+Use a separate store for each server. To use the alternative Python
 server, install `elench-py==0.4.2` and run the following command from
 the matching repository checkout.
 
@@ -30,7 +32,8 @@ python3 crates/py-bridge/tools/elench_mcp.py --local --store .elench/local.redb
 
 Both programs use MCP over stdio. Each request is a JSON-RPC message
 on one line. Diagnostics go to stderr. See the [Getting started](getting-started.md#mcp-client)
-for a complete session and a client configuration. Use the
+for a complete session and a client configuration. For Claude Code and
+Codex, there is a [plugin](../plugin/README.md#claude-code-and-codex). Use the
 [local plugin configuration](../plugin/mcp_config.local.json) if the
 client accepts a configuration file.
 

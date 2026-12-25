@@ -1,0 +1,13 @@
+{
+  "name": "elench",
+  "owner": { "name": "esshka", "url": "https://github.com/esshka" },
+  "description": "Memory with versions for agents",
+  "plugins": [
+    {
+      "name": "elench",
+      "source": "./plugin",
+      "description": "Local memory for facts and calculations. A changed fact marks the results that use it as stale.",
+      "category": "productivity"
+    }
+  ]
+}

@@ -12,7 +12,7 @@ use crate::{
     TaskRun,
 };
 
-mod numbers;
+pub(crate) mod numbers;
 
 fn ids(ids: &[NodeId]) -> Vec<String> {
     ids.iter().map(ToString::to_string).collect()

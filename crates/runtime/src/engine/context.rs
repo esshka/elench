@@ -382,6 +382,14 @@ fn split_stale(
 /// one of its sources. A fact in its manifest is no reason: the memory was built with it.
 /// A fact with less trust than the memory is no reason too.
 fn is_stale(graph: &EvidenceGraph, id: NodeId) -> Result<bool, GraphError> {
+    Ok(stale_reason(graph, id)?.is_some())
+}
+
+/// Why `is_stale` is true: the dirty memory or the fact that contradicts.
+pub(crate) fn stale_reason(
+    graph: &EvidenceGraph,
+    id: NodeId,
+) -> Result<Option<NodeId>, GraphError> {
     let mut seen = BTreeSet::from([id]);
     let mut pending = vec![id];
     while let Some(id) = pending.pop() {
@@ -391,7 +399,7 @@ fn is_stale(graph: &EvidenceGraph, id: NodeId) -> Result<bool, GraphError> {
             continue;
         };
         if *dirty {
-            return Ok(true);
+            return Ok(Some(id));
         }
         let manifest = graph.manifest(id)?;
         for (from, to, kind) in graph.edges_of(id)? {
@@ -410,12 +418,12 @@ fn is_stale(graph: &EvidenceGraph, id: NodeId) -> Result<bool, GraphError> {
                 && !manifest.contains(&other)
                 && trust >= trust_of(graph, id)?
             {
-                return Ok(true);
+                return Ok(Some(other));
             }
         }
         pending.extend(manifest.into_iter().filter(|&source| seen.insert(source)));
     }
-    Ok(false)
+    Ok(None)
 }
 
 /// The lowest trust of the node and of all facts that it depends on, through all levels.

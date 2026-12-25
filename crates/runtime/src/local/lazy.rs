@@ -50,6 +50,19 @@ impl LocalEngine {
         } else {
             Store::open(path)?
         };
+        Self::lazy(store)
+    }
+
+    /// As `open_lazy_with_mode`, but a different process can read the file at the same time
+    /// with `StoreReader`. Each commit is slower.
+    pub fn open_lazy_shared(
+        path: impl AsRef<Path>,
+        strict: bool,
+    ) -> Result<LazyLocalEngine, LocalError> {
+        Self::lazy(Store::open_shared(path, strict)?)
+    }
+
+    fn lazy(store: Store) -> Result<LazyLocalEngine, LocalError> {
         let head = store.head_generation()?;
         let index = match head {
             Some(id) => store.local_index(id)?,

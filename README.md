@@ -56,6 +56,14 @@ Existing 0.2 stores work in compatibility mode. See
 Keep captures private. A successful replay does not establish that the
 original decision was correct.
 
+## See the memory
+
+Run `elench dashboard` to open a web page on your computer. It shows which
+conclusions are out of date, which change caused it, and what each
+generation changed. You can open it while the agent works. See
+[the dashboard](https://github.com/esshka/elench/blob/main/docs/dashboard.md).
+Version 0.4.2 does not have it.
+
 ## Conclusions in free text
 
 An agent that writes a conclusion can forget to name one of its sources.

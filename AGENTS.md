@@ -109,7 +109,7 @@ CI, or for documentation.
 
 - One line for each entry.
 - Start with the crate in bold: `core`, `solver`, `store`, `runtime`, `py`,
-  `mcp`.
+  `mcp`, `cli`.
 - Tell the effect for the user, not the implementation.
 - Use these sections, in this order, and only the ones that have entries:
   `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
@@ -144,8 +144,8 @@ not `FORMAT`. It is a normal `Changed` entry.
 
 1. Rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and add a new empty
    `## [Unreleased]` above it.
-2. Set the same version in the workspace `Cargo.toml` and in
-   `plugin/plugin.json`.
+2. Set the same version in the workspace `Cargo.toml`, in `plugin/plugin.json`
+   and in `plugin/.claude-plugin/plugin.json`.
 3. Tag the commit `vX.Y.Z`.
 4. Publish the crates: `cargo publish --workspace`.
 5. Push the tag. The workflow `.github/workflows/wheels.yml` then builds the

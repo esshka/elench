@@ -261,8 +261,9 @@ the server keeps its HTTP default.
   server of System 2. Without it, the retrieval is BM25 only.
   `ELENCH_EMBED_MIN_COSINE` (default 0.25) and `ELENCH_EMBED_RRF_K` (default
   60) set the two values of the hybrid retriever.
-- One process can have a store file open at a time. A second server on the
-  same file stops with an error that says so.
+- One server can have a store file open at a time. A second server on the
+  same file stops with an error that says so. The [dashboard](dashboard.md)
+  can read the file at the same time.
 
 ### Sources of a conclusion
 

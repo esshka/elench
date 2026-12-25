@@ -17,7 +17,7 @@ elench/
     ├── solver/       # elench-solver   context.lock from Weighted MaxSAT
     ├── store/        # elench-store    generations and API cache
     ├── runtime/      # elench-runtime  async orchestration, oracle clients
-    ├── cli/          # elench-cli      portable local locks
+    ├── cli/          # elench-cli      portable local locks, dashboard
     ├── py-bridge/    # elench-py       PyO3 binding for eval scripts
     └── mcp/          # elench-mcp      MCP server for agents
 ```

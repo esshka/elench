@@ -230,7 +230,7 @@ fn failure(id: &Value, (code, message): Fault) -> Value {
 /// what to do if a different process has the file.
 pub fn open_store(path: &Path) -> Result<Arc<Store>, String> {
     prepare_folder(path)?;
-    Store::open(path)
+    Store::open_shared(path, false)
         .map(Arc::new)
         .map_err(|error| store_error(path, &error))
 }

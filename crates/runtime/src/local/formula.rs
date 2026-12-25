@@ -14,9 +14,6 @@ pub(super) fn definition(output: &Key) -> Result<Key> {
     Ok(Key::field("", &serde_json::to_string(output)?, "formula"))
 }
 
-// A chain of rules with no saved outputs uses the call stack.
-const DEPTH: usize = 64;
-
 /// A rule is a formula with the blank `{"var":"arg"}` in it. It has no value of its own.
 fn rule(name: &str) -> Key {
     Key::field("", name, "rule")
@@ -188,10 +185,10 @@ impl Expr {
                 .unwrap_or_else(|| lack(&document, &record, &field))),
             Self::Output { name, arg } => {
                 let key = Key::Output { name, arg };
-                match batch.output(&key)? {
-                    Some(value) => Ok(value),
-                    None => answer(batch, &key),
-                }
+                batch.output(&key)?.ok_or_else(|| {
+                    batch.wanted = Some(key);
+                    Invalid("the referenced output is missing or stale")
+                })
             }
             Self::Count { document } => Ok(json!(batch.keys(&document)?.len())),
             Self::SumField { document, field } => {
@@ -240,7 +237,7 @@ impl Expr {
     }
 }
 
-pub(super) fn calculate(batch: &mut LocalBatch, key: &Key) -> Result<Value> {
+fn evaluate(batch: &mut LocalBatch, key: &Key) -> Result<Value> {
     let Data::Value(formula) = batch.read(definition(key)?, Data::Missing)? else {
         return Err(Invalid(
             "no saved formula for this output. Recompute it in the application",
@@ -256,52 +253,73 @@ pub(super) fn calculate(batch: &mut LocalBatch, key: &Key) -> Result<Value> {
     Ok(value)
 }
 
-/// Calculate an output inside the calculation that reads it: a saved output that is
-/// still stale, or an output that has only a rule.
-fn answer(batch: &mut LocalBatch, key: &Key) -> Result<Value> {
-    let absent = Invalid("the referenced output is missing or stale");
-    let saved = definition(key)?;
-    if batch.peek(&saved)?.is_none() {
-        let Key::Output {
-            name,
-            arg: Some(arg),
-        } = key
-        else {
-            return Err(absent);
-        };
-        // An output of an application callback has a value and no formula.
-        if batch.peek(key)?.is_some() {
-            return Err(absent);
-        }
-        let Some(rule) = batch.peek(&rule(name))? else {
-            return Err(absent);
-        };
-        batch.write(&saved, bound(&rule, arg))?;
-    }
-    if batch.depth() >= DEPTH {
-        return Err(Invalid(
-            "the chain of outputs is too long. Get one of its inner outputs first",
-        ));
-    }
-    batch.begin(key.clone())?;
-    let value = calculate(batch, key)?;
-    batch.finish(value.clone())?;
-    Ok(value)
+/// Calculate the open output. If its formula reads an output that is stale, or that has
+/// only a rule, that output comes first and the formula starts again. Thus a long chain of
+/// outputs does not use the call stack.
+pub(super) fn calculate(batch: &mut LocalBatch, key: &Key) -> Result<Value> {
+    run(batch, key, false)
 }
 
-/// A definition cannot save an output with no value, or take a value away. Without this
-/// check, an incorrect field name in a formula is not an error.
-fn checked(batch: &mut LocalBatch, key: &Key, target: bool) -> Result<Value> {
-    let value = calculate(batch, key)?;
-    if missing(&value).is_some()
-        && (target
-            || batch
-                .peek(key)?
-                .is_none_or(|before| missing(&before).is_none()))
-    {
-        return Err(Invalid("missing field"));
+/// With `define`, a saved output that loses its value is an error. If not, an incorrect
+/// field name in a formula is not an error.
+fn run(batch: &mut LocalBatch, key: &Key, define: bool) -> Result<Value> {
+    let mut waiting = Vec::new();
+    let mut current = key.clone();
+    loop {
+        let value = match evaluate(batch, &current) {
+            Ok(value) => value,
+            Err(error) => {
+                let Some(next) = batch.wanted.take() else {
+                    return Err(error);
+                };
+                if !prepare(batch, &next)? {
+                    return Err(error);
+                }
+                batch.begin(next.clone())?;
+                waiting.push(std::mem::replace(&mut current, next));
+                continue;
+            }
+        };
+        if define
+            && missing(&value).is_some()
+            && batch
+                .peek(&current)?
+                .is_some_and(|before| missing(&before).is_none())
+        {
+            return Err(Invalid("missing field"));
+        }
+        let Some(reader) = waiting.pop() else {
+            return Ok(value);
+        };
+        batch.finish(value)?;
+        batch.restart();
+        current = reader;
     }
-    Ok(value)
+}
+
+/// Make sure that an output has a saved formula. Return false if it has no formula and
+/// no rule.
+fn prepare(batch: &mut LocalBatch, key: &Key) -> Result<bool> {
+    let saved = definition(key)?;
+    if batch.peek(&saved)?.is_some() {
+        return Ok(true);
+    }
+    let Key::Output {
+        name,
+        arg: Some(arg),
+    } = key
+    else {
+        return Ok(false);
+    };
+    // An output of an application callback has a value and no formula.
+    if batch.peek(key)?.is_some() {
+        return Ok(false);
+    }
+    let Some(rule) = batch.peek(&rule(name))? else {
+        return Ok(false);
+    };
+    batch.write(&saved, bound(&rule, arg))?;
+    Ok(true)
 }
 
 /// Read an output. The first read of an output of a rule calculates it and saves it.
@@ -316,8 +334,11 @@ pub(super) fn get(engine: &mut LazyLocalEngine, key: &Key) -> Result<Option<Valu
     let engine = engine.load()?;
     // A different output that is stale does not stop this one.
     let mut batch = engine.batch();
-    let value = answer(&mut batch, key)?;
+    prepare(&mut batch, key)?;
+    batch.begin(key.clone())?;
+    let value = calculate(&mut batch, key)?;
     if missing(&value).is_none() {
+        batch.finish(value.clone())?;
         engine.commit(batch)?;
     }
     Ok(Some(value))
@@ -355,7 +376,7 @@ fn define_rule(engine: &mut LocalEngine, name: &str, expr: Value) -> Result<Valu
         }
         edits.push(edit(rule(name), expr));
         let (mut batch, _) = LocalBatch::with_edits(engine, edits, true)?;
-        processed = batch.calculate(|batch, key| checked(batch, key, false))?;
+        processed = batch.calculate(|batch, key| run(batch, key, true))?;
         engine.commit(batch)?;
     }
     Ok(json!({"generation":engine.head_generation(),"value":null,"processed":processed}))
@@ -385,11 +406,20 @@ pub(super) fn define(engine: &mut LocalEngine, key: &Key, expr: Value) -> Result
         let (mut batch, _) = LocalBatch::with_edits(engine, vec![edit], true)?;
         if old.is_none() {
             batch.begin(key.clone())?;
-            let result = checked(&mut batch, key, true)?;
+            let result = run(&mut batch, key, true)?;
+            if missing(&result).is_some() {
+                return Err(Invalid("missing field"));
+            }
             batch.finish(result)?;
             processed.push(key.clone());
         } else {
-            processed = batch.calculate(|batch, k| checked(batch, k, k == key))?;
+            processed = batch.calculate(|batch, output| {
+                let value = run(batch, output, true)?;
+                if output == key && missing(&value).is_some() {
+                    return Err(Invalid("missing field"));
+                }
+                Ok(value)
+            })?;
             if !processed.contains(key) {
                 return Err(Invalid("the output belongs to a different calculation"));
             }

@@ -196,7 +196,6 @@ each other output. A rule also applies to a record that you add later.
 - An output is in the store and in a context only after its first read.
 - A new rule with the same name replaces the formula of each output that
   the old rule made. An output with a formula of its own keeps it.
-- A chain of more than 64 rules with no saved outputs gives an error.
 
 ### Removed records and fields
 

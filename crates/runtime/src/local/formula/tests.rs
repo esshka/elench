@@ -138,21 +138,72 @@ fn a_failed_answer_saves_nothing() {
     assert_eq!(db.head_generation(), head);
 }
 
+// Each level has a deep formula, so a recursion through the chain overflows the stack.
 #[test]
-fn a_long_chain_of_rules_is_an_error_and_not_a_crash() {
+fn a_long_chain_of_deep_rules_has_an_answer() {
     let dir = tempfile::tempdir().unwrap();
     let mut db = shop(&dir.path().join("db"), false);
     define_rule(&mut db, "r0", &field("price"));
-    for n in 1..=DEPTH {
+    for n in 1..=40 {
         let previous = format!("r{}", n - 1);
-        let next = json!({"op":"output","name":previous,"arg":{"var":"arg"}});
+        let mut next = json!({"op":"output","name":previous,"arg":{"var":"arg"}});
+        for _ in 0..100 {
+            next = json!({"op":"add","left":next,"right":{"op":"literal","value":1}});
+        }
         define_rule(&mut db, &format!("r{n}"), &next);
     }
-    let last = format!("r{DEPTH}");
-    assert!(fails(&mut db, "get", json!({"name":last,"arg":"A"})).contains("chain"));
-    // An answer that is saved makes the chain shorter.
-    assert_eq!(get(&mut db, "r1", "A")["value"], 100);
-    assert_eq!(get(&mut db, &last, "A")["value"], 100);
+    assert_eq!(get(&mut db, "r40", "A")["value"], 4_100);
+}
+
+#[test]
+fn a_refresh_can_switch_to_a_long_stale_chain() {
+    for strict in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let mut db = LocalEngine::open_lazy_with_mode(dir.path().join("db"), strict).unwrap();
+        ingest(&mut db, json!({"A":{"full":false,"x":1}}));
+        let read = |name: &str| json!({"op":"field","document":"orders","record":"A","field":name});
+        define_rule(&mut db, "c0", &read("x"));
+        for n in 1..=70 {
+            let previous = json!({"op":"output","name":format!("c{}", n - 1)});
+            let next = json!({"op":"add","left":previous,"right":{"op":"literal","value":1}});
+            define_rule(&mut db, &format!("c{n}"), &next);
+        }
+        let choice = json!({"op":"select","condition":read("full"),
+            "yes":{"op":"output","name":"c70"},"no":read("x")});
+        define_rule(&mut db, "main", &choice);
+        let report = run(
+            &mut db,
+            "patch",
+            json!({"document":"orders","record":"A","fields":{"full":true,"x":5},"recompute":true}),
+        );
+        assert_eq!(report["processed"].as_array().unwrap().len(), 72);
+        assert_eq!(run(&mut db, "get", json!({"name":"main"}))["value"], 75);
+        assert_eq!(run(&mut db, "get", json!({"name":"c50"}))["value"], 55);
+    }
+}
+
+#[test]
+fn a_refresh_reports_an_output_that_it_makes() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut db = shop(&dir.path().join("db"), false);
+    run(
+        &mut db,
+        "ingest_document",
+        json!({"document":"flags","records":{"on":{"full":false}}}),
+    );
+    let choice = json!({"op":"select",
+        "condition":{"op":"field","document":"flags","record":"on","field":"full"},
+        "yes":{"op":"output","name":"subtotal","arg":"Z"},
+        "no":{"op":"literal","value":0}});
+    define_rule(&mut db, "main", &choice);
+    let report = run(
+        &mut db,
+        "patch",
+        json!({"document":"flags","record":"on","fields":{"full":true},"recompute":true}),
+    );
+    let both = json!([out("subtotal", Some("Z")), out("main", None)]);
+    assert_eq!(report["processed"], both);
+    assert_eq!(report["without_value"], both);
 }
 
 #[test]

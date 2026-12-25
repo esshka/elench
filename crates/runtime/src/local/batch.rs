@@ -34,6 +34,10 @@ pub struct LocalBatch {
     last_field: Option<(Key, NodeId, Data)>,
     replacements: Vec<(IndexKey, NodeId)>,
     pending: Vec<DerivedReplacement>,
+    // The output that a formula cannot continue without.
+    pub(super) wanted: Option<Key>,
+    // Outputs with no earlier version. No plan has them.
+    created: Vec<Key>,
 }
 
 impl LocalBatch {
@@ -51,6 +55,8 @@ impl LocalBatch {
             last_field: None,
             replacements: Vec::new(),
             pending: Vec::new(),
+            wanted: None,
+            created: Vec::new(),
         }
     }
 
@@ -101,6 +107,7 @@ impl LocalBatch {
             if needed {
                 let value = calculate(self, &key)?;
                 self.finish(value)?;
+                processed.append(&mut self.created);
             }
             processed.push(key);
         }
@@ -154,8 +161,12 @@ impl LocalBatch {
         self.frames.last().map_or(0, |frame| frame.inputs.len())
     }
 
-    pub(super) fn depth(&self) -> usize {
-        self.frames.len()
+    /// Forget the reads of the open calculation, because its formula starts again.
+    pub(super) fn restart(&mut self) {
+        if let Some(frame) = self.frames.last_mut() {
+            frame.inputs.clear();
+            frame.try_hint = frame.target.is_some();
+        }
     }
 
     /// Read a value that does not become an input of the open calculation.
@@ -433,6 +444,9 @@ impl LocalBatch {
                 graph.add_edge(id, old, EdgeKind::Supersedes)?;
             }
             self.state.current.insert(&key, id, graph.len() - 1);
+            if old.is_none() {
+                self.created.push(key);
+            }
             id
         };
         self.changed = true;

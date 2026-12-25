@@ -10,7 +10,9 @@ Application functions run in the caller's process with its permissions.
 
 Start `elench-mcp --local --store memory.redb`. The [local MCP guide](local-mcp.md)
 describes the tools and the expression syntax. The server can save
-and refresh a formula without a callback. Rust and Python application
+and refresh a formula without a callback. One
+[rule](local-mcp.md#one-rule-for-all-records) can be the formula for all
+records of a document. Rust and Python application
 callbacks still need the application to run them. Give the MCP server
 its own file if the application uses custom calculations.
 
@@ -257,6 +259,11 @@ Use defaults or test membership in the callback if that is valid for
 your application. Otherwise the calculation fails and stays dirty.
 Handle a failed callback outside the transaction. Do not call the
 engine from a callback. Use the read context for tracked accesses.
+
+A saved MCP formula does not fail in this case. It gets
+[a marker](local-mcp.md#removed-records-and-fields) in place of a value, and
+the other formulas continue. `engine.get` and `ctx.output` in Python return
+this marker as a dict.
 
 ## Commit edits and results together
 

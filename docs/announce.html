@@ -71,6 +71,7 @@
   .sim-switch button[aria-pressed="true"][data-mode="rag"],
   .sim-switch button[aria-pressed="true"][data-mode="named"] { background: var(--crimson); color: var(--surface); }
   #replay .sim-switch button[aria-pressed="true"],
+  #rules .sim-switch button[aria-pressed="true"],
   .sim-switch button[aria-pressed="true"][data-mode="task"],
   .sim-switch button[aria-pressed="true"][data-mode="elench"] { background: var(--cobalt); color: var(--cobalt-ink); }
   .sim-switch button[aria-pressed="false"][data-mode="elench"] { color: var(--cobalt); box-shadow: inset 0 0 0 2px var(--cobalt); }
@@ -79,6 +80,7 @@
   .cause > div { padding: 20px 24px; min-width: 0; }
   .cause > div + div { border-left: 1px solid var(--line-strong); }
   .cause-label { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; color: var(--crimson); margin-bottom: 8px; }
+  #fewer-calls .cause-label { color: var(--cobalt); }
   .cause p:last-child { margin: 0; color: var(--muted); }
   .cause strong { color: var(--ink); }
   .sim-sec { padding: 12px 16px; border-bottom: 1px solid var(--line); }
@@ -220,6 +222,7 @@
     <nav class="ann-links" aria-label="More">
       <a href="./docs/">Docs</a>
       <a href="#local-graph">How it works</a>
+      <a href="#rules">Rules</a>
       <a href="#replay">Offline replay</a>
       <a href="#compare">Compare</a>
     </nav>
@@ -346,6 +349,58 @@ elench-mcp --local --store ./local.redb</code></pre>
     </figure>
     <noscript><p>After recompute, the subtotal is $220 and the bill is $225. Enable JavaScript to compare changes.</p></noscript>
     <p class="flow-foot">This example shows the edit and the refresh separately. Set <code>recompute</code> to true to save both in one step. The local server retains the formulas across restarts. <a href="./docs/local-mcp.html">Read the local MCP guide →</a></p>
+  </div>
+</section>
+
+<section class="ann-band" id="rules" aria-labelledby="rules-h">
+  <div class="frame ann-hero-grid">
+    <div>
+      <p class="ann-kicker">LOCAL MODE · ONE RULE FOR ALL RECORDS</p>
+      <h2 id="rules-h">Write one formula for all orders.</h2>
+      <p class="ann-sub">A thousand orders do not need a thousand formulas. Leave the order ID blank and save one rule. When the agent asks for a bill, Elench puts the ID in the rule, calculates the bill and tracks its inputs. The rule also works for the orders that come later.</p>
+      <p class="ann-sub">If you remove an order, its bill has no value, and Elench names the field that is missing. All the other bills stay correct. Select ORDER REMOVED to see it.</p>
+      <div class="ann-cta">
+        <a class="btn btn-primary" href="./docs/local-mcp.html#one-rule-for-all-records">Write a rule</a>
+        <a class="ann-more" href="./docs/local-mcp.html#removed-records-and-fields">Removed records →</a>
+      </div>
+    </div>
+    <figure class="sim" aria-labelledby="rule-h" data-sim>
+      <figcaption class="sim-head">
+        <span class="sim-title" id="rule-h">EXAMPLE · ORDERS</span>
+        <span class="sim-switch" role="group" aria-label="State of the orders">
+          <button type="button" data-mode="ask" aria-pressed="true">ASK FOR A BILL</button>
+          <button type="button" data-mode="gone" aria-pressed="false">ORDER REMOVED</button>
+        </span>
+      </figcaption>
+      <div class="sim-sec">
+        <p class="sim-label">ONE SAVED RULE</p>
+        <ul class="sim-rows">
+          <li><span class="when">R1</span><span class="txt">bill(order) = price × units + fee<span class="why">The order ID is the blank.</span></span><span class="state mono">RULE</span></li>
+        </ul>
+      </div>
+      <div data-sim-view="ask">
+        <div class="sim-sec">
+          <p class="sim-label">THE BILLS</p>
+          <ul class="sim-rows">
+            <li><span class="when">A</span><span class="txt">2 × $100 + $5</span><span class="state state-ok mono">$205</span></li>
+            <li><span class="when">B</span><span class="txt">1 × $60 + $5</span><span class="state state-ok mono">$65</span></li>
+            <li><span class="when">C</span><span class="txt">3 × $7 + $1<span class="why">This order came after the rule.</span></span><span class="state state-ok mono">$22</span></li>
+          </ul>
+        </div>
+        <p class="sim-alert good"><b>ONE FORMULA, THREE BILLS</b>Each bill has its own inputs. A new price for A makes only the bill of A stale.</p>
+      </div>
+      <div data-sim-view="gone" hidden>
+        <div class="sim-sec">
+          <p class="sim-label">ORDER A IS NOT IN THE NEW SNAPSHOT</p>
+          <ul class="sim-rows">
+            <li><span class="when">A</span><span class="txt">No value<span class="why">missing: orders / A / price</span></span><span class="state state-drop mono">MISSING</span></li>
+            <li><span class="when">B</span><span class="txt">1 × $60 + $5</span><span class="state state-ok mono">$65</span></li>
+            <li><span class="when">C</span><span class="txt">3 × $7 + $1</span><span class="state state-ok mono">$22</span></li>
+          </ul>
+        </div>
+        <p class="sim-alert good"><b>THE CAUSE HAS A NAME</b>The agent sees which field is missing, and the refresh of the other bills continues.</p>
+      </div>
+    </figure>
   </div>
 </section>
 
@@ -526,6 +581,16 @@ elench-mcp --local --store ./local.redb</code></pre>
         <h3>A context with no conflict for each call</h3>
         <p data-fill="lockText">Time to solve a context of 10 candidates on a graph of 900 facts. Each memory state is a saved version, and a rollback takes one step.</p>
         <span class="src">RELEASE BUILD · ONE COMPUTER</span>
+      </div>
+    </div>
+    <div class="cause" id="fewer-calls">
+      <div>
+        <p class="cause-label mono">MODEL MODE · PAY FOR WHAT THE QUESTION NEEDS</p>
+        <p><strong>Rebuild 5 conclusions, not 94.</strong> In model mode, most rebuilds call a paid model. The context lists the stale conclusions that match the question, with the best match first. Rebuild only the first three and the conclusions that they use. <a href="./docs/model-mode.html#rebuild-only-what-a-question-uses">See how →</a></p>
+      </div>
+      <div>
+        <p class="cause-label mono">OUR OWN TEST · MOCK MODELS · 20 MEMORIES</p>
+        <p><strong>48 subjects changed, then came one question.</strong> A full rebuild made 94 calls on average, the first three matches made 5, and both found the correct conclusion each time. Each new question adds calls. The questions had the words of the conclusions, so a real agent can get a worse list. <a href="https://github.com/esshka/elench/blob/main/benchmarks/NOTEBOOK.md#rebuild-of-only-the-dirty_ids-with-mock-models-2026-12-25">Read the test →</a></p>
       </div>
     </div>
     <p class="boundary"><strong>Elench is for stateful agents.</strong> For dated fact lookup or one-turn questions, plain RAG is enough.</p>

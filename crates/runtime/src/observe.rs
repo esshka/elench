@@ -42,6 +42,7 @@ pub struct Filter<'a> {
 struct Item<'a> {
     kind: &'static str,
     title: Option<String>,
+    cell: Option<[String; 3]>,
     text: std::borrow::Cow<'a, str>,
     state: &'static str,
 }
@@ -113,7 +114,7 @@ impl MemoryView {
             NodeKind::Rule { .. } => ("rule", "current"),
         };
         let mut state = default;
-        let (mut title, mut text) = (None, node.text.as_str().into());
+        let (mut title, mut cell, mut text) = (None, None, node.text.as_str().into());
         if self.local
             && let Some(label) = label::label(node)
         {
@@ -127,6 +128,7 @@ impl MemoryView {
                 state = "removed";
             }
             (kind, title, text) = (label.kind, Some(label.title), words.into());
+            cell = label.cell;
         }
         if self.contradicted.contains_key(&id) {
             state = "contradicted";
@@ -137,6 +139,7 @@ impl MemoryView {
         Some(Item {
             kind,
             title,
+            cell,
             text,
             state,
         })
@@ -160,6 +163,9 @@ impl MemoryView {
                 value["mean"] = json!(stats.mean);
             }
             _ => {}
+        }
+        if let Some(cell) = &item.cell {
+            value["cell"] = json!(cell);
         }
         // A local store has no clock: its time is a counter.
         if !self.local {
@@ -346,7 +352,8 @@ impl MemoryView {
         })
     }
 
-    /// The items that obey the filter, the newest first.
+    /// The items that obey the filter, the newest first. In a local store, the outputs are
+    /// first, and the fields of one document are together.
     #[must_use]
     pub fn items(&self, filter: Filter<'_>, limit: usize) -> Value {
         let query = filter.query.trim().to_lowercase();
@@ -381,7 +388,13 @@ impl MemoryView {
             .collect();
         found.sort_by(|a, b| {
             let order = b.0.cmp(&a.0).then_with(|| a.2.title.cmp(&b.2.title));
-            order.then(a.1.cmp(&b.1))
+            let order = order.then(a.1.cmp(&b.1));
+            if self.local {
+                let place = (a.2.kind, &a.2.cell).cmp(&(b.2.kind, &b.2.cell));
+                place.then(order)
+            } else {
+                order
+            }
         });
         let items: Vec<Value> = found
             .iter()

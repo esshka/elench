@@ -65,7 +65,21 @@ The page looks for changes every two seconds.
 | The numbers | How many items of each type the memory has. Click a number to see its items. |
 | Needs attention | Each problem with its cause. One change that makes ten conclusions stale is one problem. |
 | What changed | What each generation added, replaced, made stale or rebuilt. The mark "rolled back" shows a generation that is not a part of the present memory. |
-| In memory now | All items, with a search. Click an item to see its sources, its users and its earlier versions. |
+| In memory now | All items, with a search. Click an item to see its sources, its users and its earlier versions. In local mode, the outputs are first, and then each document is a table: a line for each record and a column for each field. |
+
+## Read a formula
+
+The page shows a formula as math. A field has the name
+`document.record.field`, for example `orders.A.price × orders.A.units`.
+
+| Text | Meaning |
+| --- | --- |
+| `sum(orders.fee)` | The sum of the field `fee` of all records of `orders`. |
+| `count(orders)` | The number of records of `orders`. |
+| `(orders.A.fee or 0)` | The field, or 0 if the field is absent. |
+| `if(a, b, c)` | `b` if `a` is true. If not, `c`. |
+| `a & b` | The two texts together. |
+| `{arg}` | The blank of a rule. |
 
 ## Problems that the page shows
 

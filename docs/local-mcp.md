@@ -82,10 +82,10 @@ message in `result.content`. The process continues.
 | `elench_field` | Supply `document`, `record` and `field`. Read a single value. |
 | `elench_patch` | Supply `document`, `record` and a `fields` object. Set `recompute` to true for an atomic refresh. |
 | `elench_patch_many` | Supply `document` and `updates`, a map from record IDs to changed fields. The same `recompute` option applies. |
-| `elench_define` | Supply `name`, optional `arg` and a `formula`. Calculate and save the result. The graph must be clean. |
-| `elench_get` | Supply `name` and optional `arg`. Read the stored output. A dirty output gives an error. |
+| `elench_define` | Supply `name`, optional `arg` and a `formula`. Calculate and save the result, or save a [rule](#one-rule-for-all-records). The graph must be clean. |
+| `elench_get` | Supply `name` and optional `arg`. Read the stored output. The first read of an output of a rule calculates it. A dirty output gives an error. |
 | `elench_manifest` | Supply `name` and optional `arg`. List direct application inputs of the latest calculation. |
-| `elench_list_outputs` | List output keys, formulas and dirty flags. Optional `offset` starts at zero. The default `limit` is 50 and the maximum is 500. |
+| `elench_list_outputs` | List output keys, formulas, dirty flags and rules. Optional `offset` starts at zero. The default `limit` is 50 and the maximum is 500. |
 | `elench_list_dirty` | No arguments. List pending results in dependency order. |
 | `elench_recompute_dirty` | No arguments. Calculate pending results and save all changes in one transaction. |
 | `elench_build_context_lock` | No arguments. Return the generation and selected current nodes with their direct inputs. |
@@ -127,7 +127,8 @@ on a clean graph does not write a generation.
 
 Define inputs before their consumers. The pair of `name` and optional
 string `arg` identifies one output. An argument is part of the key.
-Write record IDs explicitly. For example, use these arguments for
+Write the record IDs, or use a [rule](#one-rule-for-all-records).
+For example, use these arguments for
 `elench_define` after ingesting the orders above under `orders`.
 
 ```json
@@ -169,12 +170,44 @@ is application code and has no saved expression. In the output list
 its formula is null. Use the original application to refresh such
 outputs. Keep a dedicated MCP store if you need unattended refresh.
 
+### One rule for all records
+
+A rule is one formula for all the records of a document. Write
+`{"var":"arg"}` in place of a record ID, and do not supply `arg`:
+
+```json
+{
+  "name": "subtotal",
+  "formula": {
+    "op": "multiply",
+    "left": {"op":"field","document":"orders","record":{"var":"arg"},"field":"price"},
+    "right": {"op":"field","document":"orders","record":{"var":"arg"},"field":"units"}
+  }
+}
+```
+
+Then call `elench_get` with `{"name":"subtotal","arg":"A"}`. The first
+read puts `A` in the formula, calculates the output and saves it. The
+subsequent reads use the saved output. A patch makes it dirty, as for
+each other output. A rule also applies to a record that you add later.
+
+- The `arg` of an `output` operation can also be `{"var":"arg"}`. Thus a
+  rule can use a different rule, and you can save the two in any order.
+- An output is in the store and in a context only after its first read.
+- A new rule with the same name replaces the formula of each output that
+  the old rule made. An output with a formula of its own keeps it.
+- A chain of more than 64 rules with no saved outputs gives an error.
+- If you remove a record, the next refresh cannot calculate the outputs
+  that read it. One such output stops the full refresh. Ingest the record
+  again, or supply a `default` for each field before you remove the record.
+
 ## Operating limits
 
 Point reads, manifests and small patches can use disk indexes. Full
-ingest, formula definition, catalog scans, context selection, graph
-statistics, standalone refresh and rollback load the graph. A large
-patch or a checkpoint can also load it. See [local storage](local.md)
+ingest, formula definition, the first read of an output of a rule,
+catalog scans, context selection, graph statistics, standalone refresh
+and rollback load the graph. A large patch or a checkpoint can also load
+it. See [local storage](local.md)
 for the fallback conditions and [measurements](../benchmarks/NOTEBOOK.md#persistent-adjacency-and-lazy-graph-mutations)
 for memory and write costs. Do not grant an untrusted client access
 to a store. The client can read and modify the records and roll back

@@ -2,7 +2,7 @@
 //! The formula is a private, versioned input of its output. A change to
 //! the formula uses the same invalidation path as a change to a field.
 
-use super::{Data, Edit, Key, LocalBatch, LocalEngine, LocalError, Value};
+use super::{Data, Edit, Key, LazyLocalEngine, LocalBatch, LocalEngine, LocalError, Value};
 use serde::{Deserialize, Deserializer};
 use serde_json::json;
 
@@ -12,6 +12,60 @@ type Result<T> = std::result::Result<T, LocalError>;
 // The public field and document operations reject an empty document name.
 pub(super) fn definition(output: &Key) -> Result<Key> {
     Ok(Key::field("", &serde_json::to_string(output)?, "formula"))
+}
+
+// A chain of rules with no saved outputs uses the call stack.
+const DEPTH: usize = 64;
+
+/// A rule is a formula with the blank `{"var":"arg"}` in it. It has no value of its own.
+fn rule(name: &str) -> Key {
+    Key::field("", name, "rule")
+}
+
+pub(super) fn is_rule(state: &super::State, name: &str) -> bool {
+    state.current.get(&rule(name)).is_some()
+}
+
+pub(super) fn rules(engine: &LocalEngine) -> Result<Vec<Value>> {
+    let mut found = Vec::new();
+    for key in engine.state.current.document_fields("") {
+        if let Key::Field { record, field, .. } = &key
+            && field == "rule"
+        {
+            found.push((record.clone(), engine.get(&key)?));
+        }
+    }
+    found.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+    Ok(found
+        .into_iter()
+        .map(|(name, formula)| json!({"name":name,"formula":formula}))
+        .collect())
+}
+
+/// Put `arg` in each blank. The result is an ordinary formula, so a lock of the output
+/// does not need the rule. A literal and a default are data: they stay as is.
+fn bind(expr: &mut Value, arg: &str) -> bool {
+    let Value::Object(fields) = expr else {
+        return false;
+    };
+    let mut bound = false;
+    for (name, value) in fields.iter_mut() {
+        match name.as_str() {
+            "record" | "arg" if *value == json!({"var":"arg"}) => {
+                *value = arg.into();
+                bound = true;
+            }
+            "left" | "right" | "condition" | "yes" | "no" => bound |= bind(value, arg),
+            _ => {}
+        }
+    }
+    bound
+}
+
+fn bound(rule: &Value, arg: &str) -> Value {
+    let mut expr = rule.clone();
+    bind(&mut expr, arg);
+    expr
 }
 
 pub(super) fn visible(key: &Key) -> bool {
@@ -116,9 +170,13 @@ impl Expr {
                 .field(&document, &record, &field)?
                 .or(default)
                 .ok_or(Invalid("missing field")),
-            Self::Output { name, arg } => batch
-                .output(&Key::Output { name, arg })?
-                .ok_or(Invalid("the referenced output is missing or stale")),
+            Self::Output { name, arg } => {
+                let key = Key::Output { name, arg };
+                match batch.output(&key)? {
+                    Some(value) => Ok(value),
+                    None => answer(batch, &key),
+                }
+            }
             Self::Count { document } => Ok(json!(batch.keys(&document)?.len())),
             Self::SumField { document, field } => {
                 if field.is_empty() {
@@ -181,11 +239,97 @@ pub(super) fn calculate(batch: &mut LocalBatch, key: &Key) -> Result<Value> {
     Ok(value)
 }
 
+/// Calculate an output that only a rule defines, and write its formula in the same batch.
+fn answer(batch: &mut LocalBatch, key: &Key) -> Result<Value> {
+    let absent = Invalid("the referenced output is missing or stale");
+    let Key::Output {
+        name,
+        arg: Some(arg),
+    } = key
+    else {
+        return Err(absent);
+    };
+    if batch.peek(key)?.is_some() {
+        return Err(absent);
+    }
+    let Some(rule) = batch.peek(&rule(name))? else {
+        return Err(absent);
+    };
+    if batch.depth() >= DEPTH {
+        return Err(Invalid(
+            "the chain of rules is too long. Get one of its inner outputs first",
+        ));
+    }
+    batch.write(&definition(key)?, bound(&rule, arg))?;
+    batch.begin(key.clone())?;
+    let value = calculate(batch, key)?;
+    batch.finish(value.clone())?;
+    Ok(value)
+}
+
+/// Read an output. The first read of an output of a rule calculates it and saves it.
+pub(super) fn get(engine: &mut LazyLocalEngine, key: &Key) -> Result<Option<Value>> {
+    let value = engine.get(key)?;
+    let Key::Output { name, arg: Some(_) } = key else {
+        return Ok(value);
+    };
+    if value.is_some() || engine.get(&rule(name))?.is_none() {
+        return Ok(value);
+    }
+    let engine = engine.load()?;
+    // A different output that is stale does not stop this one.
+    let mut batch = engine.batch();
+    let value = answer(&mut batch, key)?;
+    engine.commit(batch)?;
+    Ok(Some(value))
+}
+
+fn define_rule(engine: &mut LocalEngine, name: &str, expr: Value) -> Result<Value> {
+    // Reject a bad operation here, not at the first read of an output.
+    serde_json::from_value::<Expr>(bound(&expr, "A"))?;
+    let old = engine.get(&rule(name))?;
+    if engine.state.graph.has_pending_outputs() {
+        return Err(LocalError::Dirty);
+    }
+    let mut processed = Vec::new();
+    if old.as_ref() != Some(&expr) {
+        let edit = |key, value| Edit {
+            key,
+            value,
+            resolved: None,
+        };
+        let mut edits = Vec::new();
+        for key in engine.state.current.output_keys() {
+            // An output with a formula of its own keeps it.
+            if let (
+                Some(old),
+                Key::Output {
+                    name: output,
+                    arg: Some(arg),
+                },
+            ) = (&old, &key)
+                && output == name
+                && engine.get(&definition(&key)?)? == Some(bound(old, arg))
+            {
+                edits.push(edit(definition(&key)?, bound(&expr, arg)));
+            }
+        }
+        edits.push(edit(rule(name), expr));
+        let (mut batch, _) = LocalBatch::with_edits(engine, edits, true)?;
+        processed = batch.calculate(calculate)?;
+        engine.commit(batch)?;
+    }
+    Ok(json!({"generation":engine.head_generation(),"value":null,"processed":processed}))
+}
+
 pub(super) fn define(engine: &mut LocalEngine, key: &Key, expr: Value) -> Result<Value> {
-    if let Key::Output { name, .. } = key
-        && engine.callback_name(name)
-    {
-        return Err(Invalid("the name belongs to a registered callback"));
+    if let Key::Output { name, arg } = key {
+        if engine.callback_name(name) {
+            return Err(Invalid("the name belongs to a registered callback"));
+        }
+        if arg.is_none() && bind(&mut expr.clone(), "") {
+            return define_rule(engine, name, expr);
+        }
     }
     let guard = definition(key)?;
     let old = engine.get(&guard)?;
@@ -217,3 +361,6 @@ pub(super) fn define(engine: &mut LocalEngine, key: &Key, expr: Value) -> Result
         json!({"generation":engine.head_generation(),"value":engine.get(key)?,"processed":processed}),
     )
 }
+
+#[cfg(test)]
+mod tests;

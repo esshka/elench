@@ -154,6 +154,27 @@ impl LocalBatch {
         self.frames.last().map_or(0, |frame| frame.inputs.len())
     }
 
+    pub(super) fn depth(&self) -> usize {
+        self.frames.len()
+    }
+
+    /// Read a value that does not become an input of the open calculation.
+    pub(super) fn peek(&mut self, key: &Key) -> Result<Option<Value>, LocalError> {
+        self.fetch(key)?;
+        let Some(&id) = self.state.current.get(key) else {
+            return Ok(None);
+        };
+        Ok(match self.state.payload(id)?.data {
+            Data::Value(value) => Some(value),
+            Data::Missing => None,
+        })
+    }
+
+    pub(super) fn write(&mut self, key: &Key, value: Value) -> Result<(), LocalError> {
+        self.state.fact(key, Data::Value(value), self.time, None)?;
+        Ok(())
+    }
+
     pub(super) fn read(&mut self, key: Key, default: Data) -> Result<Data, LocalError> {
         if self.frames.is_empty() {
             return Err(LocalError::Invalid("read outside a calculation"));

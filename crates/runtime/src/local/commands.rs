@@ -130,7 +130,7 @@ fn catalog(engine: &LocalEngine, offset: usize, limit: usize) -> Result<Value, L
         let formula = engine.get(&formula::definition(key)?)?;
         outputs.push(json!({"key":key,"dirty":engine.state.is_dirty(*id),"formula":formula}));
     }
-    Ok(json!({"outputs":outputs,"total":keys.len()}))
+    Ok(json!({"outputs":outputs,"total":keys.len(),"rules":formula::rules(engine)?}))
 }
 
 impl LazyLocalEngine {
@@ -204,7 +204,7 @@ impl LazyLocalEngine {
             Command::Define { name, arg, formula } => {
                 formula::define(self.load()?, &output(name, arg)?, formula)?
             }
-            Command::Get { name, arg } => lookup(self.get(&output(name, arg)?)?),
+            Command::Get { name, arg } => lookup(formula::get(self, &output(name, arg)?)?),
             Command::Manifest { name, arg } => {
                 json!({"manifest":self.manifest(&output(name,arg)?)?})
             }

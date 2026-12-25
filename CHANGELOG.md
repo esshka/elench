@@ -12,6 +12,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **runtime**: Call `report::rebuild` to get the JSON value of a recompute with `unsourced_numbers`: each rebuilt conclusion with a number that none of its sources has.
 - **py**: The result of `recompute_dirty` has `unsourced_numbers`.
 - **mcp**: The result of `elench_recompute_dirty` has `unsourced_numbers`, so an agent can examine a number that the model invented or did not update.
+- **runtime**: `LazyLocalEngine::run_command` accepts a rule: one formula for all the records of a document. Write `{"var":"arg"}` in place of a record ID in `define`. The first `get` of an output calculates it and saves it.
+- **mcp**: Save a rule with `elench_define`, and read its outputs with `elench_get`. The result of `elench_list_outputs` has `rules`. Version 0.4.1 can open the store, but it does not use the rules.
 
 ### Changed
 - **runtime**: A fact does not supersede a fact with more trust, also if its event time is later. The fact with more trust supersedes it, and no conclusion becomes dirty. Give an update the same trust as the fact that it changes, or more. Facts with equal trust, such as the default 1.0, keep their behavior.

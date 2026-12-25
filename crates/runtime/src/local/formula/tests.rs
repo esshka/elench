@@ -112,6 +112,37 @@ fn a_new_rule_changes_its_outputs_and_keeps_an_explicit_formula() {
     assert_eq!(db.head_generation(), head, "the same rule writes nothing");
 }
 
+// JSON text can change the last digit of a number each time that the store reads it.
+#[test]
+fn a_rule_finds_its_outputs_with_each_number() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut db = shop(&dir.path().join("db"), false);
+    for (n, number) in [
+        6.471_561_653_193_026e-21,
+        1.234_567_890_123_456_7e-9,
+        0.1,
+        9.87e19,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let name = format!("scaled{n}");
+        let scale = json!({"op":"literal","value":number});
+        let scaled = json!({"op":"multiply","left":field("price"),"right":scale});
+        define_rule(&mut db, &name, &scaled);
+        get(&mut db, &name, "A");
+        let head = db.head_generation();
+        define_rule(&mut db, &name, &scaled);
+        assert_eq!(db.head_generation(), head, "{number}");
+        for units in ["units", "price"] {
+            let next = json!({"op":"multiply","left":field(units),"right":scale});
+            define_rule(&mut db, &name, &next);
+        }
+        define_rule(&mut db, &name, &field("fee"));
+        assert_eq!(get(&mut db, &name, "A")["value"], 5, "{number}");
+    }
+}
+
 #[test]
 fn a_failed_answer_saves_nothing() {
     let dir = tempfile::tempdir().unwrap();
@@ -322,6 +353,7 @@ fn a_removed_record_does_not_stop_the_refresh() {
             no_value("A", "price")
         );
         assert_eq!(get(&mut db, "bill", "B")["value"], 125);
+        define_error(&mut db, total());
         let after = db.head_generation().unwrap();
         let context = run(&mut db, "build_context_lock", json!({})).to_string();
         assert!(context.contains(MISSING));

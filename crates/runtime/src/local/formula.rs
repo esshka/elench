@@ -65,6 +65,12 @@ fn bound(rule: &Value, arg: &str) -> Value {
     expr
 }
 
+/// The formula as a read from the store gives it. The JSON reader can change the last digit
+/// of a decimal number, so only two values that the store gave can be compared.
+fn stored(expr: &Value) -> Result<Value> {
+    Ok(serde_json::from_str(&expr.to_string())?)
+}
+
 pub(super) fn visible(key: &Key) -> bool {
     !matches!(key, Key::Field { document, .. } if document.is_empty())
 }
@@ -348,11 +354,12 @@ fn define_rule(engine: &mut LocalEngine, name: &str, expr: Value) -> Result<Valu
     // Reject a bad operation here, not at the first read of an output.
     serde_json::from_value::<Expr>(bound(&expr, "A"))?;
     let old = engine.get(&rule(name))?;
+    let next = stored(&expr)?;
     if engine.state.graph.has_pending_outputs() {
         return Err(LocalError::Dirty);
     }
     let mut processed = Vec::new();
-    if old.as_ref() != Some(&expr) {
+    if old.as_ref() != Some(&next) {
         let edit = |key, value| Edit {
             key,
             value,
@@ -360,7 +367,7 @@ fn define_rule(engine: &mut LocalEngine, name: &str, expr: Value) -> Result<Valu
         };
         let mut edits = Vec::new();
         for key in engine.state.current.output_keys() {
-            // An output with a formula of its own keeps it.
+            // An output with a different formula keeps it.
             if let (
                 Some(old),
                 Key::Output {
@@ -369,9 +376,9 @@ fn define_rule(engine: &mut LocalEngine, name: &str, expr: Value) -> Result<Valu
                 },
             ) = (&old, &key)
                 && output == name
-                && engine.get(&definition(&key)?)? == Some(bound(old, arg))
+                && engine.get(&definition(&key)?)? == Some(stored(&bound(old, arg))?)
             {
-                edits.push(edit(definition(&key)?, bound(&expr, arg)));
+                edits.push(edit(definition(&key)?, bound(&next, arg)));
             }
         }
         edits.push(edit(rule(name), expr));
@@ -426,9 +433,11 @@ pub(super) fn define(engine: &mut LocalEngine, key: &Key, expr: Value) -> Result
         }
         engine.commit(batch)?;
     }
-    Ok(
-        json!({"generation":engine.head_generation(),"value":engine.get(key)?,"processed":processed}),
-    )
+    let value = engine.get(key)?;
+    if value.as_ref().and_then(missing).is_some() {
+        return Err(Invalid("missing field"));
+    }
+    Ok(json!({"generation":engine.head_generation(),"value":value,"processed":processed}))
 }
 
 #[cfg(test)]

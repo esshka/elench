@@ -194,8 +194,9 @@ each other output. A rule also applies to a record that you add later.
 - The `arg` of an `output` operation can also be `{"var":"arg"}`. Thus a
   rule can use a different rule, and you can save the two in any order.
 - An output is in the store and in a context only after its first read.
-- A new rule with the same name replaces the formula of each output that
-  the old rule made. An output with a formula of its own keeps it.
+- A new rule with the same name replaces the formula of each output whose
+  formula is equal to the old rule with its record ID. An output with a
+  different formula keeps it.
 
 ### Removed records and fields
 
@@ -214,9 +215,9 @@ When you ingest the field again, the output becomes dirty, and the next
 refresh calculates it. Supply a `default` in the formula if an absent field
 has a correct value.
 
-`elench_define` does not save an output with no value. It gives the error
-`missing field`, because the name in the formula can be incorrect. The other
-errors, such as a division by zero, stop the full refresh.
+`elench_define` gives the error `missing field` if the output that you define
+has no value, or if a saved output loses its value. The cause can be an
+incorrect name in the formula. The other errors, such as a division by zero, stop the full refresh.
 
 ## Operating limits
 

@@ -192,3 +192,28 @@ async fn a_failure_blocks_only_the_named_conclusions() {
         assert_eq!((report.generation, report.blocked), (None, blocked));
     }
 }
+
+#[tokio::test]
+async fn a_replacement_that_is_still_dirty_is_in_the_report() {
+    const SAME: &str = "Travel to Berlin.";
+    let system2 = MockSystem2::default()
+        .rewrite(PLAN, SAME)
+        .rewrite(HOTEL, SAME);
+    let mut office = office(system2).await;
+    let first = office.engine.recompute_only(&[office.plan], 5).await;
+    let new = first.unwrap().replaced[0].1;
+    // In the same second, the new plan becomes dirty and `hotel` gets an equal text.
+    let rome = office.engine.ingest_fact(ROME, "user", 5, 1.0, 5).await;
+    rome.unwrap();
+
+    let report = office.engine.recompute_only(&[office.hotel], 5).await;
+    let report = report.unwrap();
+    assert_eq!(report.replaced, [(office.hotel, new)]);
+    assert_eq!(report.blocked, [new]);
+
+    // The old id stands for the replacement, so the same call completes the work.
+    let report = office.engine.recompute_only(&[office.hotel], 6).await;
+    assert!(report.unwrap().blocked.is_empty());
+    let latest = office.engine.graph().latest(office.hotel).unwrap();
+    assert!(!waiting(&office.engine).contains(&latest[0]));
+}

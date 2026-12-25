@@ -175,7 +175,8 @@ if lock["dirty_ids"]:
 ```
 
 - The call also rebuilds the stale conclusions that the named ones use.
-- The other conclusions stay stale, and a context leaves them out.
+- The other conclusions stay stale, and a context leaves them out. But one
+  becomes current with no model call if none of its dependencies changed.
 - An empty list rebuilds nothing. An id of a fact or of a rule is an error.
 - `dirty_ids` comes from a search in the old text. It can miss a conclusion:
   see [the limits](limitations.md#model-mode-and-solver). Call

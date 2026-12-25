@@ -19,7 +19,7 @@ pub struct RecomputeReport {
     /// The rebuild gave no usable answer, for the reason in the text. The node stays
     /// dirty, and the next pass tries it again.
     pub failed: Vec<(NodeId, String)>,
-    /// The node depends on a failed node, so it stays dirty with no oracle call.
+    /// The node still has a dirty dependency, so it stays dirty with no oracle call.
     pub blocked: Vec<NodeId>,
 }
 
@@ -173,6 +173,17 @@ async fn plan(
             Ok(Rebuilt::Replaced(new)) => report.replaced.push((id, new)),
             Err(error) if concerns_one_node(&error) => report.failed.push((id, error.to_string())),
             Err(error) => return Err(error),
+        }
+    }
+
+    // The new text and the time can be those of a dirty node that this pass did not select.
+    // Then the replacement waits for its own rebuild.
+    for &(_, new) in &report.replaced {
+        if only.is_some_and(|only| !only.contains(&new))
+            && is_dirty(&next, new)
+            && !report.blocked.contains(&new)
+        {
+            report.blocked.push(new);
         }
     }
 

@@ -5054,3 +5054,51 @@ question. The mock models are ideal, and the BM25 search is the real one.
 
 **Limit of the method.** Each question has words of the old conclusion. A question with
 no such word is the known weak point of `dirty_ids`, and this test cannot show it.
+
+### The result (2026-12-25)
+
+```bash
+$PY -I benchmarks/partial_rebuild.py --subjects 3,12
+$PY -I benchmarks/partial_rebuild.py --subjects 48
+```
+
+20 memories for each cell, with `context_top_k` 5, 20 and 50. Rebuild calls after **one**
+question, as a mean of the 20 memories:
+
+| Subjects | `context_top_k` | `all` | `ids` | `first-10` | `first-3` | `first-1` |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3 | 5 | 6.25 | 3.65 | 3.65 | 3.30 | 2.15 |
+| 3 | 50 | 6.25 | 6.25 | 6.25 | 4.00 | 2.15 |
+| 12 | 5 | 23.95 | 5.40 | 5.40 | 3.25 | 1.95 |
+| 12 | 50 | 23.95 | 23.65 | 12.15 | 3.35 | 1.95 |
+| 48 | 5 | 94.40 | 7.85 | 7.70 | 4.50 | 1.95 |
+| 48 | 20 | 94.40 | 18.95 | 11.60 | 4.60 | 1.95 |
+| 48 | 50 | 94.40 | 46.10 | 11.65 | 4.60 | 1.95 |
+
+Rebuild calls after more questions, with 48 subjects and `context_top_k` 50:
+
+| Questions | `all` | `ids` | `first-10` | `first-3` | `first-1` |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 94.4 | 46.1 | 11.65 | 4.6 | 1.95 |
+| 12 | 94.4 | 92.25 | 89.9 | 54.3 | 23.0 |
+| 48 | 94.4 | 94.4 | 94.4 | 94.4 | 90.5 |
+
+The current conclusion is in the context, in each `context_top_k`: 60 of 60, 240 of 240
+and 960 of 960 questions for `all`, `ids`, `first-10` and `first-3`. `first-1` has 60 of
+60, 232 of 240 and 921 of 960. No old conclusion is in a context.
+
+1. True. `ids` loses no conclusion.
+2. True, with a very small margin: 46.1 of 94.4 is 49 %, and the limit is 50 %.
+3. Thus the next step is an estimate of a pilot with real models.
+
+- **With the default `context_top_k`, the full list saves nothing in a small memory.** With
+  3 and 12 subjects, `dirty_ids` has almost all stale conclusions. BM25 finds a
+  conclusion that has only a common word of the question.
+- **The first three are sufficient here.** The conclusion that answers the question was at
+  place 1 or 2 in the list for the first question of each memory. `first-3` makes 5 % of
+  the calls for one question in the large memory, and it lost nothing.
+- **The saving gets smaller with each question.** After questions about one quarter of the
+  subjects, `ids` made 98 % of the calls and `first-3` made 58 %.
+- The questions have the words of the conclusions, so the search has an easy task. The
+  places in the list can be worse with the queries of a real agent. A pilot must have
+  queries that an agent writes, and `first-3` as an arm.

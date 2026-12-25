@@ -657,3 +657,40 @@ fn a_rebuild_names_a_number_that_no_source_has() {
     let expected = json!([{ "id": new, "numbers": ["12"] }]);
     assert_eq!(result["unsourced_numbers"], expected);
 }
+
+#[test]
+fn a_rebuild_of_the_dirty_items_of_a_context_leaves_the_others() {
+    let mut session = Session::office();
+    let (paris, plan, _) = session.stale_plan();
+    // Its text has no word of the query, so the context does not name it.
+    let other = session.tool(
+        "elench_add_derived",
+        json!({ "text": "Order lunch.", "manifest_ids": [paris], "event_time": 5 }),
+    );
+    let other = id(&other);
+    let query = json!({ "compact_state": "s", "query": "train for the team" });
+    let context = session.tool("elench_build_context_lock", query.clone());
+    assert_eq!(context["dirty_ids"], json!([plan]));
+
+    let nothing = session.tool("elench_recompute_dirty", json!({ "ids": [] }));
+    assert_eq!(nothing["generation"], Value::Null);
+    let rebuilt = session.tool(
+        "elench_recompute_dirty",
+        json!({ "ids": context["dirty_ids"] }),
+    );
+    assert_eq!(names(&rebuilt["replaced"], "old"), [plan]);
+
+    let context = session.tool("elench_build_context_lock", query);
+    assert_eq!(context["dirty_ids"], json!([]));
+    assert!(
+        names(&context["active_nodes"], "text")
+            .iter()
+            .any(|text| *text == PLAN_NEW)
+    );
+    let waiting = session.tool("elench_list_dirty", json!({}));
+    assert!(waiting.to_string().contains(&other));
+
+    session.tool("elench_recompute_dirty", json!({ "ids": null }));
+    let waiting = session.tool("elench_list_dirty", json!({}));
+    assert!(!waiting.to_string().contains(&other));
+}

@@ -172,7 +172,13 @@ where
             }
             "elench_add_derived" => return self.add_derived(arguments, now, gen_time),
             "elench_recompute_dirty" => {
-                let result = self.runtime.block_on(engine.recompute(gen_time));
+                // An empty list is not the same as no list: it rebuilds nothing.
+                let result = if arguments["ids"].is_null() {
+                    self.runtime.block_on(engine.recompute(gen_time))
+                } else {
+                    let ids = node_ids(&arguments["ids"])?;
+                    self.runtime.block_on(engine.recompute_only(&ids, gen_time))
+                };
                 report::rebuild(&result.map_err(text)?, engine.graph())
             }
             "elench_build_context_lock" => {

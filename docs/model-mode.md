@@ -132,7 +132,7 @@ hybrid retriever with these vectors.
 | `add_conclusion(text, read_ids, cited_ids, event_time, gen_time)` | `id`, `generation`, `dirty`, `manifest_ids`, `cited_ids` |
 | `search(query, limit=15)` | `items`, `dirty_ids` |
 | `add_rule(text, token_cost, gen_time)` | `id`, `generation` |
-| `recompute_dirty(gen_time)` | `generation`, `unchanged`, `kept`, `replaced`, `failed`, `blocked`, and `unsourced_numbers`: `id` and `numbers` for each rebuilt memory with a number that none of its sources has |
+| `recompute_dirty(gen_time, ids=None)` | Builds all stale conclusions again, or only `ids` and the stale conclusions that they depend on: see [Rebuild only what a question uses](#rebuild-only-what-a-question-uses). `generation`, `unchanged`, `kept`, `replaced`, `failed`, `blocked`, and `unsourced_numbers`: `id` and `numbers` for each rebuilt memory with a number that none of its sources has |
 | `build_context_lock(compact_state, query, max_tokens=None, now=None, history_depth=1)` | `generation`, `active_nodes` (id, kind, text, timestamp, `replaces`: the nodes that the node superseded), `dropped_conflicts`, and the stale conclusions that the query found: `dirty_ids`, `contradicted_ids` |
 | `run_task(query, instructions="", max_tokens=None, now=None, history_depth=1, runner=None, runner_version=None)` | `answer`, `steps`, `lock`: one deterministic run of the task with the served context. It changes nothing. `instructions` is text that the run gets after the query: it routes no rule and retrieves no fact |
 | `evolve_rules_step(query, goal, evaluator, gen_time, instructions="", runner=None, runner_version=None)` | `v_pre`, `probe`, `evidence`, `edits`, `outcome`, `tries`, `generation` |
@@ -162,6 +162,27 @@ Rules of the binding:
   of its range is a `ValueError` too.
 - One store file can be open in one engine only.
 
+### Rebuild only what a question uses
+
+Most rebuilds of a conclusion call a paid model. If one question is
+important at this time, rebuild only its stale conclusions:
+
+```python
+lock = engine.build_context_lock("state", "Which train do we take?")
+if lock["dirty_ids"]:
+    engine.recompute_dirty(now, ids=lock["dirty_ids"])
+    lock = engine.build_context_lock("state", "Which train do we take?")
+```
+
+- The call also rebuilds the stale conclusions that the named ones use.
+- The other conclusions stay stale, and a context leaves them out.
+- An empty list rebuilds nothing. An id of a fact or of a rule is an error.
+- `dirty_ids` comes from a search in the old text. It can miss a conclusion:
+  see [the limits](limitations.md#model-mode-and-solver). Call
+  `recompute_dirty(gen_time)` with no `ids` to rebuild all.
+
+We did not measure the number of calls that this method saves.
+
 ## MCP server
 
 `elench-mcp` gives the engine to an agent through the Model Context Protocol
@@ -187,7 +208,7 @@ the server keeps its HTTP default.
 | `elench_ingest_fact`, `elench_ingest_batch` | Add facts. A batch writes one generation. |
 | `elench_begin_task` | Opens a list of the items that one task reads |
 | `elench_add_derived` | Adds a conclusion. Its sources are the items that the task read, or the ids that the call gives. |
-| `elench_recompute_dirty` | Builds the stale conclusions again |
+| `elench_recompute_dirty` | Builds the stale conclusions again: all of them, or only `ids` |
 | `elench_build_context_lock` | Selects the context for one task. It changes nothing. |
 | `elench_search` | Finds the items for one question. It changes nothing. |
 | `elench_add_rule`, `elench_rules`, `elench_prune_rules` | The playbook of rules |

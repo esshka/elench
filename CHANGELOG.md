@@ -16,6 +16,10 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **mcp**: Save a rule with `elench_define`, and read its outputs with `elench_get`. The result of `elench_list_outputs` has `rules`. Version 0.4.1 can open the store, but it does not use the rules.
 - **mcp**: The results of `elench_recompute_dirty` and of a patch with `recompute` have `without_value`: the outputs that need an absent field. For such an output, `elench_get` gives `found: false` and names the field in `missing`.
 
+- **runtime**: Call `Engine::recompute_only` to rebuild only some dirty conclusions and the dirty ones that they depend on. The other conclusions stay dirty and make no model call.
+- **py**: `recompute_dirty` accepts `ids`, for example the `dirty_ids` of a context. Without `ids`, it rebuilds all, as before.
+- **mcp**: `elench_recompute_dirty` accepts `ids` in the same way.
+
 ### Changed
 - **runtime**: A fact does not supersede a fact with more trust, also if its event time is later. The fact with more trust supersedes it, and no conclusion becomes dirty. Give an update the same trust as the fact that it changes, or more. Facts with equal trust, such as the default 1.0, keep their behavior.
 - **runtime**: A newer fact with less trust does not make a conclusion stale, and it gets no preference in a conflict with close weights. If a saved selection or evolution receipt has such a conflict, verify it with 0.4.1.

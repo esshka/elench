@@ -17,8 +17,8 @@ The tests use the published Python package and the installed MCP executable.
 The Rust example uses the matching checkout and its own lock file. Use a clean virtual environment.
 
 ```bash
-python -m pip install elench-py==0.4.2
-cargo install --locked elench-mcp --version 0.4.2
+python -m pip install elench-py==0.4.3
+cargo install --locked elench-mcp --version 0.4.3
 python tools/docs/test_docs.py
 ```
 

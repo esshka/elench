@@ -301,7 +301,7 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "elench-core"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "arrayvec",
  "blake3",
@@ -322,7 +322,7 @@ dependencies = [
 
 [[package]]
 name = "elench-runtime"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "blake3",
  "elench-core",
@@ -342,7 +342,7 @@ dependencies = [
 
 [[package]]
 name = "elench-solver"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "elench-core",
  "rustsat",
@@ -353,7 +353,7 @@ dependencies = [
 
 [[package]]
 name = "elench-store"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "blake3",
  "elench-core",

@@ -209,7 +209,7 @@ after one question, in a test where one fact of each subject changed:
 the answers to stdout.
 
 ```bash
-cargo install --locked elench-mcp --version 0.4.2
+cargo install --locked elench-mcp --version 0.4.3
 elench-mcp --local --store .elench/local.redb  # structured data and saved formulas
 elench-mcp --mock --store /tmp/elench.redb     # no network call, no API key
 elench-mcp --help                              # all flags and variables

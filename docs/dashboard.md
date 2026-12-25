@@ -11,11 +11,11 @@ With the [agent plugin](plugin.md), no installation is necessary: use
 `/elench:dashboard` in Claude Code, or [the command for Codex](plugin.md#do-a-test).
 For all other setups, obey the steps below.
 
-Version 0.4.2 does not have the dashboard. Install `elench-cli` and
-`elench-mcp` from the repository.
+Install `elench-cli` and `elench-mcp`. Version 0.4.2 and earlier do not have
+the dashboard.
 
 ```bash
-cargo install --locked --git https://github.com/esshka/elench elench-cli elench-mcp
+cargo install --locked elench-cli elench-mcp --version 0.4.3
 ```
 
 Start the MCP server again. Then run the dashboard in the folder of your project. It finds the

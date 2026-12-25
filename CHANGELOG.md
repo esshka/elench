@@ -8,6 +8,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-25
+
 ### Added
 - **cli**: Run `elench dashboard` to see a memory in a web page on your computer: the conclusions that are out of date and their cause, the changes of each generation, and the sources of each item. It can read the store while the MCP server uses it, and it never writes to the store.
 - **mcp**: Install the server and its rule as a plugin in Claude Code and in Codex. The plugin uses the local mode, and each project has its own memory. On macOS and Linux, it downloads the programs on its first start, so Rust is not necessary.

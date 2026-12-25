@@ -1,4 +1,12 @@
-# Upgrade to 0.4.2
+# Upgrade to 0.4.3
+
+## Upgrade from 0.4.2
+
+A 0.4.2 store opens in 0.4.3 with no conversion, and 0.4.2 can open a store
+that 0.4.3 wrote. If you have the plugin for Claude Code or Codex,
+[update it](plugin.md#update-the-plugin). Update all Elench programs together:
+the [dashboard](dashboard.md) cannot read a store while a server of version
+0.4.2 has it open.
 
 ## Upgrade from 0.4.1
 

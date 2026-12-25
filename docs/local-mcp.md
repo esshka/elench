@@ -16,14 +16,14 @@ operations below work in both modes.
 Install the server with Rust 1.90 or later and a C++ compiler.
 
 ```bash
-cargo install --locked elench-mcp --version 0.4.2
+cargo install --locked elench-mcp --version 0.4.3
 elench-mcp --local --store .elench/local.redb
 ```
 
 To see the memory while the server runs, open the [dashboard](dashboard.md).
 
 Use a separate store for each server. To use the alternative Python
-server, install `elench-py==0.4.2` and run the following command from
+server, install `elench-py==0.4.3` and run the following command from
 the matching repository checkout.
 
 ```bash

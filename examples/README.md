@@ -1,12 +1,12 @@
 # Local examples
 
-Use the 0.4.2 checkout for Rust and the 0.4.2 packages for Python and MCP. Run the commands from
+Use the 0.4.3 checkout for Rust and the 0.4.3 packages for Python and MCP. Run the commands from
 the repository root. Each example creates a temporary store, checks
 the results and removes its files on exit.
 
 ```bash
-python -m pip install elench-py==0.4.2
-cargo install --locked elench-mcp --version 0.4.2
+python -m pip install elench-py==0.4.3
+cargo install --locked elench-mcp --version 0.4.3
 ```
 
 | Command | What to check |

@@ -80,14 +80,25 @@ impl Bm25Retriever {
     /// async and gives no error.
     #[must_use]
     pub fn rank(&self, graph: &EvidenceGraph, query: &str, k: usize) -> Vec<Scored> {
-        if k == 0 {
-            return Vec::new();
-        }
         let documents: Vec<(NodeId, Vec<String>)> = candidates(graph)
             .map(|(id, node)| (id, tokens(&node.text)))
             .collect();
+        let ranked = self.rank_words(&documents, query, k);
+        let scored = ranked
+            .into_iter()
+            .map(|(id, score)| Scored { id: *id, score });
+        scored.collect()
+    }
+
+    /// The best `k` documents with a word of the query. Each document is its words.
+    pub(crate) fn rank_words<'a, T: Ord>(
+        &self,
+        documents: &'a [(T, Vec<String>)],
+        query: &str,
+        k: usize,
+    ) -> Vec<(&'a T, f64)> {
         let query_terms: BTreeSet<String> = tokens(query).into_iter().collect();
-        if documents.is_empty() || query_terms.is_empty() {
+        if k == 0 || documents.is_empty() || query_terms.is_empty() {
             return Vec::new();
         }
 
@@ -104,7 +115,7 @@ impl Bm25Retriever {
             })
             .collect();
 
-        let mut scored: Vec<Scored> = documents
+        let mut scored: Vec<(&T, f64)> = documents
             .iter()
             .map(|(id, terms)| {
                 let length = to_f64(terms.len());
@@ -120,11 +131,11 @@ impl Bm25Retriever {
                         rarity * saturation
                     })
                     .sum();
-                Scored { id: *id, score }
+                (id, score)
             })
-            .filter(|scored| scored.score > 0.0)
+            .filter(|(_, score)| *score > 0.0)
             .collect();
-        scored.sort_by(|a, b| b.score.total_cmp(&a.score).then(a.id.cmp(&b.id)));
+        scored.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(b.0)));
         scored.truncate(k);
         scored
     }
@@ -175,7 +186,7 @@ impl CandidateRetriever for AnyRetriever {
     }
 }
 
-fn tokens(text: &str) -> Vec<String> {
+pub(crate) fn tokens(text: &str) -> Vec<String> {
     text.split(|character: char| !character.is_alphanumeric())
         .filter(|token| !token.is_empty())
         .map(str::to_lowercase)

@@ -165,7 +165,7 @@ process, stop the manual server and use an absolute store path.
 }
 ```
 
-The local server has 18 tools and three resources. Strict mode adds nine lock and inspection tools. Use
+The local server has 21 tools and three resources. Strict mode adds nine lock and inspection tools. Use
 `elench_ingest_document` to supply records and `elench_define` to save
 a formula. A saved formula works after a restart, and
 [one rule](https://github.com/esshka/elench/blob/main/docs/local-mcp.md#one-rule-for-all-records)

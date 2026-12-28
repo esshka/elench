@@ -230,3 +230,35 @@ fn many_servers_change_one_store_at_the_same_time() {
         }
     }
 }
+
+#[test]
+fn a_note_is_saved_found_and_replaced_after_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("memory");
+    let note = |title: &str, text: &str| json!({"title":title,"text":text,"kind":"decision"});
+    let mut s = LocalServer::open(&path).unwrap();
+    let old = note(
+        "Jobs run on BullMQ",
+        "DB_PASSWORD=hunter22 is for the worker.",
+    );
+    assert_eq!(call(&mut s, "save_note", old)["redacted"], 1);
+    drop(s);
+    let mut s = LocalServer::open(&path).unwrap();
+    let mut new = note("Jobs run on pg-boss", "There is no queue server.");
+    assert_eq!(
+        call(&mut s, "save_note", new.clone())["similar"][0]["note"],
+        "n1"
+    );
+    new["replaces"] = json!("n1");
+    assert_eq!(call(&mut s, "save_note", new)["note"], "n1");
+    let found = call(&mut s, "search", json!({"query":"which queue for jobs?"}));
+    assert_eq!(found["items"].as_array().unwrap().len(), 1);
+    assert_eq!(found["items"][0]["fields"]["title"], "Jobs run on pg-boss");
+    assert_eq!(
+        call(&mut s, "forget_note", json!({"note":"n1"}))["note"],
+        "n1"
+    );
+    // The programs of Elench use this operation, and it is not a tool.
+    let hidden = request(&mut s, "add_notes", json!({"notes":[]}));
+    assert_eq!(hidden["isError"], true);
+}

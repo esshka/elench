@@ -80,6 +80,9 @@ message in `result.content`. The process continues.
 | Tool | Arguments and effect |
 | --- | --- |
 | `elench_status` | No arguments. Read the mode, head generation and full graph load state. |
+| `elench_save_note` | Supply `title`, `text` and `kind`: `decision`, `preference`, `fix` or `fact`. Save a [note](#notes). `replaces` is the ID of the note that this one replaces. |
+| `elench_forget_note` | Supply `note`, the ID of a note. Remove it from the current memory. |
+| `elench_search` | Supply `query`. Find the notes, records and outputs with its words, the best first. The default `limit` is 5 and the maximum is 50. |
 | `elench_ingest_document` | Supply `document` and `records`. Replace the entire named document. |
 | `elench_ingest_documents` | Supply `documents`, a map from document names to complete snapshots. Commit all snapshots together. |
 | `elench_list_documents` | No arguments. List document names in order. |
@@ -101,6 +104,45 @@ message in `result.content`. The process continues.
 For `resources/read`, use `elench://local/status`, `elench://graph/stats`
 or `elench://graph/dirty`. They give the same data as the corresponding
 tools. The status resource does not load the full graph.
+
+## Notes
+
+A note is a decision, a preference, a fix or a fact in words. One call saves
+it:
+
+```json
+{"title":"Sessions are in Redis","text":"Postgres was too slow for them.","kind":"decision"}
+```
+
+The result has the ID of the note, for example `n1`. The notes are the records
+of the document `notes`, with the fields `title`, `text`, `kind`, `source` and
+`saved`. Thus all other operations can use them.
+
+- **A new version.** A note with the title of a current note replaces it, and
+  the ID stays. Case and punctuation make no difference.
+- **`similar`.** The result can name a maximum of three notes that can be an old
+  version of the new one. If one is, save the same text again with its ID in
+  `replaces`. The rule compares words only, so it can miss an old version.
+- **History.** An earlier generation keeps the old text of a note, also after
+  `elench_forget_note`.
+
+`elench_search` compares words, not meanings. A value with more than 1,000
+characters is cut in its result. Read the full value with `elench_field`.
+
+## Secrets
+
+Before a save, the server removes the keys and passwords that it finds, and
+writes `[REDACTED]` in their place. `redacted` in the result is their number.
+This applies to the notes, the ingest tools and the patch tools. It finds:
+
+- private key blocks, JSON web tokens, and keys with a known start such as
+  `sk-`, `ghp_` or `AKIA`
+- the values of names such as `password`, `secret` or `api_key`, and of
+  `token` in a text such as `API_TOKEN=...`
+- passwords in a URL, and the credentials after `Bearer` or `Basic`
+
+A secret with no name and no known start stays in the text. Thus do not save
+secrets. The Python and Rust engines change no value of your application.
 
 ## Records and changes
 

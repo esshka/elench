@@ -360,6 +360,7 @@ dependencies = [
  "governor",
  "lz4_flex",
  "postcard",
+ "regex",
  "reqwest",
  "serde",
  "serde_json",

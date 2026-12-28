@@ -1,0 +1,102 @@
+//! Search by words in a local store. A result is a full record or an output, not one field.
+
+use serde_json::json;
+
+use super::{BTreeMap, Key, LocalEngine, LocalError, Value, formula};
+use crate::retrieval::{Bm25Retriever, tokens};
+
+const MOST: usize = 50;
+/// The most characters of one value in a result. `elench_field` gives the full value.
+const SHORT: usize = 1000;
+
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+enum Place {
+    Record(String, String),
+    Output(Key),
+}
+
+fn push(words: &mut Vec<String>, value: &Value) {
+    match value {
+        Value::String(text) => words.extend(stems(text)),
+        value => words.extend(stems(&value.to_string())),
+    }
+}
+
+/// The words with no plural ending, so that `timeouts` finds `timeout`.
+// ponytail: English plurals only. Use a real stemmer if a measured search needs more.
+pub(super) fn stems(text: &str) -> impl Iterator<Item = String> {
+    tokens(text).into_iter().map(|mut word| {
+        if word.len() > 3 && word.ends_with('s') && !word.ends_with("ss") {
+            word.pop();
+        }
+        word
+    })
+}
+
+fn short(value: &Value) -> Value {
+    let text = match value {
+        Value::String(text) => text.clone(),
+        value => value.to_string(),
+    };
+    match text.char_indices().nth(SHORT) {
+        Some((end, _)) => json!(format!("{}…", &text[..end])),
+        None => value.clone(),
+    }
+}
+
+pub(super) fn search(engine: &LocalEngine, query: &str, limit: usize) -> Result<Value, LocalError> {
+    if !(1..=MOST).contains(&limit) {
+        return Err(LocalError::Invalid("limit must be from 1 to 50"));
+    }
+    let mut places: Vec<(Place, Vec<String>)> = Vec::new();
+    let mut documents = BTreeMap::new();
+    for name in engine.state.current.documents() {
+        let records = engine.records(name)?;
+        for (id, fields) in &records {
+            let mut words: Vec<String> = stems(name).chain(stems(id)).collect();
+            for (field, value) in fields {
+                words.extend(stems(field));
+                push(&mut words, value);
+            }
+            places.push((Place::Record(name.into(), id.clone()), words));
+        }
+        documents.insert(name, records);
+    }
+    for key in engine.state.current.output_keys() {
+        let Key::Output { name, arg } = &key else {
+            continue;
+        };
+        let mut words: Vec<String> = stems(name)
+            .chain(stems(arg.as_deref().unwrap_or("")))
+            .collect();
+        if let Ok(Some(value)) = engine.get(&key) {
+            push(&mut words, &value);
+        }
+        places.push((Place::Output(key), words));
+    }
+    let query: Vec<String> = stems(query).collect();
+    let mut found = Vec::new();
+    for (place, _) in Bm25Retriever::default().rank_words(&places, &query.join(" "), limit) {
+        found.push(match place {
+            Place::Record(document, record) => {
+                let fields = &documents[document.as_str()][record];
+                let fields: BTreeMap<_, _> = fields
+                    .iter()
+                    .map(|(name, value)| (name, short(value)))
+                    .collect();
+                json!({ "document": document, "record": record, "fields": fields })
+            }
+            Place::Output(key) => match engine.get(key) {
+                Err(LocalError::Dirty) => json!({ "output": key, "dirty": true }),
+                value => {
+                    let value = value?.unwrap_or_default();
+                    match formula::missing(&value) {
+                        Some(field) => json!({ "output": key, "missing": field }),
+                        None => json!({ "output": key, "value": short(&value) }),
+                    }
+                }
+            },
+        });
+    }
+    Ok(json!({ "items": found }))
+}

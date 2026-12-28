@@ -794,6 +794,14 @@ def test_local_offline_sessions_and_restart(tmp_path):
         call(10, "elench_ingest_fact", {"text": "not available"}),
         call(11, "elench_status", {"unknown": 1}),
     ]
+    notes = [
+        call(1, "elench_save_note", {"title": "Jobs run on BullMQ", "text": "API_KEY=abc123def", "kind": "decision"}),
+        call(2, "elench_save_note", {"title": "Jobs run on pg-boss", "text": "No server.", "kind": "decision"}),
+        call(3, "elench_search", {"query": "jobs"}),
+        call(4, "elench_forget_note", {"note": "n1"}),
+        call(5, "elench_forget_note", {"note": "n1"}),
+        call(6, "elench_add_notes", {"notes": []}),
+    ]
     more = [
         call(1, "elench_patch_many", {"document": "d", "updates": {"A": {"n": 8}}, "recompute": True}),
         call(2, "elench_status"),
@@ -841,6 +849,9 @@ def test_local_offline_sessions_and_restart(tmp_path):
     assert after[13]["generations"] == [1, 2, 3, 4, 5] and after[14]["total"] == 1
     assert after[15]["head_generation"] == 2 and after[16]["code"] == -32002
     assert after[18]["dirty"] and after[20]["value"] == 11
+    saved = session(notes)
+    assert saved[1]["redacted"] == 1 and saved[2]["similar"][0]["note"] == "n1"
+    assert len(saved[3]["items"]) == 2 and saved[5]["isError"] and saved[6]["isError"]
 
 
 def test_many_local_servers_use_one_store(tmp_path):

@@ -1,5 +1,5 @@
 {
-  "instructions": "Local structured memory. Use elench_ingest_document for full records and elench_patch for field changes. Use elench_define to save calculations. For example, multiply two field expressions with op multiply, left and right. Each field expression needs op field, document, record and field. Use elench_recompute_dirty after a change or request recompute in the patch. Read only clean results. No model, shell command or file path is necessary.",
+  "instructions": "Local structured memory. Use elench_save_note for a decision, a preference, a fix or a fact in words, and elench_search before you work on a subject. Use elench_ingest_document for full records and elench_patch for field changes. Use elench_define to save calculations. For example, multiply two field expressions with op multiply, left and right. Each field expression needs op field, document, record and field. Use elench_recompute_dirty after a change or request recompute in the patch. Read only clean results. No model, shell command or file path is necessary.",
   "tools": [
     {
       "name": "elench_status",
@@ -8,6 +8,82 @@
         "type": "object",
         "properties": {},
         "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_save_note",
+      "description": "Save a decision, a preference of the user, a fix or a fact as text for later sessions. State the value in the title, for example `Sessions are in Redis`. The same title again is a new version of that note. If the result has `similar` and one of these notes is an old version of this one, call the tool again with the same text and its ID in `replaces`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "decision",
+              "preference",
+              "fix",
+              "fact"
+            ]
+          },
+          "replaces": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "title",
+          "text",
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_forget_note",
+      "description": "Remove a wrong note from the current memory. The earlier generations keep its text.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "elench_search",
+      "description": "Find the notes, records and outputs that have the words of a query, the best first. A long value is cut: read it with elench_field.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 5
+          }
+        },
+        "required": [
+          "query"
+        ],
         "additionalProperties": false
       }
     },

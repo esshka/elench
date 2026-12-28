@@ -103,11 +103,20 @@ main { max-width: 1180px; margin: 0 auto; padding: 44px 28px 80px; }
 #search { display: flex; flex-wrap: wrap; gap: 8px; }
 #query { flex: 1 1 260px; }
 #found { color: var(--muted); padding: 10px 0; }
-#items { background: var(--surface); border: 1px solid var(--line); }
-#items:empty { display: none; }
+#items > .list, .table > div { background: var(--surface); border: 1px solid var(--line); }
 #items li:first-child { border-top: 0; }
 #items .link { padding: 11px 16px; }
 #items .link:hover { background: var(--sunk); color: inherit; }
+.table h3 { font-size: 1rem; font-weight: 650; margin: 24px 0 8px; }
+.table > div { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { padding: 9px 16px; text-align: left; vertical-align: top; font-size: 0.87rem; font-weight: 400; color: var(--muted); }
+tbody th { width: 18%; overflow-wrap: break-word; }
+tbody tr { border-top: 1px solid var(--line); }
+tbody td { padding: 0; vertical-align: top; }
+#items td .link { padding: 8px 16px; min-width: 90px; overflow-wrap: break-word; text-decoration: none; }
+#items td .text { white-space: pre-line; }
+td .state { display: block; }
 #more { margin-top: 14px; }
 
 /* The panel comes from the side, so the list stays in view. */

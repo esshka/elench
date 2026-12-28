@@ -307,3 +307,49 @@ fn a_field_that_never_had_a_value_is_not_removed() {
             .all(|event| event["kind"] != "fact")
     );
 }
+
+#[test]
+fn a_local_list_keeps_a_document_together_after_a_change() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut engine = LocalEngine::open_lazy(dir.path().join("a.redb")).unwrap();
+    let mut call = |name: &str, arguments: Value| engine.run_command(name, arguments).unwrap();
+    for document in ["a", "b"] {
+        let records = json!({"X":{"m":1,"n":1},"Y":{"m":1}});
+        call(
+            "ingest_document",
+            json!({"document":document,"records":records}),
+        );
+    }
+    let sum = json!({"op":"sum_field","document":"a","field":"m"});
+    call("define", json!({"name":"total","formula":sum}));
+    call(
+        "patch",
+        json!({"document":"b","record":"X","fields":{"n":2}}),
+    );
+    let view = MemoryView::new(engine.load().unwrap().graph().clone());
+    let found = view.items(Filter::default(), 9);
+    let items = found["items"].as_array().unwrap();
+    assert_eq!(items[0]["title"], "total");
+    assert_eq!(items[0].get("cell"), None);
+    let cells: Vec<Value> = items[1..].iter().map(|item| item["cell"].clone()).collect();
+    assert_eq!(
+        json!(cells),
+        json!([
+            ["a", "X", "m"],
+            ["a", "X", "n"],
+            ["a", "Y", "m"],
+            ["b", "X", "m"],
+            ["b", "X", "n"],
+            ["b", "Y", "m"]
+        ])
+    );
+    let text = |kind| {
+        let filter = Filter {
+            kind,
+            ..Filter::default()
+        };
+        view.items(filter, 1)["items"][0]["text"].clone()
+    };
+    assert_eq!(text("formula"), "sum(a.m)");
+    assert_eq!(text("list"), "X, Y");
+}

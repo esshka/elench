@@ -93,6 +93,24 @@ function list(items, total) {
   return [h("ul", { class: "list" }, items.map(row)), rest > 0 && h("p", { class: "rest" }, `and ${number(rest)} more`)];
 }
 
+/** The fields of one document: a line for each record. One record has a line for each field. */
+function table(name, items) {
+  const records = Map.groupBy(items, (item) => item.cell[1]);
+  const fields = [...new Set(items.map((item) => item.cell[2]))].sort();
+  const cell = (record, field) => h("td", null, records.get(record).filter((item) => item.cell[2] === field).map((item) =>
+    h("button", { type: "button", class: "link", "data-key": item.id, onclick: open(item.id) }, h("span", { class: "text" }, item.text),
+      item.state !== "current" && h("span", { class: "state", "data-state": item.state }, STATES[item.state]))));
+  const head = (scope) => (text) => h("th", { scope }, text);
+  const names = [...records.keys()];
+  const [columns, lines] = names.length === 1
+    ? [names, fields.map((field) => [field, cell(names[0], field)])]
+    : [fields, names.map((record) => [record, fields.map((field) => cell(record, field))])];
+  return h("section", { class: "table" }, h("h3", null, name),
+    h("div", null, h("table", { "aria-label": name },
+      h("thead", null, h("tr", null, h("td"), columns.map(head("col")))),
+      h("tbody", null, lines.map(([line, cells]) => h("tr", null, head("row")(line), cells))))));
+}
+
 /** The old value and the new value of one change. */
 function swap({ old, new: next }) {
   const title = (old || next[0] || {}).title;
@@ -300,7 +318,9 @@ async function loadItems() {
   // A slow answer to an old question must not replace the new one.
   if (mine !== turn) return;
   $("found").textContent = found.total ? `${number(found.total)} found` : "Nothing found. Use fewer words or a different filter.";
-  redraw($("items"), found.items.map(row));
+  const others = found.items.filter((item) => !item.cell);
+  const documents = Map.groupBy(found.items.filter((item) => item.cell), (item) => item.cell[0]);
+  redraw($("items"), others.length > 0 && h("ul", { class: "list" }, others.map(row)), [...documents].map(([name, items]) => table(name, items)));
   $("more").hidden = found.items.length >= found.total || limit >= 1000;
   markCounts();
 }

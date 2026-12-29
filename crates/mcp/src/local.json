@@ -13,7 +13,7 @@
     },
     {
       "name": "elench_save_note",
-      "description": "Save a decision, a preference of the user, a fix or a fact as text for later sessions. State the value in the title, for example `Sessions are in Redis`. The same title again is a new version of that note. If the result has `similar` and one of these notes is an old version of this one, call the tool again with the same text and its ID in `replaces`.",
+      "description": "Save a decision, a preference of the user, a fix or a fact as text for later sessions. State the value in the title, for example `Sessions are in Redis`. The same title again is a new version of that note. If the text is about saved fields or outputs, name them in `uses`: when one changes, `stale_notes` of a result names this note. If the result has `similar` and one of these notes is an old version of this one, call the tool again with the same text and its ID in `replaces`.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -37,6 +37,38 @@
           "replaces": {
             "type": "string",
             "minLength": 1
+          },
+          "uses": {
+            "type": "array",
+            "description": "Each source is {document, record, field}, {document, record} for all fields of a record, or {output, arg}. A new version keeps the sources if you leave this out. An empty list removes them.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "document": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "record": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "field": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "output": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "arg": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -66,7 +98,7 @@
     },
     {
       "name": "elench_search",
-      "description": "Find the notes, records and outputs that have the words of a query, the best first. A long value is cut: read it with elench_field.",
+      "description": "Find the notes, records and outputs that have the words of a query, the best first. A note with `changes` has a source that changed after the note was saved: compare it with the new value before you use it. A long value is cut: read it with elench_field.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -406,7 +438,7 @@
     },
     {
       "name": "elench_list_dirty",
-      "description": "List stale outputs in dependency order.",
+      "description": "List stale outputs in dependency order. `stale_notes` names the notes with a changed source.",
       "inputSchema": {
         "type": "object",
         "properties": {},

@@ -19,6 +19,7 @@ mod formula;
 mod index;
 pub(crate) mod label;
 mod lazy;
+pub(crate) mod links;
 mod notes;
 pub mod portable;
 mod search;

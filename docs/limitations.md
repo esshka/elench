@@ -16,6 +16,7 @@ is missing, check the external outcome before repeating an action.
 | Claude Code or Codex has no Elench tools | See [the causes](plugin.md#if-the-agent-has-no-elench-tools). |
 | Each Elench call says that the store is open in a program that does not share it | Close the Python program or the server of version 0.4.3 or earlier. |
 | A search does not find a note | The search compares words. Use a word of the note, or read the titles in the [dashboard](dashboard.md). |
+| A note is old, but it has no mark | Elench compares only the sources in `uses`. See [the sources of a note](local-mcp.md#sources-of-a-note). |
 | An automatic note is wrong or absent | See [automatic notes](plugin.md#automatic-notes). |
 | You do not know what the agent remembers | Open the [dashboard](dashboard.md). |
 | The dashboard says that a program does not share the memory | Close the Python program or a server of version 0.4.2 or earlier. On some network file systems, for example NFS, the dashboard cannot read the store while a server uses it. |

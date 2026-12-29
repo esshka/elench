@@ -1,7 +1,7 @@
 //! Typed, offline operations for clients that send JSON instead of callbacks.
 use super::{
     BTreeMap, Key, LazyLocalEngine, LocalEngine, LocalError, Recomputed, Records, Value, formula,
-    notes,
+    links, notes,
 };
 use crate::redact::redact_json;
 use LocalError::Invalid;
@@ -205,6 +205,28 @@ impl LazyLocalEngine {
             _ => 0,
         };
         let mut result = self.run_clean(operation, arguments)?;
+        // A write can change the source of a note, and a context must not hide such a note.
+        if matches!(
+            operation,
+            "ingest_document"
+                | "ingest_documents"
+                | "patch"
+                | "patch_many"
+                | "define"
+                | "recompute_dirty"
+                | "rollback"
+                | "save_note"
+                | "forget_note"
+                | "list_dirty"
+                | "build_context_lock"
+        ) {
+            // The command is complete, so a fault here must not look like a fault of it.
+            if let Ok(stale) = links::stale(|key| self.get(key))
+                && !stale.is_empty()
+            {
+                result["stale_notes"] = json!(stale);
+            }
+        }
         if redacted > 0 {
             result["redacted"] = json!(redacted);
         }

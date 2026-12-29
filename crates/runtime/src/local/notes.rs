@@ -8,11 +8,12 @@ use LocalError::Invalid;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use super::links::{self, Link, Source as Uses};
 use super::search::stems;
 use super::{BTreeMap, Data, Key, LocalEngine, LocalError, Payload, Records, Value};
 use crate::retrieval::tokens;
 
-const DOCUMENT: &str = "notes";
+pub(super) const DOCUMENT: &str = "notes";
 const SIMILAR: usize = 3;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -42,6 +43,8 @@ pub(super) struct NewNote {
     text: String,
     kind: Kind,
     replaces: Option<String>,
+    /// The data that the text is about. Without a value, a new version keeps the sources.
+    uses: Option<Vec<Uses>>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -54,6 +57,8 @@ pub(super) struct Note {
     /// The day, as `2026-12-29`.
     #[serde(default = "today")]
     saved: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    uses: Vec<Link>,
 }
 
 /// The day in UTC, from the count of the days since 1970-01-01.
@@ -195,12 +200,13 @@ fn similar(records: &Records, id: &str) -> Vec<Value> {
 /// A note with the title of a current note is a new version of it. With `replaces`, it is
 /// a new version of the note that `replaces` names.
 pub(super) fn save(engine: &mut LocalEngine, new: NewNote) -> Result<Value, LocalError> {
-    let note = Note {
+    let mut note = Note {
         title: new.title,
         text: new.text,
         kind: new.kind,
         source: Source::Agent,
         saved: today(),
+        uses: Vec::new(),
     };
     note.check()?;
     let mut records = engine.records(DOCUMENT)?;
@@ -222,6 +228,12 @@ pub(super) fn save(engine: &mut LocalEngine, new: NewNote) -> Result<Value, Loca
     let known = new.replaces.or(same);
     let is_new = known.is_none();
     let id = known.unwrap_or_else(|| format!("n{}", next_id(engine)));
+    note.uses = if let Some(sources) = new.uses {
+        links::resolve(engine, &id, sources)?
+    } else {
+        let old = records.get(&id).and_then(|fields| fields.get("uses"));
+        links::renew(engine, old.map_or_else(Vec::new, links::parse))?
+    };
     records.insert(id.clone(), note.fields()?);
     let similar = if is_new {
         similar(&records, &id)
@@ -320,9 +332,17 @@ pub(super) fn add(engine: &mut LocalEngine, notes: Vec<Note>) -> Result<Value, L
 /// The contents of a store in short: the title of each note, the size of each other
 /// document, and the outputs that are out of date.
 pub(super) fn overview(engine: &LocalEngine) -> Result<Value, LocalError> {
+    let mut stale: BTreeMap<String, Vec<Value>> = links::stale(|key| engine.get(key))?
+        .into_iter()
+        .map(|stale| (stale.note, stale.changes))
+        .collect();
     let mut notes: Vec<Value> = Vec::new();
     for (id, mut fields) in engine.records(DOCUMENT)? {
         fields.remove("text");
+        fields.remove("uses");
+        if let Some(changes) = stale.remove(&id) {
+            fields.insert("changes".into(), json!(changes));
+        }
         fields.insert("note".into(), json!(id));
         notes.push(json!(fields));
     }

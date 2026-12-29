@@ -142,7 +142,8 @@ codex plugin add elench@elench
 
 A new session gets the titles of the earlier notes. The plugin also saves some
 notes itself: a preference or a decision that you type, an error with its
-repair, and a summary of each task. It uses fixed rules and no model, and nothing leaves your computer. If
+repair, and a summary of each task. If a note is about saved data, Elench marks it
+when this data changes. It uses fixed rules and no model, and nothing leaves your computer. If
 you have notes in claude-mem, you can import them.
 See [the plugin guide](https://github.com/esshka/elench/blob/main/docs/plugin.md).
 

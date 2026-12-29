@@ -2,7 +2,9 @@
 
 use serde_json::json;
 
-use super::{BTreeMap, Key, LocalEngine, LocalError, Value, formula};
+use super::label::name_of;
+use super::notes::DOCUMENT;
+use super::{BTreeMap, Key, LocalEngine, LocalError, Value, formula, links};
 use crate::retrieval::{Bm25Retriever, tokens};
 
 const MOST: usize = 50;
@@ -56,7 +58,14 @@ pub(super) fn search(engine: &LocalEngine, query: &str, limit: usize) -> Result<
             let mut words: Vec<String> = stems(name).chain(stems(id)).collect();
             for (field, value) in fields {
                 words.extend(stems(field));
-                push(&mut words, value);
+                if name == DOCUMENT && field == "uses" {
+                    let sources = links::parse(value).into_iter();
+                    words.extend(
+                        sources.flat_map(|link| stems(&name_of(&link.source)).collect::<Vec<_>>()),
+                    );
+                } else {
+                    push(&mut words, value);
+                }
             }
             places.push((Place::Record(name.into(), id.clone()), words));
         }
@@ -74,17 +83,32 @@ pub(super) fn search(engine: &LocalEngine, query: &str, limit: usize) -> Result<
         }
         places.push((Place::Output(key), words));
     }
+    let mut stale: BTreeMap<String, Vec<Value>> = links::stale(|key| engine.get(key))?
+        .into_iter()
+        .map(|stale| (stale.note, stale.changes))
+        .collect();
     let query: Vec<String> = stems(query).collect();
     let mut found = Vec::new();
     for (place, _) in Bm25Retriever::default().rank_words(&places, &query.join(" "), limit) {
         found.push(match place {
             Place::Record(document, record) => {
                 let fields = &documents[document.as_str()][record];
-                let fields: BTreeMap<_, _> = fields
+                let mut item = json!({ "document": document, "record": record });
+                let is_uses = |name: &str| document == DOCUMENT && name == "uses";
+                let shown: BTreeMap<_, _> = fields
                     .iter()
+                    .filter(|(name, _)| !is_uses(name))
                     .map(|(name, value)| (name, short(value)))
                     .collect();
-                json!({ "document": document, "record": record, "fields": fields })
+                item["fields"] = json!(shown);
+                if let Some(uses) = fields.get("uses").filter(|_| document == DOCUMENT) {
+                    let sources = links::parse(uses).into_iter().map(|link| link.source);
+                    item["uses"] = json!(sources.collect::<Vec<_>>());
+                    if let Some(changes) = stale.remove(record) {
+                        item["changes"] = json!(changes);
+                    }
+                }
+                item
             }
             Place::Output(key) => match engine.get(key) {
                 Err(LocalError::Dirty) => json!({ "output": key, "dirty": true }),

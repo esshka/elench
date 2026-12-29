@@ -12,7 +12,8 @@ repository already has.
 
 1. Save a decision, a preference, a fix or a fact in words with
    `elench_save_note`, one call for each. If the result has `similar`, and one of
-   these notes is an old version, call it again with the ID in `replaces`.
+   these notes is an old version, call it again with the ID in `replaces`. If the
+   text is about saved fields or outputs, name them in `uses`.
 2. For numbers and other fields, call `elench_list_documents`, and
    `elench_keys` for each document that fits. For a record that exists, call
    `elench_patch` with the changed fields and `recompute` set to true.

@@ -353,3 +353,55 @@ fn a_local_list_keeps_a_document_together_after_a_change() {
     assert_eq!(text("formula"), "sum(a.m)");
     assert_eq!(text("list"), "X, Y");
 }
+
+#[test]
+fn a_note_with_a_changed_source_is_a_check() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut engine = LocalEngine::open_lazy(dir.path().join("a.redb")).unwrap();
+    let mut run = |operation: &str, arguments: Value| {
+        engine.run_command(operation, arguments).unwrap();
+        MemoryView::new(engine.load().unwrap().graph().clone())
+    };
+    let limits = |timeout: i64| json!({"document":"limits","records":{"api":{"timeout":timeout}}});
+    run("ingest_document", limits(5));
+    let source = json!({"document":"limits","record":"api","field":"timeout"});
+    let note = json!({"title":"The timeout is short","text":"x","kind":"fact","uses":[source]});
+    let view = run("save_note", note);
+    assert_eq!(view.overview()["attention"], json!([]));
+    // The list shows the name of the source, not its digest.
+    let items = view.items(
+        Filter {
+            query: "limits",
+            ..Filter::default()
+        },
+        10,
+    );
+    let texts: Vec<&Value> = items["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| &i["text"])
+        .collect();
+    assert!(
+        texts.contains(&&json!("limits / api / timeout")),
+        "{texts:?}"
+    );
+
+    let overview = run("ingest_document", limits(8)).overview();
+    let problem = &overview["attention"][0];
+    assert_eq!(
+        (&problem["type"], &overview["checks"]),
+        (&json!("note"), &json!(1))
+    );
+    let change = json!([{"source":"limits / api / timeout","was":5,"now":8}]);
+    assert_eq!(problem["changes"], change);
+    let item = &problem["items"][0];
+    assert_eq!(
+        (&item["text"], &item["state"]),
+        (&json!("The timeout is short"), &json!("stale"))
+    );
+    assert_eq!(
+        run("ingest_document", limits(5)).overview()["attention"],
+        json!([])
+    );
+}

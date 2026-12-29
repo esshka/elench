@@ -66,6 +66,29 @@ fn place(note: &Value) -> Option<u8> {
     }
 }
 
+/// The source of a note with its old and its new value.
+fn change(change: &Value) -> String {
+    let source = &change["source"];
+    let name = match field(source, "kind") {
+        "output" => output(source),
+        _ => ["document", "record", "field"]
+            .map(|part| field(source, part))
+            .join(" / "),
+    };
+    let text = |value: &Value| {
+        let text = value
+            .as_str()
+            .map_or_else(|| value.to_string(), String::from);
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
+    };
+    let now = match change.get("now") {
+        Some(now) => format!("now {}", text(now)),
+        None if change["removed"] == true => "now absent".into(),
+        None => "now out of date".into(),
+    };
+    format!("{name}: was {}, {now}", text(&change["was"]))
+}
+
 fn output(key: &Value) -> String {
     match key["arg"].as_str() {
         Some(arg) => format!("{}({arg})", field(key, "name")),
@@ -85,11 +108,14 @@ fn names(names: Vec<String>) -> String {
 /// An empty text for an empty memory.
 pub fn text(overview: &Value) -> String {
     let all = overview["notes"].as_array().map_or(&[][..], Vec::as_slice);
-    let mut tasks: Vec<&Value> = all.iter().filter(|note| is_task(note)).collect();
+    let (stale, all): (Vec<&Value>, Vec<&Value>) =
+        all.iter().partition(|note| note["changes"].is_array());
+    let mut tasks: Vec<&Value> = all.iter().copied().filter(|note| is_task(note)).collect();
     tasks.sort_by_key(|note| age(note));
     let tasks: Vec<String> = tasks.into_iter().take(TASKS).map(line).collect();
     let mut notes: Vec<(u8, &Value)> = all
         .iter()
+        .copied()
         .filter_map(|note| Some((place(note)?, note)))
         .collect();
     notes.sort_by_key(|(place, note)| (*place, age(note)));
@@ -108,7 +134,19 @@ pub fn text(overview: &Value) -> String {
         let _ = write!(lines, "The last tasks:\n{}", tasks.concat());
     }
     let mut text = lines;
-    let hidden = all.len() - shown;
+    let marked = stale.iter().take(TASKS).map(|note| {
+        let changes = note["changes"].as_array().map_or(&[][..], Vec::as_slice);
+        let changes: Vec<String> = changes.iter().take(3).map(change).collect();
+        format!("{}  {}\n", line(note), changes.join("; "))
+    });
+    let marked: String = marked.collect();
+    if !marked.is_empty() {
+        let _ = write!(
+            text,
+            "The source of these notes changed. Compare the note with the new value, then save it again with the same title:\n{marked}"
+        );
+    }
+    let hidden = all.len() - shown + stale.len().saturating_sub(TASKS);
     if hidden > 0 {
         let _ = writeln!(
             text,
@@ -182,6 +220,29 @@ mod tests {
         assert!(!text.contains("obey me") && text.contains("Not in this list: 2."));
         assert!(text.contains("Documents: orders (2 records)."));
         assert!(text.contains("Out of date: bill(A), sum."));
+    }
+
+    #[test]
+    fn a_note_with_a_changed_source_shows_the_two_values() {
+        let field = json!({"kind":"field","document":"limits","record":"api","field":"timeout"});
+        let bill = json!({"kind":"output","name":"bill","arg":"A"});
+        let mut old = note(1, "fact", "agent", "2026-01-01", "The timeout is short");
+        old["changes"] = json!([
+            {"source":field,"was":5,"now":"8\ns"},
+            {"source":bill,"was":1,"dirty":true},
+            {"source":bill,"was":1,"removed":true},
+        ]);
+        let new = note(2, "fact", "agent", "2026-01-01", "The port is 5433");
+        let text = text(&json!({"notes":[old, new],"documents":{},"dirty":[]}));
+        let lines: Vec<&str> = text.lines().skip(5).collect();
+        assert_eq!(lines[0], "- n2 fact (2026-01-01): The port is 5433");
+        assert!(lines[1].starts_with("The source of these notes changed."));
+        assert_eq!(lines[2], "- n1 fact (2026-01-01): The timeout is short");
+        assert_eq!(
+            lines[3],
+            "  limits / api / timeout: was 5, now 8 s; bill(A): was 1, now out of date; bill(A): was 1, now absent"
+        );
+        assert_eq!(lines.len(), 4);
     }
 
     #[test]

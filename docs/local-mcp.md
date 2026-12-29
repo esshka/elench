@@ -80,7 +80,7 @@ message in `result.content`. The process continues.
 | Tool | Arguments and effect |
 | --- | --- |
 | `elench_status` | No arguments. Read the mode, head generation and full graph load state. |
-| `elench_save_note` | Supply `title`, `text` and `kind`: `decision`, `preference`, `fix` or `fact`. Save a [note](#notes). `replaces` is the ID of the note that this one replaces. |
+| `elench_save_note` | Supply `title`, `text` and `kind`: `decision`, `preference`, `fix` or `fact`. Save a [note](#notes). `replaces` is the ID of the note that this one replaces. `uses` names [its sources](#sources-of-a-note). |
 | `elench_forget_note` | Supply `note`, the ID of a note. Remove it from the current memory. |
 | `elench_search` | Supply `query`. Find the notes, records and outputs with its words, the best first. The default `limit` is 5 and the maximum is 50. |
 | `elench_ingest_document` | Supply `document` and `records`. Replace the entire named document. |
@@ -130,6 +130,44 @@ of the document `notes`, with the fields `title`, `text`, `kind`, `source` and
 
 `elench_search` compares words, not meanings. A value with more than 1,000
 characters is cut in its result. Read the full value with `elench_field`.
+
+### Sources of a note
+
+A note can be about saved data. Name this data in `uses`:
+
+```json
+{
+  "title": "The API timeout is too short for reports",
+  "text": "A report needs 7 seconds, so it runs as a job.",
+  "kind": "fact",
+  "uses": [{"document":"limits","record":"api","field":"timeout"}]
+}
+```
+
+| Source | Meaning |
+| --- | --- |
+| `{"document":…,"record":…,"field":…}` | One field. It can also be the field `text` of a different note, in the document `notes`. |
+| `{"document":…,"record":…}` | Each field that the record has now. |
+| `{"output":…,"arg":…}` | An output. Leave out `arg` if the output has none. |
+
+When a source changes, the note stays, but Elench marks it:
+
+- The result of the change has `stale_notes`, with the old and the new value.
+  `elench_list_dirty` and `elench_build_context_lock` have it too.
+- `elench_search` gives the note with `changes`.
+- A new session and the [dashboard](dashboard.md) show the note and the two values.
+
+A change has `now` for a new value, `removed` for a source with no value, and
+`dirty` for a source that is itself out of date.
+
+Compare the text with the new value, then save the note again with the same
+title. If you leave out `uses`, the new version keeps the sources and compares them with
+their present values from then on. An empty list removes the sources. If a
+source gets its old value again, the mark goes away.
+
+Elench does not find the sources itself. A note with no `uses` gets no mark, and
+the automatic notes of the plugin have none. A change of a file does not mark a
+note.
 
 ## Secrets
 

@@ -15,7 +15,7 @@ Install `elench-cli` and `elench-mcp`. Version 0.4.2 and earlier do not have
 the dashboard.
 
 ```bash
-cargo install --locked elench-cli elench-mcp --version 0.4.3
+cargo install --locked elench-cli elench-mcp --version 0.4.4
 ```
 
 Start the MCP server again. Then run the dashboard in the folder of your project. It finds the

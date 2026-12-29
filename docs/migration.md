@@ -1,4 +1,16 @@
-# Upgrade to 0.4.3
+# Upgrade to 0.4.4
+
+## Upgrade from 0.4.3
+
+A 0.4.3 store opens in 0.4.4 with no conversion, and 0.4.3 can open a store
+that 0.4.4 wrote. Update all Elench programs together, and close the old
+sessions first: a server of version 0.4.3 keeps the store for itself.
+
+| Existing use | Action |
+| --- | --- |
+| The plugin for Claude Code or Codex | [Update it](plugin.md#update-the-plugin). It now saves [automatic notes](plugin.md#automatic-notes). To stop them, set `ELENCH_AUTO_SAVE` to `off`. In Codex, permit the new hooks with `/hooks`. |
+| A document with the name `notes` in local mode | The notes go into this document. Its present records stay. |
+| A field with the name `password`, `secret` or `api_key` in local MCP | The server saves `[REDACTED]` and not the value. See [secrets](local-mcp.md#secrets). |
 
 ## Upgrade from 0.4.2
 

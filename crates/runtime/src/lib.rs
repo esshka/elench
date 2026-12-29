@@ -10,6 +10,7 @@ pub mod local;
 pub mod mock;
 pub mod observe;
 mod oracle;
+pub mod redact;
 pub mod replay;
 pub mod report;
 mod retrieval;

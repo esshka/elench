@@ -794,6 +794,14 @@ def test_local_offline_sessions_and_restart(tmp_path):
         call(10, "elench_ingest_fact", {"text": "not available"}),
         call(11, "elench_status", {"unknown": 1}),
     ]
+    notes = [
+        call(1, "elench_save_note", {"title": "Jobs run on BullMQ", "text": "API_KEY=abc123def", "kind": "decision"}),
+        call(2, "elench_save_note", {"title": "Jobs run on pg-boss", "text": "No server.", "kind": "decision"}),
+        call(3, "elench_search", {"query": "jobs"}),
+        call(4, "elench_forget_note", {"note": "n1"}),
+        call(5, "elench_forget_note", {"note": "n1"}),
+        call(6, "elench_add_notes", {"notes": []}),
+    ]
     more = [
         call(1, "elench_patch_many", {"document": "d", "updates": {"A": {"n": 8}}, "recompute": True}),
         call(2, "elench_status"),
@@ -841,6 +849,9 @@ def test_local_offline_sessions_and_restart(tmp_path):
     assert after[13]["generations"] == [1, 2, 3, 4, 5] and after[14]["total"] == 1
     assert after[15]["head_generation"] == 2 and after[16]["code"] == -32002
     assert after[18]["dirty"] and after[20]["value"] == 11
+    saved = session(notes)
+    assert saved[1]["redacted"] == 1 and saved[2]["similar"][0]["note"] == "n1"
+    assert len(saved[3]["items"]) == 2 and saved[5]["isError"] and saved[6]["isError"]
 
 
 def test_many_local_servers_use_one_store(tmp_path):
@@ -1004,3 +1015,30 @@ def test_the_plugin_downloads_its_programs_one_time(tmp_path):
     failed = start("file:///absent", "b", CODEX_HOME=str(codex))
     assert (failed.returncode, failed.stdout) == (1, "")
     assert "cargo install" in failed.stderr
+
+
+def test_a_plugin_hook_downloads_nothing_and_never_fails(tmp_path):
+    hooks = json.loads((PLUGIN / "hooks/hooks.json").read_text())["hooks"]
+    assert set(hooks) == {"SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure", "Stop"}
+    (tmp_path / "repo/.git").mkdir(parents=True)
+    (tmp_path / "repo/a").mkdir()
+    env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "XDG_DATA_HOME": str(tmp_path / "data")}
+    env |= {"CLAUDE_PLUGIN_ROOT": str(PLUGIN), "ELENCH_DOWNLOAD_URL": "file:///absent"}
+
+    def run_hook(event):
+        entry, = hooks[event]
+        command = entry["hooks"][0]["command"]
+        done = subprocess.run(["sh", "-c", command], cwd=tmp_path / "repo/a", env=env, input="{}", capture_output=True, text=True)
+        assert (done.returncode, done.stderr) == (0, "")
+        return done.stdout
+
+    rule = (PLUGIN / "rules/AGENTS.md").read_text()
+    assert run_hook("SessionStart") == rule and run_hook("Stop") == ""
+    version = json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text())["version"]
+    program = tmp_path / "data/elench" / version / "elench"
+    program.parent.mkdir(parents=True)
+    # An old program does not know the hook. Its exit code 2 must not stop the agent.
+    program.write_text("#!/bin/sh\necho \"$(basename \"$PWD\") $*\"\nexit 2\n")
+    program.chmod(0o755)
+    assert run_hook("SessionStart") == rule + "repo hook --store .elench/local.redb\n"
+    assert run_hook("PostToolUse") == "repo hook --store .elench/local.redb\n"

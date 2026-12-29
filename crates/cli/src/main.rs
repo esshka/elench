@@ -14,8 +14,14 @@ use std::{
 };
 
 mod dashboard;
+mod doctor;
+mod hook;
+mod import;
 
 const HELP: &str = "elench dashboard [--store STORE] [--port PORT]
+elench doctor [--store STORE]
+elench import claude-mem [--project NAME] [--from DATABASE] [--store STORE]
+elench hook [--store STORE] <EVENT.json
 elench lock create --store STORE --out NEW_DIR [--select JSON_KEYS]
 elench lock create --trace [--scope decision|full] --store STORE --out NEW_DIR
 elench lock verify|replay|inspect --trace BUNDLE [--expect ID]
@@ -368,6 +374,33 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(message) => {
                 eprintln!("elench dashboard: {message}");
+                ExitCode::from(2)
+            }
+        };
+    }
+    if args.peek().is_some_and(|s| s == "hook") {
+        hook::run(args.skip(1));
+        // A different exit code can stop the agent.
+        return ExitCode::SUCCESS;
+    }
+    if args.peek().is_some_and(|s| s == "doctor") {
+        return match doctor::run(args.skip(1)) {
+            Ok(true) => ExitCode::SUCCESS,
+            Ok(false) => ExitCode::FAILURE,
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        };
+    }
+    if args.peek().is_some_and(|s| s == "import") {
+        return match import::run(args.skip(1)) {
+            Ok(text) => {
+                println!("{text}");
+                ExitCode::SUCCESS
+            }
+            Err(message) => {
+                eprintln!("elench import: {message}");
                 ExitCode::from(2)
             }
         };

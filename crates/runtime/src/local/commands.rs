@@ -1,7 +1,9 @@
 //! Typed, offline operations for clients that send JSON instead of callbacks.
 use super::{
     BTreeMap, Key, LazyLocalEngine, LocalEngine, LocalError, Recomputed, Records, Value, formula,
+    notes,
 };
+use crate::redact::redact_json;
 use LocalError::Invalid;
 use serde::Deserialize;
 use serde_json::json;
@@ -101,6 +103,19 @@ enum Command {
     Rollback {
         target_gen: u64,
     },
+    SaveNote(notes::NewNote),
+    ForgetNote {
+        note: String,
+    },
+    Search {
+        query: String,
+        limit: Option<usize>,
+    },
+    // The commands below are for the programs of Elench. The MCP server does not show them.
+    AddNotes {
+        notes: Vec<notes::Note>,
+    },
+    Overview {},
 }
 
 fn output(name: String, arg: Option<String>) -> Result<Key, LocalError> {
@@ -170,13 +185,33 @@ impl LazyLocalEngine {
 
     /// Run a named, structured operation. Formulas are data and have no
     /// access to the host file system, the network or a command interpreter.
-    pub fn run_command(&mut self, operation: &str, arguments: Value) -> Result<Value, LocalError> {
+    ///
+    /// A command that saves data removes the secrets from it first. Then `redacted` in the
+    /// result is their number.
+    pub fn run_command(
+        &mut self,
+        operation: &str,
+        mut arguments: Value,
+    ) -> Result<Value, LocalError> {
         if !arguments.is_object() {
             return Err(Invalid("the arguments must be an object"));
         }
         if let Some(value) = self.lock_command(operation, &arguments) {
             return value;
         }
+        let redacted = match operation {
+            "ingest_document" | "ingest_documents" | "patch" | "patch_many" | "save_note"
+            | "add_notes" => redact_json(&mut arguments),
+            _ => 0,
+        };
+        let mut result = self.run_clean(operation, arguments)?;
+        if redacted > 0 {
+            result["redacted"] = json!(redacted);
+        }
+        Ok(result)
+    }
+
+    fn run_clean(&mut self, operation: &str, arguments: Value) -> Result<Value, LocalError> {
         let mut request = json!({"operation":operation});
         request["arguments"] = arguments;
         let command: Command = serde_json::from_value(request)?;
@@ -255,6 +290,13 @@ impl LazyLocalEngine {
                 self.load()?.rollback(target_gen)?;
                 json!({"head_generation":target_gen})
             }
+            Command::SaveNote(note) => notes::save(self.load()?, note)?,
+            Command::ForgetNote { note } => notes::forget(self.load()?, &note)?,
+            Command::Search { query, limit } => {
+                super::search::search(self.load()?, &query, limit.unwrap_or(5))?
+            }
+            Command::AddNotes { notes } => notes::add(self.load()?, notes)?,
+            Command::Overview {} => notes::overview(self.load()?)?,
         })
     }
 }

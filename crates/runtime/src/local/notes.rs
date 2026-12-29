@@ -1,0 +1,305 @@
+//! Notes in free text: the records of the document `notes`. Thus a note has versions, and
+//! a formula, the dashboard and a rollback use it as each other record.
+
+use std::collections::BTreeSet;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use LocalError::Invalid;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+
+use super::search::stems;
+use super::{BTreeMap, Data, Key, LocalEngine, LocalError, Payload, Records, Value};
+use crate::retrieval::tokens;
+
+const DOCUMENT: &str = "notes";
+const SIMILAR: usize = 3;
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Kind {
+    Decision,
+    Preference,
+    Fix,
+    Fact,
+}
+
+/// Who wrote a note.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Source {
+    Agent,
+    Auto,
+    Import,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct NewNote {
+    title: String,
+    text: String,
+    kind: Kind,
+    replaces: Option<String>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Note {
+    title: String,
+    text: String,
+    kind: Kind,
+    source: Source,
+    /// The day, as `2026-12-29`.
+    #[serde(default = "today")]
+    saved: String,
+}
+
+/// The day in UTC, from the count of the days since 1970-01-01.
+fn date(days: i64) -> String {
+    // The years start on March 1 here, so that a leap day is the last day of its year.
+    let days = days + 719_468;
+    let era = days.div_euclid(146_097);
+    let day = days.rem_euclid(146_097);
+    let year = (day - day / 1_460 + day / 36_524 - day / 146_096) / 365;
+    let day = day - (365 * year + year / 4 - year / 100);
+    let month = (5 * day + 2) / 153;
+    let day = day - (153 * month + 2) / 5 + 1;
+    let (month, next) = if month < 10 {
+        (month + 3, 0)
+    } else {
+        (month - 9, 1)
+    };
+    format!("{:04}-{month:02}-{day:02}", year + era * 400 + next)
+}
+
+fn today() -> String {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH);
+    let days = now.map_or(0, |time| time.as_secs() / 86_400);
+    date(i64::try_from(days).unwrap_or(0))
+}
+
+/// Two titles with these equal words are one note.
+fn words(title: &str) -> Vec<String> {
+    tokens(title)
+}
+
+fn title(fields: &BTreeMap<String, Value>) -> &str {
+    fields.get("title").and_then(Value::as_str).unwrap_or("")
+}
+
+impl Note {
+    fn check(&self) -> Result<(), LocalError> {
+        if words(&self.title).is_empty() || self.text.trim().is_empty() {
+            return Err(Invalid("a note needs a title and a text"));
+        }
+        Ok(())
+    }
+
+    fn fields(&self) -> Result<BTreeMap<String, Value>, LocalError> {
+        Ok(serde_json::from_value(json!(self))?)
+    }
+}
+
+impl LocalEngine {
+    /// The records of a document with their present fields.
+    pub(super) fn records(&self, document: &str) -> Result<Records, LocalError> {
+        let ids = self.get(&Key::rows(document))?.unwrap_or_else(|| json!([]));
+        let ids: Vec<String> = serde_json::from_value(ids)?;
+        let mut records: Records = ids.into_iter().map(|id| (id, BTreeMap::new())).collect();
+        for key in self.state.current.document_fields(document) {
+            if let Some(value) = self.get(&key)?
+                && let Key::Field { record, field, .. } = key
+                && let Some(fields) = records.get_mut(&record)
+            {
+                fields.insert(field, value);
+            }
+        }
+        Ok(records)
+    }
+}
+
+/// The next free ID. The ID of a removed note is not free: an old text can refer to it.
+fn next_id(engine: &LocalEngine) -> u64 {
+    let keys = engine.state.current.document_fields(DOCUMENT);
+    let used = keys.filter_map(|key| match key {
+        Key::Field { record, .. } => record.strip_prefix('n')?.parse::<u64>().ok(),
+        _ => None,
+    });
+    used.max().unwrap_or(0) + 1
+}
+
+/// Words that say nothing about a subject.
+const COMMON: &[&str] = &[
+    "a", "all", "an", "and", "are", "as", "at", "be", "by", "can", "do", "for", "from", "has",
+    "have", "in", "into", "is", "it", "its", "no", "not", "now", "of", "on", "one", "only", "or",
+    "our", "per", "s", "so", "t", "than", "that", "the", "there", "this", "to", "use", "was", "we",
+    "were", "will", "with",
+];
+
+fn subject(text: &str) -> BTreeSet<String> {
+    let mut words: BTreeSet<String> = stems(text).collect();
+    words.retain(|word| !COMMON.contains(&word.as_str()));
+    words
+}
+
+/// How many of 100 words of a title the other note has. One equal word is an accident.
+fn part(title: &BTreeSet<String>, note: &BTreeSet<String>) -> usize {
+    let shared = title.intersection(note).count();
+    if shared < 2 {
+        0
+    } else {
+        100 * shared / title.len()
+    }
+}
+
+/// The notes that can be an old version of a new one: one of the two has half of the words
+/// of the title of the other. The agent decides if it is the same subject.
+fn similar(records: &Records, id: &str) -> Vec<Value> {
+    let read = |fields: &BTreeMap<String, Value>| {
+        let text = fields.get("text").and_then(Value::as_str).unwrap_or("");
+        let title = subject(title(fields));
+        let all: BTreeSet<String> = title.union(&subject(text)).cloned().collect();
+        (title, all)
+    };
+    // A fix is history: a later fix does not make it wrong.
+    let is_fix = |fields: &BTreeMap<String, Value>| fields.get("kind") == Some(&json!(Kind::Fix));
+    let Some(new) = records.get(id).filter(|new| !is_fix(new)).map(read) else {
+        return Vec::new();
+    };
+    let mut found: Vec<_> = records
+        .iter()
+        .filter(|(other, fields)| *other != id && !is_fix(fields))
+        .map(|(other, fields)| {
+            let old = read(fields);
+            let score = part(&old.0, &new.1).max(part(&new.0, &old.1));
+            (score, other, title(fields))
+        })
+        .filter(|(score, ..)| *score >= 50)
+        .collect();
+    found.sort_by_key(|(score, other, _)| (std::cmp::Reverse(*score), *other));
+    found
+        .into_iter()
+        .take(SIMILAR)
+        .map(|(_, note, title)| json!({ "note": note, "title": title }))
+        .collect()
+}
+
+/// A note with the title of a current note is a new version of it. With `replaces`, it is
+/// a new version of the note that `replaces` names.
+pub(super) fn save(engine: &mut LocalEngine, new: NewNote) -> Result<Value, LocalError> {
+    let note = Note {
+        title: new.title,
+        text: new.text,
+        kind: new.kind,
+        source: Source::Agent,
+        saved: today(),
+    };
+    note.check()?;
+    let mut records = engine.records(DOCUMENT)?;
+    let same = records
+        .iter()
+        .find(|(_, fields)| words(title(fields)) == words(&note.title))
+        .map(|(id, _)| id.clone());
+    if let Some(old) = &new.replaces {
+        if !records.contains_key(old) {
+            return Err(Invalid("`replaces` is not the ID of a current note"));
+        }
+        // The new text was saved as a note of its own before the agent saw the old one.
+        if let Some(same) = same.as_ref().filter(|same| *same != old) {
+            records.remove(same);
+        }
+    }
+    let known = new.replaces.or(same);
+    let is_new = known.is_none();
+    let id = known.unwrap_or_else(|| format!("n{}", next_id(engine)));
+    records.insert(id.clone(), note.fields()?);
+    let similar = if is_new {
+        similar(&records, &id)
+    } else {
+        vec![]
+    };
+    let changes = engine.ingest_document(DOCUMENT, records)?;
+    let mut result = json!({ "note": id, "is_new": is_new, "generation": changes.generation });
+    if !similar.is_empty() {
+        result["similar"] = json!(similar);
+    }
+    if !changes.dirty.is_empty() {
+        result["dirty"] = json!(changes.dirty);
+    }
+    Ok(result)
+}
+
+pub(super) fn forget(engine: &mut LocalEngine, note: &str) -> Result<Value, LocalError> {
+    let mut records = engine.records(DOCUMENT)?;
+    if records.remove(note).is_none() {
+        return Err(Invalid("this is not the ID of a current note"));
+    }
+    let changes = engine.ingest_document(DOCUMENT, records)?;
+    Ok(json!({ "note": note, "generation": changes.generation, "dirty": changes.dirty }))
+}
+
+/// Adds the notes that a program made, in one generation. A title that the store has or had
+/// is not added: a person or an agent can have replaced or removed that note.
+pub(super) fn add(engine: &mut LocalEngine, notes: Vec<Note>) -> Result<Value, LocalError> {
+    let mut known = BTreeSet::new();
+    for (_, node) in engine.graph().nodes() {
+        let Payload { key, data } = serde_json::from_str(&node.text)?;
+        if let (
+            Key::Field {
+                document, field, ..
+            },
+            Data::Value(Value::String(title)),
+        ) = (key, data)
+            && document == DOCUMENT
+            && field == "title"
+        {
+            known.insert(words(&title));
+        }
+    }
+    let mut records = engine.records(DOCUMENT)?;
+    let (mut next, mut added) = (next_id(engine), Vec::new());
+    let count = notes.len();
+    for note in notes {
+        note.check()?;
+        if known.insert(words(&note.title)) {
+            let id = format!("n{next}");
+            records.insert(id.clone(), note.fields()?);
+            added.push(id);
+            next += 1;
+        }
+    }
+    let skipped = count - added.len();
+    if !added.is_empty() {
+        engine.ingest_document(DOCUMENT, records)?;
+    }
+    Ok(json!({ "added": added, "skipped": skipped, "generation": engine.head_generation() }))
+}
+
+/// The contents of a store in short: the title of each note, the size of each other
+/// document, and the outputs that are out of date.
+pub(super) fn overview(engine: &LocalEngine) -> Result<Value, LocalError> {
+    let mut notes: Vec<Value> = Vec::new();
+    for (id, mut fields) in engine.records(DOCUMENT)? {
+        fields.remove("text");
+        fields.insert("note".into(), json!(id));
+        notes.push(json!(fields));
+    }
+    let mut documents = BTreeMap::new();
+    for name in engine.state.current.documents() {
+        if name != DOCUMENT
+            && let Some(Value::Array(ids)) = engine.get(&Key::rows(name))?
+        {
+            documents.insert(name, ids.len());
+        }
+    }
+    Ok(json!({
+        "generation": engine.head_generation(),
+        "notes": notes,
+        "documents": documents,
+        "outputs": engine.state.current.output_keys().count(),
+        "dirty": engine.dirty()?,
+    }))
+}
+
+#[cfg(test)]
+mod tests;

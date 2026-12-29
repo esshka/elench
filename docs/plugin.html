@@ -21,7 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.3">v0.4.3</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.4">v0.4.4</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -30,7 +30,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade to 0.4.3</a>
+    <a href="migration.html">Upgrade to 0.4.4</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
@@ -103,15 +103,77 @@ command in the folder of your project.</p>
 <td>The agent gets the <a href="local-mcp.html#operations">tools of the local mode</a>.</td>
 </tr>
 <tr>
-<td>Hook</td>
-<td>When a session starts, the agent gets <a href="https://github.com/esshka/elench/blob/main/plugin/rules/AGENTS.md">one rule</a>: when to use the tools.</td>
+<td>Start hook</td>
+<td>A new session gets <a href="https://github.com/esshka/elench/blob/main/plugin/rules/AGENTS.md">one rule</a> and <a href="#the-start-of-a-session">the titles of the notes</a>.</td>
+</tr>
+<tr>
+<td>Other hooks</td>
+<td>At the end of a turn, the plugin saves <a href="#automatic-notes">automatic notes</a>.</td>
 </tr>
 <tr>
 <td>Commands</td>
-<td>You get three <a href="#commands">commands</a> in Claude Code.</td>
+<td>You get five <a href="#commands">commands</a> in Claude Code.</td>
 </tr>
 </tbody>
-</table></div><h2 id="commands">Commands</h2>
+</table></div><h2 id="the-start-of-a-session">The start of a session</h2>
+<p>A new session gets a short list, a maximum of approximately 400 tokens for the titles:</p>
+<ul>
+<li>the titles of the decisions and preferences, the newest first, then the other
+notes that an agent saved, then the imported decisions</li>
+<li>the names of the other documents</li>
+<li>the outputs that are out of date</li>
+</ul>
+<p>The agent finds the text of a note, and all notes that are not in the list, with
+<code>elench_search</code>.</p>
+<h2 id="automatic-notes">Automatic notes</h2>
+<p>The agent saves notes itself with <code>elench_save_note</code>. The hooks save three more
+types of notes. They use fixed rules and no model, and nothing leaves your
+computer.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Note</th>
+<th>When it is saved</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preference</td>
+<td>You type an order for all subsequent work, for example &quot;always use pnpm&quot; or &quot;use pnpm, not npm&quot;.</td>
+</tr>
+<tr>
+<td>Decision</td>
+<td>You type a decision, for example &quot;we decided to keep Redis&quot; or &quot;let's go with Postgres&quot;.</td>
+</tr>
+<tr>
+<td>Fix</td>
+<td>A command failed, files changed, and the same command passed. The note has the error, the files and the last answer of the agent.</td>
+</tr>
+</tbody>
+</table></div><p>The rules save nothing if there is a doubt: a question, &quot;for now&quot;, or a long
+or pasted text gives no note. They know only English. They give no summary of
+a session. If the agent saved a note in the same turn, they save nothing.</p>
+<ul>
+<li><strong>Correct a note.</strong> Tell the agent to remove or replace it. An automatic note
+that you removed does not come back.</li>
+<li><strong>Private data.</strong> The hooks write your prompts, your commands and the names of
+changed files into <code>.elench/journal</code>, with the known
+<a href="local-mcp.html#secrets">secrets</a> removed. Only your user can read these files.
+The plugin erases them after seven days.</li>
+<li><strong>Switch it off.</strong> Set the variable <code>ELENCH_AUTO_SAVE</code> to <code>off</code>. Then the
+hooks write nothing, and a new session still gets the list of notes.</li>
+<li><strong>Codex.</strong> Codex runs a hook only after you permit it. Use <code>/hooks</code>.</li>
+</ul>
+<h2 id="import-from-claude-mem">Import from claude-mem</h2>
+<p>If you have notes in claude-mem, copy the notes of one project. In Claude Code,
+use <code>/elench:import</code>. In Codex, run this command in the folder of your project.</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>sh<span class="w"> </span>~/.codex/plugins/cache/elench/elench/*/scripts/run.sh<span class="w"> </span>elench<span class="w"> </span>import<span class="w"> </span>claude-mem<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb
+</code></pre></div><p>The name of the folder is the name of the claude-mem project. For a different
+name, add <code>--project NAME</code>. The command needs the program <code>sqlite3</code>, which macOS
+has. It does not change the claude-mem data.</p>
+<p>A decision stays a decision, a <code>bugfix</code> becomes a fix, and each other type
+becomes a fact. Notes of the type <code>sensitive</code> are not copied. You can import
+again at any time: a title that the memory has or had is not added.</p>
+<h2 id="commands">Commands</h2>
 <p>These commands are for Claude Code. In Codex, ask for the same thing in words.</p>
 <div class="table" tabindex="0"><table><thead>
 <tr>
@@ -129,6 +191,14 @@ command in the folder of your project.</p>
 <td>Saves the facts of the session. To save one thing only, write it after the command.</td>
 </tr>
 <tr>
+<td><code>/elench:import</code></td>
+<td>Copies the notes of this project <a href="#import-from-claude-mem">from claude-mem</a>.</td>
+</tr>
+<tr>
+<td><code>/elench:doctor</code></td>
+<td><a href="#if-the-agent-has-no-elench-tools">Finds the faults</a> of the installation.</td>
+</tr>
+<tr>
 <td><code>/elench:dashboard</code></td>
 <td>Starts the <a href="dashboard.html">dashboard</a> and gives you its address.</td>
 </tr>
@@ -143,8 +213,10 @@ saves nothing.</p>
 file into a new <code>.elench</code> folder, and git ignores the folder.</li>
 <li><strong>Subfolders.</strong> A session in a subfolder of a repository uses the memory of
 the repository. Each git worktree has its own memory.</li>
-<li><strong>One session for each project.</strong> One server can have the file open at a time.
-If you open a second session in the same project, it has no Elench tools.</li>
+<li><strong>Many sessions.</strong> Claude Code and Codex can use the memory of a project at
+the same time. Each session sees the changes of the others. If two sessions
+replace the same document, the last one stays. To change some fields only,
+the agent uses a patch, and no other field changes.</li>
 <li><strong>One project only.</strong> By default, Claude Code uses the plugin in all your
 projects. For the present project only, add <code>--scope local</code> to
 <code>claude plugin install</code>.</li>
@@ -162,7 +234,16 @@ codex<span class="w"> </span>plugin<span class="w"> </span>add<span class="w"> <
 the Claude Code command.</p>
 <div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>claude<span class="w"> </span>plugin<span class="w"> </span>uninstall<span class="w"> </span>elench@elench
 </code></pre></div><div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>codex<span class="w"> </span>plugin<span class="w"> </span>remove<span class="w"> </span>elench@elench
-</code></pre></div><h2 id="if-the-agent-has-no-elench-tools">If the agent has no Elench tools</h2>
+</code></pre></div><h2 id="if-each-elench-call-gives-an-error">If each Elench call gives an error</h2>
+<p>A program can keep the memory open for itself: a server of version 0.4.3 or
+earlier, or a Python program. Close this program. After an update of the plugin,
+start all sessions of the project again.</p>
+<h2 id="if-the-agent-has-no-elench-tools">If the agent has no Elench tools</h2>
+<p>First, use <code>/elench:doctor</code> in Claude Code. In Codex, run this command in the
+folder of your project:</p>
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>sh<span class="w"> </span>~/.codex/plugins/cache/elench/elench/*/scripts/run.sh<span class="w"> </span>elench<span class="w"> </span>doctor<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb
+</code></pre></div><p>Each line with <code>FAULT</code> tells what to do. If the command does not start, use this
+table.</p>
 <div class="table" tabindex="0"><table><thead>
 <tr>
 <th>Cause</th>
@@ -179,10 +260,6 @@ the Claude Code command.</p>
 <td>Install Rust 1.90 or later, a C++ compiler and libclang. Run <code>cargo install --locked elench-cli elench-mcp</code>, then start a new session. The plugin uses the programs on <code>PATH</code> if it cannot download its own.</td>
 </tr>
 <tr>
-<td>A different session has the memory open</td>
-<td>Close the other session, then start a new one.</td>
-</tr>
-<tr>
 <td>The session started before the installation</td>
 <td>Start a new session.</td>
 </tr>
@@ -195,7 +272,7 @@ the Claude Code command.</p>
 <a href="local-mcp.html"><small>← Previous</small>MCP server</a><a class="next" href="dashboard.html"><small>Next →</small>Dashboard</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
-<a class="h2" href="#install-the-plugin">Install the plugin</a><a class="h2" href="#do-a-test">Do a test</a><a class="h2" href="#what-the-plugin-adds">What the plugin adds</a><a class="h2" href="#commands">Commands</a><a class="h2" href="#the-memory-file">The memory file</a><a class="h2" href="#update-the-plugin">Update the plugin</a><a class="h2" href="#remove-the-plugin">Remove the plugin</a><a class="h2" href="#if-the-agent-has-no-elench-tools">If the agent has no Elench tools</a>  </nav></aside>
+<a class="h2" href="#install-the-plugin">Install the plugin</a><a class="h2" href="#do-a-test">Do a test</a><a class="h2" href="#what-the-plugin-adds">What the plugin adds</a><a class="h2" href="#the-start-of-a-session">The start of a session</a><a class="h2" href="#automatic-notes">Automatic notes</a><a class="h2" href="#import-from-claude-mem">Import from claude-mem</a><a class="h2" href="#commands">Commands</a><a class="h2" href="#the-memory-file">The memory file</a><a class="h2" href="#update-the-plugin">Update the plugin</a><a class="h2" href="#remove-the-plugin">Remove the plugin</a><a class="h2" href="#if-each-elench-call-gives-an-error">If each Elench call gives an error</a><a class="h2" href="#if-the-agent-has-no-elench-tools">If the agent has no Elench tools</a>  </nav></aside>
 </div>
 <dialog aria-label="Search documentation">
   <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>

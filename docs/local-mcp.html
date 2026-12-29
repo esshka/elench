@@ -21,7 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.3">v0.4.3</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.4">v0.4.4</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -30,7 +30,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade to 0.4.3</a>
+    <a href="migration.html">Upgrade to 0.4.4</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html" aria-current="page">MCP server</a>
@@ -73,11 +73,13 @@ Both servers use the same Rust implementation. The standard local
 operations below work in both modes.</p>
 <h2 id="start-a-server">Start a server</h2>
 <p>Install the server with Rust 1.90 or later and a C++ compiler.</p>
-<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.4.3
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.4.4
 elench-mcp<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb
 </code></pre></div><p>To see the memory while the server runs, open the <a href="dashboard.html">dashboard</a>.</p>
-<p>Use a separate store for each server. To use the alternative Python
-server, install <code>elench-py==0.4.3</code> and run the following command from
+<p>Many servers can use one store at the same time, for example one for each
+session of your agents. A server opens the file only during a call, and each
+call reads the last commit. To use the alternative Python
+server, install <code>elench-py==0.4.4</code> and run the following command from
 the matching repository checkout.</p>
 <div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>python3<span class="w"> </span>crates/py-bridge/tools/elench_mcp.py<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb
 </code></pre></div><p>Both programs use MCP over stdio. Each request is a JSON-RPC message
@@ -142,6 +144,18 @@ message in <code>result.content</code>. The process continues.</p>
 <tr>
 <td><code>elench_status</code></td>
 <td>No arguments. Read the mode, head generation and full graph load state.</td>
+</tr>
+<tr>
+<td><code>elench_save_note</code></td>
+<td>Supply <code>title</code>, <code>text</code> and <code>kind</code>: <code>decision</code>, <code>preference</code>, <code>fix</code> or <code>fact</code>. Save a <a href="#notes">note</a>. <code>replaces</code> is the ID of the note that this one replaces.</td>
+</tr>
+<tr>
+<td><code>elench_forget_note</code></td>
+<td>Supply <code>note</code>, the ID of a note. Remove it from the current memory.</td>
+</tr>
+<tr>
+<td><code>elench_search</code></td>
+<td>Supply <code>query</code>. Find the notes, records and outputs with its words, the best first. The default <code>limit</code> is 5 and the maximum is 50.</td>
 </tr>
 <tr>
 <td><code>elench_ingest_document</code></td>
@@ -215,6 +229,38 @@ message in <code>result.content</code>. The process continues.</p>
 </table></div><p>For <code>resources/read</code>, use <code>elench://local/status</code>, <code>elench://graph/stats</code>
 or <code>elench://graph/dirty</code>. They give the same data as the corresponding
 tools. The status resource does not load the full graph.</p>
+<h2 id="notes">Notes</h2>
+<p>A note is a decision, a preference, a fix or a fact in words. One call saves
+it:</p>
+<div class="sample"><div class="caption">json<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="p">{</span><span class="nt">&quot;title&quot;</span><span class="p">:</span><span class="s2">&quot;Sessions are in Redis&quot;</span><span class="p">,</span><span class="nt">&quot;text&quot;</span><span class="p">:</span><span class="s2">&quot;Postgres was too slow for them.&quot;</span><span class="p">,</span><span class="nt">&quot;kind&quot;</span><span class="p">:</span><span class="s2">&quot;decision&quot;</span><span class="p">}</span>
+</code></pre></div><p>The result has the ID of the note, for example <code>n1</code>. The notes are the records
+of the document <code>notes</code>, with the fields <code>title</code>, <code>text</code>, <code>kind</code>, <code>source</code> and
+<code>saved</code>. Thus all other operations can use them.</p>
+<ul>
+<li><strong>A new version.</strong> A note with the title of a current note replaces it, and
+the ID stays. Case and punctuation make no difference.</li>
+<li><strong><code>similar</code>.</strong> The result can name a maximum of three notes that can be an old
+version of the new one. If one is, save the same text again with its ID in
+<code>replaces</code>. The rule compares words only, so it can miss an old version.</li>
+<li><strong>History.</strong> An earlier generation keeps the old text of a note, also after
+<code>elench_forget_note</code>.</li>
+</ul>
+<p><code>elench_search</code> compares words, not meanings. A value with more than 1,000
+characters is cut in its result. Read the full value with <code>elench_field</code>.</p>
+<h2 id="secrets">Secrets</h2>
+<p>Before a save, the server removes the keys and passwords that it finds, and
+writes <code>[REDACTED]</code> in their place. <code>redacted</code> in the result is their number.
+This applies to the notes, the ingest tools and the patch tools. It finds:</p>
+<ul>
+<li>private key blocks, JSON web tokens, and keys with a known start such as
+<code>sk-</code>, <code>ghp_</code> or <code>AKIA</code></li>
+<li>the values of names such as <code>password</code>, <code>secret</code> or <code>api_key</code>, and of
+<code>token</code> in a text such as <code>API_TOKEN=...</code></li>
+<li>passwords in a URL, and the credentials after <code>Bearer</code> or <code>Basic</code></li>
+</ul>
+<p>A secret with no name and no known start stays in the text. Thus do not save
+secrets. In a Python or Rust application, <code>ingest</code> and <code>patch</code> do not change a
+value.</p>
 <h2 id="records-and-changes">Records and changes</h2>
 <p>A snapshot is a list of objects with unique, nonempty string IDs or a
 map from record IDs to field objects. The following inputs are equivalent.</p>
@@ -360,7 +406,7 @@ to earlier data.</p>
 <a href="python.html"><small>← Previous</small>Python</a><a class="next" href="plugin.html"><small>Next →</small>Agent plugin</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
-<a class="h2" href="#start-a-server">Start a server</a><a class="h2" href="#complete-stdio-session">Complete stdio session</a><a class="h2" href="#operations">Operations</a><a class="h2" href="#records-and-changes">Records and changes</a><a class="h2" href="#formulas">Formulas</a><a class="h3" href="#one-rule-for-all-records">One rule for all records</a><a class="h3" href="#removed-records-and-fields">Removed records and fields</a><a class="h2" href="#operating-limits">Operating limits</a>  </nav></aside>
+<a class="h2" href="#start-a-server">Start a server</a><a class="h2" href="#complete-stdio-session">Complete stdio session</a><a class="h2" href="#operations">Operations</a><a class="h2" href="#notes">Notes</a><a class="h2" href="#secrets">Secrets</a><a class="h2" href="#records-and-changes">Records and changes</a><a class="h2" href="#formulas">Formulas</a><a class="h3" href="#one-rule-for-all-records">One rule for all records</a><a class="h3" href="#removed-records-and-fields">Removed records and fields</a><a class="h2" href="#operating-limits">Operating limits</a>  </nav></aside>
 </div>
 <dialog aria-label="Search documentation">
   <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>

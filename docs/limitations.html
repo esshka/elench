@@ -19,7 +19,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.3">v0.4.3</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.4">v0.4.4</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -28,7 +28,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade to 0.4.3</a>
+    <a href="migration.html">Upgrade to 0.4.4</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
@@ -86,6 +86,18 @@ is missing, check the external outcome before repeating an action.</p>
 <td>See <a href="plugin.html#if-the-agent-has-no-elench-tools">the causes</a>.</td>
 </tr>
 <tr>
+<td>Each Elench call says that the store is open in a program that does not share it</td>
+<td>Close the Python program or the server of version 0.4.3 or earlier.</td>
+</tr>
+<tr>
+<td>A search does not find a note</td>
+<td>The search compares words. Use a word of the note, or read the titles in the <a href="dashboard.html">dashboard</a>.</td>
+</tr>
+<tr>
+<td>An automatic note is wrong or absent</td>
+<td>See <a href="plugin.html#automatic-notes">automatic notes</a>.</td>
+</tr>
+<tr>
 <td>You do not know what the agent remembers</td>
 <td>Open the <a href="dashboard.html">dashboard</a>.</td>
 </tr>
@@ -95,7 +107,7 @@ is missing, check the external outcome before repeating an action.</p>
 </tr>
 <tr>
 <td>The database is already open</td>
-<td>Stop the other process or choose a different path.</td>
+<td>Stop the other process or choose a different path. Only the MCP servers in local mode can share a store.</td>
 </tr>
 <tr>
 <td>A result needs recompute</td>

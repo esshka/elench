@@ -1015,3 +1015,30 @@ def test_the_plugin_downloads_its_programs_one_time(tmp_path):
     failed = start("file:///absent", "b", CODEX_HOME=str(codex))
     assert (failed.returncode, failed.stdout) == (1, "")
     assert "cargo install" in failed.stderr
+
+
+def test_a_plugin_hook_downloads_nothing_and_never_fails(tmp_path):
+    hooks = json.loads((PLUGIN / "hooks/hooks.json").read_text())["hooks"]
+    assert set(hooks) == {"SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure", "Stop"}
+    (tmp_path / "repo/.git").mkdir(parents=True)
+    (tmp_path / "repo/a").mkdir()
+    env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "XDG_DATA_HOME": str(tmp_path / "data")}
+    env |= {"CLAUDE_PLUGIN_ROOT": str(PLUGIN), "ELENCH_DOWNLOAD_URL": "file:///absent"}
+
+    def run_hook(event):
+        entry, = hooks[event]
+        command = entry["hooks"][0]["command"]
+        done = subprocess.run(["sh", "-c", command], cwd=tmp_path / "repo/a", env=env, input="{}", capture_output=True, text=True)
+        assert (done.returncode, done.stderr) == (0, "")
+        return done.stdout
+
+    rule = (PLUGIN / "rules/AGENTS.md").read_text()
+    assert run_hook("SessionStart") == rule and run_hook("Stop") == ""
+    version = json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text())["version"]
+    program = tmp_path / "data/elench" / version / "elench"
+    program.parent.mkdir(parents=True)
+    # An old program does not know the hook. Its exit code 2 must not stop the agent.
+    program.write_text("#!/bin/sh\necho \"$(basename \"$PWD\") $*\"\nexit 2\n")
+    program.chmod(0o755)
+    assert run_hook("SessionStart") == rule + "repo hook --store .elench/local.redb\n"
+    assert run_hook("PostToolUse") == "repo hook --store .elench/local.redb\n"

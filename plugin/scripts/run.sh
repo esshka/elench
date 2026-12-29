@@ -1,9 +1,15 @@
 #!/bin/sh
-# Usage: run.sh elench-mcp|elench [arguments]
+# Usage: run.sh elench-mcp|elench [arguments], or run.sh hook
 # The first use downloads the programs of this plugin version. Stdout is for the MCP protocol only.
+# A hook downloads nothing, and its exit code is always 0: a different code can stop the agent.
 set -u
 program=$1
 shift
+is_hook=
+if [ "$program" = hook ]; then
+  is_hook=1
+  program=elench
+fi
 root=$(cd "$(dirname "$0")/.." && pwd)
 version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$root/.claude-plugin/plugin.json")
 home=${XDG_DATA_HOME:-$HOME/.local/share}/elench
@@ -44,6 +50,12 @@ done
 # The memory can have private data, so git must ignore it.
 if [ "$program" = elench-mcp ] && [ ! -e .elench ]; then
   mkdir .elench && echo '*' >.elench/.gitignore
+fi
+
+if [ -n "$is_hook" ]; then
+  [ -x "$home/$version/$program" ] && program=$home/$version/$program
+  command -v "$program" >/dev/null && "$program" hook --store .elench/local.redb
+  exit 0
 fi
 
 if [ -x "$home/$version/$program" ] || (download); then

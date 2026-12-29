@@ -142,7 +142,8 @@ This applies to the notes, the ingest tools and the patch tools. It finds:
 - passwords in a URL, and the credentials after `Bearer` or `Basic`
 
 A secret with no name and no known start stays in the text. Thus do not save
-secrets. The Python and Rust engines change no value of your application.
+secrets. In a Python or Rust application, `ingest` and `patch` do not change a
+value.
 
 ## Records and changes
 

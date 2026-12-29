@@ -3,7 +3,13 @@
 Elench keeps facts, the conclusions made from them, and rules, with versions.
 Use its tools when a task has state that continues after this turn.
 
-In local mode, use `elench_ingest_document` for a full snapshot and
+In local mode, before you work on a subject, call `elench_search` with its name.
+When the user makes a decision or gives a lasting preference, or when you find a
+fact or a fix that a later session needs, call `elench_save_note`. If its result
+has `similar`, and one of these notes is an old version, call it again with the
+ID in `replaces`.
+
+For data with fields, use `elench_ingest_document` for a full snapshot and
 `elench_patch` for a field change. Save calculations with `elench_define`.
 Use `elench_recompute_dirty` before reading pending outputs, or request
 recompute in a patch. Use only current items from `elench_build_context_lock`.

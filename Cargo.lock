@@ -305,6 +305,7 @@ version = "0.4.3"
 dependencies = [
  "elench-runtime",
  "elench-store",
+ "regex",
  "serde_json",
  "tempfile",
  "tokio",

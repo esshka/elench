@@ -12,6 +12,6 @@ outputs, and each output that is out of date. If an output is out of date,
 offer to call `elench_recompute_dirty`.
 
 If there are no Elench tools, run
-`sh "${CLAUDE_PLUGIN_ROOT}/scripts/run.sh" elench-mcp --help`. If it gives an
-error, show the error to the user. If it does not, tell the user to start a new
-session.
+`sh "${CLAUDE_PLUGIN_ROOT}/scripts/run.sh" elench doctor --store .elench/local.redb`
+and show its lines to the user. If it finds no fault, tell the user to start a
+new session.

@@ -51,8 +51,64 @@ sh ~/.codex/plugins/cache/elench/elench/*/scripts/run.sh elench dashboard --stor
 | Part | Effect |
 | --- | --- |
 | MCP server | The agent gets the [tools of the local mode](local-mcp.md#operations). |
-| Hook | When a session starts, the agent gets [one rule](../plugin/rules/AGENTS.md): when to use the tools. |
-| Commands | You get three [commands](#commands) in Claude Code. |
+| Start hook | A new session gets [one rule](../plugin/rules/AGENTS.md) and [the titles of the notes](#the-start-of-a-session). |
+| Other hooks | At the end of a turn, the plugin saves [automatic notes](#automatic-notes). |
+| Commands | You get five [commands](#commands) in Claude Code. |
+
+## The start of a session
+
+A new session gets a short list, a maximum of approximately 400 tokens for the titles:
+
+- the titles of the decisions and preferences, the newest first, then the other
+  notes that an agent saved, then the imported decisions
+- the names of the other documents
+- the outputs that are out of date
+
+The agent finds the text of a note, and all notes that are not in the list, with
+`elench_search`.
+
+## Automatic notes
+
+The agent saves notes itself with `elench_save_note`. The hooks save three more
+types of notes. They use fixed rules and no model, and nothing leaves your
+computer.
+
+| Note | When it is saved |
+| --- | --- |
+| Preference | You type an order for all subsequent work, for example "always use pnpm" or "use pnpm, not npm". |
+| Decision | You type a decision, for example "we decided to keep Redis" or "let's go with Postgres". |
+| Fix | A command failed, files changed, and the same command passed. The note has the error, the files and the last answer of the agent. |
+
+The rules save nothing if there is a doubt: a question, "for now", or a long
+or pasted text gives no note. They know only English. They give no summary of
+a session. If the agent saved a note in the same turn, they save nothing.
+
+- **Correct a note.** Tell the agent to remove or replace it. An automatic note
+  that you removed does not come back.
+- **Private data.** The hooks write your prompts, your commands and the names of
+  changed files into `.elench/journal`, with the known
+  [secrets](local-mcp.md#secrets) removed. Only your user can read these files.
+  The plugin erases them after seven days.
+- **Switch it off.** Set the variable `ELENCH_AUTO_SAVE` to `off`. Then the
+  hooks write nothing, and a new session still gets the list of notes.
+- **Codex.** Codex runs a hook only after you permit it. Use `/hooks`.
+
+## Import from claude-mem
+
+If you have notes in claude-mem, copy the notes of one project. In Claude Code,
+use `/elench:import`. In Codex, run this command in the folder of your project.
+
+```bash
+sh ~/.codex/plugins/cache/elench/elench/*/scripts/run.sh elench import claude-mem --store .elench/local.redb
+```
+
+The name of the folder is the name of the claude-mem project. For a different
+name, add `--project NAME`. The command needs the program `sqlite3`, which macOS
+has. It does not change the claude-mem data.
+
+A decision stays a decision, a `bugfix` becomes a fix, and each other type
+becomes a fact. Notes of the type `sensitive` are not copied. You can import
+again at any time: a title that the memory has or had is not added.
 
 ## Commands
 
@@ -62,6 +118,8 @@ These commands are for Claude Code. In Codex, ask for the same thing in words.
 | --- | --- |
 | `/elench:status` | Shows what is in the memory and what is out of date. It changes nothing. |
 | `/elench:save` | Saves the facts of the session. To save one thing only, write it after the command. |
+| `/elench:import` | Copies the notes of this project [from claude-mem](#import-from-claude-mem). |
+| `/elench:doctor` | [Finds the faults](#if-the-agent-has-no-elench-tools) of the installation. |
 | `/elench:dashboard` | Starts the [dashboard](dashboard.md) and gives you its address. |
 
 ## The memory file
@@ -120,6 +178,16 @@ earlier, or a Python program. Close this program. After an update of the plugin,
 start all sessions of the project again.
 
 ## If the agent has no Elench tools
+
+First, use `/elench:doctor` in Claude Code. In Codex, run this command in the
+folder of your project:
+
+```bash
+sh ~/.codex/plugins/cache/elench/elench/*/scripts/run.sh elench doctor --store .elench/local.redb
+```
+
+Each line with `FAULT` tells what to do. If the command does not start, use this
+table.
 
 | Cause | Action |
 | --- | --- |

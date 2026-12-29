@@ -14,8 +14,8 @@ its instructions, and each tool has its own text. Thus the plugin has no skill.
 | `.claude-plugin/plugin.json` | The manifest for Claude Code and Codex |
 | `.mcp.json` | The local server for Claude Code and Codex |
 | `scripts/run.sh` | Downloads the programs on the first start, and runs them |
-| `hooks/hooks.json` | Gives the rule to Claude Code and Codex when a session starts |
-| `commands/` | The commands `/elench:status`, `/elench:save` and `/elench:dashboard` for Claude Code |
+| `hooks/hooks.json` | Gives the rule and the notes to a new session of Claude Code or Codex, and saves [automatic notes](../docs/plugin.md#automatic-notes) |
+| `commands/` | The commands `/elench:status`, `/elench:save`, `/elench:import`, `/elench:doctor` and `/elench:dashboard` for Claude Code |
 
 ## Claude Code and Codex
 

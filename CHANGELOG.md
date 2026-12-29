@@ -8,6 +8,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-29
+
 ### Added
 - **runtime**: Call `SharedLocalEngine::open` to run commands on a local store that other processes use too. It opens the file only during a command.
 - **mcp**: In local mode, save a decision, a preference, a fix or a fact in words with one call of `elench_save_note`. The result names the notes that can be an old version of the new one. Remove a wrong note with `elench_forget_note`.

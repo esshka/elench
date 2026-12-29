@@ -25,7 +25,7 @@ static HEADER: LazyLock<Regex> =
 static NAMED: LazyLock<Regex> = LazyLock::new(|| {
     regex(concat!(
         r"(?i)([\w.-]*(?:password|passwd|passphrase|secret|token|(?:api|access|private|secret)[ _-]?key))",
-        r#"(["']?\s*[:=]\s*|\s+)("[^"\n]*"|'[^'\n]*'|[^\s"',;(){}\[\]]+)(\(?)"#
+        r#"(["']?\s*[:=]\s*|\s+)("[^"\n]*"|'[^'\n]*'|[^\s"',;`(){}\[\]]+)(\(?)"#
     ))
 });
 /// A field with this name has no other use. `token` alone is not here: it can be a coin.
@@ -59,7 +59,7 @@ fn is_secret(name: &str, separator: &str, value: &str) -> bool {
         return false;
     }
     let is_variable = separator == "=" && !name.bytes().any(|byte| byte.is_ascii_lowercase());
-    let is_word = |c: char| c.is_alphabetic() || matches!(c, '_' | '.' | ':' | '-' | '/');
+    let is_word = |c: char| c.is_alphabetic() || matches!(c, '_' | '.' | ':' | '-' | '/' | '*');
     is_variable || has_digit(value) || !value.chars().all(is_word)
 }
 
@@ -193,6 +193,7 @@ mod tests {
             "sk-learn-pipeline-with-many-steps",
             "commit 19e1f0f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2",
             "http://localhost:4766/a@b",
+            "The job has `id-token: write`, **token: read** and no more.",
             "primary_key=order_id2",
             "use the coin at So11111111111111111111111111111111111111112",
         ] {

@@ -8,6 +8,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-12-29
+
 ### Added
 - **mcp**: In local mode, name the data that a note is about in `uses` of `elench_save_note`. When a field or an output in this list changes, `stale_notes` in the result names the note with the old and the new value. `elench_search`, `elench_list_dirty`, `elench_build_context_lock` and a new session show it too. The mark goes away after a new version of the note, or if the old value comes back.
 - **cli**: `elench dashboard` shows each note with a changed source as a thing to check.

@@ -21,7 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.4">v0.4.4</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.5">v0.4.5</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -30,7 +30,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade to 0.4.4</a>
+    <a href="migration.html">Upgrade to 0.4.5</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html" aria-current="page">MCP server</a>
@@ -73,13 +73,13 @@ Both servers use the same Rust implementation. The standard local
 operations below work in both modes.</p>
 <h2 id="start-a-server">Start a server</h2>
 <p>Install the server with Rust 1.90 or later and a C++ compiler.</p>
-<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.4.4
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.4.5
 elench-mcp<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb
 </code></pre></div><p>To see the memory while the server runs, open the <a href="dashboard.html">dashboard</a>.</p>
 <p>Many servers can use one store at the same time, for example one for each
 session of your agents. A server opens the file only during a call, and each
 call reads the last commit. To use the alternative Python
-server, install <code>elench-py==0.4.4</code> and run the following command from
+server, install <code>elench-py==0.4.5</code> and run the following command from
 the matching repository checkout.</p>
 <div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>python3<span class="w"> </span>crates/py-bridge/tools/elench_mcp.py<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb
 </code></pre></div><p>Both programs use MCP over stdio. Each request is a JSON-RPC message
@@ -147,7 +147,7 @@ message in <code>result.content</code>. The process continues.</p>
 </tr>
 <tr>
 <td><code>elench_save_note</code></td>
-<td>Supply <code>title</code>, <code>text</code> and <code>kind</code>: <code>decision</code>, <code>preference</code>, <code>fix</code> or <code>fact</code>. Save a <a href="#notes">note</a>. <code>replaces</code> is the ID of the note that this one replaces.</td>
+<td>Supply <code>title</code>, <code>text</code> and <code>kind</code>: <code>decision</code>, <code>preference</code>, <code>fix</code> or <code>fact</code>. Save a <a href="#notes">note</a>. <code>replaces</code> is the ID of the note that this one replaces. <code>uses</code> names <a href="#sources-of-a-note">its sources</a>.</td>
 </tr>
 <tr>
 <td><code>elench_forget_note</code></td>
@@ -242,11 +242,59 @@ the ID stays. Case and punctuation make no difference.</li>
 <li><strong><code>similar</code>.</strong> The result can name a maximum of three notes that can be an old
 version of the new one. If one is, save the same text again with its ID in
 <code>replaces</code>. The rule compares words only, so it can miss an old version.</li>
+<li><strong>Summaries.</strong> The hooks of the <a href="plugin.html#automatic-notes">plugin</a> also save
+notes of the kind <code>summary</code>: what one task did.</li>
 <li><strong>History.</strong> An earlier generation keeps the old text of a note, also after
 <code>elench_forget_note</code>.</li>
 </ul>
-<p><code>elench_search</code> compares words, not meanings. A value with more than 1,000
+<p><code>elench_search</code> compares words, not meanings. It ignores words such as &quot;the&quot; and
+&quot;how&quot;, and the usual English endings: &quot;caching&quot; finds &quot;cache&quot;. If no other word
+is the same, the result is empty. A value with more than 1,000
 characters is cut in its result. Read the full value with <code>elench_field</code>.</p>
+<h3 id="sources-of-a-note">Sources of a note</h3>
+<p>A note can be about saved data. Name this data in <code>uses</code>:</p>
+<div class="sample"><div class="caption">json<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;title&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;The API timeout is too short for reports&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;text&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;A report needs 7 seconds, so it runs as a job.&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;kind&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;fact&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;uses&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">&quot;document&quot;</span><span class="p">:</span><span class="s2">&quot;limits&quot;</span><span class="p">,</span><span class="nt">&quot;record&quot;</span><span class="p">:</span><span class="s2">&quot;api&quot;</span><span class="p">,</span><span class="nt">&quot;field&quot;</span><span class="p">:</span><span class="s2">&quot;timeout&quot;</span><span class="p">}]</span>
+<span class="p">}</span>
+</code></pre></div><div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Source</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{&quot;document&quot;:…,&quot;record&quot;:…,&quot;field&quot;:…}</code></td>
+<td>One field. It can also be the field <code>text</code> of a different note, in the document <code>notes</code>.</td>
+</tr>
+<tr>
+<td><code>{&quot;document&quot;:…,&quot;record&quot;:…}</code></td>
+<td>Each field that the record has now.</td>
+</tr>
+<tr>
+<td><code>{&quot;output&quot;:…,&quot;arg&quot;:…}</code></td>
+<td>An output. Leave out <code>arg</code> if the output has none.</td>
+</tr>
+</tbody>
+</table></div><p>When a source changes, the note stays, but Elench marks it:</p>
+<ul>
+<li>The result of the change has <code>stale_notes</code>, with the old and the new value.
+<code>elench_list_dirty</code> and <code>elench_build_context_lock</code> have it too.</li>
+<li><code>elench_search</code> gives the note with <code>changes</code>.</li>
+<li>A new session and the <a href="dashboard.html">dashboard</a> show the note and the two values.</li>
+</ul>
+<p>A change has <code>now</code> for a new value, <code>removed</code> for a source with no value, and
+<code>dirty</code> for a source that is itself out of date.</p>
+<p>Compare the text with the new value, then save the note again with the same
+title. If you leave out <code>uses</code>, the new version keeps the sources and compares them with
+their present values from then on. An empty list removes the sources. If a
+source gets its old value again, the mark goes away.</p>
+<p>Elench does not find the sources itself. A note with no <code>uses</code> gets no mark, and
+the automatic notes of the plugin have none. A change of a file does not mark a
+note.</p>
 <h2 id="secrets">Secrets</h2>
 <p>Before a save, the server removes the keys and passwords that it finds, and
 writes <code>[REDACTED]</code> in their place. <code>redacted</code> in the result is their number.
@@ -406,7 +454,7 @@ to earlier data.</p>
 <a href="python.html"><small>← Previous</small>Python</a><a class="next" href="plugin.html"><small>Next →</small>Agent plugin</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
-<a class="h2" href="#start-a-server">Start a server</a><a class="h2" href="#complete-stdio-session">Complete stdio session</a><a class="h2" href="#operations">Operations</a><a class="h2" href="#notes">Notes</a><a class="h2" href="#secrets">Secrets</a><a class="h2" href="#records-and-changes">Records and changes</a><a class="h2" href="#formulas">Formulas</a><a class="h3" href="#one-rule-for-all-records">One rule for all records</a><a class="h3" href="#removed-records-and-fields">Removed records and fields</a><a class="h2" href="#operating-limits">Operating limits</a>  </nav></aside>
+<a class="h2" href="#start-a-server">Start a server</a><a class="h2" href="#complete-stdio-session">Complete stdio session</a><a class="h2" href="#operations">Operations</a><a class="h2" href="#notes">Notes</a><a class="h3" href="#sources-of-a-note">Sources of a note</a><a class="h2" href="#secrets">Secrets</a><a class="h2" href="#records-and-changes">Records and changes</a><a class="h2" href="#formulas">Formulas</a><a class="h3" href="#one-rule-for-all-records">One rule for all records</a><a class="h3" href="#removed-records-and-fields">Removed records and fields</a><a class="h2" href="#operating-limits">Operating limits</a>  </nav></aside>
 </div>
 <dialog aria-label="Search documentation">
   <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>

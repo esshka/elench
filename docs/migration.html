@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Upgrade to 0.4.4 · Elench</title>
-<meta name="description" content="Upgrade to 0.4.4">
+<title>Upgrade to 0.4.5 · Elench</title>
+<meta name="description" content="Upgrade to 0.4.5">
 <meta name="color-scheme" content="light dark">
 <script>
 try { document.documentElement.dataset.theme = localStorage.getItem("elench-theme") || ""; } catch {}
@@ -19,7 +19,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.4">v0.4.4</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.5">v0.4.5</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -28,7 +28,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html" aria-current="page">Upgrade to 0.4.4</a>
+    <a href="migration.html" aria-current="page">Upgrade to 0.4.5</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
@@ -59,8 +59,31 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
   </nav>
   <main id="content">
     <div class="crumb"><a href="index.html">Docs</a><span>/</span>Start here</div>
-    <article><h1 id="upgrade-to-044">Upgrade to 0.4.4</h1>
-<h2 id="upgrade-from-043">Upgrade from 0.4.3</h2>
+    <article><h1 id="upgrade-to-045">Upgrade to 0.4.5</h1>
+<h2 id="upgrade-from-044">Upgrade from 0.4.4</h2>
+<p>A 0.4.4 store opens in 0.4.5 with no conversion, and 0.4.4 can open a store
+that 0.4.5 wrote. Update all Elench programs together.</p>
+<div class="table" tabindex="0"><table><thead>
+<tr>
+<th>Existing use</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The plugin for Claude Code or Codex</td>
+<td><a href="plugin.html#update-the-plugin">Update it</a>. It now also saves <a href="plugin.html#automatic-notes">a summary of each task</a>. To stop all automatic notes, set <code>ELENCH_AUTO_SAVE</code> to <code>off</code>.</td>
+</tr>
+<tr>
+<td>A note about saved data</td>
+<td>Save it again with <a href="local-mcp.html#sources-of-a-note">its sources</a> in <code>uses</code>. Then Elench marks it when they change.</td>
+</tr>
+<tr>
+<td>A note with sources that version 0.4.4 saves again</td>
+<td>It loses its sources. Use 0.4.5 in all sessions.</td>
+</tr>
+</tbody>
+</table></div><h2 id="upgrade-from-043">Upgrade from 0.4.3</h2>
 <p>A 0.4.3 store opens in 0.4.4 with no conversion, and 0.4.3 can open a store
 that 0.4.4 wrote. Update all Elench programs together, and close the old
 sessions first: a server of version 0.4.3 keeps the store for itself.</p>
@@ -223,7 +246,7 @@ See <a href="storage.html">storage</a> and the <a href="https://github.com/esshk
 <a href="getting-started.html"><small>← Previous</small>Quick start</a><a class="next" href="python.html"><small>Next →</small>Python</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
-<a class="h2" href="#upgrade-from-043">Upgrade from 0.4.3</a><a class="h2" href="#upgrade-from-042">Upgrade from 0.4.2</a><a class="h2" href="#upgrade-from-041">Upgrade from 0.4.1</a><a class="h2" href="#upgrade-to-040">Upgrade to 0.4.0</a><a class="h2" href="#upgrade-from-030">Upgrade from 0.3.0</a><a class="h2" href="#upgrade-from-020">Upgrade from 0.2.0</a><a class="h2" href="#upgrade-from-01x">Upgrade from 0.1.x</a><a class="h2" href="#before-the-first-write">Before the first write</a><a class="h2" href="#select-the-engine">Select the engine</a><a class="h2" href="#return-to-an-earlier-state">Return to an earlier state</a>  </nav></aside>
+<a class="h2" href="#upgrade-from-044">Upgrade from 0.4.4</a><a class="h2" href="#upgrade-from-043">Upgrade from 0.4.3</a><a class="h2" href="#upgrade-from-042">Upgrade from 0.4.2</a><a class="h2" href="#upgrade-from-041">Upgrade from 0.4.1</a><a class="h2" href="#upgrade-to-040">Upgrade to 0.4.0</a><a class="h2" href="#upgrade-from-030">Upgrade from 0.3.0</a><a class="h2" href="#upgrade-from-020">Upgrade from 0.2.0</a><a class="h2" href="#upgrade-from-01x">Upgrade from 0.1.x</a><a class="h2" href="#before-the-first-write">Before the first write</a><a class="h2" href="#select-the-engine">Select the engine</a><a class="h2" href="#return-to-an-earlier-state">Return to an earlier state</a>  </nav></aside>
 </div>
 <dialog aria-label="Search documentation">
   <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>

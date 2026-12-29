@@ -8,6 +8,16 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-12-29
+
+### Added
+- **mcp**: In local mode, name the data that a note is about in `uses` of `elench_save_note`. When a field or an output in this list changes, `stale_notes` in the result names the note with the old and the new value. `elench_search`, `elench_list_dirty`, `elench_build_context_lock` and a new session show it too. The mark goes away after a new version of the note, or if the old value comes back.
+- **cli**: `elench dashboard` shows each note with a changed source as a thing to check.
+- **mcp**: The plugin saves a summary of each task that changed files or ran a command that does work: your request, the answers of the agent and the changed files. A short reply continues the task, and the summary gets a new version. A new session gets the titles of the last five tasks.
+
+### Changed
+- **mcp**: In local mode, `elench_search` and `similar` of `elench_save_note` ignore words such as "the" and "how", and the usual English endings. Thus a search finds more notes, and it gives an empty result more frequently if there is no answer.
+
 ## [0.4.4] - 2026-12-29
 
 ### Added

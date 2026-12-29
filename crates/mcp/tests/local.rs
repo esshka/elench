@@ -262,3 +262,27 @@ fn a_note_is_saved_found_and_replaced_after_a_restart() {
     let hidden = request(&mut s, "add_notes", json!({"notes":[]}));
     assert_eq!(hidden["isError"], true);
 }
+
+#[test]
+fn a_patch_names_the_notes_with_a_changed_source() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("memory");
+    let mut s = LocalServer::open(&path).unwrap();
+    let rows = json!({"document":"d","records":[{"id":"A","x":10,"y":3}]});
+    call(&mut s, "ingest_document", rows);
+    let note = json!({"title":"The limit is low","text":"Ask first.","kind":"fact",
+        "uses":[{"document":"d","record":"A","field":"x"}]});
+    call(&mut s, "save_note", note);
+    drop(s);
+    let mut s = LocalServer::open(&path).unwrap();
+    let patched = |s: &mut LocalServer, field: &str, value: i64| {
+        let args = json!({"document":"d","record":"A","fields":{field:value}});
+        call(s, "patch", args)
+    };
+    assert!(patched(&mut s, "y", 4).get("stale_notes").is_none());
+    let stale = &patched(&mut s, "x", 12)["stale_notes"];
+    assert_eq!(
+        (&stale[0]["note"], &stale[0]["changes"][0]["now"]),
+        (&json!("n1"), &json!(12))
+    );
+}

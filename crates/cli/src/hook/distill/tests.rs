@@ -1,7 +1,7 @@
 use super::*;
 
 fn prompt(text: &str) -> Vec<(String, String)> {
-    distill(&[Event::Prompt(text.into())], "")
+    distill(&[Event::Prompt(text.into())])
         .iter()
         .map(|note| {
             (
@@ -132,8 +132,9 @@ fn a_repair_names_the_error_and_the_files() {
         edited("src/a.rs"),
         passed("cargo fmt && cargo test -p a"),
         passed("cargo test -p a"),
+        Event::Answer("I cloned  the value.".into()),
     ];
-    let notes = distill(&events, "I cloned  the value.");
+    let notes = distill(&events);
     assert_eq!(notes.len(), 1);
     assert_eq!(notes[0]["kind"], "fix");
     assert_eq!(notes[0]["title"], "`cargo test -p a` failed: error: no");
@@ -158,7 +159,7 @@ fn a_command_that_no_edit_repaired_gives_no_note() {
             passed("sh <<E\nmake\nE"),
         ],
     ] {
-        assert!(distill(&events, "").is_empty(), "{events:?}");
+        assert!(distill(&events).is_empty(), "{events:?}");
     }
 }
 
@@ -169,12 +170,12 @@ fn only_the_events_after_the_last_turn_make_notes() {
         failed("make"),
         Event::Done,
     ];
-    assert!(distill(&events, "").is_empty());
+    assert!(distill(&events).is_empty());
     // The error is from the last turn, and the repair is from this one.
     events.extend([edited("a"), passed("make")]);
-    assert_eq!(distill(&events, "").len(), 1);
+    assert_eq!(distill(&events).len(), 1);
     events.push(Event::Saved);
-    assert!(distill(&events, "").is_empty());
+    assert!(distill(&events).is_empty());
 }
 
 #[test]
@@ -185,4 +186,99 @@ fn a_quote_hides_the_signs_of_the_shell() {
     );
     assert_eq!(parts("cd a; X=1 make  all || echo no"), ["X=1 make all"]);
     assert_eq!(parts("git status && git push"), ["git push"]);
+}
+
+fn prompted(text: &str) -> Event {
+    Event::Prompt(text.into())
+}
+
+fn answered(text: &str) -> Event {
+    Event::Answer(text.into())
+}
+
+fn summaries(events: &[Event]) -> Vec<(String, String)> {
+    let text = |value: &Value| value.as_str().unwrap().to_string();
+    distill(events)
+        .iter()
+        .filter(|note| note["kind"] == "summary")
+        .map(|note| (text(&note["title"]), text(&note["text"])))
+        .collect()
+}
+
+#[test]
+fn a_task_with_work_has_a_summary() {
+    let events = [
+        prompted("Add the cart. Keep it in the database."),
+        edited("src/cart.rs"),
+        passed("cargo test"),
+        edited("src/cart.rs"),
+        edited("README.md"),
+        answered("The cart is in  Postgres."),
+    ];
+    let text = "Request: Add the cart. Keep it in the database.\n\
+                Result: The cart is in Postgres.\nFiles changed: src/cart.rs, README.md.";
+    assert_eq!(summaries(&events), [("Add the cart".into(), text.into())]);
+}
+
+#[test]
+fn a_reply_continues_the_task_before_it() {
+    let mut events = vec![
+        prompted("Release the new version"),
+        passed("cargo publish"),
+        answered("The crates are public. Push the site too?"),
+        Event::Done,
+        prompted("yes"),
+        failed("git push"),
+        answered("The push failed."),
+    ];
+    let found = summaries(&events);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].0, "Release the new version");
+    assert_eq!(
+        found[0].1,
+        "Request: Release the new version\n\
+         Result: The crates are public. Push the site too?\nThen: The push failed.\n\
+         Not verified: the last command, `git push`, failed."
+    );
+    // A new task leaves the old summary as it is.
+    events.extend([Event::Done, Event::Request("/commit all".into())]);
+    events.extend([passed("git commit"), answered("Committed.")]);
+    let found = summaries(&events);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].0, "/commit all");
+}
+
+#[test]
+fn a_task_with_no_work_or_no_answer_has_no_summary() {
+    for events in [
+        vec![
+            prompted("How does the cart work?"),
+            answered("It is a table."),
+        ],
+        vec![
+            prompted("Where is the cart?"),
+            passed("rg cart src"),
+            answered("Here."),
+        ],
+        vec![prompted("Add the cart now"), edited("a.rs")],
+        vec![edited("a.rs"), answered("Done.")],
+    ] {
+        assert!(summaries(&events).is_empty(), "{events:?}");
+    }
+}
+
+#[test]
+fn a_prompt_before_the_answer_is_a_part_of_the_same_task() {
+    let events = [
+        prompted("Great. Set up the queue with Redis"),
+        passed("npm install bullmq"),
+        prompted("No, move the queue to Postgres"),
+        prompted("wait"),
+        passed("npm install pg-boss"),
+        answered("The queue is in Postgres."),
+    ];
+    let text = "Request: Great. Set up the queue with Redis\nAlso: No, move the queue to Postgres\n\
+                Result: The queue is in Postgres.";
+    let expected = ("Set up the queue with Redis".to_string(), text.to_string());
+    assert_eq!(summaries(&events), [expected]);
 }

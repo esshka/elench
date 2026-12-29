@@ -15,7 +15,7 @@ Install `elench-cli` and `elench-mcp`. Version 0.4.2 and earlier do not have
 the dashboard.
 
 ```bash
-cargo install --locked elench-cli elench-mcp --version 0.4.4
+cargo install --locked elench-cli elench-mcp --version 0.4.5
 ```
 
 Start the MCP server again. Then run the dashboard in the folder of your project. It finds the
@@ -87,6 +87,7 @@ The page shows a formula as math. A field has the name
 | --- | --- |
 | A conclusion is out of date | Tell your agent to call `elench_recompute_dirty`. |
 | A newer fact contradicts a conclusion | Tell your agent to examine the conclusion and to add a new one. |
+| The source of a note changed | Tell your agent to compare the note with the new value and to save it again. See [the sources of a note](local-mcp.md#sources-of-a-note). |
 | An output has no value | A formula needs an absent field. Add the field again, or give the formula a `default`. |
 | Two facts disagree | Tell your agent which fact is correct. |
 | A number has no source | Examine the number. It can be a correct sum, or the model invented it. |

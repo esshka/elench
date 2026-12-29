@@ -7,7 +7,7 @@ use elench_core::{EdgeKind, EvidenceGraph, NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::engine::stale_reason;
-use crate::local::{SOURCE, label};
+use crate::local::{SOURCE, label, links};
 use crate::report::numbers;
 
 mod change;
@@ -28,6 +28,8 @@ pub struct MemoryView {
     local: bool,
     /// The conclusions that a newer fact contradicts, with this fact.
     contradicted: BTreeMap<NodeId, NodeId>,
+    /// The titles of the notes with a changed source, and these changes.
+    notes: BTreeMap<NodeId, Vec<Value>>,
 }
 
 /// A filter for `MemoryView::items`. An empty value permits all items.
@@ -88,10 +90,16 @@ impl MemoryView {
                 })
                 .collect()
         };
+        let notes = if local {
+            links::stale_titles(&graph).unwrap_or_default()
+        } else {
+            BTreeMap::new()
+        };
         Self {
             graph,
             local,
             contradicted,
+            notes,
         }
     }
 
@@ -132,6 +140,9 @@ impl MemoryView {
         }
         if self.contradicted.contains_key(&id) {
             state = "contradicted";
+        }
+        if self.notes.contains_key(&id) {
+            state = "stale";
         }
         if self.replaced(id) {
             state = "replaced";
@@ -275,6 +286,18 @@ impl MemoryView {
                 .map(|(id, _)| id)
         };
         if self.local {
+            found.extend(self.notes.iter().map(|(&id, changes)| {
+                let changes: Vec<Value> = changes
+                    .iter()
+                    .map(|change| {
+                        let mut change = change.clone();
+                        let source = serde_json::from_value(change["source"].take());
+                        change["source"] = json!(source.map_or_else(|_| String::new(), |key| label::name_of(&key)));
+                        change
+                    })
+                    .collect();
+                json!({ "type": "note", "count": 1, "changes": changes, "items": self.briefs([id], 1) })
+            }));
             let empty: Vec<NodeId> = conclusions()
                 .filter(|&id| self.read(id).is_some_and(|item| item.state == "no_value"))
                 .collect();
@@ -339,7 +362,10 @@ impl MemoryView {
                 .filter(|p| names.iter().any(|name| p["type"] == *name));
             found.count()
         };
-        let (changes, checks) = (of_type(&["stale"]), of_type(&["conflict", "number"]));
+        let (changes, checks) = (
+            of_type(&["stale"]),
+            of_type(&["conflict", "number", "note"]),
+        );
         attention.truncate(GROUPS);
         json!({
             "local": self.local,

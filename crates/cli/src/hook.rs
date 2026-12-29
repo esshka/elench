@@ -123,14 +123,18 @@ fn finish(store: &Path, journal: &Path, answer: &str) -> Result<(), String> {
         // The session has no event for a note.
         return Ok(());
     };
-    let events: Vec<Event> = text
+    let mut events: Vec<Event> = text
         .lines()
         .filter_map(|line| Event::from_json(&serde_json::from_str(line).ok()?))
         .collect();
     if events.last().is_none_or(|event| *event == Event::Done) {
         return Ok(());
     }
-    let notes = distill::distill(&events, answer);
+    // Each later turn of the task needs this answer again.
+    let answer = event::answer(answer);
+    append(journal, std::slice::from_ref(&answer)).map_err(|error| error.to_string())?;
+    events.push(answer);
+    let notes = distill::distill(&events);
     if !notes.is_empty() {
         SharedLocalEngine::open(store, false)
             .map_err(|error| error.to_string())?

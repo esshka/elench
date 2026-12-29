@@ -61,6 +61,7 @@ A new session gets a short list, a maximum of approximately 400 tokens for the t
 
 - the titles of the decisions and preferences, the newest first, then the other
   notes that an agent saved, then the imported decisions
+- the titles of the last five tasks
 - the names of the other documents
 - the outputs that are out of date
 
@@ -69,7 +70,7 @@ The agent finds the text of a note, and all notes that are not in the list, with
 
 ## Automatic notes
 
-The agent saves notes itself with `elench_save_note`. The hooks save three more
+The agent saves notes itself with `elench_save_note`. The hooks save four more
 types of notes. They use fixed rules and no model, and nothing leaves your
 computer.
 
@@ -78,15 +79,21 @@ computer.
 | Preference | You type an order for all subsequent work, for example "always use pnpm" or "use pnpm, not npm". |
 | Decision | You type a decision, for example "we decided to keep Redis" or "let's go with Postgres". |
 | Fix | A command failed, files changed, and the same command passed. The note has the error, the files and the last answer of the agent. |
+| Summary | A task changed files or ran a command that does work. The note has your request, the answers of the agent and the changed files. It also tells if the last command failed. |
 
-The rules save nothing if there is a doubt: a question, "for now", or a long
-or pasted text gives no note. They know only English. They give no summary of
-a session. If the agent saved a note in the same turn, they save nothing.
+The rules for preferences, decisions and fixes save nothing if there is a doubt:
+a question, "for now", or a long or pasted text gives no note. They know only
+English. If the agent saved a note in the same turn, they save nothing.
+
+A summary operates in all languages. A short reply, for example "yes" or "do it",
+continues the task before it, and so does a message that you type while the agent
+works. Then the summary gets a new version. A question with no work gives no
+summary.
 
 - **Correct a note.** Tell the agent to remove or replace it. An automatic note
   that you removed does not come back.
-- **Private data.** The hooks write your prompts, your commands and the names of
-  changed files into `.elench/journal`, with the known
+- **Private data.** The hooks write your prompts, the last answer of each turn,
+  your commands and the names of changed files into `.elench/journal`, with the known
   [secrets](local-mcp.md#secrets) removed. Only your user can read these files.
   The plugin erases them after seven days.
 - **Switch it off.** Set the variable `ELENCH_AUTO_SAVE` to `off`. Then the

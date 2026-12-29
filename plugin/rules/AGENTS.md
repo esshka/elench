@@ -7,7 +7,13 @@ In local mode, before you work on a subject, call `elench_search` with its name.
 When the user makes a decision or gives a lasting preference, or when you find a
 fact or a fix that a later session needs, call `elench_save_note`. If its result
 has `similar`, and one of these notes is an old version, call it again with the
-ID in `replaces`.
+ID in `replaces`. If the text is about saved fields or outputs, name them in
+`uses`.
+
+A note with `changes`, or in `stale_notes` of a result, has a source that
+changed. It is not a current fact. Compare it with the new value, then save it
+again with the same title, also if the text stays the same. If it is wrong and
+has no new version, call `elench_forget_note`.
 
 For data with fields, use `elench_ingest_document` for a full snapshot and
 `elench_patch` for a field change. Save calculations with `elench_define`.

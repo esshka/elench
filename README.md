@@ -102,7 +102,7 @@ package registry or a local package cache.
 Use Python 3.10 or later.
 
 ```bash
-python -m pip install elench-py==0.4.4
+python -m pip install elench-py==0.4.5
 ```
 
 ```python
@@ -141,8 +141,9 @@ codex plugin add elench@elench
 ```
 
 A new session gets the titles of the earlier notes. The plugin also saves some
-notes itself: a preference or a decision that you type, and an error with its
-repair. It uses fixed rules and no model, and nothing leaves your computer. If
+notes itself: a preference or a decision that you type, an error with its
+repair, and a summary of each task. If a note is about saved data, Elench marks it
+when this data changes. It uses fixed rules and no model, and nothing leaves your computer. If
 you have notes in claude-mem, you can import them.
 See [the plugin guide](https://github.com/esshka/elench/blob/main/docs/plugin.md).
 
@@ -151,7 +152,7 @@ See [the plugin guide](https://github.com/esshka/elench/blob/main/docs/plugin.md
 Use Rust 1.90 or later, a C++ compiler and libclang.
 
 ```bash
-cargo install --locked elench-mcp --version 0.4.4
+cargo install --locked elench-mcp --version 0.4.5
 elench-mcp --local --store .elench/local.redb
 ```
 
@@ -183,7 +184,7 @@ Install the command line tools to check a portable order. The Python
 creates `order-lock`. Set `LOCK_ID` to the ID returned at capture.
 
 ```bash
-cargo install --locked elench-cli --version 0.4.4
+cargo install --locked elench-cli --version 0.4.5
 elench verify order-lock --expect "$LOCK_ID"
 elench why total --lock order-lock --expect "$LOCK_ID"
 elench replay order-lock --expect "$LOCK_ID"
@@ -197,7 +198,7 @@ approved implementation on the receiving machine for a rebuild.
 In a Cargo project, add the runtime and JSON support.
 
 ```bash
-cargo add elench-runtime@0.4.4 serde_json@1
+cargo add elench-runtime@0.4.5 serde_json@1
 ```
 
 The [Rust guide](https://github.com/esshka/elench/blob/main/docs/rust.md)
@@ -278,7 +279,7 @@ cargo run --locked --manifest-path examples/rust/Cargo.toml
 | Providers, retrieval and rules | [Model mode](https://github.com/esshka/elench/blob/main/docs/model-mode.md) |
 | Evidence graph, solver and design origins | [Architecture](https://github.com/esshka/elench/blob/main/docs/architecture.md) |
 | Checkpoints, deltas and recovery | [Storage](https://github.com/esshka/elench/blob/main/docs/storage.md) |
-| Upgrade to 0.4.4 | [Migration](https://github.com/esshka/elench/blob/main/docs/migration.md) |
+| Upgrade to 0.4.5 | [Migration](https://github.com/esshka/elench/blob/main/docs/migration.md) |
 | Open points and failure cases | [Limits and troubleshooting](https://github.com/esshka/elench/blob/main/docs/limitations.md) |
 
 Use separate files for local and model data. One process can open a

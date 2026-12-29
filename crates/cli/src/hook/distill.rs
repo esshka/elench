@@ -11,6 +11,8 @@ use super::event::Event;
 
 const TITLE: usize = 160;
 const ANSWER: usize = 600;
+/// The most characters of the answers in a summary.
+const RESULT: usize = 2000;
 
 fn regex(pattern: &str) -> Regex {
     Regex::new(pattern).expect("a fixed pattern is correct")
@@ -231,12 +233,101 @@ fn fix(events: &[Event], passed: usize, answer: &str) -> Option<Value> {
     ))
 }
 
-/// The notes of the events after the last `Done`. `answer` is the last text of the agent.
-pub fn distill(events: &[Event], answer: &str) -> Vec<Value> {
-    let start = events
+/// A reply that continues the task before it, for example `yes`, `do it` or `A`.
+fn is_reply(text: &str) -> bool {
+    text.split_whitespace().count() < 3
+}
+
+/// The first event of each task. A prompt before the answer of the agent is a correction of
+/// the task that runs.
+fn tasks(events: &[Event]) -> Vec<usize> {
+    let mut starts = Vec::new();
+    let mut is_running = false;
+    for (i, event) in events.iter().enumerate() {
+        let is_start = match event {
+            Event::Prompt(text) => !is_reply(text),
+            Event::Request(_) => true,
+            Event::Answer(_) => {
+                is_running = false;
+                false
+            }
+            _ => false,
+        };
+        if is_start && !is_running {
+            starts.push(i);
+            is_running = true;
+        }
+    }
+    starts
+}
+
+/// The request, the results and the changed files of one task. `None` if the task did no
+/// work: an answer to a question is not a change of the project.
+fn summary(task: &[Event]) -> Option<Value> {
+    let (mut requests, mut files, mut answers) = (Vec::new(), Vec::new(), Vec::new());
+    let mut last = None;
+    let mut has_work = false;
+    for event in task {
+        match event {
+            Event::Prompt(text) | Event::Request(text)
+                if !is_reply(text) || requests.is_empty() =>
+            {
+                requests.push(text.as_str());
+            }
+            Event::Edited(file) => {
+                has_work = true;
+                if !files.contains(&file.as_str()) {
+                    files.push(file);
+                }
+            }
+            Event::Passed(line) | Event::Failed { command: line, .. } => {
+                if let Some(part) = parts(line).pop() {
+                    has_work = true;
+                    last = Some((matches!(event, Event::Failed { .. }), part));
+                }
+            }
+            Event::Answer(text) if !text.trim().is_empty() => answers.push(text.trim()),
+            _ => {}
+        }
+    }
+    if !has_work || answers.is_empty() {
+        return None;
+    }
+    // The start and the end of a long task say the most.
+    if answers.len() > 5 {
+        answers.drain(1..answers.len() - 4);
+    }
+    // `Great. Always use pnpm. Now add the cart.` is about the cart.
+    let mut first = sentences(requests.first()?);
+    first.retain(|text| !text.is_empty());
+    let title = first
         .iter()
-        .rposition(|event| *event == Event::Done)
-        .map_or(0, |i| i + 1);
+        .find(|text| !is_reply(text) && kind(&OPENING.replace(text, "")).is_none())
+        .or(first.first())?;
+    let part = ANSWER / requests.len().min(3);
+    let requests: Vec<String> = requests.iter().map(|text| short(text, part)).collect();
+    let share = RESULT / answers.len();
+    let results: Vec<String> = answers.iter().map(|text| short(text, share)).collect();
+    let mut text = format!(
+        "Request: {}\nResult: {}",
+        requests.join("\nAlso: "),
+        results.join("\nThen: ")
+    );
+    if !files.is_empty() {
+        let _ = write!(text, "\nFiles changed: {}.", files.join(", "));
+    }
+    if let Some((true, command)) = last {
+        let _ = write!(
+            text,
+            "\nNot verified: the last command, `{}`, failed.",
+            short(&command, TITLE)
+        );
+    }
+    Some(note("summary", title, &text))
+}
+
+/// The wishes of the person and the repairs in some events of one session.
+fn rules(events: &[Event], start: usize) -> Vec<Value> {
     // The agent knows more than these rules: if it saved a note, they give none.
     if events[start..].contains(&Event::Saved) {
         return Vec::new();
@@ -252,10 +343,32 @@ pub fn distill(events: &[Event], answer: &str) -> Vec<Value> {
                     }
                 }
             }
-            Event::Passed(_) => notes.extend(fix(events, i, answer)),
+            Event::Passed(_) => {
+                let answer = events[i..].iter().find_map(|event| match event {
+                    Event::Answer(text) => Some(text.as_str()),
+                    _ => None,
+                });
+                notes.extend(fix(events, i, answer.unwrap_or("")));
+            }
             _ => {}
         }
     }
+    notes
+}
+
+/// The notes of the events after the last `Done`. A summary has all events of its task.
+pub fn distill(events: &[Event]) -> Vec<Value> {
+    let done = events.iter().rposition(|event| *event == Event::Done);
+    let start = done.map_or(0, |i| i + 1);
+    let mut notes = rules(events, start);
+    let starts = tasks(events);
+    let ends = starts.iter().skip(1).copied().chain([events.len()]);
+    let changed = starts
+        .iter()
+        .copied()
+        .zip(ends)
+        .filter(|&(_, end)| end > start);
+    notes.extend(changed.filter_map(|(first, end)| summary(&events[first..end])));
     notes
 }
 

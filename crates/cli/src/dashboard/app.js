@@ -147,7 +147,7 @@ function verdict(state) {
   const good = sum(counts, "conclusion", (s) => s === "current");
   const check = checks > 0 ? `${checks === 1 ? "One thing is" : `${number(checks)} things are`} worth a check.` : "";
   const text = (...sentences) => sentences.filter(Boolean).join(" ");
-  if (live === 0) return [`${upper(count(sum(counts, "fact", (s) => s === "current"), "fact"))}, no ${noun("conclusion", 2)} yet.`, text("Nothing can be out of date.", check)];
+  if (live === 0) return [`${upper(count(sum(counts, "fact", (s) => s === "current" || s === "stale"), "fact"))}, no ${noun("conclusion", 2)} yet.`, text(checks > 0 ? "" : "Nothing can be out of date.", check)];
   if (good === live) {
     const all = live === 1 ? `The one ${noun("conclusion", 1)} is` : `All ${count(live, "conclusion")} are`;
     return [`${all} up to date.`, text("No change waits for a rebuild.", check)];
@@ -162,7 +162,15 @@ function verdict(state) {
     text(why, kept, rebuild, again, check)];
 }
 
-function problem({ type, cause, fact, items, count: n, numbers }) {
+/** The old value and the new value of a source of a note. */
+function source({ source: name, was, now, removed }) {
+  const text = (value) => (typeof value === "string" ? value : JSON.stringify(value));
+  const next = removed ? "no value" : now === undefined ? "out of date" : text(now);
+  return h("div", { class: `${text(was)}${next}`.length <= 40 ? "swap short" : "swap" }, h("p", { class: "name" }, name),
+    h("del", { "aria-label": `Before: ${text(was)}` }, text(was)), h("ins", { "aria-label": `Now: ${next}` }, next));
+}
+
+function problem({ type, cause, fact, items, count: n, numbers, changes: sources }) {
   const one = n === 1;
   if (type === "stale") {
     return h("article", { class: "problem" },
@@ -179,6 +187,10 @@ function problem({ type, cause, fact, items, count: n, numbers }) {
   if (type === "no_value") {
     return h("article", { class: "problem" }, h("h3", null, `${upper(count(n, "conclusion"))} ${one ? "has" : "have"} no value`),
       h("p", null, "A formula needs a field that is absent."), list(items, n));
+  }
+  if (type === "note") {
+    return h("article", { class: "problem", "data-tone": "check" }, h("h3", null, "The source of a note changed"),
+      sources.map(source), h("p", null, "Ask your agent to compare the note with the new value and to save it again."), list(items, n));
   }
   if (type === "conflict") {
     return h("article", { class: "problem", "data-tone": "check" }, h("h3", null, "Two facts disagree"),

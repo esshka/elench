@@ -801,6 +801,9 @@ def test_local_offline_sessions_and_restart(tmp_path):
         call(4, "elench_forget_note", {"note": "n1"}),
         call(5, "elench_forget_note", {"note": "n1"}),
         call(6, "elench_add_notes", {"notes": []}),
+        call(7, "elench_ingest_document", {"document": "d", "records": {"A": {"n": 1.1}}}),
+        call(8, "elench_save_note", {"title": "N is low", "text": "x", "kind": "fact", "uses": [{"document": "d", "record": "A"}]}),
+        call(9, "elench_patch", {"document": "d", "record": "A", "fields": {"n": 0.3}}),
     ]
     more = [
         call(1, "elench_patch_many", {"document": "d", "updates": {"A": {"n": 8}}, "recompute": True}),
@@ -852,6 +855,8 @@ def test_local_offline_sessions_and_restart(tmp_path):
     saved = session(notes)
     assert saved[1]["redacted"] == 1 and saved[2]["similar"][0]["note"] == "n1"
     assert len(saved[3]["items"]) == 2 and saved[5]["isError"] and saved[6]["isError"]
+    change, = saved[9]["stale_notes"][0]["changes"]
+    assert (change["was"], change["now"]) == (1.1, 0.3) and "stale_notes" not in saved[8]
 
 
 def test_many_local_servers_use_one_store(tmp_path):

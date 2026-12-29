@@ -8,20 +8,23 @@ use LocalError::Invalid;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use super::links::{self, Link, Source as Uses};
 use super::search::stems;
 use super::{BTreeMap, Data, Key, LocalEngine, LocalError, Payload, Records, Value};
 use crate::retrieval::tokens;
 
-const DOCUMENT: &str = "notes";
+pub(super) const DOCUMENT: &str = "notes";
 const SIMILAR: usize = 3;
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum Kind {
     Decision,
     Preference,
     Fix,
     Fact,
+    /// What one task did. Only a hook writes it.
+    Summary,
 }
 
 /// Who wrote a note.
@@ -40,6 +43,8 @@ pub(super) struct NewNote {
     text: String,
     kind: Kind,
     replaces: Option<String>,
+    /// The data that the text is about. Without a value, a new version keeps the sources.
+    uses: Option<Vec<Uses>>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -52,6 +57,8 @@ pub(super) struct Note {
     /// The day, as `2026-12-29`.
     #[serde(default = "today")]
     saved: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    uses: Vec<Link>,
 }
 
 /// The day in UTC, from the count of the days since 1970-01-01.
@@ -85,6 +92,10 @@ fn words(title: &str) -> Vec<String> {
 
 fn title(fields: &BTreeMap<String, Value>) -> &str {
     fields.get("title").and_then(Value::as_str).unwrap_or("")
+}
+
+fn has_kind(fields: &BTreeMap<String, Value>, kind: Kind) -> bool {
+    fields.get("kind") == Some(&json!(kind))
 }
 
 impl Note {
@@ -128,20 +139,6 @@ fn next_id(engine: &LocalEngine) -> u64 {
     used.max().unwrap_or(0) + 1
 }
 
-/// Words that say nothing about a subject.
-const COMMON: &[&str] = &[
-    "a", "all", "an", "and", "are", "as", "at", "be", "by", "can", "do", "for", "from", "has",
-    "have", "in", "into", "is", "it", "its", "no", "not", "now", "of", "on", "one", "only", "or",
-    "our", "per", "s", "so", "t", "than", "that", "the", "there", "this", "to", "use", "was", "we",
-    "were", "will", "with",
-];
-
-fn subject(text: &str) -> BTreeSet<String> {
-    let mut words: BTreeSet<String> = stems(text).collect();
-    words.retain(|word| !COMMON.contains(&word.as_str()));
-    words
-}
-
 /// How many of 100 words of a title the other note has. One equal word is an accident.
 fn part(title: &BTreeSet<String>, note: &BTreeSet<String>) -> usize {
     let shared = title.intersection(note).count();
@@ -157,18 +154,20 @@ fn part(title: &BTreeSet<String>, note: &BTreeSet<String>) -> usize {
 fn similar(records: &Records, id: &str) -> Vec<Value> {
     let read = |fields: &BTreeMap<String, Value>| {
         let text = fields.get("text").and_then(Value::as_str).unwrap_or("");
-        let title = subject(title(fields));
-        let all: BTreeSet<String> = title.union(&subject(text)).cloned().collect();
+        let title: BTreeSet<String> = stems(title(fields)).collect();
+        let all: BTreeSet<String> = title.iter().cloned().chain(stems(text)).collect();
         (title, all)
     };
-    // A fix is history: a later fix does not make it wrong.
-    let is_fix = |fields: &BTreeMap<String, Value>| fields.get("kind") == Some(&json!(Kind::Fix));
-    let Some(new) = records.get(id).filter(|new| !is_fix(new)).map(read) else {
+    // A fix and a summary are history: a later one does not make them wrong.
+    let is_history = |fields: &BTreeMap<String, Value>| {
+        has_kind(fields, Kind::Fix) || has_kind(fields, Kind::Summary)
+    };
+    let Some(new) = records.get(id).filter(|new| !is_history(new)).map(read) else {
         return Vec::new();
     };
     let mut found: Vec<_> = records
         .iter()
-        .filter(|(other, fields)| *other != id && !is_fix(fields))
+        .filter(|(other, fields)| *other != id && !is_history(fields))
         .map(|(other, fields)| {
             let old = read(fields);
             let score = part(&old.0, &new.1).max(part(&new.0, &old.1));
@@ -187,18 +186,21 @@ fn similar(records: &Records, id: &str) -> Vec<Value> {
 /// A note with the title of a current note is a new version of it. With `replaces`, it is
 /// a new version of the note that `replaces` names.
 pub(super) fn save(engine: &mut LocalEngine, new: NewNote) -> Result<Value, LocalError> {
-    let note = Note {
+    let mut note = Note {
         title: new.title,
         text: new.text,
         kind: new.kind,
         source: Source::Agent,
         saved: today(),
+        uses: Vec::new(),
     };
     note.check()?;
     let mut records = engine.records(DOCUMENT)?;
     let same = records
         .iter()
-        .find(|(_, fields)| words(title(fields)) == words(&note.title))
+        .find(|(_, fields)| {
+            !has_kind(fields, Kind::Summary) && words(title(fields)) == words(&note.title)
+        })
         .map(|(id, _)| id.clone());
     if let Some(old) = &new.replaces {
         if !records.contains_key(old) {
@@ -212,6 +214,12 @@ pub(super) fn save(engine: &mut LocalEngine, new: NewNote) -> Result<Value, Loca
     let known = new.replaces.or(same);
     let is_new = known.is_none();
     let id = known.unwrap_or_else(|| format!("n{}", next_id(engine)));
+    note.uses = if let Some(sources) = new.uses {
+        links::resolve(engine, &id, sources)?
+    } else {
+        let old = records.get(&id).and_then(|fields| fields.get("uses"));
+        links::renew(engine, old.map_or_else(Vec::new, links::parse))?
+    };
     records.insert(id.clone(), note.fields()?);
     let similar = if is_new {
         similar(&records, &id)
@@ -239,48 +247,88 @@ pub(super) fn forget(engine: &mut LocalEngine, note: &str) -> Result<Value, Loca
 }
 
 /// Adds the notes that a program made, in one generation. A title that the store has or had
-/// is not added: a person or an agent can have replaced or removed that note.
+/// is not added: a person or an agent can have replaced or removed that note. Only a summary
+/// is a new version of the current summary with its title, because its task continued.
 pub(super) fn add(engine: &mut LocalEngine, notes: Vec<Note>) -> Result<Value, LocalError> {
-    let mut known = BTreeSet::new();
+    let mut titles = BTreeSet::new();
+    let mut summaries = BTreeSet::new();
     for (_, node) in engine.graph().nodes() {
         let Payload { key, data } = serde_json::from_str(&node.text)?;
         if let (
             Key::Field {
-                document, field, ..
+                document,
+                record,
+                field,
             },
-            Data::Value(Value::String(title)),
+            Data::Value(Value::String(value)),
         ) = (key, data)
             && document == DOCUMENT
-            && field == "title"
         {
-            known.insert(words(&title));
+            match field.as_str() {
+                "title" => {
+                    titles.insert((record, words(&value)));
+                }
+                "kind" if value == "summary" => {
+                    summaries.insert(record);
+                }
+                _ => {}
+            }
         }
     }
+    // A task and a decision can have the same title. They are two notes.
+    let mut known: BTreeSet<(bool, Vec<String>)> = titles
+        .into_iter()
+        .map(|(record, title)| (summaries.contains(&record), title))
+        .collect();
     let mut records = engine.records(DOCUMENT)?;
-    let (mut next, mut added) = (next_id(engine), Vec::new());
+    let (mut next, mut added, mut updated) = (next_id(engine), Vec::new(), Vec::new());
     let count = notes.len();
     for note in notes {
         note.check()?;
-        if known.insert(words(&note.title)) {
+        let is_summary = note.kind == Kind::Summary;
+        let old = records.iter_mut().find(|(_, fields)| {
+            is_summary
+                && has_kind(fields, Kind::Summary)
+                && words(title(fields)) == words(&note.title)
+        });
+        if let Some((id, fields)) = old {
+            if fields.get("text") != Some(&json!(note.text)) {
+                *fields = note.fields()?;
+                updated.push(id.clone());
+            }
+        } else if known.insert((is_summary, words(&note.title))) {
             let id = format!("n{next}");
             records.insert(id.clone(), note.fields()?);
             added.push(id);
             next += 1;
         }
     }
-    let skipped = count - added.len();
-    if !added.is_empty() {
+    let skipped = count - added.len() - updated.len();
+    if skipped < count {
         engine.ingest_document(DOCUMENT, records)?;
     }
-    Ok(json!({ "added": added, "skipped": skipped, "generation": engine.head_generation() }))
+    Ok(json!({
+        "added": added,
+        "updated": updated,
+        "skipped": skipped,
+        "generation": engine.head_generation(),
+    }))
 }
 
 /// The contents of a store in short: the title of each note, the size of each other
 /// document, and the outputs that are out of date.
 pub(super) fn overview(engine: &LocalEngine) -> Result<Value, LocalError> {
+    let mut stale: BTreeMap<String, Vec<Value>> = links::stale(|key| engine.get(key))?
+        .into_iter()
+        .map(|stale| (stale.note, stale.changes))
+        .collect();
     let mut notes: Vec<Value> = Vec::new();
     for (id, mut fields) in engine.records(DOCUMENT)? {
         fields.remove("text");
+        fields.remove("uses");
+        if let Some(changes) = stale.remove(&id) {
+            fields.insert("changes".into(), json!(changes));
+        }
         fields.insert("note".into(), json!(id));
         notes.push(json!(fields));
     }

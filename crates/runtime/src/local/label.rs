@@ -3,7 +3,8 @@
 use elench_core::Node;
 use serde_json::Value;
 
-use super::{Data, Key, Payload, formula};
+use super::notes::DOCUMENT;
+use super::{Data, Key, Payload, formula, links};
 
 pub(crate) struct Label {
     /// `fact`, `conclusion`, `list` (the record IDs of a document) or `formula`.
@@ -40,6 +41,11 @@ fn title(key: &Key) -> (&'static str, String) {
         Key::Rows { document } => ("list", document.clone()),
         Key::Output { name, arg } => ("conclusion", output(name, arg.as_deref())),
     }
+}
+
+/// The name of a value for a person, for example `orders / A / price` or `bill(A)`.
+pub(crate) fn name_of(key: &Key) -> String {
+    title(key).1
 }
 
 /// A name in a formula. With other characters than these, it could look like an operation.
@@ -113,6 +119,14 @@ pub(crate) fn label(node: &Node) -> Option<Label> {
                 let text = match value {
                     _ if kind == "formula" => math(value).map(|(text, _)| text),
                     Value::String(text) => Some(text.clone()),
+                    Value::Array(_) if matches!(&key, Key::Field { document, field, .. } if document == DOCUMENT && field == "uses") =>
+                    {
+                        let sources: Vec<String> = links::parse(value)
+                            .iter()
+                            .map(|link| name_of(&link.source))
+                            .collect();
+                        Some(sources.join(", ")).filter(|text| !text.is_empty())
+                    }
                     Value::Array(records) if kind == "list" => {
                         let records: Vec<&str> = records.iter().filter_map(Value::as_str).collect();
                         Some(records.join(", "))

@@ -1,4 +1,15 @@
-# Upgrade to 0.4.4
+# Upgrade to 0.4.5
+
+## Upgrade from 0.4.4
+
+A 0.4.4 store opens in 0.4.5 with no conversion, and 0.4.4 can open a store
+that 0.4.5 wrote. Update all Elench programs together.
+
+| Existing use | Action |
+| --- | --- |
+| The plugin for Claude Code or Codex | [Update it](plugin.md#update-the-plugin). It now also saves [a summary of each task](plugin.md#automatic-notes). To stop all automatic notes, set `ELENCH_AUTO_SAVE` to `off`. |
+| A note about saved data | Save it again with [its sources](local-mcp.md#sources-of-a-note) in `uses`. Then Elench marks it when they change. |
+| A note with sources that version 0.4.4 saves again | It loses its sources. Use 0.4.5 in all sessions. |
 
 ## Upgrade from 0.4.3
 

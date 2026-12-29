@@ -128,7 +128,9 @@ of the document `notes`, with the fields `title`, `text`, `kind`, `source` and
 - **History.** An earlier generation keeps the old text of a note, also after
   `elench_forget_note`.
 
-`elench_search` compares words, not meanings. A value with more than 1,000
+`elench_search` compares words, not meanings. It ignores words such as "the" and
+"how", and the usual English endings: "caching" finds "cache". If no other word
+is the same, the result is empty. A value with more than 1,000
 characters is cut in its result. Read the full value with `elench_field`.
 
 ### Sources of a note

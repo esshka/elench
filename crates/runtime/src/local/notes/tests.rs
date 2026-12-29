@@ -401,3 +401,24 @@ fn the_check_of_the_notes_does_not_load_the_graph() {
     assert_eq!(result["stale_notes"][0]["note"], "n1");
     assert!(!engine.is_loaded());
 }
+
+#[test]
+fn a_search_ignores_empty_words_and_usual_endings() {
+    let mut memory = Memory::new();
+    memory.save(
+        "Pages are cached for one hour",
+        "The status of Redis is good.",
+    );
+    memory.save("Deploy on Friday", "What we do is in the runbook.");
+    for query in ["caching", "How is the page cache?", "redis", "status"] {
+        let found = memory.found(query);
+        assert_eq!(
+            (found.len(), &found[0]["record"]),
+            (1, &json!("n1")),
+            "{query}"
+        );
+    }
+    for query in ["What is our vacation policy?", "how do we do this", "?"] {
+        assert!(memory.found(query).is_empty(), "{query}");
+    }
+}

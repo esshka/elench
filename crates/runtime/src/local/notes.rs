@@ -139,20 +139,6 @@ fn next_id(engine: &LocalEngine) -> u64 {
     used.max().unwrap_or(0) + 1
 }
 
-/// Words that say nothing about a subject.
-const COMMON: &[&str] = &[
-    "a", "all", "an", "and", "are", "as", "at", "be", "by", "can", "do", "for", "from", "has",
-    "have", "in", "into", "is", "it", "its", "no", "not", "now", "of", "on", "one", "only", "or",
-    "our", "per", "s", "so", "t", "than", "that", "the", "there", "this", "to", "use", "was", "we",
-    "were", "will", "with",
-];
-
-fn subject(text: &str) -> BTreeSet<String> {
-    let mut words: BTreeSet<String> = stems(text).collect();
-    words.retain(|word| !COMMON.contains(&word.as_str()));
-    words
-}
-
 /// How many of 100 words of a title the other note has. One equal word is an accident.
 fn part(title: &BTreeSet<String>, note: &BTreeSet<String>) -> usize {
     let shared = title.intersection(note).count();
@@ -168,8 +154,8 @@ fn part(title: &BTreeSet<String>, note: &BTreeSet<String>) -> usize {
 fn similar(records: &Records, id: &str) -> Vec<Value> {
     let read = |fields: &BTreeMap<String, Value>| {
         let text = fields.get("text").and_then(Value::as_str).unwrap_or("");
-        let title = subject(title(fields));
-        let all: BTreeSet<String> = title.union(&subject(text)).cloned().collect();
+        let title: BTreeSet<String> = stems(title(fields)).collect();
+        let all: BTreeSet<String> = title.iter().cloned().chain(stems(text)).collect();
         (title, all)
     };
     // A fix and a summary are history: a later one does not make them wrong.

@@ -13,6 +13,9 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 - **cli**: `elench dashboard` shows each note with a changed source as a thing to check.
 - **mcp**: The plugin saves a summary of each task that changed files or ran a command that does work: your request, the answers of the agent and the changed files. A short reply continues the task, and the summary gets a new version. A new session gets the titles of the last five tasks.
 
+### Changed
+- **mcp**: In local mode, `elench_search` and `similar` of `elench_save_note` ignore words such as "the" and "how", and the usual English endings. Thus a search finds more notes, and it gives an empty result more frequently if there is no answer.
+
 ## [0.4.4] - 2026-12-29
 
 ### Added

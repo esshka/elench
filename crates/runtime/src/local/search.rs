@@ -24,15 +24,41 @@ fn push(words: &mut Vec<String>, value: &Value) {
     }
 }
 
-/// The words with no plural ending, so that `timeouts` finds `timeout`.
-// ponytail: English plurals only. Use a real stemmer if a measured search needs more.
+/// Words that say nothing about a subject. A question has many of them, and a note that has
+/// only these words of a question is not an answer.
+const EMPTY: &[&str] = &[
+    "a", "about", "after", "all", "also", "am", "an", "and", "any", "are", "as", "at", "be",
+    "been", "before", "but", "by", "can", "could", "did", "do", "does", "for", "from", "get",
+    "had", "has", "have", "how", "i", "if", "in", "into", "is", "it", "its", "just", "me", "my",
+    "no", "not", "now", "of", "on", "one", "only", "or", "our", "per", "s", "should", "so", "some",
+    "t", "than", "that", "the", "their", "them", "then", "there", "these", "they", "this", "those",
+    "to", "us", "use", "uses", "was", "we", "were", "what", "when", "where", "which", "who", "why",
+    "will", "with", "would", "you", "your",
+];
+
+/// The words that say something, with no usual ending: `timeouts` finds `timeout`, and
+/// `caching` finds `cache`.
+// ponytail: English endings only, and `running` does not find `run`. Use a real stemmer if a
+// measured search needs more.
 pub(super) fn stems(text: &str) -> impl Iterator<Item = String> {
-    tokens(text).into_iter().map(|mut word| {
-        if word.len() > 3 && word.ends_with('s') && !word.ends_with("ss") {
-            word.pop();
-        }
-        word
-    })
+    let words = tokens(text).into_iter();
+    words
+        .filter(|word| !EMPTY.contains(&word.as_str()))
+        .map(|mut word| {
+            if word.bytes().all(|byte| byte.is_ascii_lowercase()) {
+                let is_name = ["ss", "us", "is"].iter().any(|end| word.ends_with(end));
+                for ending in ["s", "ing", "ed", "ion", "e"] {
+                    // A short word has no ending: `string` is not a form of `str`.
+                    if word.ends_with(ending)
+                        && word.len() >= ending.len() + if ending == "s" { 3 } else { 4 }
+                        && !(ending == "s" && is_name)
+                    {
+                        word.truncate(word.len() - ending.len());
+                    }
+                }
+            }
+            word
+        })
 }
 
 fn short(value: &Value) -> Value {

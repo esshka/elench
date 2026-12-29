@@ -44,7 +44,9 @@ jobs:
   # Windows wheel, and test-windows does the tests on Windows.
   wheel-windows:
     runs-on: ubuntu-latest
-    container: rust:1-bookworm
+    # A wheel from Rust 1.101 and this MinGW stops Python on Windows with an access violation.
+    # Before you change the version, run this workflow with no tag.
+    container: rust:1.100-bookworm
     env:
       # The build script of rustsat-cadical cannot run the Windows programs that it compiles.
       CADICAL_RUN_CPP_TESTS: 0

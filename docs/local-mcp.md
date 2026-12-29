@@ -22,7 +22,9 @@ elench-mcp --local --store .elench/local.redb
 
 To see the memory while the server runs, open the [dashboard](dashboard.md).
 
-Use a separate store for each server. To use the alternative Python
+Many servers can use one store at the same time, for example one for each
+session of your agents. A server opens the file only during a call, and each
+call reads the last commit. To use the alternative Python
 server, install `elench-py==0.4.3` and run the following command from
 the matching repository checkout.
 

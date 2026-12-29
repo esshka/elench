@@ -20,6 +20,8 @@ mod index;
 pub(crate) mod label;
 mod lazy;
 pub mod portable;
+mod shared;
+pub use shared::SharedLocalEngine;
 mod sparse;
 pub use batch::LocalBatch;
 use index::{CurrentIndex, IndexKey};

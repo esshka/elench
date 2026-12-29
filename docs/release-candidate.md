@@ -79,7 +79,7 @@ changes to observations, tool calls and outcomes without their contents.
 
 ## Use a strict MCP server
 
-Run one server at a time. Use the same store when switching servers.
+Use the same store when switching servers.
 The Python server requires the wheel and the matching script.
 
 ```bash

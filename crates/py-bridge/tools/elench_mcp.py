@@ -1221,9 +1221,9 @@ def open_engine(config):
             raise ConfigError(str(error)) from error
 
     if config.get("local"):
-        from elench.elench import _Local
+        from elench.elench import _SharedLocal
 
-        return opened(config["store"], lambda: _Local(config["store"], True) if config.get("strict") else _Local(config["store"]))
+        return opened(config["store"], lambda: _SharedLocal(config["store"], config.get("strict", False)))
     store, values = config["store"], config["thresholds"]
     if config["mock"]:
         return opened(store, lambda: elench.Engine.with_mocks(store, {"embeddings": []} if config.get("embed") else None, values))

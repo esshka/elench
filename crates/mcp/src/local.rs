@@ -1,13 +1,14 @@
 //! The offline server uses the local runtime directly.
 
-use super::{Rpc, prepare_folder, store_error};
-use elench_runtime::local::{LazyLocalEngine, LocalEngine, LocalError};
+use super::{Rpc, prepare_folder};
+use elench_runtime::local::SharedLocalEngine;
 use serde_json::Value;
 use std::{io, path::Path};
 
-/// A local store and the catalog of its operations.
+/// A local store and the catalog of its operations. The servers of many sessions can use
+/// one store at the same time.
 pub struct LocalServer {
-    engine: LazyLocalEngine,
+    engine: SharedLocalEngine,
     definition: Value,
 }
 
@@ -20,10 +21,8 @@ impl LocalServer {
     pub fn open_with_mode(path: impl AsRef<Path>, strict: bool) -> Result<Self, String> {
         let path = path.as_ref();
         prepare_folder(path)?;
-        let engine = LocalEngine::open_lazy_shared(path, strict).map_err(|e| match e {
-            LocalError::Store(error) => store_error(path, &error),
-            _ => format!("cannot load the local store: {e}"),
-        })?;
+        let engine = SharedLocalEngine::open(path, strict)
+            .map_err(|e| format!("cannot open the store `{}`: {e}", path.display()))?;
         let mut definition: Value =
             serde_json::from_str(include_str!("local.json")).map_err(|e| e.to_string())?;
         if strict {
@@ -60,14 +59,5 @@ impl Rpc for LocalServer {
         }
         self.engine
             .run_command(name.trim_start_matches("elench_"), args.clone())
-            .map_err(|e| {
-                if elench_runtime::local::portable::is_lock_operation(
-                    name.trim_start_matches("elench_"),
-                ) {
-                    elench_runtime::local::portable::error_report(&e).to_string()
-                } else {
-                    e.to_string()
-                }
-            })
     }
 }

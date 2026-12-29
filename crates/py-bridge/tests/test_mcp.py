@@ -843,6 +843,27 @@ def test_local_offline_sessions_and_restart(tmp_path):
     assert after[18]["dirty"] and after[20]["value"] == 11
 
 
+def test_many_local_servers_use_one_store(tmp_path):
+    store = tmp_path / "a.redb"
+    binary = rust_server()
+    commands = [python_server(store, "--local"), [str(binary), "--store", str(store), "--local"] if binary else python_server(store, "--local")]
+    servers = [subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) for command in commands]
+
+    def ask(server, name, arguments):
+        server.stdin.write(call(1, name, arguments) + "\n")
+        server.stdin.flush()
+        return json.loads(server.stdout.readline())["result"]["structuredContent"]
+
+    ask(servers[0], "elench_ingest_document", {"document": "d", "records": [{"id": "A", "x": 1, "y": 1}]})
+    ask(servers[1], "elench_patch", {"document": "d", "record": "A", "fields": {"x": 2}})
+    ask(servers[0], "elench_patch", {"document": "d", "record": "A", "fields": {"y": 3}})
+    for server in servers:
+        assert [ask(server, "elench_field", {"document": "d", "record": "A", "field": field})["value"] for field in "xy"] == [2, 3]
+        assert ask(server, "elench_status", {})["head_generation"] == 3
+        server.stdin.close()
+        assert server.wait() == 0
+
+
 def test_local_rule_gives_the_same_answers_on_the_two_servers(tmp_path):
     servers = [python_server(tmp_path / "python.redb", "--local")]
     binary = rust_server()

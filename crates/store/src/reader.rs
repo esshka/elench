@@ -9,7 +9,7 @@ use redb::{Builder, ConcurrencyMode, Database, ReadOnlyDatabase, ReadableDatabas
 use super::delta::MAX_DEPTH;
 use super::strict::{STRICT_META, StrictFile};
 use super::{
-    GENERATIONS, Generation, META, StoreError, lift, read_generation, read_head, read_ids,
+    GENERATIONS, Generation, META, StoreError, lift, read_generation, read_head, read_ids, retry,
 };
 
 pub struct StoreReader {
@@ -31,8 +31,12 @@ pub(super) fn shared() -> Builder {
 
 impl StoreReader {
     /// Opens a compatible or a strict store. `StoreError::is_locked` is true if a process
-    /// has the file open and does not share it.
+    /// has the file open for more than one second and does not share it.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, StoreError> {
+        retry(|| Self::open_now(path.as_ref()))
+    }
+
+    fn open_now(path: &Path) -> Result<Self, StoreError> {
         let file = File::open(path)?;
         let mut opened = Self::attach(file.try_clone()?, &shared());
         if opened.as_ref().is_err_and(StoreError::is_unsupported) {

@@ -3,7 +3,9 @@
 use std::collections::BTreeMap;
 
 use elench_runtime::local::portable;
-use elench_runtime::local::{Key, LazyLocalEngine, LocalBatch, LocalEngine, LocalError, Records};
+use elench_runtime::local::{
+    Key, LazyLocalEngine, LocalBatch, LocalEngine, LocalError, Records, SharedLocalEngine,
+};
 use elench_runtime::{replay::Receipt, selection};
 use pyo3::exceptions::PyRuntimeError;
 use pyo3::prelude::*;
@@ -55,6 +57,40 @@ fn lookup(py: Python<'_>, value: Option<Value>) -> PyResult<(bool, Py<PyAny>)> {
     ))
 }
 
+/// The store of the MCP server: it is open only during a command.
+#[pyclass(name = "_SharedLocal", module = "elench.elench")]
+pub(crate) struct SharedLocal(SharedLocalEngine);
+
+#[pymethods]
+impl SharedLocal {
+    #[new]
+    #[pyo3(signature=(path,strict=false))]
+    fn open(py: Python<'_>, path: &str, strict: bool) -> PyResult<Self> {
+        Ok(Self(
+            py.detach(|| SharedLocalEngine::open(path, strict))
+                .map_err(error)?,
+        ))
+    }
+
+    #[staticmethod]
+    fn lock_tools(py: Python<'_>) -> PyResult<Py<PyAny>> {
+        result(py, &portable::lock_tools())
+    }
+
+    fn run_command(
+        &self,
+        py: Python<'_>,
+        operation: &str,
+        arguments: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let args = from_python(py, arguments, "arguments")?;
+        let value = py
+            .detach(|| self.0.run_command(operation, args))
+            .map_err(PyRuntimeError::new_err)?;
+        to_python(py, &value)
+    }
+}
+
 #[pyclass(name = "_Local", module = "elench.elench")]
 pub(crate) struct Local(Option<LazyLocalEngine>);
 
@@ -97,11 +133,6 @@ impl Local {
             .id()
             .map_err(error)?
             .to_string())
-    }
-
-    #[staticmethod]
-    fn lock_tools(py: Python<'_>) -> PyResult<Py<PyAny>> {
-        result(py, &portable::lock_tools())
     }
 
     #[staticmethod]
@@ -324,26 +355,6 @@ impl Local {
             .record_id(&Key::output(name, arg))
             .map(|record| record.map(|v| v.to_string()))
             .map_err(error)
-    }
-
-    fn run_command(
-        &mut self,
-        py: Python<'_>,
-        operation: &str,
-        arguments: &Bound<'_, PyAny>,
-    ) -> PyResult<Py<PyAny>> {
-        let args = from_python(py, arguments, "arguments")?;
-        let handle = self.handle()?;
-        let value = py
-            .detach(|| handle.run_command(operation, args))
-            .map_err(|e| {
-                if portable::is_lock_operation(operation) {
-                    error(portable::error_report(&e))
-                } else {
-                    error(e)
-                }
-            })?;
-        to_python(py, &value)
     }
 
     fn ingest(&mut self, py: Python<'_>, documents: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {

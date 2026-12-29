@@ -14,6 +14,11 @@ const ERROR_LINES: usize = 5;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Event {
     Prompt(String),
+    /// A prompt with text that the person did not type: a command, a paste or a document. It
+    /// starts a task, but it has no wish of the person.
+    Request(String),
+    /// The last text of the agent in a turn.
+    Answer(String),
     Passed(String),
     Failed {
         command: String,
@@ -30,6 +35,8 @@ impl Event {
     pub fn to_json(&self) -> Value {
         match self {
             Self::Prompt(text) => json!({ "prompt": text }),
+            Self::Request(text) => json!({ "request": text }),
+            Self::Answer(text) => json!({ "answer": text }),
             Self::Passed(command) => json!({ "passed": command }),
             Self::Failed { command, error } => json!({ "failed": command, "error": error }),
             Self::Edited(file) => json!({ "edited": file }),
@@ -51,6 +58,8 @@ impl Event {
         }
         text("prompt")
             .map(Self::Prompt)
+            .or_else(|| text("request").map(Self::Request))
+            .or_else(|| text("answer").map(Self::Answer))
             .or_else(|| text("passed").map(Self::Passed))
             .or_else(|| text("edited").map(Self::Edited))
     }
@@ -81,13 +90,23 @@ fn clean(text: &str) -> String {
     redact(text).0.chars().take(LONG).collect()
 }
 
-/// `None` for a command of the agent program, and for a long text: that is a document, and
-/// its rules are not the wishes of the person.
+/// `None` for a message that no person wrote, for example the end of a background task.
 fn prompt(text: &str) -> Option<Event> {
-    let text = PASTED.replace_all(text, "\n");
-    let text = text.trim();
-    let is_typed = !text.is_empty() && !text.starts_with(['/', '<', '!']);
-    (is_typed && text.chars().count() <= LONG).then(|| Event::Prompt(clean(text)))
+    let typed = PASTED.replace_all(text, "\n");
+    let typed = typed.trim();
+    if typed.starts_with(['<', '!']) {
+        return None;
+    }
+    // The rules of a long text are not the wishes of the person.
+    if typed.is_empty() || typed.starts_with('/') || typed.chars().count() > LONG {
+        let shown = if typed.is_empty() { text.trim() } else { typed };
+        return (!shown.is_empty()).then(|| Event::Request(clean(shown)));
+    }
+    Some(Event::Prompt(clean(typed)))
+}
+
+pub fn answer(text: &str) -> Event {
+    Event::Answer(clean(text))
 }
 
 fn output(response: &Value) -> String {
@@ -273,9 +292,14 @@ mod tests {
             prompt("Use API_KEY=abc123def"),
             typed("Use API_KEY=[REDACTED]")
         );
-        for text in ["/commit", "<task-notification>x", "", &"long ".repeat(400)] {
+        for text in ["<task-notification>x", "", "!ls"] {
             assert!(prompt(text).is_empty());
         }
+        let request = |text: &str| vec![Event::Request(text.into())];
+        assert_eq!(prompt("/commit all"), request("/commit all"));
+        assert_eq!(prompt("```\nmake\n```"), request("```\nmake\n```"));
+        let long = "long ".repeat(400);
+        assert_eq!(prompt(&long), request(&long[..1500]));
         assert!(events(&json!({"hook_event_name":"New"})).is_empty());
         assert!(events(&json!([])).is_empty());
     }

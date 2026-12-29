@@ -8,6 +8,9 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+### Added
+- **mcp**: The plugin saves a summary of each task that changed files or ran a command that does work: your request, the answers of the agent and the changed files. A short reply continues the task, and the summary gets a new version. A new session gets the titles of the last five tasks.
+
 ## [0.4.4] - 2026-12-29
 
 ### Added

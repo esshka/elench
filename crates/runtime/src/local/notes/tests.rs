@@ -196,3 +196,30 @@ fn search_finds_records_and_outputs() {
     assert_eq!(overview["documents"], json!({"orders":2}));
     assert_eq!(overview["dirty"], json!([output]));
 }
+
+#[test]
+fn a_summary_is_updated_while_its_task_continues() {
+    let mut memory = Memory::new();
+    let mut add = |text: &str| {
+        let note = json!({"title":"Repair the build","text":text,"kind":"summary","source":"auto"});
+        let mut result = memory.run("add_notes", json!({ "notes": [note] }));
+        (
+            result["added"].take(),
+            result["updated"].take(),
+            result["generation"].take(),
+        )
+    };
+    assert_eq!(add("Started."), (json!(["n1"]), json!([]), json!(1)));
+    assert_eq!(add("Done."), (json!([]), json!(["n1"]), json!(2)));
+    assert_eq!(add("Done."), (json!([]), json!([]), json!(2)));
+    assert_eq!(memory.found("build")[0]["fields"]["text"], "Done.");
+    // A summary is history, so it is not an old version of a decision.
+    let new = memory.save("Repair the build first", "Before each release.");
+    assert!(new.get("similar").is_none());
+    // A decision with the title of a task is a note of its own.
+    assert_eq!(memory.save("Repair the build", "Today.")["note"], "n3");
+    memory.run("forget_note", json!({"note":"n1"}));
+    let note = json!({"title":"Repair the build","text":"Again.","kind":"summary","source":"auto"});
+    let result = memory.run("add_notes", json!({ "notes": [note] }));
+    assert_eq!(result["skipped"], 1);
+}

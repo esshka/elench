@@ -123,6 +123,8 @@ of the document `notes`, with the fields `title`, `text`, `kind`, `source` and
 - **`similar`.** The result can name a maximum of three notes that can be an old
   version of the new one. If one is, save the same text again with its ID in
   `replaces`. The rule compares words only, so it can miss an old version.
+- **Summaries.** The hooks of the [plugin](plugin.md#automatic-notes) also save
+  notes of the kind `summary`: what one task did.
 - **History.** An earlier generation keeps the old text of a note, also after
   `elench_forget_note`.
 

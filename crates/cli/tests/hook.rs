@@ -75,7 +75,28 @@ fn a_session_makes_notes_and_the_next_session_reads_them() {
         .iter()
         .map(|note| note["title"].as_str().unwrap())
         .collect();
-    assert_eq!(titles, ["Always use pnpm", "`make` failed: error: no rule"]);
+    let task = "Repair the build with API_KEY=[REDACTED]";
+    assert_eq!(
+        titles,
+        ["Always use pnpm", "`make` failed: error: no rule", task]
+    );
+    // The next turn continues the task, so its summary is a new version.
+    hook(folder, "UserPromptSubmit", json!({"prompt":"go on"}));
+    hook(folder, "PostToolUse", command("make test", "done"));
+    hook(
+        folder,
+        "Stop",
+        json!({"last_assistant_message":"It passes."}),
+    );
+    assert_eq!(notes(folder).len(), 3);
+    let store = SharedLocalEngine::open(folder.join(".elench/local.redb"), false).unwrap();
+    let read = json!({"document":"notes","record":"n3","field":"text"});
+    let summary = store.run_command("field", read).unwrap();
+    assert_eq!(
+        summary["value"],
+        "Request: Always use pnpm. Repair the build with API_KEY=[REDACTED]\n\
+         Result: I added the rule.\nThen: It passes.\nFiles changed: Makefile."
+    );
     let start = hook(folder, "SessionStart", json!({}));
     assert!(start.contains("automatic): Always use pnpm\n") && !start.contains("no rule"));
     let journal = fs::read_to_string(folder.join(".elench/journal/s-1.jsonl")).unwrap();

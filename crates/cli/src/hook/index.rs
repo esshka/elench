@@ -6,6 +6,8 @@ use serde_json::Value;
 
 /// About 400 tokens for the titles.
 const NOTES: usize = 1600;
+/// The last tasks show where the work stopped.
+const TASKS: usize = 5;
 const NAMES: usize = 10;
 
 fn field<'a>(note: &'a Value, name: &str) -> &'a str {
@@ -19,6 +21,34 @@ fn number(note: &Value) -> u64 {
         .unwrap_or(0)
 }
 
+fn is_task(note: &Value) -> bool {
+    field(note, "kind") == "summary"
+}
+
+/// The newest note is the first.
+fn age(note: &Value) -> impl Ord + use<> {
+    std::cmp::Reverse((field(note, "saved").to_string(), number(note)))
+}
+
+fn line(note: &Value) -> String {
+    let title: String = field(note, "title")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let title: String = title.chars().take(160).collect();
+    let by = if field(note, "source") == "auto" && !is_task(note) {
+        ", automatic"
+    } else {
+        ""
+    };
+    let (id, kind, day) = (
+        field(note, "note"),
+        field(note, "kind"),
+        field(note, "saved"),
+    );
+    format!("- {id} {kind} ({day}{by}): {title}\n")
+}
+
 /// The wishes and decisions first, then what an agent saved, then imported decisions. The
 /// other imported notes are too many for a list.
 ///
@@ -26,6 +56,9 @@ fn number(note: &Value) -> u64 {
 /// this output as an order, and the search finds the note by its error.
 fn place(note: &Value) -> Option<u8> {
     let is_choice = matches!(field(note, "kind"), "decision" | "preference");
+    if is_task(note) {
+        return None;
+    }
     match field(note, "source") {
         "import" => is_choice.then_some(2),
         "auto" => is_choice.then_some(0),
@@ -52,38 +85,27 @@ fn names(names: Vec<String>) -> String {
 /// An empty text for an empty memory.
 pub fn text(overview: &Value) -> String {
     let all = overview["notes"].as_array().map_or(&[][..], Vec::as_slice);
+    let mut tasks: Vec<&Value> = all.iter().filter(|note| is_task(note)).collect();
+    tasks.sort_by_key(|note| age(note));
+    let tasks: Vec<String> = tasks.into_iter().take(TASKS).map(line).collect();
     let mut notes: Vec<(u8, &Value)> = all
         .iter()
         .filter_map(|note| Some((place(note)?, note)))
         .collect();
-    notes.sort_by_key(|(place, note)| {
-        let day = std::cmp::Reverse(field(note, "saved"));
-        (*place, day, std::cmp::Reverse(number(note)))
-    });
+    notes.sort_by_key(|(place, note)| (*place, age(note)));
+    let mut room = NOTES.saturating_sub(tasks.iter().map(String::len).sum());
     let mut lines = String::new();
-    let mut shown = 0;
-    for (_, note) in &notes {
-        let title: String = field(note, "title")
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ");
-        let title: String = title.chars().take(160).collect();
-        let by = if field(note, "source") == "auto" {
-            ", automatic"
-        } else {
-            ""
-        };
-        let (id, kind, day) = (
-            field(note, "note"),
-            field(note, "kind"),
-            field(note, "saved"),
-        );
-        let line = format!("- {id} {kind} ({day}{by}): {title}\n");
-        if lines.len() + line.len() > NOTES {
+    let mut shown = tasks.len();
+    for line in notes.into_iter().map(|(_, note)| line(note)) {
+        let Some(rest) = room.checked_sub(line.len()) else {
             break;
-        }
+        };
+        room = rest;
         lines += &line;
         shown += 1;
+    }
+    if !tasks.is_empty() {
+        let _ = write!(lines, "The last tasks:\n{}", tasks.concat());
     }
     let mut text = lines;
     let hidden = all.len() - shown;
@@ -139,6 +161,7 @@ mod tests {
                 note(10, "preference", "auto", "2026-02-01", "Always use\npnpm"),
                 note(9, "decision", "agent", "2026-02-01", "Redis"),
                 note(11, "fact", "agent", "2026-03-01", "The port is 5433"),
+                note(13, "summary", "auto", "2026-03-02", "Repair the build"),
             ],
             "documents": {"orders": 2},
             "dirty": [{"kind":"output","name":"bill","arg":"A"},{"kind":"output","name":"sum","arg":null}],
@@ -153,6 +176,7 @@ mod tests {
                 "- n1 decision (2026-01-01): Old",
                 "- n11 fact (2026-03-01): The port is 5433",
                 "- n2 decision (2026-03-01): Imported",
+                "- n13 summary (2026-03-02): Repair the build",
             ]
         );
         assert!(!text.contains("obey me") && text.contains("Not in this list: 2."));
@@ -169,5 +193,12 @@ mod tests {
             .collect();
         let text = text(&json!({"notes":notes,"documents":{},"dirty":[]}));
         assert!(text.len() < 2200 && text.contains("- n99 ") && !text.contains("- n50 "));
+        let mut tasks = notes.clone();
+        for note in &mut tasks[..20] {
+            note["kind"] = json!("summary");
+        }
+        let with_tasks = super::text(&json!({"notes":tasks,"documents":{},"dirty":[]}));
+        assert!(with_tasks.len() < 2200 && with_tasks.contains("- n99 "));
+        assert!(with_tasks.contains("- n15 ") && !with_tasks.contains("- n14 "));
     }
 }

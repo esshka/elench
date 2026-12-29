@@ -15,13 +15,15 @@ use crate::retrieval::tokens;
 const DOCUMENT: &str = "notes";
 const SIMILAR: usize = 3;
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum Kind {
     Decision,
     Preference,
     Fix,
     Fact,
+    /// What one task did. Only a hook writes it.
+    Summary,
 }
 
 /// Who wrote a note.
@@ -85,6 +87,10 @@ fn words(title: &str) -> Vec<String> {
 
 fn title(fields: &BTreeMap<String, Value>) -> &str {
     fields.get("title").and_then(Value::as_str).unwrap_or("")
+}
+
+fn has_kind(fields: &BTreeMap<String, Value>, kind: Kind) -> bool {
+    fields.get("kind") == Some(&json!(kind))
 }
 
 impl Note {
@@ -161,14 +167,16 @@ fn similar(records: &Records, id: &str) -> Vec<Value> {
         let all: BTreeSet<String> = title.union(&subject(text)).cloned().collect();
         (title, all)
     };
-    // A fix is history: a later fix does not make it wrong.
-    let is_fix = |fields: &BTreeMap<String, Value>| fields.get("kind") == Some(&json!(Kind::Fix));
-    let Some(new) = records.get(id).filter(|new| !is_fix(new)).map(read) else {
+    // A fix and a summary are history: a later one does not make them wrong.
+    let is_history = |fields: &BTreeMap<String, Value>| {
+        has_kind(fields, Kind::Fix) || has_kind(fields, Kind::Summary)
+    };
+    let Some(new) = records.get(id).filter(|new| !is_history(new)).map(read) else {
         return Vec::new();
     };
     let mut found: Vec<_> = records
         .iter()
-        .filter(|(other, fields)| *other != id && !is_fix(fields))
+        .filter(|(other, fields)| *other != id && !is_history(fields))
         .map(|(other, fields)| {
             let old = read(fields);
             let score = part(&old.0, &new.1).max(part(&new.0, &old.1));
@@ -198,7 +206,9 @@ pub(super) fn save(engine: &mut LocalEngine, new: NewNote) -> Result<Value, Loca
     let mut records = engine.records(DOCUMENT)?;
     let same = records
         .iter()
-        .find(|(_, fields)| words(title(fields)) == words(&note.title))
+        .find(|(_, fields)| {
+            !has_kind(fields, Kind::Summary) && words(title(fields)) == words(&note.title)
+        })
         .map(|(id, _)| id.clone());
     if let Some(old) = &new.replaces {
         if !records.contains_key(old) {
@@ -239,40 +249,72 @@ pub(super) fn forget(engine: &mut LocalEngine, note: &str) -> Result<Value, Loca
 }
 
 /// Adds the notes that a program made, in one generation. A title that the store has or had
-/// is not added: a person or an agent can have replaced or removed that note.
+/// is not added: a person or an agent can have replaced or removed that note. Only a summary
+/// is a new version of the current summary with its title, because its task continued.
 pub(super) fn add(engine: &mut LocalEngine, notes: Vec<Note>) -> Result<Value, LocalError> {
-    let mut known = BTreeSet::new();
+    let mut titles = BTreeSet::new();
+    let mut summaries = BTreeSet::new();
     for (_, node) in engine.graph().nodes() {
         let Payload { key, data } = serde_json::from_str(&node.text)?;
         if let (
             Key::Field {
-                document, field, ..
+                document,
+                record,
+                field,
             },
-            Data::Value(Value::String(title)),
+            Data::Value(Value::String(value)),
         ) = (key, data)
             && document == DOCUMENT
-            && field == "title"
         {
-            known.insert(words(&title));
+            match field.as_str() {
+                "title" => {
+                    titles.insert((record, words(&value)));
+                }
+                "kind" if value == "summary" => {
+                    summaries.insert(record);
+                }
+                _ => {}
+            }
         }
     }
+    // A task and a decision can have the same title. They are two notes.
+    let mut known: BTreeSet<(bool, Vec<String>)> = titles
+        .into_iter()
+        .map(|(record, title)| (summaries.contains(&record), title))
+        .collect();
     let mut records = engine.records(DOCUMENT)?;
-    let (mut next, mut added) = (next_id(engine), Vec::new());
+    let (mut next, mut added, mut updated) = (next_id(engine), Vec::new(), Vec::new());
     let count = notes.len();
     for note in notes {
         note.check()?;
-        if known.insert(words(&note.title)) {
+        let is_summary = note.kind == Kind::Summary;
+        let old = records.iter_mut().find(|(_, fields)| {
+            is_summary
+                && has_kind(fields, Kind::Summary)
+                && words(title(fields)) == words(&note.title)
+        });
+        if let Some((id, fields)) = old {
+            if fields.get("text") != Some(&json!(note.text)) {
+                *fields = note.fields()?;
+                updated.push(id.clone());
+            }
+        } else if known.insert((is_summary, words(&note.title))) {
             let id = format!("n{next}");
             records.insert(id.clone(), note.fields()?);
             added.push(id);
             next += 1;
         }
     }
-    let skipped = count - added.len();
-    if !added.is_empty() {
+    let skipped = count - added.len() - updated.len();
+    if skipped < count {
         engine.ingest_document(DOCUMENT, records)?;
     }
-    Ok(json!({ "added": added, "skipped": skipped, "generation": engine.head_generation() }))
+    Ok(json!({
+        "added": added,
+        "updated": updated,
+        "skipped": skipped,
+        "generation": engine.head_generation(),
+    }))
 }
 
 /// The contents of a store in short: the title of each note, the size of each other

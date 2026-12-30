@@ -5,7 +5,7 @@ use serde_json::json;
 use super::label::name_of;
 use super::notes::DOCUMENT;
 use super::{BTreeMap, Key, LocalEngine, LocalError, Value, formula, links};
-use crate::retrieval::{Bm25Retriever, tokens};
+use crate::retrieval::{Bm25Retriever, Counts, each_token, terms};
 
 const MOST: usize = 50;
 /// The most characters of one value in a result. `elench_field` gives the full value.
@@ -17,10 +17,10 @@ enum Place {
     Output(Key),
 }
 
-fn push(words: &mut Vec<String>, value: &Value) {
+fn each_word(value: &Value, see: impl FnMut(&str)) {
     match value {
-        Value::String(text) => words.extend(stems(text)),
-        value => words.extend(stems(&value.to_string())),
+        Value::String(text) => each_stem(text, see),
+        value => each_stem(&value.to_string(), see),
     }
 }
 
@@ -36,29 +36,59 @@ const EMPTY: &[&str] = &[
     "will", "with", "would", "you", "your",
 ];
 
+/// A short word as a number. The search compares each word of the memory with `EMPTY`, and to
+/// compare texts there was a third of its time.
+const fn number(word: &str) -> Option<u64> {
+    let bytes = word.as_bytes();
+    if bytes.len() > 8 {
+        return None;
+    }
+    let (mut number, mut at) = (0, 0);
+    while at < bytes.len() {
+        number = number << 8 | bytes[at] as u64;
+        at += 1;
+    }
+    Some(number)
+}
+
+const EMPTY_NUMBERS: [u64; EMPTY.len()] = {
+    let (mut numbers, mut at) = ([0; EMPTY.len()], 0);
+    while at < EMPTY.len() {
+        numbers[at] = number(EMPTY[at]).expect("an empty word is short");
+        at += 1;
+    }
+    numbers
+};
+
 /// The words that say something, with no usual ending: `timeouts` finds `timeout`, and
 /// `caching` finds `cache`.
 // ponytail: English endings only, and `running` does not find `run`. Use a real stemmer if a
 // measured search needs more.
-pub(super) fn stems(text: &str) -> impl Iterator<Item = String> {
-    let words = tokens(text).into_iter();
-    words
-        .filter(|word| !EMPTY.contains(&word.as_str()))
-        .map(|mut word| {
-            if word.bytes().all(|byte| byte.is_ascii_lowercase()) {
-                let is_name = ["ss", "us", "is"].iter().any(|end| word.ends_with(end));
-                for ending in ["s", "ing", "ed", "ion", "e"] {
-                    // A short word has no ending: `string` is not a form of `str`.
-                    if word.ends_with(ending)
-                        && word.len() >= ending.len() + if ending == "s" { 3 } else { 4 }
-                        && !(ending == "s" && is_name)
-                    {
-                        word.truncate(word.len() - ending.len());
-                    }
+pub(super) fn each_stem(text: &str, mut see: impl FnMut(&str)) {
+    each_token(text, |word| {
+        if number(word).is_some_and(|number| EMPTY_NUMBERS.contains(&number)) {
+            return;
+        }
+        if word.bytes().all(|byte| byte.is_ascii_lowercase()) {
+            let is_name = ["ss", "us", "is"].iter().any(|end| word.ends_with(end));
+            for ending in ["s", "ing", "ed", "ion", "e"] {
+                // A short word has no ending: `string` is not a form of `str`.
+                if word.ends_with(ending)
+                    && word.len() >= ending.len() + if ending == "s" { 3 } else { 4 }
+                    && !(ending == "s" && is_name)
+                {
+                    word.truncate(word.len() - ending.len());
                 }
             }
-            word
-        })
+        }
+        see(word);
+    });
+}
+
+pub(super) fn stems(text: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    each_stem(text, |word| words.push(word.to_string()));
+    words
 }
 
 fn short(value: &Value) -> Value {
@@ -76,28 +106,31 @@ pub(super) fn search(engine: &LocalEngine, query: &str, limit: usize) -> Result<
     if !(1..=MOST).contains(&limit) {
         return Err(LocalError::Invalid("limit must be from 1 to 50"));
     }
-    let mut places: Vec<(Place, Vec<String>)> = Vec::new();
+    let query = terms(&stems(query).join(" "));
+    let mut places: Vec<(Place, Counts)> = Vec::new();
     let mut documents = BTreeMap::new();
     for name in engine.state.current.documents() {
         let records = engine.records(name)?;
         for (id, fields) in &records {
-            let mut words: Vec<String> = stems(name).chain(stems(id)).collect();
+            let mut counts = Counts::new(&query);
+            let mut see = |word: &str| counts.add(&query, word);
+            each_stem(name, &mut see);
+            each_stem(id, &mut see);
             for (field, value) in fields {
                 // Almost all notes have this field, so its name would find each of them.
                 if name == DOCUMENT && field == "session" {
                     continue;
                 }
-                words.extend(stems(field));
+                each_stem(field, &mut see);
                 if name == DOCUMENT && field == "uses" {
-                    let sources = links::parse(value).into_iter();
-                    words.extend(
-                        sources.flat_map(|link| stems(&name_of(&link.source)).collect::<Vec<_>>()),
-                    );
+                    for link in links::parse(value) {
+                        each_stem(&name_of(&link.source), &mut see);
+                    }
                 } else {
-                    push(&mut words, value);
+                    each_word(value, &mut see);
                 }
             }
-            places.push((Place::Record(name.into(), id.clone()), words));
+            places.push((Place::Record(name.into(), id.clone()), counts));
         }
         documents.insert(name, records);
     }
@@ -105,21 +138,21 @@ pub(super) fn search(engine: &LocalEngine, query: &str, limit: usize) -> Result<
         let Key::Output { name, arg } = &key else {
             continue;
         };
-        let mut words: Vec<String> = stems(name)
-            .chain(stems(arg.as_deref().unwrap_or("")))
-            .collect();
+        let mut counts = Counts::new(&query);
+        let mut see = |word: &str| counts.add(&query, word);
+        each_stem(name, &mut see);
+        each_stem(arg.as_deref().unwrap_or(""), &mut see);
         if let Ok(Some(value)) = engine.get(&key) {
-            push(&mut words, &value);
+            each_word(&value, &mut see);
         }
-        places.push((Place::Output(key), words));
+        places.push((Place::Output(key), counts));
     }
     let mut stale: BTreeMap<String, Vec<Value>> = links::stale(|key| engine.get(key))?
         .into_iter()
         .map(|stale| (stale.note, stale.changes))
         .collect();
-    let query: Vec<String> = stems(query).collect();
     let mut found = Vec::new();
-    for (place, _) in Bm25Retriever::default().rank_words(&places, &query.join(" "), limit) {
+    for (place, _) in Bm25Retriever::default().rank_counts(&places, limit) {
         found.push(match place {
             Place::Record(document, record) => {
                 let fields = &documents[document.as_str()][record];
@@ -153,4 +186,15 @@ pub(super) fn search(engine: &LocalEngine, query: &str, limit: usize) -> Result<
         });
     }
     Ok(json!({ "items": found }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_word_is_empty_only_if_it_is_in_the_list() {
+        assert!(EMPTY.iter().all(|word| stems(word).is_empty()));
+        assert_eq!(stems("The thee, WOULD wouldn é"), ["thee", "wouldn", "é"]);
+    }
 }

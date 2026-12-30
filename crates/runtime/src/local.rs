@@ -564,13 +564,21 @@ impl LocalEngine {
     }
 
     fn get_resolved(&self, key: Option<IndexKey>) -> Result<Option<Value>, LocalError> {
-        let Some(id) = key.and_then(|k| self.state.current.lookup(k)) else {
-            return Ok(None);
-        };
+        key.and_then(|k| self.state.current.lookup(k))
+            .map_or(Ok(None), |id| self.value(id))
+    }
+
+    fn value(&self, id: NodeId) -> Result<Option<Value>, LocalError> {
+        // The caller has the key. To read it again for each field of a document is slow.
+        #[derive(Deserialize)]
+        struct Content {
+            data: Data,
+        }
         if self.state.is_dirty(id) {
             return Err(LocalError::Dirty);
         }
-        Ok(match self.state.payload(id)?.data {
+        let node = self.state.graph.get(id).ok_or(LocalError::InvalidStore)?;
+        Ok(match serde_json::from_str::<Content>(&node.text)?.data {
             Data::Missing => None,
             Data::Value(value) => Some(value),
         })

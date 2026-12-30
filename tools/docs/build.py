@@ -24,7 +24,7 @@ GROUPS = {
     "Start here": {
         "README": "Overview",
         "getting-started": "Quick start",
-        "migration": "Upgrade to 0.4.6",
+        "migration": "Upgrade to 0.4.7",
     },
     "Use Elench": {
         "python": "Python",

@@ -21,7 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.5">v0.4.5</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.6">v0.4.6</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -30,7 +30,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade to 0.4.5</a>
+    <a href="migration.html">Upgrade to 0.4.6</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html">MCP server</a>
@@ -126,6 +126,18 @@ notes that an agent saved, then the imported decisions</li>
 </ul>
 <p>The agent finds the text of a note, and all notes that are not in the list, with
 <code>elench_search</code>.</p>
+<h2 id="after-a-compaction">After a compaction</h2>
+<p>A compaction replaces a long chat with a short summary, and a detail can go
+away. After it, the agent gets the list above again. It also gets a record of the
+last task with work:</p>
+<ul>
+<li>the first request and the last three requests</li>
+<li>the last answer of the agent</li>
+<li>the changed files, and the last command if it failed</li>
+<li>the path of the file that has the full chat</li>
+</ul>
+<p>The hooks recorded this during the session, so no model writes it. If
+<code>ELENCH_AUTO_SAVE</code> is <code>off</code>, there is no record.</p>
 <h2 id="automatic-notes">Automatic notes</h2>
 <p>The agent saves notes itself with <code>elench_save_note</code>. The hooks save four more
 types of notes. They use fixed rules and no model, and nothing leaves your
@@ -162,6 +174,10 @@ continues the task before it, and so does a message that you type while the agen
 works. Then the summary gets a new version. A question with no work gives no
 summary.</p>
 <ul>
+<li><strong>Find the chat of a note.</strong> At the end of a turn, the plugin writes the ID of the session into the notes
+of this turn, also into the notes that the agent saved. Ask for the <code>session</code> of
+a note. Then open the chat with <code>claude --resume ID</code> or <code>codex resume ID</code>. The
+agent program can erase an old chat, and then the ID finds nothing.</li>
 <li><strong>Correct a note.</strong> Tell the agent to remove or replace it. An automatic note
 that you removed does not come back.</li>
 <li><strong>Private data.</strong> The hooks write your prompts, the last answer of each turn,
@@ -169,7 +185,8 @@ your commands and the names of changed files into <code>.elench/journal</code>, 
 <a href="local-mcp.html#secrets">secrets</a> removed. Only your user can read these files.
 The plugin erases them after seven days.</li>
 <li><strong>Switch it off.</strong> Set the variable <code>ELENCH_AUTO_SAVE</code> to <code>off</code>. Then the
-hooks write nothing, and a new session still gets the list of notes.</li>
+hooks write nothing, and a new session still gets the list of notes. Notes get
+no <code>session</code>.</li>
 <li><strong>Codex.</strong> Codex runs a hook only after you permit it. Use <code>/hooks</code>.</li>
 </ul>
 <h2 id="import-from-claude-mem">Import from claude-mem</h2>
@@ -281,7 +298,7 @@ table.</p>
 <a href="local-mcp.html"><small>← Previous</small>MCP server</a><a class="next" href="dashboard.html"><small>Next →</small>Dashboard</a>    </nav>
   </main>
   <aside><nav aria-label="On this page"><h2>On this page</h2>
-<a class="h2" href="#install-the-plugin">Install the plugin</a><a class="h2" href="#do-a-test">Do a test</a><a class="h2" href="#what-the-plugin-adds">What the plugin adds</a><a class="h2" href="#the-start-of-a-session">The start of a session</a><a class="h2" href="#automatic-notes">Automatic notes</a><a class="h2" href="#import-from-claude-mem">Import from claude-mem</a><a class="h2" href="#commands">Commands</a><a class="h2" href="#the-memory-file">The memory file</a><a class="h2" href="#update-the-plugin">Update the plugin</a><a class="h2" href="#remove-the-plugin">Remove the plugin</a><a class="h2" href="#if-each-elench-call-gives-an-error">If each Elench call gives an error</a><a class="h2" href="#if-the-agent-has-no-elench-tools">If the agent has no Elench tools</a>  </nav></aside>
+<a class="h2" href="#install-the-plugin">Install the plugin</a><a class="h2" href="#do-a-test">Do a test</a><a class="h2" href="#what-the-plugin-adds">What the plugin adds</a><a class="h2" href="#the-start-of-a-session">The start of a session</a><a class="h2" href="#after-a-compaction">After a compaction</a><a class="h2" href="#automatic-notes">Automatic notes</a><a class="h2" href="#import-from-claude-mem">Import from claude-mem</a><a class="h2" href="#commands">Commands</a><a class="h2" href="#the-memory-file">The memory file</a><a class="h2" href="#update-the-plugin">Update the plugin</a><a class="h2" href="#remove-the-plugin">Remove the plugin</a><a class="h2" href="#if-each-elench-call-gives-an-error">If each Elench call gives an error</a><a class="h2" href="#if-the-agent-has-no-elench-tools">If the agent has no Elench tools</a>  </nav></aside>
 </div>
 <dialog aria-label="Search documentation">
   <form method="dialog"><input type="search" aria-label="Search" placeholder="Find a tool, example or guide…" autocomplete="off"><button>Esc</button></form>

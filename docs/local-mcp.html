@@ -21,7 +21,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
 <header class="top"><div class="bar">
   <button class="menu icon" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <a class="brand" href="https://esshka.github.io/elench/"><i></i>elench</a><a class="home" href="index.html">Docs</a>
-<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.5">v0.4.5</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
+<a class="version" href="https://github.com/esshka/elench/releases/tag/v0.4.6">v0.4.6</a>  <button class="find" aria-label="Search documentation" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search documentation</span><kbd>/</kbd></button>
   <a class="github" href="https://github.com/esshka/elench">GitHub ↗</a>
   <button class="theme icon" aria-label="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/></svg></button>
 </div></header>
@@ -30,7 +30,7 @@ if (!document.documentElement.dataset.theme) document.documentElement.dataset.th
     <h2>Start here</h2>
     <a href="index.html">Overview</a>
     <a href="getting-started.html">Quick start</a>
-    <a href="migration.html">Upgrade to 0.4.5</a>
+    <a href="migration.html">Upgrade to 0.4.6</a>
     <h2>Use Elench</h2>
     <a href="python.html">Python</a>
     <a href="local-mcp.html" aria-current="page">MCP server</a>
@@ -73,13 +73,13 @@ Both servers use the same Rust implementation. The standard local
 operations below work in both modes.</p>
 <h2 id="start-a-server">Start a server</h2>
 <p>Install the server with Rust 1.90 or later and a C++ compiler.</p>
-<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.4.5
+<div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>cargo<span class="w"> </span>install<span class="w"> </span>--locked<span class="w"> </span>elench-mcp<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.4.6
 elench-mcp<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb
 </code></pre></div><p>To see the memory while the server runs, open the <a href="dashboard.html">dashboard</a>.</p>
 <p>Many servers can use one store at the same time, for example one for each
 session of your agents. A server opens the file only during a call, and each
 call reads the last commit. To use the alternative Python
-server, install <code>elench-py==0.4.5</code> and run the following command from
+server, install <code>elench-py==0.4.6</code> and run the following command from
 the matching repository checkout.</p>
 <div class="sample"><div class="caption">bash<button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>python3<span class="w"> </span>crates/py-bridge/tools/elench_mcp.py<span class="w"> </span>--local<span class="w"> </span>--store<span class="w"> </span>.elench/local.redb
 </code></pre></div><p>Both programs use MCP over stdio. Each request is a JSON-RPC message
@@ -244,6 +244,9 @@ version of the new one. If one is, save the same text again with its ID in
 <code>replaces</code>. The rule compares words only, so it can miss an old version.</li>
 <li><strong>Summaries.</strong> The hooks of the <a href="plugin.html#automatic-notes">plugin</a> also save
 notes of the kind <code>summary</code>: what one task did.</li>
+<li><strong>Session.</strong> With the plugin, a note has the field <code>session</code>: the ID of
+<a href="plugin.html#automatic-notes">the chat that made it</a>. A new version has no
+<code>session</code> until the end of its turn. The search ignores this field.</li>
 <li><strong>History.</strong> An earlier generation keeps the old text of a note, also after
 <code>elench_forget_note</code>.</li>
 </ul>

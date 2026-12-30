@@ -68,6 +68,20 @@ A new session gets a short list, a maximum of approximately 400 tokens for the t
 The agent finds the text of a note, and all notes that are not in the list, with
 `elench_search`.
 
+## After a compaction
+
+A compaction replaces a long chat with a short summary, and a detail can go
+away. After it, the agent gets the list above again. It also gets a record of the
+last task with work:
+
+- the first request and the last three requests
+- the last answer of the agent
+- the changed files, and the last command if it failed
+- the path of the file that has the full chat
+
+The hooks recorded this during the session, so no model writes it. If
+`ELENCH_AUTO_SAVE` is `off`, there is no record.
+
 ## Automatic notes
 
 The agent saves notes itself with `elench_save_note`. The hooks save four more
@@ -90,6 +104,10 @@ continues the task before it, and so does a message that you type while the agen
 works. Then the summary gets a new version. A question with no work gives no
 summary.
 
+- **Find the chat of a note.** At the end of a turn, the plugin writes the ID of the session into the notes
+  of this turn, also into the notes that the agent saved. Ask for the `session` of
+  a note. Then open the chat with `claude --resume ID` or `codex resume ID`. The
+  agent program can erase an old chat, and then the ID finds nothing.
 - **Correct a note.** Tell the agent to remove or replace it. An automatic note
   that you removed does not come back.
 - **Private data.** The hooks write your prompts, the last answer of each turn,
@@ -97,7 +115,8 @@ summary.
   [secrets](local-mcp.md#secrets) removed. Only your user can read these files.
   The plugin erases them after seven days.
 - **Switch it off.** Set the variable `ELENCH_AUTO_SAVE` to `off`. Then the
-  hooks write nothing, and a new session still gets the list of notes.
+  hooks write nothing, and a new session still gets the list of notes. Notes get
+  no `session`.
 - **Codex.** Codex runs a hook only after you permit it. Use `/hooks`.
 
 ## Import from claude-mem

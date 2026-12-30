@@ -13,6 +13,10 @@ const TITLE: usize = 160;
 const ANSWER: usize = 600;
 /// The most characters of the answers in a summary.
 const RESULT: usize = 2000;
+/// The most requests after the first one, and the most files, in a handoff. The agent cuts
+/// the output of a hook at 10,000 characters.
+const LAST: usize = 3;
+const FILES: usize = 30;
 
 fn regex(pattern: &str) -> Regex {
     Regex::new(pattern).expect("a fixed pattern is correct")
@@ -261,36 +265,74 @@ fn tasks(events: &[Event]) -> Vec<usize> {
     starts
 }
 
+/// What the events of a task say.
+#[derive(Default)]
+struct Task<'a> {
+    requests: Vec<&'a str>,
+    answers: Vec<&'a str>,
+    files: Vec<&'a str>,
+    has_work: bool,
+    /// The last command that does work, if it failed.
+    failed: Option<String>,
+}
+
+impl<'a> Task<'a> {
+    fn read(events: &'a [Event]) -> Self {
+        let mut task = Self::default();
+        for event in events {
+            match event {
+                Event::Prompt(text) | Event::Request(text)
+                    if !is_reply(text) || task.requests.is_empty() =>
+                {
+                    task.requests.push(text);
+                }
+                Event::Edited(file) => {
+                    task.has_work = true;
+                    if !task.files.contains(&file.as_str()) {
+                        task.files.push(file);
+                    }
+                }
+                Event::Passed(line) | Event::Failed { command: line, .. } => {
+                    if let Some(part) = parts(line).pop() {
+                        task.has_work = true;
+                        let is_failed = matches!(event, Event::Failed { .. });
+                        task.failed = is_failed.then_some(part);
+                    }
+                }
+                Event::Answer(text) if !text.trim().is_empty() => task.answers.push(text.trim()),
+                _ => {}
+            }
+        }
+        task
+    }
+
+    fn end(&self, files: &[&str]) -> String {
+        let mut text = String::new();
+        if !files.is_empty() {
+            let _ = write!(text, "\nFiles changed: {}", files.join(", "));
+            let more = self.files.len() - files.len();
+            if more > 0 {
+                let _ = write!(text, " and {more} more");
+            }
+            text.push('.');
+        }
+        if let Some(command) = &self.failed {
+            let _ = write!(
+                text,
+                "\nNot verified: the last command, `{}`, failed.",
+                short(command, TITLE)
+            );
+        }
+        text
+    }
+}
+
 /// The request, the results and the changed files of one task. `None` if the task did no
 /// work: an answer to a question is not a change of the project.
-fn summary(task: &[Event]) -> Option<Value> {
-    let (mut requests, mut files, mut answers) = (Vec::new(), Vec::new(), Vec::new());
-    let mut last = None;
-    let mut has_work = false;
-    for event in task {
-        match event {
-            Event::Prompt(text) | Event::Request(text)
-                if !is_reply(text) || requests.is_empty() =>
-            {
-                requests.push(text.as_str());
-            }
-            Event::Edited(file) => {
-                has_work = true;
-                if !files.contains(&file.as_str()) {
-                    files.push(file);
-                }
-            }
-            Event::Passed(line) | Event::Failed { command: line, .. } => {
-                if let Some(part) = parts(line).pop() {
-                    has_work = true;
-                    last = Some((matches!(event, Event::Failed { .. }), part));
-                }
-            }
-            Event::Answer(text) if !text.trim().is_empty() => answers.push(text.trim()),
-            _ => {}
-        }
-    }
-    if !has_work || answers.is_empty() {
+fn summary(events: &[Event]) -> Option<Value> {
+    let task = Task::read(events);
+    let (requests, mut answers) = (&task.requests, task.answers.clone());
+    if !task.has_work || answers.is_empty() {
         return None;
     }
     // The start and the end of a long task say the most.
@@ -308,28 +350,53 @@ fn summary(task: &[Event]) -> Option<Value> {
     let requests: Vec<String> = requests.iter().map(|text| short(text, part)).collect();
     let share = RESULT / answers.len();
     let results: Vec<String> = answers.iter().map(|text| short(text, share)).collect();
-    let mut text = format!(
-        "Request: {}\nResult: {}",
+    let text = format!(
+        "Request: {}\nResult: {}{}",
         requests.join("\nAlso: "),
-        results.join("\nThen: ")
+        results.join("\nThen: "),
+        task.end(&task.files)
     );
-    if !files.is_empty() {
-        let _ = write!(text, "\nFiles changed: {}.", files.join(", "));
-    }
-    if let Some((true, command)) = last {
-        let _ = write!(
-            text,
-            "\nNot verified: the last command, `{}`, failed.",
-            short(&command, TITLE)
-        );
-    }
     Some(note("summary", title, &text))
+}
+
+/// The last task with work and all that came after it, for an agent that lost its context.
+/// A task can be in progress, so an answer is not necessary.
+pub fn handoff(events: &[Event]) -> Option<String> {
+    let starts = tasks(events);
+    let has_work = |start: &&usize| Task::read(&events[**start..]).has_work;
+    let start = *starts.iter().rev().find(has_work).or(starts.last())?;
+    let task = Task::read(&events[start..]);
+    // The first request has the goal, and the last ones have the corrections.
+    let (first, rest) = task.requests.split_first()?;
+    let rest = &rest[rest.len().saturating_sub(LAST)..];
+    let mut text = format!("Request: {}", short(first, ANSWER));
+    for request in rest {
+        let _ = write!(text, "\nAlso: {}", short(request, ANSWER));
+    }
+    if let Some(answer) = task.answers.last() {
+        let _ = write!(text, "\nThe last answer: {}", short(answer, ANSWER));
+    }
+    // The newest files say where the work stopped.
+    let files = &task.files[task.files.len().saturating_sub(FILES)..];
+    text += &task.end(files);
+    let is_open = events.iter().rev().find_map(|event| match event {
+        Event::Prompt(_) | Event::Request(_) => Some(true),
+        Event::Answer(_) => Some(false),
+        _ => None,
+    });
+    if is_open == Some(true) {
+        text += "\nThe agent did not complete the last turn.";
+    }
+    Some(text)
 }
 
 /// The wishes of the person and the repairs in some events of one session.
 fn rules(events: &[Event], start: usize) -> Vec<Value> {
     // The agent knows more than these rules: if it saved a note, they give none.
-    if events[start..].contains(&Event::Saved) {
+    if events[start..]
+        .iter()
+        .any(|event| matches!(event, Event::Saved(_)))
+    {
         return Vec::new();
     }
     let mut notes = Vec::new();
@@ -356,10 +423,26 @@ fn rules(events: &[Event], start: usize) -> Vec<Value> {
     notes
 }
 
+/// The place after the last `Done`.
+fn turn(events: &[Event]) -> usize {
+    let done = events.iter().rposition(|event| *event == Event::Done);
+    done.map_or(0, |i| i + 1)
+}
+
+/// The IDs of the notes that the agent saved itself after the last `Done`.
+pub fn saved(events: &[Event]) -> Vec<&str> {
+    let ids = events[turn(events)..]
+        .iter()
+        .filter_map(|event| match event {
+            Event::Saved(note) => note.as_deref(),
+            _ => None,
+        });
+    ids.collect()
+}
+
 /// The notes of the events after the last `Done`. A summary has all events of its task.
 pub fn distill(events: &[Event]) -> Vec<Value> {
-    let done = events.iter().rposition(|event| *event == Event::Done);
-    let start = done.map_or(0, |i| i + 1);
+    let start = turn(events);
     let mut notes = rules(events, start);
     let starts = tasks(events);
     let ends = starts.iter().skip(1).copied().chain([events.len()]);

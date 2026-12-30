@@ -104,6 +104,59 @@ fn a_session_makes_notes_and_the_next_session_reads_them() {
 }
 
 #[test]
+fn a_note_of_the_agent_and_a_note_of_the_hook_name_their_session() {
+    let folder = project();
+    let folder = folder.path();
+    let store = SharedLocalEngine::open(folder.join(".elench/local.redb"), false).unwrap();
+    let note = json!({"title":"Carts are in Redis","text":"It is fast.","kind":"decision"});
+    let answer = store.run_command("save_note", note).unwrap();
+    hook(
+        folder,
+        "UserPromptSubmit",
+        json!({"prompt":"Add the cart now"}),
+    );
+    let call = json!({"tool_name":"mcp__elench__elench_save_note","tool_input":{},
+        "tool_response":[{"type":"text","text":answer.to_string()}]});
+    hook(folder, "PostToolUse", call);
+    let edit = json!({"tool_name":"Edit","tool_input":{"file_path":"cart.rs"}});
+    hook(folder, "PostToolUse", edit);
+    hook(folder, "Stop", json!({"last_assistant_message":"Done."}));
+    let found = notes(folder);
+    let sessions: Vec<_> = found.iter().map(|note| &note["session"]).collect();
+    assert_eq!(sessions, ["s-1", "s-1"]);
+}
+
+#[test]
+fn a_session_gets_its_task_again_after_a_compaction() {
+    let folder = project();
+    let folder = folder.path();
+    let start = |source: &str| {
+        let fields = json!({"source":source,"transcript_path":"/chats/s-1.jsonl"});
+        hook(folder, "SessionStart", fields)
+    };
+    assert_eq!(start("compact"), "");
+    hook(
+        folder,
+        "UserPromptSubmit",
+        json!({"prompt":"Add the cart now"}),
+    );
+    let edit = json!({"tool_name":"Edit","tool_input":{"file_path":"cart.rs"}});
+    hook(folder, "PostToolUse", edit);
+    let text = start("compact");
+    assert!(
+        text.contains("Request: Add the cart now\nFiles changed: cart.rs.\n")
+            && text.contains("did not complete")
+            && text.ends_with("/chats/s-1.jsonl\n"),
+        "{text}"
+    );
+    assert_eq!(start("startup"), "");
+    let event = json!({"hook_event_name":"SessionStart","session_id":"s-1","source":"compact"});
+    let off = [("ELENCH_AUTO_SAVE", "off")];
+    let done = elench(folder, &["hook"], &event.to_string(), &off);
+    assert!(done.stdout.is_empty());
+}
+
+#[test]
 fn a_removed_note_does_not_come_back() {
     let folder = project();
     let folder = folder.path();

@@ -57,6 +57,9 @@ pub(super) struct Note {
     /// The day, as `2026-12-29`.
     #[serde(default = "today")]
     saved: String,
+    /// The session of the agent that made the note. Only a hook knows it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    session: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     uses: Vec<Link>,
 }
@@ -192,6 +195,7 @@ pub(super) fn save(engine: &mut LocalEngine, new: NewNote) -> Result<Value, Loca
         kind: new.kind,
         source: Source::Agent,
         saved: today(),
+        session: None,
         uses: Vec::new(),
     };
     note.check()?;
@@ -249,7 +253,13 @@ pub(super) fn forget(engine: &mut LocalEngine, note: &str) -> Result<Value, Loca
 /// Adds the notes that a program made, in one generation. A title that the store has or had
 /// is not added: a person or an agent can have replaced or removed that note. Only a summary
 /// is a new version of the current summary with its title, because its task continued.
-pub(super) fn add(engine: &mut LocalEngine, notes: Vec<Note>) -> Result<Value, LocalError> {
+/// `saved` has the IDs of the notes that the agent saved itself in `session`.
+pub(super) fn add(
+    engine: &mut LocalEngine,
+    notes: Vec<Note>,
+    session: Option<&str>,
+    saved: &[String],
+) -> Result<Value, LocalError> {
     let mut titles = BTreeSet::new();
     let mut summaries = BTreeSet::new();
     for (_, node) in engine.graph().nodes() {
@@ -283,8 +293,18 @@ pub(super) fn add(engine: &mut LocalEngine, notes: Vec<Note>) -> Result<Value, L
     let mut records = engine.records(DOCUMENT)?;
     let (mut next, mut added, mut updated) = (next_id(engine), Vec::new(), Vec::new());
     let count = notes.len();
-    for note in notes {
+    let mut is_linked = false;
+    if let Some(session) = session {
+        for id in saved {
+            if let Some(fields) = records.get_mut(id) {
+                let old = fields.insert("session".into(), json!(session));
+                is_linked |= old != Some(json!(session));
+            }
+        }
+    }
+    for mut note in notes {
         note.check()?;
+        note.session = session.map(String::from);
         let is_summary = note.kind == Kind::Summary;
         let old = records.iter_mut().find(|(_, fields)| {
             is_summary
@@ -304,7 +324,7 @@ pub(super) fn add(engine: &mut LocalEngine, notes: Vec<Note>) -> Result<Value, L
         }
     }
     let skipped = count - added.len() - updated.len();
-    if skipped < count {
+    if skipped < count || is_linked {
         engine.ingest_document(DOCUMENT, records)?;
     }
     Ok(json!({

@@ -174,7 +174,7 @@ fn only_the_events_after_the_last_turn_make_notes() {
     // The error is from the last turn, and the repair is from this one.
     events.extend([edited("a"), passed("make")]);
     assert_eq!(distill(&events).len(), 1);
-    events.push(Event::Saved);
+    events.push(Event::Saved(None));
     assert!(distill(&events).is_empty());
 }
 
@@ -281,4 +281,46 @@ fn a_prompt_before_the_answer_is_a_part_of_the_same_task() {
                 Result: The queue is in Postgres.";
     let expected = ("Set up the queue with Redis".to_string(), text.to_string());
     assert_eq!(summaries(&events), [expected]);
+}
+
+#[test]
+fn a_handoff_has_the_last_work_and_what_came_after_it() {
+    let mut events = vec![
+        prompted("Add the search page"),
+        edited("search.rs"),
+        answered("Added."),
+        Event::Done,
+        prompted("Move the queue to Postgres"),
+        edited("queue.rs"),
+        failed("cargo test"),
+    ];
+    let open = "Request: Move the queue to Postgres\nFiles changed: queue.rs.\n\
+                Not verified: the last command, `cargo test`, failed.\n\
+                The agent did not complete the last turn.";
+    assert_eq!(handoff(&events).unwrap(), open);
+    // A question after the work is not a new subject of the handoff.
+    events.extend([passed("cargo test"), answered("It passes."), Event::Done]);
+    events.extend([prompted("Is it fast enough?"), answered("Yes.")]);
+    let closed = "Request: Move the queue to Postgres\nAlso: Is it fast enough?\n\
+                  The last answer: Yes.\nFiles changed: queue.rs.";
+    assert_eq!(handoff(&events).unwrap(), closed);
+    let question = [prompted("How does it work?"), answered("Well.")];
+    assert_eq!(
+        handoff(&question).unwrap(),
+        "Request: How does it work?\nThe last answer: Well."
+    );
+    assert_eq!(handoff(&[edited("a.rs")]), None);
+}
+
+#[test]
+fn a_handoff_of_a_long_task_is_short() {
+    let long = "word ".repeat(300);
+    let mut events: Vec<Event> = (0..20)
+        .map(|i| prompted(&format!("Step {i} {long}")))
+        .collect();
+    events.extend((0..50).map(|i| edited(&format!("src/{i}.rs"))));
+    events.push(answered(&long));
+    let text = handoff(&events).unwrap();
+    assert!(text.len() < 4000 && text.contains("Step 0 ") && text.contains("Step 19 "));
+    assert!(text.contains("src/49.rs and 20 more.") && !text.contains("src/19.rs"));
 }

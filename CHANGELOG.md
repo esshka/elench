@@ -8,6 +8,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-12-30
+
 ### Added
 - **mcp**: The plugin writes the ID of the session into the field `session` of each note, so you can open the chat that made it. `elench_search` shows this field. Older notes have no `session`.
 - **mcp**: After a compaction, the plugin gives the agent the last task again: the requests, the last answer, the changed files, the last command if it failed, and the path of the full chat.

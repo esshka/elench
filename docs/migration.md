@@ -1,4 +1,14 @@
-# Upgrade to 0.4.5
+# Upgrade to 0.4.6
+
+## Upgrade from 0.4.5
+
+A 0.4.5 store opens in 0.4.6 with no conversion, and 0.4.5 can open a store
+that 0.4.6 wrote. Update all Elench programs together.
+
+| Existing use | Action |
+| --- | --- |
+| The plugin for Claude Code or Codex | [Update it](plugin.md#update-the-plugin). It now writes [the session of each note](plugin.md#automatic-notes), and it gives the agent [the last task again](plugin.md#after-a-compaction) after a compaction. |
+| A note from an earlier version | It has no `session`. The next version of the note gets one. |
 
 ## Upgrade from 0.4.4
 

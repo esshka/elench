@@ -16,7 +16,7 @@ operations below work in both modes.
 Install the server with Rust 1.90 or later and a C++ compiler.
 
 ```bash
-cargo install --locked elench-mcp --version 0.4.5
+cargo install --locked elench-mcp --version 0.4.6
 elench-mcp --local --store .elench/local.redb
 ```
 
@@ -25,7 +25,7 @@ To see the memory while the server runs, open the [dashboard](dashboard.md).
 Many servers can use one store at the same time, for example one for each
 session of your agents. A server opens the file only during a call, and each
 call reads the last commit. To use the alternative Python
-server, install `elench-py==0.4.5` and run the following command from
+server, install `elench-py==0.4.6` and run the following command from
 the matching repository checkout.
 
 ```bash

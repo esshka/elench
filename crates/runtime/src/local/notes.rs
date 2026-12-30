@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::links::{self, Link, Source as Uses};
-use super::search::stems;
+use super::search::{each_stem, stems};
 use super::{BTreeMap, Data, Key, LocalEngine, LocalError, Payload, Records, Value};
 use crate::retrieval::tokens;
 
@@ -97,6 +97,10 @@ fn title(fields: &BTreeMap<String, Value>) -> &str {
     fields.get("title").and_then(Value::as_str).unwrap_or("")
 }
 
+fn text(fields: &BTreeMap<String, Value>) -> &str {
+    fields.get("text").and_then(Value::as_str).unwrap_or("")
+}
+
 fn has_kind(fields: &BTreeMap<String, Value>, kind: Kind) -> bool {
     fields.get("kind") == Some(&json!(kind))
 }
@@ -120,12 +124,11 @@ impl LocalEngine {
         let ids = self.get(&Key::rows(document))?.unwrap_or_else(|| json!([]));
         let ids: Vec<String> = serde_json::from_value(ids)?;
         let mut records: Records = ids.into_iter().map(|id| (id, BTreeMap::new())).collect();
-        for key in self.state.current.document_fields(document) {
-            if let Some(value) = self.get(&key)?
-                && let Key::Field { record, field, .. } = key
-                && let Some(fields) = records.get_mut(&record)
+        for (record, field, id) in self.state.current.document_entries(document) {
+            if let Some(fields) = records.get_mut(record)
+                && let Some(value) = self.value(id)?
             {
-                fields.insert(field, value);
+                fields.insert(field.into(), value);
             }
         }
         Ok(records)
@@ -143,39 +146,42 @@ fn next_id(engine: &LocalEngine) -> u64 {
 }
 
 /// How many of 100 words of a title the other note has. One equal word is an accident.
-fn part(title: &BTreeSet<String>, note: &BTreeSet<String>) -> usize {
-    let shared = title.intersection(note).count();
-    if shared < 2 {
-        0
-    } else {
-        100 * shared / title.len()
-    }
+fn part(shared: usize, title: usize) -> usize {
+    if shared < 2 { 0 } else { 100 * shared / title }
 }
 
 /// The notes that can be an old version of a new one: one of the two has half of the words
 /// of the title of the other. The agent decides if it is the same subject.
 fn similar(records: &Records, id: &str) -> Vec<Value> {
-    let read = |fields: &BTreeMap<String, Value>| {
-        let text = fields.get("text").and_then(Value::as_str).unwrap_or("");
-        let title: BTreeSet<String> = stems(title(fields)).collect();
-        let all: BTreeSet<String> = title.iter().cloned().chain(stems(text)).collect();
-        (title, all)
-    };
     // A fix and a summary are history: a later one does not make them wrong.
     let is_history = |fields: &BTreeMap<String, Value>| {
         has_kind(fields, Kind::Fix) || has_kind(fields, Kind::Summary)
     };
-    let Some(new) = records.get(id).filter(|new| !is_history(new)).map(read) else {
+    let Some(new) = records.get(id).filter(|new| !is_history(new)) else {
         return Vec::new();
+    };
+    let new_title: BTreeSet<String> = stems(title(new)).into_iter().collect();
+    let mut new_words = new_title.clone();
+    new_words.extend(stems(text(new)));
+    let new_title: Vec<String> = new_title.into_iter().collect();
+    let score = |old: &BTreeMap<String, Value>| {
+        let old_title: BTreeSet<String> = stems(title(old)).into_iter().collect();
+        let mut has = vec![false; new_title.len()];
+        let mut see = |word: &str| {
+            if let Some(place) = new_title.iter().position(|other| other == word) {
+                has[place] = true;
+            }
+        };
+        each_stem(title(old), &mut see);
+        each_stem(text(old), &mut see);
+        let in_new = old_title.intersection(&new_words).count();
+        let in_old = has.into_iter().filter(|has| *has).count();
+        part(in_new, old_title.len()).max(part(in_old, new_title.len()))
     };
     let mut found: Vec<_> = records
         .iter()
         .filter(|(other, fields)| *other != id && !is_history(fields))
-        .map(|(other, fields)| {
-            let old = read(fields);
-            let score = part(&old.0, &new.1).max(part(&new.0, &old.1));
-            (score, other, title(fields))
-        })
+        .map(|(other, fields)| (score(fields), other, title(fields)))
         .filter(|(score, ..)| *score >= 50)
         .collect();
     found.sort_by_key(|(score, other, _)| (std::cmp::Reverse(*score), *other));

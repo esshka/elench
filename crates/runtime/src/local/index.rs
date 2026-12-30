@@ -168,13 +168,20 @@ impl CurrentIndex {
     }
 
     pub(super) fn document_fields<'a>(&'a self, name: &'a str) -> impl Iterator<Item = Key> + 'a {
+        self.document_entries(name)
+            .map(move |(record, field, _)| Key::field(name, record, field))
+    }
+
+    /// The record, the field and the present node of each field of a document.
+    pub(super) fn document_entries(
+        &self,
+        name: &str,
+    ) -> impl Iterator<Item = (&str, &str, NodeId)> {
         let wanted = self.names.get(name);
-        self.entries.keys().filter_map(move |key| match *key {
-            IndexKey::Field(doc, record, field) if Some(doc) == wanted => Some(Key::field(
-                name,
-                self.records.text(record),
-                self.fields.text(field),
-            )),
+        self.entries.iter().filter_map(move |(key, id)| match *key {
+            IndexKey::Field(doc, record, field) if Some(doc) == wanted => {
+                Some((self.records.text(record), self.fields.text(field), *id))
+            }
             _ => None,
         })
     }

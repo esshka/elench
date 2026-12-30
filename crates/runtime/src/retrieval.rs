@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::future::Future;
 
 use elench_core::{EvidenceGraph, Node, NodeId, NodeKind};
@@ -80,51 +80,53 @@ impl Bm25Retriever {
     /// async and gives no error.
     #[must_use]
     pub fn rank(&self, graph: &EvidenceGraph, query: &str, k: usize) -> Vec<Scored> {
-        let documents: Vec<(NodeId, Vec<String>)> = candidates(graph)
-            .map(|(id, node)| (id, tokens(&node.text)))
+        let terms = terms(query);
+        let documents: Vec<(NodeId, Counts)> = candidates(graph)
+            .map(|(id, node)| {
+                let mut counts = Counts::new(&terms);
+                each_token(&node.text, |word| counts.add(&terms, word));
+                (id, counts)
+            })
             .collect();
-        let ranked = self.rank_words(&documents, query, k);
+        let ranked = self.rank_counts(&documents, k);
         let scored = ranked
             .into_iter()
             .map(|(id, score)| Scored { id: *id, score });
         scored.collect()
     }
 
-    /// The best `k` documents with a word of the query. Each document is its words.
-    pub(crate) fn rank_words<'a, T: Ord>(
+    /// The best `k` documents with a word of the query. All counts are for the same terms.
+    pub(crate) fn rank_counts<'a, T: Ord>(
         &self,
-        documents: &'a [(T, Vec<String>)],
-        query: &str,
+        documents: &'a [(T, Counts)],
         k: usize,
     ) -> Vec<(&'a T, f64)> {
-        let query_terms: BTreeSet<String> = tokens(query).into_iter().collect();
-        if k == 0 || documents.is_empty() || query_terms.is_empty() {
+        let Some((_, first)) = documents.first().filter(|_| k > 0) else {
             return Vec::new();
-        }
+        };
 
         let count = to_f64(documents.len());
-        let mean_length = to_f64(documents.iter().map(|(_, terms)| terms.len()).sum()) / count;
-        let containing: BTreeMap<&String, usize> = query_terms
-            .iter()
+        let mean_length = to_f64(documents.iter().map(|(_, counts)| counts.length).sum()) / count;
+        let rarities: Vec<f64> = (0..first.of_terms.len())
             .map(|term| {
                 let with_term = documents
                     .iter()
-                    .filter(|(_, terms)| terms.contains(term))
+                    .filter(|(_, counts)| counts.of_terms[term] > 0)
                     .count();
-                (term, with_term)
+                let with_term = to_f64(with_term);
+                ((count - with_term + 0.5) / (with_term + 0.5) + 1.0).ln()
             })
             .collect();
 
         let mut scored: Vec<(&T, f64)> = documents
             .iter()
-            .map(|(id, terms)| {
-                let length = to_f64(terms.len());
-                let score = query_terms
+            .map(|(id, counts)| {
+                let length = to_f64(counts.length);
+                let score = rarities
                     .iter()
-                    .map(|term| {
-                        let with_term = to_f64(containing[term]);
-                        let frequency = to_f64(terms.iter().filter(|other| *other == term).count());
-                        let rarity = ((count - with_term + 0.5) / (with_term + 0.5) + 1.0).ln();
+                    .zip(&counts.of_terms)
+                    .map(|(rarity, frequency)| {
+                        let frequency = to_f64(*frequency);
                         let saturation = frequency * (self.k1 + 1.0)
                             / (frequency
                                 + self.k1 * (1.0 - self.b + self.b * length / mean_length));
@@ -138,6 +140,34 @@ impl Bm25Retriever {
         scored.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(b.0)));
         scored.truncate(k);
         scored
+    }
+}
+
+/// The different words of a query, in order.
+pub(crate) fn terms(query: &str) -> Vec<String> {
+    let words: BTreeSet<String> = tokens(query).into_iter().collect();
+    words.into_iter().collect()
+}
+
+/// The number of the words of a document, and how frequently it has each term of a query.
+pub(crate) struct Counts {
+    length: usize,
+    of_terms: Vec<usize>,
+}
+
+impl Counts {
+    pub(crate) fn new(terms: &[String]) -> Self {
+        Self {
+            length: 0,
+            of_terms: vec![0; terms.len()],
+        }
+    }
+
+    pub(crate) fn add(&mut self, terms: &[String], word: &str) {
+        self.length += 1;
+        if let Some(term) = terms.iter().position(|term| term == word) {
+            self.of_terms[term] += 1;
+        }
     }
 }
 
@@ -187,10 +217,26 @@ impl CandidateRetriever for AnyRetriever {
 }
 
 pub(crate) fn tokens(text: &str) -> Vec<String> {
-    text.split(|character: char| !character.is_alphanumeric())
-        .filter(|token| !token.is_empty())
-        .map(str::to_lowercase)
-        .collect()
+    let mut words = Vec::new();
+    each_token(text, |word| words.push(word.clone()));
+    words
+}
+
+/// Gives each word of a text to `see`, in lowercase. All words use one buffer: a new
+/// `String` for each word was the largest cost of a search.
+pub(crate) fn each_token(text: &str, mut see: impl FnMut(&mut String)) {
+    let mut word = String::new();
+    let parts = text.split(|character: char| !character.is_alphanumeric());
+    for part in parts.filter(|part| !part.is_empty()) {
+        word.clear();
+        if part.is_ascii() {
+            word.push_str(part);
+            word.make_ascii_lowercase();
+        } else {
+            word.push_str(&part.to_lowercase());
+        }
+        see(&mut word);
+    }
 }
 
 #[allow(

@@ -8,6 +8,8 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+## [0.4.7] - 2026-12-30
+
 ### Changed
 - **runtime**: In a local store with many notes, `search` and `save_note` need about 35% less processor time. The results are the same.
 

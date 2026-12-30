@@ -1,4 +1,11 @@
-# Upgrade to 0.4.6
+# Upgrade to 0.4.7
+
+## Upgrade from 0.4.6
+
+A 0.4.6 store opens in 0.4.7 with no conversion, and 0.4.6 can open a store
+that 0.4.7 wrote. Update all Elench programs together. If you have the plugin
+for Claude Code or Codex, [update it](plugin.md#update-the-plugin). A search and
+a new note are faster in a store with many notes, and the results are the same.
 
 ## Upgrade from 0.4.5
 

@@ -125,6 +125,9 @@ of the document `notes`, with the fields `title`, `text`, `kind`, `source` and
   `replaces`. The rule compares words only, so it can miss an old version.
 - **Summaries.** The hooks of the [plugin](plugin.md#automatic-notes) also save
   notes of the kind `summary`: what one task did.
+- **Session.** With the plugin, a note has the field `session`: the ID of
+  [the chat that made it](plugin.md#automatic-notes). A new version has no
+  `session` until the end of its turn. The search ignores this field.
 - **History.** An earlier generation keeps the old text of a note, also after
   `elench_forget_note`.
 

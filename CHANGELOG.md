@@ -8,6 +8,11 @@ The rules for entries are in [AGENTS.md](AGENTS.md#changelog-protocol).
 
 ## [Unreleased]
 
+### Added
+- **mcp**: The plugin writes the ID of the session into the field `session` of each note, so you can open the chat that made it. `elench_search` shows this field. Older notes have no `session`.
+- **mcp**: After a compaction, the plugin gives the agent the last task again: the requests, the last answer, the changed files, the last command if it failed, and the path of the full chat.
+- **runtime**: The operation `add_notes` of `LazyLocalEngine::run_command` accepts `session`, and in `saved` the IDs of the notes that the agent saved in this session.
+
 ## [0.4.5] - 2026-12-29
 
 ### Added

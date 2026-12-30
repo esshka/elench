@@ -83,6 +83,10 @@ pub(super) fn search(engine: &LocalEngine, query: &str, limit: usize) -> Result<
         for (id, fields) in &records {
             let mut words: Vec<String> = stems(name).chain(stems(id)).collect();
             for (field, value) in fields {
+                // Almost all notes have this field, so its name would find each of them.
+                if name == DOCUMENT && field == "session" {
+                    continue;
+                }
                 words.extend(stems(field));
                 if name == DOCUMENT && field == "uses" {
                     let sources = links::parse(value).into_iter();

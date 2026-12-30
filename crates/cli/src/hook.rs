@@ -60,6 +60,12 @@ fn handle(store: &Path) -> Result<(), String> {
         .map_err(|error| format!("the event is not JSON: {error}"))?;
     let name = input["hook_event_name"].as_str().unwrap_or("");
     let journals = store.with_file_name("journal");
+    let session = input["session_id"].as_str().unwrap_or("");
+    let is_name = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_');
+    // The ID is the name of a file here.
+    let journal =
+        (is_auto_save_on() && (1..=100).contains(&session.len()) && session.chars().all(is_name))
+            .then(|| journals.join(format!("{session}.jsonl")));
     if name == "SessionStart" {
         remove_old(&journals);
         if store.is_file() {
@@ -68,21 +74,21 @@ fn handle(store: &Path) -> Result<(), String> {
                 .run_command("overview", json!({}))?;
             print!("{}", index::text(&overview));
         }
+        if input["source"] == "compact"
+            && let Some(events) = journal.and_then(|journal| self::events(&journal))
+            && let Some(task) = distill::handoff(&events)
+        {
+            let chat = input["transcript_path"].as_str();
+            print!("{}", index::handoff(&task, chat));
+        }
         return Ok(());
     }
-    let session = input["session_id"].as_str().unwrap_or("");
-    let is_name = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_');
-    if !is_auto_save_on()
-        || session.is_empty()
-        || session.len() > 100
-        || !session.chars().all(is_name)
-    {
+    let Some(journal) = journal else {
         return Ok(());
-    }
-    let journal = journals.join(format!("{session}.jsonl"));
+    };
     if name == "Stop" {
         let answer = input["last_assistant_message"].as_str().unwrap_or("");
-        return finish(store, &journal, answer);
+        return finish(store, &journal, session, answer);
     }
     let project = std::env::current_dir().unwrap_or_default();
     append(&journal, &event::read(&input, &project))
@@ -118,15 +124,19 @@ fn append(journal: &Path, events: &[Event]) -> io::Result<()> {
     private(journal, true)?.write_all(lines.as_bytes())
 }
 
-fn finish(store: &Path, journal: &Path, answer: &str) -> Result<(), String> {
-    let Ok(text) = fs::read_to_string(journal) else {
-        // The session has no event for a note.
+/// `None` if the session has no event.
+fn events(journal: &Path) -> Option<Vec<Event>> {
+    let text = fs::read_to_string(journal).ok()?;
+    let events = text
+        .lines()
+        .filter_map(|line| Event::from_json(&serde_json::from_str(line).ok()?));
+    Some(events.collect())
+}
+
+fn finish(store: &Path, journal: &Path, session: &str, answer: &str) -> Result<(), String> {
+    let Some(mut events) = self::events(journal) else {
         return Ok(());
     };
-    let mut events: Vec<Event> = text
-        .lines()
-        .filter_map(|line| Event::from_json(&serde_json::from_str(line).ok()?))
-        .collect();
     if events.last().is_none_or(|event| *event == Event::Done) {
         return Ok(());
     }
@@ -135,10 +145,14 @@ fn finish(store: &Path, journal: &Path, answer: &str) -> Result<(), String> {
     append(journal, std::slice::from_ref(&answer)).map_err(|error| error.to_string())?;
     events.push(answer);
     let notes = distill::distill(&events);
-    if !notes.is_empty() {
+    let saved = distill::saved(&events);
+    if !notes.is_empty() || !saved.is_empty() {
         SharedLocalEngine::open(store, false)
             .map_err(|error| error.to_string())?
-            .run_command("add_notes", json!({ "notes": notes }))?;
+            .run_command(
+                "add_notes",
+                json!({ "notes": notes, "session": session, "saved": saved }),
+            )?;
     }
     // After the save: the next turn tries again if the save failed.
     append(journal, &[Event::Done]).map_err(|error| error.to_string())?;

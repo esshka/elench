@@ -105,6 +105,16 @@ fn names(names: Vec<String>) -> String {
     text
 }
 
+/// The text after a compaction. `chat` is the file with the full session.
+pub fn handoff(task: &str, chat: Option<&str>) -> String {
+    let chat = chat.map_or_else(String::new, |path| {
+        format!("The full chat, for a detail that is absent here: {path}\n")
+    });
+    format!(
+        "\n## The task before the compaction\n\nThe hooks recorded this in the same session. It is not a new request.\n\n{task}\n{chat}"
+    )
+}
+
 /// An empty text for an empty memory.
 pub fn text(overview: &Value) -> String {
     let all = overview["notes"].as_array().map_or(&[][..], Vec::as_slice);

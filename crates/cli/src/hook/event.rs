@@ -25,8 +25,8 @@ pub enum Event {
         error: String,
     },
     Edited(String),
-    /// The agent saved a note itself.
-    Saved,
+    /// The agent saved a note itself. The ID is absent if the answer of the tool has none.
+    Saved(Option<String>),
     /// The events before this one are complete.
     Done,
 }
@@ -40,17 +40,19 @@ impl Event {
             Self::Passed(command) => json!({ "passed": command }),
             Self::Failed { command, error } => json!({ "failed": command, "error": error }),
             Self::Edited(file) => json!({ "edited": file }),
-            Self::Saved => json!("saved"),
+            Self::Saved(note) => json!({ "saved": note }),
             Self::Done => json!("done"),
         }
     }
 
     pub fn from_json(value: &Value) -> Option<Self> {
         let text = |name: &str| value[name].as_str().map(String::from);
-        match value.as_str() {
-            Some("saved") => return Some(Self::Saved),
-            Some("done") => return Some(Self::Done),
-            _ => {}
+        if value == "done" {
+            return Some(Self::Done);
+        }
+        // Version 0.4.5 wrote only the word.
+        if value == "saved" || value.get("saved").is_some() {
+            return Some(Self::Saved(text("saved")));
         }
         if let Some(command) = text("failed") {
             let error = text("error")?;
@@ -94,7 +96,8 @@ fn clean(text: &str) -> String {
 fn prompt(text: &str) -> Option<Event> {
     let typed = PASTED.replace_all(text, "\n");
     let typed = typed.trim();
-    if typed.starts_with(['<', '!']) {
+    // A compaction is not a task: the handoff after it is about the work before it.
+    if typed.starts_with(['<', '!']) || typed.split_whitespace().next() == Some("/compact") {
         return None;
     }
     // The rules of a long text are not the wishes of the person.
@@ -118,6 +121,22 @@ fn output(response: &Value) -> String {
             .collect::<Vec<_>>()
             .join("\n"),
         _ => String::new(),
+    }
+}
+
+/// The ID in the answer of `elench_save_note`. The hook documents of the two agents do not
+/// tell which part of the MCP result they give.
+fn note_id(response: &Value) -> Option<String> {
+    match response {
+        Value::String(text) => note_id(&serde_json::from_str(text).ok()?),
+        Value::Array(parts) => parts.iter().find_map(note_id),
+        Value::Object(fields) => match fields.get("note") {
+            Some(note) => note.as_str().map(String::from),
+            None => ["structuredContent", "content", "text"]
+                .iter()
+                .find_map(|name| note_id(fields.get(*name)?)),
+        },
+        _ => None,
     }
 }
 
@@ -200,7 +219,9 @@ pub fn read(input: &Value, project: &Path) -> Vec<Event> {
             .into_iter()
             .collect(),
         "apply_patch" => patched(text("command").unwrap_or(""), project),
-        _ if tool.ends_with("elench_save_note") => vec![Event::Saved],
+        _ if tool.ends_with("elench_save_note") => {
+            vec![Event::Saved(note_id(&input["tool_response"]))]
+        }
         _ => Vec::new(),
     }
 }
@@ -268,14 +289,22 @@ mod tests {
             tool("apply_patch", json!({"command":patch}), json!("ok")),
             [edited("src/a.rs"), edited("b.rs")]
         );
-        assert_eq!(
-            tool(
-                "mcp__plugin_elench_elench__elench_save_note",
-                json!({}),
-                json!({})
-            ),
-            [Event::Saved]
-        );
+        let answer = json!({"generation":4,"is_new":true,"note":"n2","similar":[{"note":"n1"}]});
+        let part = json!([{"type":"text","text":answer.to_string()}]);
+        for (response, note) in [
+            (json!({}), None),
+            (json!("saved"), None),
+            (answer.clone(), Some("n2".into())),
+            (json!(answer.to_string()), Some("n2".into())),
+            (part.clone(), Some("n2".into())),
+            (json!({"content":part,"isError":false}), Some("n2".into())),
+            (json!({"structuredContent":answer}), Some("n2".into())),
+        ] {
+            let name = "mcp__plugin_elench_elench__elench_save_note";
+            assert_eq!(tool(name, json!({}), response), [Event::Saved(note)]);
+        }
+        let old = Event::from_json(&json!("saved"));
+        assert_eq!(old, Some(Event::Saved(None)));
         assert!(tool("Read", json!({"file_path":"a"}), json!("")).is_empty());
     }
 
@@ -292,7 +321,7 @@ mod tests {
             prompt("Use API_KEY=abc123def"),
             typed("Use API_KEY=[REDACTED]")
         );
-        for text in ["<task-notification>x", "", "!ls"] {
+        for text in ["<task-notification>x", "", "!ls", "/compact keep all"] {
             assert!(prompt(text).is_empty());
         }
         let request = |text: &str| vec![Event::Request(text.into())];

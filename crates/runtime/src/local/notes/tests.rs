@@ -422,3 +422,31 @@ fn a_search_ignores_empty_words_and_usual_endings() {
         assert!(memory.found(query).is_empty(), "{query}");
     }
 }
+
+#[test]
+fn a_note_names_the_session_that_made_it() {
+    let mut memory = Memory::new();
+    memory.save("Redis has the carts", "Postgres was too slow.");
+    let auto = json!({"title":"Use pnpm","text":"Use pnpm.","kind":"preference","source":"auto"});
+    let add = json!({"notes":[auto],"session":"s-1","saved":["n1","n9"]});
+    let result = memory.run("add_notes", add.clone());
+    let sessions = |memory: &mut Memory| -> Vec<Value> {
+        let notes = memory.run("overview", json!({}))["notes"].take();
+        let notes: Vec<Value> = serde_json::from_value(notes).unwrap();
+        notes.iter().map(|note| note["session"].clone()).collect()
+    };
+    assert_eq!(sessions(&mut memory), ["s-1", "s-1"]);
+    assert_eq!(memory.found("carts")[0]["fields"]["session"], "s-1");
+    // The name of the field is not a word of the note.
+    assert!(memory.found("session").is_empty());
+    let again = memory.run("add_notes", add);
+    assert_eq!(again["generation"], result["generation"]);
+    // Nobody knows the session of the new version until its hook runs.
+    memory.save("Redis has the carts", "Postgres was too slow for them.");
+    assert_eq!(sessions(&mut memory), [Value::Null, json!("s-1")]);
+    memory.run(
+        "add_notes",
+        json!({"notes":[],"session":"s-2","saved":["n1"]}),
+    );
+    assert_eq!(sessions(&mut memory), ["s-2", "s-1"]);
+}

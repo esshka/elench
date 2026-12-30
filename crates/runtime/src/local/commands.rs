@@ -114,6 +114,9 @@ enum Command {
     // The commands below are for the programs of Elench. The MCP server does not show them.
     AddNotes {
         notes: Vec<notes::Note>,
+        session: Option<String>,
+        #[serde(default)]
+        saved: Vec<String>,
     },
     Overview {},
 }
@@ -317,7 +320,11 @@ impl LazyLocalEngine {
             Command::Search { query, limit } => {
                 super::search::search(self.load()?, &query, limit.unwrap_or(5))?
             }
-            Command::AddNotes { notes } => notes::add(self.load()?, notes)?,
+            Command::AddNotes {
+                notes,
+                session,
+                saved,
+            } => notes::add(self.load()?, notes, session.as_deref(), &saved)?,
             Command::Overview {} => notes::overview(self.load()?)?,
         })
     }

@@ -1,9 +1,8 @@
 # Elench
 
-**Local-first memory for agents and applications.** Elench tracks the
-inputs behind each calculation. When a fact changes, it keeps stale
-results out of context. Save a portable `context.lock` to check what
-an agent saw and replay the recorded result offline.
+Elench gives agents and applications local memory. It tracks which inputs
+each calculation reads. When an input changes, Elench keeps stale results
+out of the agent's context until you update them.
 
 [![crates.io](https://img.shields.io/crates/v/elench-runtime.svg)](https://crates.io/crates/elench-runtime)
 [![PyPI](https://img.shields.io/pypi/v/elench-py.svg)](https://pypi.org/project/elench-py/)
@@ -11,6 +10,8 @@ an agent saw and replay the recorded result offline.
 [![Latest release](https://img.shields.io/github/v/release/esshka/elench)](https://github.com/esshka/elench/releases/latest)
 [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/esshka/elench/blob/main/LICENSE)
 
+[Quick start](#quick-start) ·
+[Claude Code and Codex](#claude-code-and-codex) ·
 [Documentation](https://esshka.github.io/elench/docs/) ·
 [Interactive graph](https://esshka.github.io/elench/#local-graph) ·
 [Examples](https://github.com/esshka/elench/tree/main/examples) ·
@@ -18,8 +19,9 @@ an agent saw and replay the recorded result offline.
 
 ## How it works
 
-An order has two units at $100 each and a $5 fee. The price rises to $110.
-The subtotal changes first. The bill depends on that subtotal.
+An agent quotes $205 for two units at $100 each plus a $5 fee. Then the
+unit price goes up to $110. The next quote should be $225. You still need
+the original price to explain the first quote.
 
 ```mermaid
 flowchart LR
@@ -27,7 +29,7 @@ flowchart LR
     units["Units<br/>2"] --> subtotal
     subtotal --> bill["Bill<br/>$205 → $225"]
     fee["Fee<br/>$5"] --> bill
-    bill --> context["context.lock<br/>Current bill"]
+    bill --> context["context.lock<br/>Bill at capture"]
     classDef edit fill:#155ad6,color:#fff,stroke:#155ad6
     classDef affected fill:#fff1d9,color:#7a3b00,stroke:#c37716
     classDef current fill:#dff3ee,color:#095e50,stroke:#13806a
@@ -36,70 +38,25 @@ flowchart LR
     class context current
 ```
 
-Change only the fee and the subtotal stays current. Elench can save the
-edit and the new bill together. If a calculation fails, neither change
-reaches the store. You can also defer the calculation and inspect the
-dirty outputs first.
+For the next quote, Elench updates the subtotal first, then the bill.
+If only the fee changes, it can reuse the subtotal.
 
-## Reproduce a decision
-
-An order cost $205 when the agent sent the quote. The current price
-is $225. You can inspect both versions and follow the change back to
-the price field.
-
-- [Strict mode](https://github.com/esshka/elench/blob/main/docs/reproducible.md) tracks callback definitions and direct inputs. Open a separate store with `strict=True` or `--local --strict`.
-- [Portable context.lock](https://github.com/esshka/elench/blob/main/docs/context-lock.md) keeps a selection and its evidence together. A verified historical total can be stale today.
-- [Offline replay](https://github.com/esshka/elench/blob/main/docs/offline-replay.md) pairs the context with a task receipt. Read the saved response without a new model call or another tool action.
-
-Existing 0.2 stores work in compatibility mode. See
-[inspection, conversion and rollback](https://github.com/esshka/elench/blob/main/docs/release-candidate.md).
-Keep captures private. A successful replay does not establish that the
-original decision was correct.
-
-## See the memory
-
-Run `elench dashboard` to open a web page on your computer. It shows which
-conclusions are out of date, which change caused it, and what each
-generation changed. You can open it while the agent works. See
-[the dashboard](https://github.com/esshka/elench/blob/main/docs/dashboard.md).
-With [the plugin](https://github.com/esshka/elench/blob/main/docs/plugin.md) for
-Claude Code and Codex, no installation of the program is necessary.
-
-## Conclusions in free text
-
-An agent that writes a conclusion can forget to name one of its sources.
-Then a change of this source does not make the conclusion stale. In model
-mode, the MCP server can record the sources itself:
-
-1. The agent opens a task and reads the memory with it.
-2. The server keeps a list of each item that it showed in this task.
-3. Each item in the list is a source of the conclusions of the task. The
-   agent names only the items that the text uses, so the context stays small.
-
-In our own test, the agent did not name the fact that changed. The answer
-was correct in 28 of 108 scenarios with no task, and in 106 of 108 with a
-task. The cost is about 30% more rebuild calls. The list has only what the
-agent read through Elench. See [the sources of a conclusion](https://github.com/esshka/elench/blob/main/docs/model-mode.md#sources-of-a-conclusion)
-and [the test with its limits](https://github.com/esshka/elench/blob/main/benchmarks/NOTEBOOK.md#read-log-of-a-task-with-mock-models-2026-12-21).
-
-## Fewer paid rebuilds
-
-In model mode, most rebuilds of a conclusion call a paid model. Give `ids` to
-`recompute_dirty` to rebuild only the stale conclusions that a question needs.
-In our own test, 48 subjects changed. After one question, a full rebuild made 94
-calls, and a rebuild of the three best matches made 5. Each new question adds
-calls. The test used mock models and easy questions. See
-[the method and its limits](https://github.com/esshka/elench/blob/main/docs/model-mode.md#rebuild-only-what-a-question-uses).
+Save a portable `context.lock` with the first quote to keep its inputs.
+With the lock and a task receipt, you can [replay the response offline](#reproduce-a-decision)
+even after the price changes.
 
 ## Quick start
 
-Choose one interface. Local mode runs on your machine without an API
-key, model or background service. Installation requires access to the
-package registry or a local package cache.
+Choose [Python](#python), [Claude Code or Codex](#claude-code-and-codex),
+[a standalone MCP server](#mcp-server), [the CLI](#cli) or [Rust](#rust).
+Local mode runs without an API key, a model or a background service.
+Package installation needs access to a registry or a local cache.
 
 ### Python
 
-Use Python 3.10 or later.
+Use Python 3.10 or later. Run the example in a directory where
+`orders.redb` does not exist. `ingest` replaces the entire named document.
+`patch` changes only the fields you specify on existing records.
 
 ```bash
 python -m pip install elench-py==0.4.7
@@ -109,55 +66,73 @@ python -m pip install elench-py==0.4.7
 import elench
 
 with elench.Engine.local("orders.redb") as engine:
-    engine.ingest("orders", [{"id": "A", "price": 100, "units": 2}])
+    engine.ingest("orders", [{"id": "A", "price": 100, "units": 2, "fee": 5}])
 
     @engine.derived
     def subtotal(ctx, item):
         order = ctx.record("orders", item)
         return order.price * order.units
 
+    @engine.derived
+    def bill(ctx, item):
+        return ctx.output("subtotal", item) + ctx.record("orders", item).fee
+
     print(subtotal("A"))  # 200
+    assert bill("A") == 205
+
     engine.patch("orders", "A", {"price": 110}, recompute=True)
     print(engine.get("subtotal", "A"))  # 220
+    assert engine.get("bill", "A") == 225
 ```
 
-Use a fresh file for the example. Ingest replaces the complete named
-document. A patch changes only the specified fields on existing records.
+With `recompute=True`, Elench saves the new price and both results together.
+If either calculation fails, the store keeps the old values. You can also
+defer the calculations and inspect the outputs that Elench marks as dirty.
 See the [Python guide](https://github.com/esshka/elench/blob/main/docs/python.md).
 
 ### Claude Code and Codex
 
-Install the MCP server below, then add the plugin. Each project gets its own
-local memory.
+Install the plugin for your client. It downloads the Elench programs on
+first use and keeps a separate store for each project.
+
+**Claude Code**
 
 ```bash
 claude plugin marketplace add esshka/elench
 claude plugin install elench@elench
 ```
 
+**Codex**
+
 ```bash
 codex plugin marketplace add esshka/elench
 codex plugin add elench@elench
 ```
 
-A new session gets the titles of the earlier notes. The plugin also saves some
-notes itself: a preference or a decision that you type, an error with its
-repair, and a summary of each task. If a note is about saved data, Elench marks it
-when this data changes. It uses fixed rules and no model, and nothing leaves your computer. If
-you have notes in claude-mem, you can import them.
-See [the plugin guide](https://github.com/esshka/elench/blob/main/docs/plugin.md).
+Start a new session in your project directory. The agent gets the titles
+of earlier notes. The plugin uses fixed rules to save preferences and
+decisions you type, errors and their fixes, and a summary of each task.
+This runs locally without a model. When saved data changes, Elench flags
+notes that depend on it. The [plugin guide](https://github.com/esshka/elench/blob/main/docs/plugin.md) also explains
+how to import notes from claude-mem.
 
 ### MCP server
 
-Use Rust 1.90 or later, a C++ compiler and libclang.
+`elench-mcp` is a local program that lets a client read and update memory
+through the Model Context Protocol (MCP). The client starts the program
+and exchanges JSON-RPC messages through standard input and output.
+
+The plugin handles installation. For a standalone setup, you need
+Rust 1.90 or later, a C++ compiler and libclang.
 
 ```bash
 cargo install --locked elench-mcp --version 0.4.7
 elench-mcp --local --store .elench/local.redb
 ```
 
-The server waits for JSON-RPC on stdin. To let a client start the
-process, stop the manual server and use an absolute store path.
+The second command starts the server and waits for input. Stop it before
+you start the client. In the client configuration, replace the example
+path with the absolute path to your store.
 
 ```json
 {
@@ -170,18 +145,19 @@ process, stop the manual server and use an absolute store path.
 }
 ```
 
-The local server has 21 tools and three resources. Strict mode adds nine lock and inspection tools. Use
-`elench_ingest_document` to supply records and `elench_define` to save
-a formula. A saved formula works after a restart, and
-[one rule](https://github.com/esshka/elench/blob/main/docs/local-mcp.md#one-rule-for-all-records)
-can cover all records of a document. Try the
-[complete session](https://github.com/esshka/elench/blob/main/docs/local-mcp.md#complete-stdio-session).
+The local server has 21 tools and three resources. Strict mode adds nine
+tools for locks and inspection.
+
+Use `elench_ingest_document` to add records and `elench_define` to save a
+formula. The formula still works after a restart. You can apply
+[one rule](https://github.com/esshka/elench/blob/main/docs/local-mcp.md#one-rule-for-all-records) to every record in
+a document. See the [complete session](https://github.com/esshka/elench/blob/main/docs/local-mcp.md#complete-stdio-session).
 
 ### CLI
 
-Install the command line tools to check a portable order. The Python
-[recording example](https://github.com/esshka/elench/blob/main/docs/reproducible.md#record-a-calculation)
-creates `order-lock`. Set `LOCK_ID` to the ID returned at capture.
+Run the Python [recording example](https://github.com/esshka/elench/blob/main/docs/reproducible.md#record-a-calculation)
+to create `order-lock`. Set `LOCK_ID` to the ID that the example returns.
+Then verify the capture, inspect the inputs for `total` and replay the result.
 
 ```bash
 cargo install --locked elench-cli --version 0.4.7
@@ -190,8 +166,8 @@ elench why total --lock order-lock --expect "$LOCK_ID"
 elench replay order-lock --expect "$LOCK_ID"
 ```
 
-Use `elench rebuild` for saved formulas. A Python callback needs its
-approved implementation on the receiving machine for a rebuild.
+To run a saved formula again, use `elench rebuild`. To rebuild a Python
+calculation, the receiving machine needs the approved callback implementation.
 
 ### Rust
 
@@ -203,6 +179,31 @@ cargo add elench-runtime@0.4.7 serde_json@1
 
 The [Rust guide](https://github.com/esshka/elench/blob/main/docs/rust.md)
 shows a read scope, an atomic patch and a lazy reopen.
+
+## Reproduce a decision
+
+The original $205 quote can pass verification even when the current bill
+is $225. Verification checks the saved evidence. Replay cannot tell you
+whether the agent made the right decision.
+
+1. Open a separate store in [strict mode](https://github.com/esshka/elench/blob/main/docs/reproducible.md) with
+   `strict=True` or `--local --strict`. Elench tracks callback definitions
+   and direct inputs.
+2. Capture the items the agent saw and their evidence in a portable
+   [`context.lock`](https://github.com/esshka/elench/blob/main/docs/context-lock.md).
+3. Pair the lock with a task receipt for [offline replay](https://github.com/esshka/elench/blob/main/docs/offline-replay.md).
+   Elench reads the saved response without calling the model or running
+   the tools again.
+
+Keep captures private. Existing 0.2 stores work in compatibility mode.
+See [inspection, conversion and rollback](https://github.com/esshka/elench/blob/main/docs/release-candidate.md).
+
+## See the memory
+
+Run `elench dashboard` to open the [dashboard](https://github.com/esshka/elench/blob/main/docs/dashboard.md) in a local
+browser while the agent works. Select a stale conclusion to trace it back
+to the change that made it stale. You can also inspect each generation.
+The plugin includes the dashboard.
 
 ## Choose a mode
 
@@ -220,11 +221,41 @@ MCP starts in HTTP mode. Jev is an optional judge. An OpenAI-compatible
 judge can take its place. Embeddings are a separate option. Use
 `--mock` for tests with simulated model responses.
 
+Use separate files for local and model data. Only one process can open a
+store at a time. MCP servers in local mode can share a store.
+
+### Conclusions in free text
+
+If an agent omits a source when it saves a conclusion, Elench can miss
+the link when that source changes. In model mode, the MCP server can
+[track the sources of a conclusion](https://github.com/esshka/elench/blob/main/docs/model-mode.md#sources-of-a-conclusion)
+for the agent.
+
+The agent opens a task and reads memory through it. The server records
+every item it shows the agent during that task. A change to any of those
+items can make the task's conclusions stale. To keep the context small,
+the agent names only the items it used in the text. The server cannot
+track what the agent reads outside Elench.
+
+In our [test with mock models](https://github.com/esshka/elench/blob/main/benchmarks/NOTEBOOK.md#read-log-of-a-task-with-mock-models-2026-12-21),
+the agent omitted the fact that changed. Without a task, it answered
+28 of 108 scenarios correctly. With a task, it answered 106 of 108
+correctly and made about 30% more rebuild calls.
+
+### Fewer paid rebuilds
+
+In model mode, most rebuilds call a paid model. Pass `ids` to
+`recompute_dirty` to [rebuild only the stale conclusions a question needs](https://github.com/esshka/elench/blob/main/docs/model-mode.md#rebuild-only-what-a-question-uses).
+
+In a test with mock models and easy questions, 48 subjects changed.
+For the first question, a full rebuild took 94 calls. Rebuilding the
+three best matches took 5 calls. Each additional question adds calls.
+
 ## Performance
 
-Medians from five release candidate trials on macOS ARM64. The strict
-store contains the full graph. The small lock contains ten selected
-bills and their inputs. Replay uses the portable package alone.
+The table shows medians from five release candidate trials on macOS ARM64.
+The strict store holds the full graph. The portable lock holds ten bills
+and their inputs. Replay reads only the lock package.
 
 | Operation | 10K nodes | 100K nodes | 1M nodes |
 | --- | ---: | ---: | ---: |
@@ -282,9 +313,8 @@ cargo run --locked --manifest-path examples/rust/Cargo.toml
 | Upgrade to 0.4.7 | [Migration](https://github.com/esshka/elench/blob/main/docs/migration.md) |
 | Open points and failure cases | [Limits and troubleshooting](https://github.com/esshka/elench/blob/main/docs/limitations.md) |
 
-Use separate files for local and model data. One process can open a
-store at a time, but MCP servers in local mode share it. Back up a closed store before upgrading if you need
-to return to an earlier version. Older readers cannot open new strict files.
+If you need to return to an earlier version, close the store and back it
+up before you upgrade. Older readers cannot open new strict files.
 
 ## Contributing
 
